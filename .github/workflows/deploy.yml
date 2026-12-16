@@ -21,8 +21,7 @@ jobs:
       - name: Start MySQL 8 on the runner
         run: |
           sudo systemctl start mysql.service
-          sudo mysql -uroot -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY 'root'; CREATE DATABASE IF NOT EXISTS k12crm_test;"
-          mysql -h127.0.0.1 -uroot -proot -e "SELECT VERSION();"
+          sudo mysql -uroot -e "CREATE DATABASE IF NOT EXISTS k12crm_test; CREATE USER IF NOT EXISTS 'ci'@'%' IDENTIFIED BY 'ci-secret'; GRANT ALL ON *.* TO 'ci'@'%'; FLUSH PRIVILEGES;"
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -52,8 +51,8 @@ jobs:
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
-          DB_USERNAME: root
-          DB_PASSWORD: root
+          DB_USERNAME: ci
+          DB_PASSWORD: ci-secret
         run: php artisan test
 
   deploy:
