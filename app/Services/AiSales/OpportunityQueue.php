@@ -10,7 +10,7 @@ class OpportunityQueue
 {
     public static function forUser(?int $userId, int $limit = 25): array
     {
-        $open = Inquiry::whereNotIn('status', ['Lost', 'Converted', 'Enrolled'])
+        $open = Inquiry::whereNotIn('status', ['Lost', 'Enrolled'])
             ->when($userId, fn ($q) => $q->where('assignee_id', $userId))->get();
 
         $items = [];

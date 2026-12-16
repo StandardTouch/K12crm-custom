@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Campus;
 use App\Models\Grade;
-use App\Models\IntegrationSetting;
 use App\Models\KnowledgeEntry;
 use App\Models\School;
 use App\Models\User;
 use App\Models\DocumentType;
 use App\Models\Workflow;
+use App\Models\IntegrationSetting;
 use App\Models\MarketingCampaign;
 use App\Models\FeeItem;
 use App\Models\ApplicationForm;
@@ -113,6 +113,40 @@ class SettingsController extends Controller
         }
 
         return $this->ok(__('settings.ai_saved'));
+    }
+
+    /** Channel accounts: WhatsApp (Meta Cloud API or a BSP stub) and mailboxes (Google, Microsoft 365 or SMTP). Secrets are stored encrypted. */
+    public function saveChannel(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate([
+            'service' => 'required|in:whatsapp,email',
+            'driver' => 'required|in:null,meta_cloud,unifonic,twilio,google,microsoft,smtp',
+            'phone_number_id' => 'nullable|string|max:60',
+            'token' => 'nullable|string|max:500',
+            'access_token' => 'nullable|string|max:2000',
+            'from' => 'nullable|email|max:200',
+            'host' => 'nullable|string|max:200',
+            'port' => 'nullable|integer|min:1|max:65535',
+            'encryption' => 'nullable|in:tls,ssl,none',
+            'username' => 'nullable|string|max:200',
+            'password' => 'nullable|string|max:300',
+        ]);
+        $allowed = $data['service'] === 'whatsapp' ? ['null', 'meta_cloud', 'unifonic', 'twilio'] : ['null', 'google', 'microsoft', 'smtp'];
+        abort_unless(in_array($data['driver'], $allowed, true), 422, 'That driver does not belong to this channel.');
+
+        $setting = IntegrationSetting::firstOrNew(['service' => $data['service']]);
+        $current = $setting->exists ? ($setting->config ?? []) : [];
+        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password'];
+        $config = $current;
+        foreach ($keys as $k) {
+            if (array_key_exists($k, $data) && filled($data[$k])) {
+                $config[$k] = $data[$k];   // blank keeps the saved secret
+            }
+        }
+        $setting->fill(['driver' => $data['driver'], 'config' => $config])->save();
+
+        return $this->ok(__('aiSales.saved'));
     }
 
     public function saveHermes(Request $request)

@@ -209,7 +209,7 @@ class AiSalesController extends Controller
 
         return Inertia::render('AiSales/Leads', [
             'leads' => $rows, 'view' => $f['view'] ?? 'board', 'filters' => $f,
-            'stages' => ['New', 'Contacted', 'Tour Booked', 'Applied', 'Lost'],
+            'stages' => ['New', 'Contacted', 'Follow-up', 'Tour Booked', 'Application Started', 'Waitlisted', 'Enrolled', 'Lost'],
             'tags' => Tag::orderBy('name')->get(['id', 'name', 'colour']),
             'staff' => \App\Models\User::orderBy('name')->get(['id', 'name']),
             'engineOn' => Ai::feature('forecast'),

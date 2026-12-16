@@ -13,6 +13,15 @@ class Channels
         $driver = $setting?->driver ?? 'null';
         $cfg = $setting?->config ?? [];
 
+        if ($channel === 'email') {
+            return match ($driver) {
+                'google' => new GoogleWorkspaceMailbox($cfg['access_token'] ?? '', $cfg['from'] ?? ''),
+                'microsoft' => new MicrosoftMailbox($cfg['access_token'] ?? '', $cfg['from'] ?? ''),
+                'smtp' => new SmtpMailbox($cfg, $cfg['from'] ?? ''),
+                default => new FakeChannel,
+            };
+        }
+
         return match ($driver) {
             'meta_cloud' => new MetaCloudWhatsApp($cfg['phone_number_id'] ?? '', $cfg['token'] ?? ''),
             'unifonic', 'twilio' => new BspStub($driver),
