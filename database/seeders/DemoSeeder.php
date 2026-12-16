@@ -51,13 +51,13 @@ class DemoSeeder extends Seeder
             'name' => 'Al-Basma', 'slug' => 'al-basma', 'city' => 'Dubai', 'country' => 'AE',
             'currency' => 'AED', 'vat' => 500, 'theme' => 'alephya', 'locale' => 'en', 'tz' => 'Asia/Dubai',
             'tagline' => 'Demo school, Dubai',
-            'campuses' => ['Al Barsha', 'Mirdif'], 'logo' => null,
+            'campuses' => ['Al Barsha', 'Mirdif'], 'logo' => '/brand/al-basma.png',
         ],
         [
             'name' => 'Tarbiyah al-Islamiyah', 'slug' => 'tarbiyah-al-islamiyah', 'city' => 'Riyadh', 'country' => 'SA',
             'currency' => 'SAR', 'vat' => 1500, 'theme' => 'ocean', 'locale' => 'ar', 'tz' => 'Asia/Riyadh',
             'tagline' => 'Demo school, Riyadh',
-            'campuses' => ['North', 'Al Malqa'], 'logo' => null,
+            'campuses' => ['North', 'Al Malqa'], 'logo' => '/brand/tarbiyah-al-islamiyah.png',
         ],
     ];
 
