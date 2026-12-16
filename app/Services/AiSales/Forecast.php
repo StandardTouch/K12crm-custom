@@ -43,7 +43,7 @@ class Forecast
         $deadline = LeadMemory::where('inquiry_id', $lead->id)->where('kind', 'fact')->where('text', 'like', '%start%')->exists();
         if ($deadline) { $score += 2; $positives[] = 'start_date'; $known++; } else { $unknowns[] = 'start_date'; }
 
-        $idleDays = $lead->last_parent_contact_at ? $lead->last_parent_contact_at->diffInDays(now()) : $lead->created_at->diffInDays(now());
+        $idleDays = $lead->last_parent_contact_at ? (int) $lead->last_parent_contact_at->diffInDays(now()) : (int) $lead->created_at->diffInDays(now());
         if ($idleDays > 14) { $score -= 2; $blockers[] = 'gone_quiet'; }
         if ($lead->status === 'Lost') { $blockers[] = 'lost'; }
 

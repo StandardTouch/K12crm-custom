@@ -21,7 +21,7 @@ class LeadContext
             'Campus: '.($lead->campus?->name ?? 'unknown'),
             'Source: '.$lead->source,
             'Stage: '.$lead->status,
-            'Days since enquiry: '.$lead->created_at->diffInDays(now()),
+            'Days since enquiry: '.(int) $lead->created_at->diffInDays(now()),
         ];
 
         $memory = LeadMemory::where('inquiry_id', $lead->id)->where('status', '!=', 'superseded')->latest()->take(10)->get();

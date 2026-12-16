@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 
 const props = defineProps({ leads: Array, view: String, filters: Object, stages: Array, tags: Array, staff: Array, engineOn: Boolean });
 const { t, te } = useI18n();
-const f = ref({ ...props.filters, view: props.view });
+const f = ref({ q: '', tag: '', tier: '', owner: '', ...props.filters, view: props.view });
 const label = (key) => (te(key) ? t(key) : key);
 
 function apply() {

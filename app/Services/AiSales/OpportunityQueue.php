@@ -15,7 +15,7 @@ class OpportunityQueue
 
         $items = [];
         foreach ($open as $lead) {
-            $idle = $lead->last_parent_contact_at ? $lead->last_parent_contact_at->diffInDays(now()) : $lead->created_at->diffInDays(now());
+            $idle = $lead->last_parent_contact_at ? (int) $lead->last_parent_contact_at->diffInDays(now()) : (int) $lead->created_at->diffInDays(now());
             $overdue = Task::where('subject_type', $lead->getMorphClass())->where('subject_id', $lead->id)->whereNull('done_at')->where('due_at', '<', now())->exists();
             $reason = null; $action = null; $rank = 0;
             if (!$lead->first_response_at) { $reason = 'no_first_response'; $action = 'call_now'; $rank = 90; }

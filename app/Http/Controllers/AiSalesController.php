@@ -204,7 +204,7 @@ class AiSalesController extends Controller
             'tier' => $showTier ? Forecast::latest($l)->tier : null,
             'channels' => ($states[$l->id] ?? collect())->mapWithKeys(fn ($c) => [$c->channel => $c->state])->all(),
             'owner_initials' => $l->assignee ? collect(explode(' ', $l->assignee->name))->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('') : null,
-            'last_contact_days' => ($l->last_parent_contact_at ?? $l->created_at)->diffInDays(now()), 'next_task_due' => null, 'next_task_overdue' => false, 'url' => '/inquiries/'.$l->id,
+            'last_contact_days' => (int) ($l->last_parent_contact_at ?? $l->created_at)->diffInDays(now()), 'next_task_due' => null, 'next_task_overdue' => false, 'url' => '/inquiries/'.$l->id,
         ])->filter(fn ($r) => !($f['tier'] ?? null) || $r['tier'] === $f['tier'])->values();
 
         return Inertia::render('AiSales/Leads', [
