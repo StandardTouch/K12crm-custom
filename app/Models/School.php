@@ -40,7 +40,7 @@ class School extends Model
 
     public function formatMoney(int $minor): string
     {
-        return $this->currency.' '.number_format($minor / 100, 2);
+        return \App\Support\Money::format($minor, $this->currency);
     }
 
     public function setting(string $key, mixed $default = null): mixed

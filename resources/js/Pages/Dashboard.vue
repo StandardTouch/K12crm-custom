@@ -1,14 +1,15 @@
 <script setup>
 import AppLayout from '../Components/AppLayout.vue';
 import StageBadge from '../Components/StageBadge.vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({ school: String, kpis: Object, funnel: Array, sources: Array, seats: Array, staff: Array, recent: Array, unread: Number, setup: Array });
 
 const { t, te } = useI18n();
-const money = (minor) => (minor / 100).toLocaleString(undefined, { maximumFractionDigits: 0 });
+const page = usePage();
+const money = (minor) => (minor / 10 ** (page.props.school?.decimals ?? 2)).toLocaleString(undefined, { maximumFractionDigits: 0 });
 const maxFunnel = computed(() => Math.max(1, ...props.funnel.map((f) => f.count)));
 const setupLeft = computed(() => props.setup.filter((s) => !s.done && !s.skipped));
 const setupLabel = (k) => (te(`dashboard.setup.${k}`) ? t(`dashboard.setup.${k}`) : k);

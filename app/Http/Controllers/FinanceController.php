@@ -45,7 +45,7 @@ class FinanceController extends Controller
     {
         $this->must('invoices.create');
         $data = $request->validate(['name' => 'required|string|max:120', 'amount' => 'required|numeric|min:0']);
-        FeeItem::create(['name' => $data['name'], 'amount_minor' => (int) round($data['amount'] * 100)]);
+        FeeItem::create(['name' => $data['name'], 'amount_minor' => \App\Support\Money::toMinor($data['amount'], Tenant::school()->currency)]);
 
         return $this->ok('Fee added.');
     }

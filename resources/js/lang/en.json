@@ -169,7 +169,13 @@
     "city": "City",
     "demoQuestion": "Load demo data now? (optional)",
     "demoHelp": "Choose the sections you want to try. You can remove demo data later from Settings.",
-    "create": "Create school"
+    "create": "Create school",
+    "vatLabel": "VAT rate",
+    "vatDefault": "default",
+    "vatCustom": "Other rate",
+    "currencyLabel": "Currency",
+    "decimalsNote": "Amounts use {n} decimal places for this currency.",
+    "timezoneLabel": "Time zone"
   },
   "assistant": {
     "aiOffNotice": "The AI coach is off for this school, so answers come from the knowledge base only.",

@@ -1,7 +1,7 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import { useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({ choices: Array, gulfOthers: Array, presets: Array, demoSections: Array });
@@ -12,6 +12,8 @@ const form = useForm({
     country_choice: '',
     gulf_country: '',
     city: '',
+    vat_percent: null,
+    currency: '',
     demo_sections: [],
 });
 
@@ -26,6 +28,16 @@ const chosen = computed(() => {
     const code = form.country_choice === 'other' ? form.gulf_country : form.country_choice;
     return props.presets.find((p) => p.country === code) ?? null;
 });
+
+// When the country changes, the form takes that country's defaults. The admin can still change them.
+watch(chosen, (preset) => {
+    form.vat_percent = preset ? preset.vat_percent : null;
+    form.currency = preset ? preset.currency : '';
+});
+
+const vatOptions = computed(() => (chosen.value ? chosen.value.vat_options : []));
+const customVat = computed(() => chosen.value && !vatOptions.value.includes(Number(form.vat_percent)));
+
 
 function submit() {
     form.post('/schools');
@@ -56,12 +68,27 @@ function submit() {
                 <div v-if="form.errors.country_choice || form.errors.gulf_country" class="err">{{ form.errors.country_choice || form.errors.gulf_country }}</div>
             </fieldset>
 
-            <div v-if="chosen" class="rounded-lg bg-canvas p-3 text-sm">
-                <div class="font-semibold">{{ $t('schools.defaultsTitle') }}</div>
-                <div class="text-muted">
-                    {{ $t('schools.defaultsLine', { currency: chosen.currency, vat: (chosen.vat / 100).toFixed(chosen.vat % 100 ? 1 : 0), timezone: chosen.timezone }) }}
+            <div v-if="chosen" class="grid gap-3 rounded-lg bg-canvas p-3 text-sm md:grid-cols-3">
+                <div>
+                    <label class="label" for="vatsel">{{ $t('schools.vatLabel') }}</label>
+                    <select id="vatsel" v-model="form.vat_percent" class="input">
+                        <option v-for="v in vatOptions" :key="v" :value="v">{{ v }}%{{ v === chosen.vat_options[0] ? ' · ' + $t('schools.vatDefault') : '' }}</option>
+                        <option v-if="customVat" :value="form.vat_percent">{{ form.vat_percent }}% · {{ $t('schools.vatCustom') }}</option>
+                    </select>
+                    <input v-model.number="form.vat_percent" type="number" min="0" max="30" step="0.5" class="input mt-2" :aria-label="$t('schools.vatCustom')" />
+                    <div v-if="form.errors.vat_percent" class="err">{{ form.errors.vat_percent }}</div>
                 </div>
-                <div class="text-xs text-muted">{{ $t('schools.defaultsNote') }}</div>
+                <div>
+                    <label class="label" for="curin">{{ $t('schools.currencyLabel') }}</label>
+                    <input id="curin" v-model="form.currency" class="input uppercase" maxlength="3" />
+                    <div class="mt-1 text-xs text-muted">{{ $t('schools.decimalsNote', { n: chosen.decimals }) }}</div>
+                    <div v-if="form.errors.currency" class="err">{{ form.errors.currency }}</div>
+                </div>
+                <div>
+                    <div class="label">{{ $t('schools.timezoneLabel') }}</div>
+                    <div class="pt-2">{{ chosen.timezone }}</div>
+                </div>
+                <div class="text-xs text-muted md:col-span-3">{{ $t('schools.defaultsNote') }}</div>
             </div>
 
             <div>

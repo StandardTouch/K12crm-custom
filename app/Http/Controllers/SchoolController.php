@@ -34,13 +34,22 @@ class SchoolController extends Controller
             'country_choice' => ['required', Rule::in(Countries::CHOICES)],
             'gulf_country' => ['required_if:country_choice,other', 'nullable', Rule::in(Countries::OTHER_GULF)],
             'city' => 'required|string|max:80',
+            'vat_percent' => 'nullable|numeric|min:0|max:30',
+            'currency' => 'nullable|string|size:3',
             'demo_sections' => 'nullable|array',
             'demo_sections.*' => 'string',
         ]);
 
         $country = $data['country_choice'] === 'other' ? $data['gulf_country'] : $data['country_choice'];
         $school = SchoolSetup::create(
-            ['name' => $data['name'], 'country' => $country, 'city' => $data['city'] ?? null],
+            [
+                'name' => $data['name'],
+                'country' => $country,
+                'city' => $data['city'] ?? null,
+                // The admin's own VAT rate wins over the country default.
+                'vat_basis_points' => isset($data['vat_percent']) ? (int) round($data['vat_percent'] * 100) : null,
+                'currency' => isset($data['currency']) ? strtoupper($data['currency']) : null,
+            ],
             Tenant::school()->educationGroup,
             $request->user(),
         );

@@ -8,14 +8,17 @@ namespace App\Support;
  */
 class Countries
 {
-    /** code => [currency, VAT in basis points, time zone, default locale] */
+    /**
+     * code => [currency, default VAT in basis points, time zone, default locale, VAT options in percent].
+     * The first VAT option is the default. Admins can type another rate when they create the school.
+     */
     public const PRESETS = [
-        'SA' => ['SAR', 1500, 'Asia/Riyadh', 'ar'],
-        'AE' => ['AED', 500, 'Asia/Dubai', 'en'],
-        'OM' => ['OMR', 500, 'Asia/Muscat', 'ar'],
-        'BH' => ['BHD', 1000, 'Asia/Bahrain', 'ar'],
-        'KW' => ['KWD', 0, 'Asia/Kuwait', 'ar'],
-        'QA' => ['QAR', 0, 'Asia/Qatar', 'ar'],
+        'SA' => ['SAR', 1500, 'Asia/Riyadh', 'ar', [15, 0]],
+        'AE' => ['AED', 500, 'Asia/Dubai', 'en', [5, 0]],
+        'OM' => ['OMR', 500, 'Asia/Muscat', 'ar', [5, 0]],
+        'BH' => ['BHD', 1000, 'Asia/Bahrain', 'ar', [10, 0]],
+        'KW' => ['KWD', 0, 'Asia/Kuwait', 'ar', [0]],
+        'QA' => ['QAR', 0, 'Asia/Qatar', 'ar', [0]],
     ];
 
     /** The four choices the form shows. "other" stands for the other Gulf countries and needs a sub-choice. */
@@ -25,9 +28,18 @@ class Countries
 
     public static function preset(string $code): array
     {
-        [$currency, $vat, $tz, $locale] = self::PRESETS[$code];
+        [$currency, $vat, $tz, $locale, $vatOptions] = self::PRESETS[$code];
 
-        return ['country' => $code, 'currency' => $currency, 'vat' => $vat, 'timezone' => $tz, 'locale' => $locale];
+        return [
+            'country' => $code,
+            'currency' => $currency,
+            'decimals' => Money::decimals($currency),
+            'vat' => $vat,
+            'vat_percent' => $vat / 100,
+            'vat_options' => $vatOptions,
+            'timezone' => $tz,
+            'locale' => $locale,
+        ];
     }
 
     /** Options for the form, with names in the current locale. */

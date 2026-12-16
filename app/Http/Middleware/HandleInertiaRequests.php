@@ -39,6 +39,7 @@ class HandleInertiaRequests extends Middleware
                 'name' => $school->name,
                 'slug' => $school->slug,
                 'currency' => $school->currency,
+                'decimals' => \App\Support\Money::decimals($school->currency),
                 'theme' => $school->theme,
                 'themeColors' => SettingsController::THEMES[$school->theme] ?? SettingsController::THEMES['standard'],
                 'logo' => $school->logo_path,
