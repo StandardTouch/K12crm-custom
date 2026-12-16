@@ -2,7 +2,7 @@ name: Test and deploy to cPanel
 
 on:
   push:
-    branches: [main]
+    branches: [main, full]
   workflow_dispatch:
 
 concurrency:
@@ -58,7 +58,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/full'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

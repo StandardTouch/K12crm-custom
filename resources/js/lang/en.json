@@ -19,7 +19,8 @@
     "settings": "Settings",
     "alumni": "Alumni",
     "voice": "AI voice",
-    "security": "Security"
+    "security": "Security",
+    "newSchool": "New school"
   },
   "common": {
     "save": "Save",
@@ -130,6 +131,56 @@
     "demoTitle": "Demo data",
     "demoHelp": "Removes the demo inquiries, applications, families and demo sign-ins for this school. School setup, campuses, forms, roles and real staff stay.",
     "removeDemo": "Remove demo data",
-    "removeDemoConfirm": "Remove all demo records for this school? School setup stays. This cannot be undone."
+    "removeDemoConfirm": "Remove all demo records for this school? School setup stays. This cannot be undone.",
+    "aiTitle": "AI coach and replies",
+    "aiHelp": "Off by default. When on, the assistant answers from the school's knowledge base with the model you choose, and staff can ask for AI summaries and reply drafts. Record text is sent to the provider only when you allow it below.",
+    "aiEnabled": "Turn on AI coach and replies",
+    "aiCoach": "Assistant answers with the model",
+    "aiRecords": "Allow AI summaries and reply drafts (sends record text to the provider)",
+    "aiProvider": "Provider",
+    "aiModel": "Model (leave empty for the default)",
+    "aiModelHelp": "Any model id from openrouter.ai/models works with OpenRouter.",
+    "aiKeyOk": "Key set on the server",
+    "aiKeyMissing": "No key on the server. Add it to the server .env file.",
+    "aiTest": "Test connection",
+    "aiTestOk": "Connection works.",
+    "aiTestFail": "Connection failed. Check the key, the model id and the server log.",
+    "aiSave": "Save AI settings",
+    "aiOff": "AI is off. The assistant uses the knowledge base only.",
+    "demoLoadTitle": "Load demo data",
+    "demoLoadHelp": "Choose the sections to load into this school. Sections that already have demo data are skipped.",
+    "demoLoad": "Load selected demo data",
+    "demoLoaded": "Loaded.",
+    "demoAlready": "already loaded",
+    "anthropic": "Claude (Anthropic)",
+    "openrouter": "OpenRouter"
+  },
+  "schools": {
+    "newTitle": "New school",
+    "newIntro": "Set up a school in this education group. Answer the country question first, because it sets the currency, VAT, time zone and language.",
+    "countryQuestion": "Which country is the school in?",
+    "otherGulf": "Another Gulf country",
+    "whichGulf": "Which one?",
+    "pickOne": "Choose one",
+    "defaultsTitle": "Defaults for this country",
+    "defaultsLine": "Currency {currency} · VAT {vat}% · time zone {timezone}",
+    "defaultsNote": "You can change these in Settings after the school is created. Check the VAT rate with your finance team before you issue invoices.",
+    "name": "School name",
+    "city": "City",
+    "demoQuestion": "Load demo data now? (optional)",
+    "demoHelp": "Choose the sections you want to try. You can remove demo data later from Settings.",
+    "create": "Create school"
+  },
+  "assistant": {
+    "aiOffNotice": "The AI coach is off for this school, so answers come from the knowledge base only.",
+    "aiOffLink": "Turn on AI in Settings"
+  },
+  "countries": {
+    "SA": "Saudi Arabia",
+    "AE": "UAE",
+    "OM": "Oman",
+    "BH": "Bahrain",
+    "KW": "Kuwait",
+    "QA": "Qatar"
   }
 }

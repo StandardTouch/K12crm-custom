@@ -14,6 +14,8 @@ use App\Models\MarketingCampaign;
 use App\Models\FeeItem;
 use App\Models\ApplicationForm;
 use App\Support\Access;
+use App\Services\Ai;
+use Database\Seeders\DemoSeeder;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -56,7 +58,63 @@ class SettingsController extends Controller
                 'skipped' => (bool) ($school->setting('setup.'.$k.'_skipped') ?? false),
             ])->values(),
             'canEdit' => (bool) auth()->user()?->can('settings.edit'),
+            'ai' => Ai::aiSettings($school) + ['keyConfigured' => [
+                'anthropic' => Ai::providerKeyConfigured('anthropic'),
+                'openrouter' => Ai::providerKeyConfigured('openrouter'),
+            ]],
+            'aiModels' => self::AI_MODEL_SUGGESTIONS,
+            'demoSections' => collect(DemoSeeder::SECTIONS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label, 'loaded' => $this->sectionLoaded($school, $key)])->values(),
         ]);
+    }
+
+    /** Suggested model ids. Any OpenRouter model id can be typed in; these are only starting points. */
+    public const AI_MODEL_SUGGESTIONS = [
+        'anthropic' => ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'],
+        'openrouter' => ['anthropic/claude-haiku-4.5', 'openai/gpt-4o-mini', 'google/gemini-2.5-flash', 'meta-llama/llama-3.3-70b-instruct'],
+    ];
+
+    /** Saves the school's AI switches, provider and model. The key itself is only ever read from the server environment. */
+    public function saveAi(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate([
+            'enabled' => 'required|boolean',
+            'coach' => 'required|boolean',
+            'records' => 'required|boolean',
+            'provider' => 'required|in:anthropic,openrouter',
+            'model' => 'nullable|string|max:120',
+        ]);
+        $school = Tenant::school();
+        $school->update(['settings' => array_replace($school->settings ?? [], ['ai' => $data])]);
+
+        return $this->ok(__('settings.ai_saved'));
+    }
+
+    /** One-word test call with the saved provider and model. */
+    public function testAi(Request $request)
+    {
+        $this->must('settings.edit');
+
+        return response()->json(Ai::testConnection(Ai::aiSettings(Tenant::school())));
+    }
+
+    /** Loads the chosen demo sections into this school. Sections already loaded are skipped. */
+    public function loadDemo(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate(['sections' => 'required|array|min:1', 'sections.*' => 'string']);
+        $sections = array_values(array_intersect($data['sections'], array_keys(DemoSeeder::SECTIONS)));
+        abort_if(!$sections, 422);
+
+        $report = (new DemoSeeder)->loadSections(Tenant::school(), $sections);
+
+        return back()->with('success', __('settings.demo_loaded', ['sections' => implode(', ', $report['loaded']) ?: '-', 'skipped' => implode(', ', $report['skipped']) ?: '-']));
+    }
+
+    /** Whether the demo rows for a section already exist in this school. */
+    private function sectionLoaded(School $school, string $key): bool
+    {
+        return (new DemoSeeder)->sectionLoaded($school, $key);
     }
 
     public function theme(Request $request)

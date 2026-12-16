@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Application;
 use App\Models\Inquiry;
 use App\Models\KnowledgeEntry;
+use App\Models\School;
 use App\Support\Tenant;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -16,9 +17,36 @@ use Illuminate\Support\Str;
  */
 class Ai
 {
+    /** Defaults for a school's AI settings. Everything is off until a school admin turns it on. */
+    public const AI_DEFAULTS = [
+        'enabled' => false,   // AI features on at all (coach and replies)
+        'coach' => false,     // the assistant answers with the model, from the knowledge base
+        'records' => false,   // summaries and reply drafts may send record text to the model
+        'provider' => 'anthropic', // anthropic | openrouter
+        'model' => null,      // empty means the provider's default model
+    ];
+
+    public static function aiSettings(?School $school = null): array
+    {
+        $school ??= Tenant::school();
+
+        return array_merge(self::AI_DEFAULTS, $school?->setting('ai', []) ?? []);
+    }
+
+    /** True when the school has turned AI on and the chosen provider has a key on the server. */
     public static function usingLlm(): bool
     {
-        return (bool) config('services.anthropic.key');
+        $settings = self::aiSettings();
+
+        return (bool) $settings['enabled'] && self::providerKeyConfigured($settings['provider']);
+    }
+
+    public static function providerKeyConfigured(string $provider): bool
+    {
+        return (bool) match ($provider) {
+            'openrouter' => config('services.openrouter.key'),
+            default => config('services.anthropic.key'),
+        };
     }
 
     public static function answer(string $question, string $language = 'en'): array
@@ -41,7 +69,7 @@ class Ai
             ];
         }
 
-        if (self::usingLlm()) {
+        if (self::usingLlm() && self::aiSettings()['coach']) {
             $llm = self::callClaude($question, $entries, $language);
             if ($llm) {
                 return ['answer' => $llm, 'handover' => false, 'mode' => 'llm'];
@@ -154,34 +182,51 @@ class Ai
         ];
     }
 
-    /** Record text may go to Claude only when the school has switched it on (AI_SEND_RECORDS). */
+    /** Record text may go to the model only when the school has switched it on in AI settings. */
     public static function maySendRecords(): bool
     {
-        return self::usingLlm() && (bool) config('services.anthropic.send_records');
+        return self::usingLlm() && (bool) self::aiSettings()['records'];
     }
 
     /**
-     * One call to Claude. Returns null when there is no key, the call fails or times out,
-     * so every caller falls back to its canned text and the app keeps working.
+     * One call to the school's model provider (Claude or OpenRouter). Returns null when AI is off, there is no key,
+     * or the call fails or times out, so every caller falls back to its canned text and the app keeps working.
      */
-    public static function complete(string $system, string $prompt, int $maxTokens = 300): ?string
+    public static function complete(string $system, string $prompt, int $maxTokens = 300, ?array $settings = null): ?string
     {
-        if (!self::usingLlm()) {
+        $settings ??= self::aiSettings();
+        if (!$settings['enabled'] || !self::providerKeyConfigured($settings['provider'])) {
             return null;
         }
 
-        try {
-            $res = Http::withHeaders([
-                'x-api-key' => config('services.anthropic.key'),
-                'anthropic-version' => '2023-06-01',
-            ])->timeout((int) config('services.anthropic.timeout', 20))->post('https://api.anthropic.com/v1/messages', [
-                'model' => config('services.anthropic.model'),
-                'max_tokens' => $maxTokens,
-                'system' => $system,
-                'messages' => [['role' => 'user', 'content' => $prompt]],
-            ]);
+        $timeout = (int) config('services.anthropic.timeout', 20);
 
-            $text = $res->successful() ? data_get($res->json(), 'content.0.text') : null;
+        try {
+            if ($settings['provider'] === 'openrouter') {
+                $res = Http::withToken(config('services.openrouter.key'))
+                    ->acceptJson()
+                    ->timeout($timeout)
+                    ->post(rtrim(config('services.openrouter.base'), '/').'/chat/completions', [
+                        'model' => $settings['model'] ?: config('services.openrouter.default_model'),
+                        'max_tokens' => $maxTokens,
+                        'messages' => [
+                            ['role' => 'system', 'content' => $system],
+                            ['role' => 'user', 'content' => $prompt],
+                        ],
+                    ]);
+                $text = $res->successful() ? data_get($res->json(), 'choices.0.message.content') : null;
+            } else {
+                $res = Http::withHeaders([
+                    'x-api-key' => config('services.anthropic.key'),
+                    'anthropic-version' => '2023-06-01',
+                ])->timeout($timeout)->post('https://api.anthropic.com/v1/messages', [
+                    'model' => $settings['model'] ?: config('services.anthropic.model'),
+                    'max_tokens' => $maxTokens,
+                    'system' => $system,
+                    'messages' => [['role' => 'user', 'content' => $prompt]],
+                ]);
+                $text = $res->successful() ? data_get($res->json(), 'content.0.text') : null;
+            }
 
             return filled($text) ? trim($text) : null;
         } catch (\Throwable $e) {
@@ -189,6 +234,17 @@ class Ai
 
             return null;
         }
+    }
+
+    /** Checks the saved provider and model with a one-word request. Used by the Settings "Test" button. */
+    public static function testConnection(array $settings): array
+    {
+        if (!self::providerKeyConfigured($settings['provider'])) {
+            return ['ok' => false, 'message' => 'no_key'];
+        }
+        $reply = self::complete('Reply with one word.', 'Say OK.', 10, ['enabled' => true] + $settings);
+
+        return $reply ? ['ok' => true, 'message' => 'ok'] : ['ok' => false, 'message' => 'failed'];
     }
 
     private static function similarity(string $a, string $b): float

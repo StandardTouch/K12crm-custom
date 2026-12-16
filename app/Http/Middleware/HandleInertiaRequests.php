@@ -52,6 +52,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'schoolBase' => $school && ResolveUrlSchool::isStaffUrl($request) ? '/s/'.$school->slug : '',
             'demo' => (bool) config('demo.enabled'),
+            'ai' => $school ? array_merge(\App\Services\Ai::aiSettings($school), ['usable' => \App\Services\Ai::usingLlm()]) : null,
         ];
     }
 }

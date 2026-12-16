@@ -9,8 +9,10 @@ Done:
 - Parent sign-in throttled the same way. Activity and message authors come from the staff guard only.
 - Database queue. Automation workflows can run in the queue (`WORKFLOWS_ASYNC`) with idempotent runs.
 - Calendar on FullCalendar: week, month and list views, drag or resize to reschedule (same clash check as booking), click to set status, select a slot to book.
-- Demo data: `demo:remove` (command and Settings button) removes demo records and keeps school setup. `demo:reset` reseeds the demo schools.
-- Claude for the assistant, summaries and reply drafts. Each call has a timeout and falls back to the knowledge base or canned text. Record text is sent only when `AI_SEND_RECORDS` is on.
+- Demo data: `demo:remove` (command and Settings button) removes demo records and keeps school setup. `demo:reset` reseeds the demo schools. Settings > Demo data loads chosen sections into a school.
+- New school: asks for the country (Saudi Arabia, UAE, Oman or another Gulf country) and sets currency, VAT and time zone from it. Creator becomes School administrator.
+- Deploy runs from `main` and `full`.
+- Claude for the assistant, summaries and reply drafts. Each call has a timeout and falls back to the knowledge base or canned text. AI is off per school by default. Each school chooses on/off, Claude or OpenRouter, and the model, in Settings > AI, and can test the connection. Record text is sent only when the school ticks that option too.
 - Arabic pass on the screens: keys in `resources/js/lang/en|ar`, logical RTL classes.
 - Theme key renamed to `standard` (default brand colours from the logo). The school name is Standard Touch School CRM.
 - Tests: 45 passing (was 27).

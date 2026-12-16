@@ -39,7 +39,11 @@ return [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
         'timeout' => (int) env('ANTHROPIC_TIMEOUT', 20),
-        // Summaries and reply drafts send record text to Claude. Off by default: they use the canned text unless this is on.
-        'send_records' => (bool) env('AI_SEND_RECORDS', false),
+    ],
+    // OpenRouter gives access to many models through one key. The model is chosen per school in Settings > AI.
+    'openrouter' => [
+        'key' => env('OPENROUTER_API_KEY'),
+        'base' => env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1'),
+        'default_model' => env('OPENROUTER_MODEL', 'anthropic/claude-haiku-4.5'),
     ],
 ];

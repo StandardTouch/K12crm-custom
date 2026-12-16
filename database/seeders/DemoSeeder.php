@@ -30,6 +30,7 @@ use App\Support\Access;
 use App\Support\Tenant;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -45,6 +46,20 @@ use Illuminate\Support\Str;
 class DemoSeeder extends Seeder
 {
     public const PASSWORD = 'demo1234';
+
+    /** Sections an admin can load into a school from Settings. Keys are stable; labels are English defaults. */
+    public const SECTIONS = [
+        'structure' => 'Campuses, grades and integrations',
+        'staff' => 'Staff sign-in accounts for each role',
+        'setup' => 'Workflows and knowledge base',
+        'forms' => 'Application forms',
+        'finance' => 'Fee items and document types',
+        'admissions' => 'Families, inquiries and applications',
+        'capacity' => 'Seat capacity',
+        'calendar' => 'Calendar bookings and marketing',
+    ];
+
+    private const WORKFLOW_NAME = 'New inquiry: callback task and welcome WhatsApp';
 
     private const SCHOOLS = [
         [
@@ -123,12 +138,21 @@ class DemoSeeder extends Seeder
 
     private function seedSchoolStructure(School $school, array $def): void
     {
-        $roles = array_keys(Access::ROLES);
-        foreach ($roles as $roleName) {
+        $this->ensureRoles($school);
+        $this->seedCampusesAndGrades($school, $def);
+    }
+
+    /** Roles are per school. Safe to call again: existing roles get their permissions refreshed. */
+    private function ensureRoles(School $school): void
+    {
+        foreach (array_keys(Access::ROLES) as $roleName) {
             $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web', 'school_id' => $school->id]);
             $role->syncPermissions(Access::expand(Access::ROLES[$roleName]));
         }
+    }
 
+    private function seedCampusesAndGrades(School $school, array $def): void
+    {
         foreach ($def['campuses'] as $name) {
             Campus::create(['name' => $name, 'address' => $school->city, 'is_demo' => true]);
         }
@@ -150,6 +174,9 @@ class DemoSeeder extends Seeder
     private function seedStaff(School $school, $faker): array
     {
         $out = [];
+        if ($this->sectionLoaded($school, 'staff')) {
+            return $this->staffByRole($school);
+        }
         foreach (self::STAFF as $roleName => $slug) {
             $user = User::create([
                 'name' => $faker->firstName().' '.$faker->lastName(),
@@ -386,5 +413,96 @@ class DemoSeeder extends Seeder
         foreach (['Google search', 'Meta lead ads', 'School fair'] as $i => $name) {
             MarketingCampaign::create(['name' => $name, 'channel' => ['google', 'meta', 'events'][$i], 'spend_minor' => (5000 + $i * 2500) * 100]);
         }
+    }
+
+    /**
+     * Loads the chosen sections into one existing school. Sections that are already there are skipped.
+     * A section that needs another one (for example admissions needs structure and staff) brings it in first.
+     *
+     * @return array{loaded: string[], skipped: string[]}
+     */
+    public function loadSections(School $school, array $sections): array
+    {
+        $wanted = array_flip($sections);
+        if (isset($wanted['admissions']) || isset($wanted['capacity']) || isset($wanted['calendar'])) {
+            $wanted['structure'] = true;
+        }
+        if (isset($wanted['admissions']) || isset($wanted['calendar'])) {
+            $wanted['staff'] = true;
+        }
+        $order = array_values(array_intersect(array_keys(self::SECTIONS), array_keys($wanted)));
+
+        $faker = FakerFactory::create('en_US');
+        $faker->seed(20261216);
+        $def = collect(self::SCHOOLS)->firstWhere('slug', $school->slug) ?? ['campuses' => ['Main campus']];
+
+        $report = ['loaded' => [], 'skipped' => []];
+        $previous = Tenant::school();
+        Tenant::set($school);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($school->id);
+        try {
+            $this->ensureRoles($school);
+            foreach ($order as $key) {
+                if ($this->sectionLoaded($school, $key)) {
+                    $report['skipped'][] = $key;
+
+                    continue;
+                }
+                match ($key) {
+                    'structure' => $this->seedCampusesAndGrades($school, $def),
+                    'staff' => $this->seedStaff($school, $faker),
+                    'setup' => $this->seedWorkflowsAndKnowledge($school),
+                    'forms' => $this->seedForms($school),
+                    'finance' => $this->seedFinance($school) ?? $this->seedDocumentTypes($school),
+                    'admissions' => $this->seedFamiliesAndInquiries($school, $faker, $this->staffByRole($school)),
+                    'capacity' => $this->seedCapacity($school),
+                    'calendar' => $this->seedAppointmentsAndMarketing($school, $this->staffByRole($school)),
+                };
+                $report['loaded'][] = $key;
+            }
+        } finally {
+            Tenant::set($previous);
+            app(PermissionRegistrar::class)->setPermissionsTeamId($previous?->id);
+        }
+
+        return $report;
+    }
+
+    /** Whether the demo rows for a section already exist in a school. Read without the tenant scope. */
+    public function sectionLoaded(School $school, string $key): bool
+    {
+        $inSchool = fn ($model) => $model::withoutGlobalScopes()->where('school_id', $school->id);
+
+        return match ($key) {
+            'structure' => $inSchool(Campus::class)->where('is_demo', true)->exists(),
+            'staff' => User::where('is_demo', true)->where('email', 'like', '%@'.$school->slug.'.demo')->exists(),
+            'setup' => $inSchool(Workflow::class)->where('name', self::WORKFLOW_NAME)->exists(),
+            'forms' => $inSchool(ApplicationForm::class)->where('is_demo', true)->exists(),
+            'finance' => $inSchool(FeeItem::class)->where('name', 'Registration fee')->exists(),
+            'admissions' => $inSchool(Inquiry::class)->where('is_demo', true)->exists(),
+            'capacity' => $inSchool(SeatCapacity::class)->exists(),
+            'calendar' => $inSchool(Appointment::class)->exists(),
+            default => false,
+        };
+    }
+
+    /** Staff accounts of a school, grouped by role name, in the shape the seeding methods expect. */
+    private function staffByRole(School $school): array
+    {
+        $rows = DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('roles.school_id', $school->id)
+            ->where('model_has_roles.model_type', User::class)
+            ->get(['model_has_roles.model_id', 'roles.name']);
+
+        $users = User::whereIn('id', $rows->pluck('model_id'))->get()->keyBy('id');
+        $out = [];
+        foreach ($rows as $row) {
+            if ($user = $users[$row->model_id] ?? null) {
+                $out[$row->name][] = $user;
+            }
+        }
+
+        return $out;
     }
 }

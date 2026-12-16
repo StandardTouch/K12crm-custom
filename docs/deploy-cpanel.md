@@ -57,7 +57,14 @@ cPanel has no long-running worker, so two cron jobs (*Cron Jobs* in cPanel, ever
 | `WORKFLOWS_ASYNC` | `false` | Set `true` once the queue cron job is running. |
 | `ANTHROPIC_API_KEY` | empty | Without it, the assistant uses the knowledge base only. |
 | `ANTHROPIC_TIMEOUT` | `20` | Seconds before a Claude call gives up and the canned answer is used. |
-| `AI_SEND_RECORDS` | `false` | Keep `false` unless the school agrees that summaries and reply drafts may send record text to Claude. |
+| `OPENROUTER_API_KEY` | empty | Needed only if a school uses OpenRouter. |
+| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | Leave as it is. |
+
+AI is off for every school until its admin turns it on in *Settings > AI*. That screen also chooses the provider (Claude or OpenRouter) and the model, and has a *Test connection* button. Record text (summaries and reply drafts) goes to the provider only when the school ticks that option too.
+
+## Deploy
+
+The deploy job runs on pushes to `main` and `full`.
 
 ## Staff sign-in and MFA
 
@@ -68,3 +75,5 @@ Staff sign in at `/login`. Two-factor sign-in is switched on per user from *Secu
 - `php artisan demo:remove` removes demo records in every school (or `--school=slug`). School setup, real staff and real records stay.
 - `php artisan demo:reset` wipes the demo schools and seeds them again.
 - Administrators can also remove a school's demo records from *Settings > Demo data*.
+- *Settings > Demo data* loads chosen sections into a school (structure, staff, workflows, forms, finance, admissions, capacity, calendar). Sections already loaded are skipped.
+- *New school* asks for the country (Saudi Arabia, UAE, Oman, or another Gulf country). The currency, VAT and time zone follow from it. Demo data can be loaded at the same time.

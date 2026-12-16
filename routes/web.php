@@ -14,6 +14,7 @@ use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SeatController;
+use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShellController;
@@ -66,6 +67,9 @@ $staffApp = function () {
     Route::post('/settings/integration', [SettingsController::class, 'integration']);
     Route::post('/settings/knowledge', [SettingsController::class, 'knowledgeStore']);
     Route::post('/settings/demo/remove', [SettingsController::class, 'removeDemo']);
+    Route::post('/settings/demo/load', [SettingsController::class, 'loadDemo']);
+    Route::post('/settings/ai', [SettingsController::class, 'saveAi']);
+    Route::post('/settings/ai/test', [SettingsController::class, 'testAi']);
 
     Route::get('/inquiries', [InquiryController::class, 'index']);
     Route::get('/inquiries/new', [InquiryController::class, 'create']);
@@ -145,6 +149,8 @@ $staffApp = function () {
 };
 
 Route::middleware(['auth:web'])->group(function () use ($staffApp) {
+    Route::get('/schools/new', [SchoolController::class, 'create']);
+    Route::post('/schools', [SchoolController::class, 'store']);
     Route::post('/switch-school/{school}', [AuthController::class, 'switchSchool']);
     $staffApp();
 

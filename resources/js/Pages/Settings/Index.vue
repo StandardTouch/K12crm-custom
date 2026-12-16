@@ -2,8 +2,9 @@
 import AppLayout from '../../Components/AppLayout.vue';
 import Wizard from '../../Components/Wizard.vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { ref, computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
+import axios from 'axios';
 
 const page = usePage();
 const { t } = useI18n();
@@ -11,6 +12,7 @@ const { t } = useI18n();
 const props = defineProps({
     school: Object, themes: Array, campuses: Array, grades: Array, staff: Array, roles: Array, integrations: Array,
     driverMap: Object, knowledge: Array, documentTypes: Array, customFields: Array, featureFlags: Object, setup: Array, canEdit: Boolean,
+    ai: Object, aiModels: Object, demoSections: Array,
 });
 
 const profile = useForm({ name: props.school.name, city: props.school.city, tagline: props.school.tagline ?? '', theme: props.school.theme });
@@ -52,6 +54,33 @@ const demo = computed(() => page.props.demo);
 function removeDemo() {
     if (!window.confirm(t('settings.removeDemoConfirm'))) return;
     router.post('/settings/demo/remove', {}, { preserveScroll: true });
+}
+
+const aiForm = useForm({
+    enabled: props.ai.enabled, coach: props.ai.coach, records: props.ai.records,
+    provider: props.ai.provider, model: props.ai.model ?? '',
+});
+const aiTesting = ref(false);
+const aiTestResult = ref(null);
+const demoPick = ref([]);
+
+function saveAi() {
+    aiForm.transform((d) => ({ ...d, model: d.model || null })).post('/settings/ai', { preserveScroll: true });
+}
+async function testAi() {
+    aiTesting.value = true;
+    aiTestResult.value = null;
+    try {
+        const { data } = await axios.post('/settings/ai/test');
+        aiTestResult.value = data;
+    } catch (e) {
+        aiTestResult.value = { ok: false };
+    } finally {
+        aiTesting.value = false;
+    }
+}
+function loadDemo() {
+    router.post('/settings/demo/load', { sections: demoPick.value }, { preserveScroll: true, onSuccess: () => (demoPick.value = []) });
 }
 </script>
 
@@ -157,6 +186,54 @@ function removeDemo() {
                     <h2 class="font-semibold">{{ $t('settings.documentTypes') }}</h2>
                     <div v-for="d in documentTypes" :key="d.id" class="flex justify-between text-sm"><span>{{ d.name }}</span><span v-if="d.is_confidential" class="badge bg-canvas">{{ $t('settings.confidential') }}</span></div>
                 </div>
+                <div class="card space-y-3 lg:col-span-2">
+                    <h2 class="font-semibold">{{ $t('settings.aiTitle') }}</h2>
+                    <p class="text-xs text-muted">{{ $t('settings.aiHelp') }}</p>
+                    <label class="flex items-center gap-2 text-sm font-semibold"><input v-model="aiForm.enabled" type="checkbox" :disabled="!canEdit" /> {{ $t('settings.aiEnabled') }}</label>
+                    <div class="ms-6 space-y-2" :class="{ 'opacity-50': !aiForm.enabled }">
+                        <label class="flex items-center gap-2 text-sm"><input v-model="aiForm.coach" type="checkbox" :disabled="!canEdit || !aiForm.enabled" /> {{ $t('settings.aiCoach') }}</label>
+                        <label class="flex items-center gap-2 text-sm"><input v-model="aiForm.records" type="checkbox" :disabled="!canEdit || !aiForm.enabled" /> {{ $t('settings.aiRecords') }}</label>
+                        <div class="grid gap-2 md:grid-cols-2">
+                            <div>
+                                <label class="label" for="aiprov">{{ $t('settings.aiProvider') }}</label>
+                                <select id="aiprov" v-model="aiForm.provider" class="input" :disabled="!canEdit">
+                                    <option value="anthropic">{{ $t('settings.anthropic') }}</option>
+                                    <option value="openrouter">{{ $t('settings.openrouter') }}</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="label" for="aimodel">{{ $t('settings.aiModel') }}</label>
+                                <input id="aimodel" v-model="aiForm.model" class="input" list="ai-models" :disabled="!canEdit" :placeholder="aiModels[aiForm.provider]?.[0]" />
+                                <datalist id="ai-models"><option v-for="m in aiModels[aiForm.provider]" :key="m" :value="m" /></datalist>
+                                <p class="text-xs text-muted">{{ $t('settings.aiModelHelp') }}</p>
+                            </div>
+                        </div>
+                        <div class="text-xs">
+                            <span class="badge" :class="ai.keyConfigured[aiForm.provider] ? 'bg-brand-info/30' : 'bg-canvas'">
+                                {{ ai.keyConfigured[aiForm.provider] ? $t('settings.aiKeyOk') : $t('settings.aiKeyMissing') }}
+                            </span>
+                        </div>
+                    </div>
+                    <p v-if="!aiForm.enabled" class="text-xs text-muted">{{ $t('settings.aiOff') }}</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button v-if="canEdit" type="button" class="btn-primary" :disabled="aiForm.processing" @click="saveAi">{{ $t('settings.aiSave') }}</button>
+                        <button v-if="canEdit" type="button" class="btn-ghost" :disabled="aiTesting" @click="testAi">{{ $t('settings.aiTest') }}</button>
+                        <span v-if="aiTestResult" class="text-sm" :class="aiTestResult.ok ? 'text-brand-primary' : 'text-brand-danger'">
+                            {{ aiTestResult.ok ? $t('settings.aiTestOk') : $t('settings.aiTestFail') }}
+                        </span>
+                    </div>
+                </div>
+
+                <div v-if="canEdit" class="card space-y-3">
+                    <h2 class="font-semibold">{{ $t('settings.demoLoadTitle') }}</h2>
+                    <p class="text-xs text-muted">{{ $t('settings.demoLoadHelp') }}</p>
+                    <label v-for="sec in demoSections" :key="sec.key" class="flex items-center justify-between gap-2 text-sm">
+                        <span class="flex items-center gap-2"><input v-model="demoPick" type="checkbox" :value="sec.key" :disabled="sec.loaded" /> {{ sec.label }}</span>
+                        <span v-if="sec.loaded" class="text-xs text-muted">{{ $t('settings.demoAlready') }}</span>
+                    </label>
+                    <button type="button" class="btn-primary" :disabled="!demoPick.length" @click="loadDemo">{{ $t('settings.demoLoad') }}</button>
+                </div>
+
                 <div v-if="demo" class="card space-y-2">
                     <h2 class="font-semibold">{{ $t('settings.demoTitle') }}</h2>
                     <p class="text-xs text-muted">{{ $t('settings.demoHelp') }}</p>

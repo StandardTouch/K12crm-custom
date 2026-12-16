@@ -1,9 +1,12 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import axios from 'axios';
 import { useI18n } from 'vue-i18n';
+import { usePage } from '@inertiajs/vue3';
 
 const { t } = useI18n();
+const page = usePage();
+const aiOn = computed(() => !!page.props.ai?.usable);
 const props = defineProps({ open: Boolean, endpoint: { type: String, default: '/ai/ask' } });
 const emit = defineEmits(['close']);
 const question = ref('');
@@ -38,6 +41,10 @@ async function ask() {
                 <button class="btn-ghost" @click="emit('close')">{{ $t('assistant.close') }}</button>
             </div>
             <div class="flex-1 space-y-3 overflow-y-auto p-4">
+                <div v-if="!aiOn" class="rounded-xl bg-canvas p-3 text-xs text-muted">
+                    {{ $t('assistant.aiOffNotice') }}
+                    <a v-if="page.props.auth?.can?.['settings.edit']" :href="(page.props.schoolBase ?? '') + '/settings'" class="font-semibold text-brand-primary">{{ $t('assistant.aiOffLink') }}</a>
+                </div>
                 <div v-if="!history.length" class="text-sm text-muted">{{ $t('assistant.tryHint') }}</div>
                 <div v-for="(m, i) in history" :key="i" :class="m.from === 'you' ? 'ms-10 bg-canvas' : 'me-10 bg-brand-primary/10'" class="rounded-xl p-3 text-sm">
                     {{ m.text }}
