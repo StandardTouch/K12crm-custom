@@ -61,6 +61,28 @@ Out of bounds for any mode: admission decisions, new offers, discounts, fee exce
 - The school is marked `Ready` only after an authenticated test call confirms the profile answers and sees only that school's data. Until then Coach and Assistant use the Direct driver (if AI is on) and Autopilot stays unavailable.
 - Hermes runs on the Dokploy server. The CRM runs on cPanel. They talk over HTTPS with the per-profile key and an IP allowlist. This is a change from the scope's "private endpoint" and needs a decision (see section 8).
 
+### 2.5 Turning the AI engine on, feature by feature
+
+Settings > AI gets one master switch, **AI engine**, off by default. While it is off, every AI button is hidden or shows "AI is off" and the CRM runs on rules and canned text. Turning it on reveals a list of features, each with its own switch (all off until the admin picks them):
+
+| Feature switch | What it turns on |
+| --- | --- |
+| Lead briefing (Coach) | Review lead and Coach me on the lead page. |
+| Reply feedback (Coach) | Checks a staff draft before it is sent. |
+| Stage coaching (Coach) | Playbook guidance for qualification, tours, fee objections, offers. |
+| Role-play practice (Coach) | Practice chats with a fictional parent, with a score. |
+| Manager review (Coach) | Missed commitments, repeated objections, coaching items. |
+| Reply drafts (Assistant) | Draft WhatsApp or email replies for staff to send. |
+| Tasks, tags and facts (Assistant) | Suggested tasks, tag suggestions, facts into lead memory. |
+| Handover notes (Assistant) | Summary for a colleague or manager. |
+| Knowledge-base assistant | The parent-facing and staff assistant answers with the model. |
+| Daily opportunity queue | Ranked leads with the next action. |
+| Forecast and missing question | Priority tier, evidence and the one useful question. |
+| Autopilot | Shows Enable autopilot on leads. Each lead and channel still needs its own activation. |
+| Send record text to the model | Allows record text in prompts. Off means only the minimum non-identifying facts go out. |
+
+The existing "AI coach and replies" switches from `full` become part of this list. Every server endpoint checks both the master switch and the feature switch, and the user's permission, so hiding a button is never the only control. Turning the engine off stops autopilot sends straight away and cancels queued AI sends, with the reason recorded.
+
 ## 3. Data model
 
 New tables, all with `school_id` and the `BelongsToSchool` scope:
