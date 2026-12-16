@@ -107,6 +107,24 @@
     "hermesSchoolKey": "School key (optional)",
     "keepSaved": "Leave blank to keep the saved key",
     "hermesSave": "Save Hermes details",
-    "hermesSetUp": "Set up profile now"
+    "hermesSetUp": "Set up profile now",
+    "playbooksTitle": "Playbooks",
+    "playbooksHelp": "Short stage guidance the Coach may use. Only playbooks an admissions manager has approved are used.",
+    "playbooksEmpty": "No playbooks yet.",
+    "approved": "Approved",
+    "draft": "Draft",
+    "approve": "Approve",
+    "titleEn": "Title (English)",
+    "bodyEn": "Guidance (English)",
+    "titleAr": "Title (Arabic)",
+    "bodyAr": "Guidance (Arabic)",
+    "addPlaybook": "Add playbook",
+    "stages": {
+      "qualification": "Qualification",
+      "pre_tour": "Before the tour",
+      "post_tour": "After the tour",
+      "fee_objection": "Fee objection",
+      "offer_acceptance": "Offer acceptance"
+    }
   }
 }

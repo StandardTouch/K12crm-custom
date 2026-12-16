@@ -107,6 +107,24 @@
     "hermesSchoolKey": "مفتاح المدرسة (اختياري)",
     "keepSaved": "اتركه فارغاً للإبقاء على المفتاح المحفوظ",
     "hermesSave": "حفظ بيانات Hermes",
-    "hermesSetUp": "إعداد الملف الآن"
+    "hermesSetUp": "إعداد الملف الآن",
+    "playbooksTitle": "الأدلة الإرشادية",
+    "playbooksHelp": "توجيهات قصيرة لكل مرحلة يستخدمها المدرب. تُستخدم فقط الأدلة التي وافق عليها مدير القبول.",
+    "playbooksEmpty": "لا توجد أدلة بعد.",
+    "approved": "معتمد",
+    "draft": "مسودة",
+    "approve": "اعتماد",
+    "titleEn": "العنوان (إنجليزي)",
+    "bodyEn": "التوجيه (إنجليزي)",
+    "titleAr": "العنوان (عربي)",
+    "bodyAr": "التوجيه (عربي)",
+    "addPlaybook": "إضافة دليل",
+    "stages": {
+      "qualification": "التأهيل",
+      "pre_tour": "قبل الجولة",
+      "post_tour": "بعد الجولة",
+      "fee_objection": "اعتراض على الرسوم",
+      "offer_acceptance": "قبول العرض"
+    }
   }
 }
