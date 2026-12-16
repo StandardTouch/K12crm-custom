@@ -125,6 +125,12 @@
       "post_tour": "After the tour",
       "fee_objection": "Fee objection",
       "offer_acceptance": "Offer acceptance"
-    }
+    },
+    "ownOpenrouterKey": "This school's OpenRouter key (optional)",
+    "ownKeySet": "A school key is saved. Its spend is tracked separately.",
+    "ownKeyNone": "No school key: the server key is used.",
+    "spendCap": "Monthly spend cap in USD (0 = no cap)",
+    "spendThisMonth": "Spent this month: {amount} USD. When the cap is reached, AI stops and rules answer instead.",
+    "saveSpend": "Save key and cap"
   }
 }

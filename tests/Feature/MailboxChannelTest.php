@@ -84,3 +84,36 @@ it('forecast backtest runs and says probabilities stay hidden on a small sample'
         ->expectsOutputToContain('Sample too small')
         ->assertExitCode(0);
 });
+
+it('stops model calls once the monthly spend cap is reached, and records the cost of each call', function () {
+    $school = makeSchool('ai-cap');
+    config(['services.openrouter.key' => 'server-key']);
+    Tenant::set($school);
+    $school->update(['settings' => array_replace($school->settings ?? [], ['ai' => ['enabled' => true, 'provider' => 'openrouter', 'features' => ['briefing' => true], 'spend_cap_usd' => 1.0]])]);
+    Tenant::set($school->fresh());
+    $lead = inquiryIn($school);
+    Http::fake(['openrouter.ai/*' => Http::response(['choices' => [['message' => ['content' => 'Tier Warm.']]], 'usage' => ['cost' => 0.4]])]);
+
+    $first = \App\Services\AiSales\Coach::briefing($lead);
+    expect($first['mode'])->toBe('llm')
+        ->and(\App\Models\AiAction::latest('id')->first()->cost)->toEqualWithDelta(0.4, 0.0001);
+
+    \App\Models\AiAction::query()->update(['cost' => 1.5]); // month is now over the cap
+    Http::fake(['openrouter.ai/*' => Http::response(['choices' => [['message' => ['content' => 'x']]]])]);
+    $second = \App\Services\AiSales\Coach::briefing($lead);
+
+    expect($second['mode'])->toBe('rules');
+    Http::assertSentCount(0);
+});
+
+it('uses the school\'s own OpenRouter key when one is saved, encrypted', function () {
+    $school = makeSchool('ai-ownkey');
+    $staff = staffIn($school, 'School administrator');
+    $this->actingAs($staff)->withSession(['school_id' => $school->id])
+        ->post('/settings/ai/spend', ['openrouter_key' => 'sk-or-school-123', 'spend_cap_usd' => 50])->assertRedirect();
+
+    $raw = \DB::table('schools')->where('id', $school->id)->value('settings');
+    expect($raw)->not->toContain('sk-or-school-123');
+    Tenant::set($school->fresh());
+    expect(\App\Services\Ai::openrouterKey($school->fresh()))->toBe('sk-or-school-123');
+});

@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Models\Application;
 use App\Models\Inquiry;
 use App\Models\KnowledgeEntry;
+use App\Models\AiAction;
 use App\Models\School;
 use App\Support\Tenant;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -58,12 +60,53 @@ class Ai
         return (bool) $settings['enabled'] && self::providerKeyConfigured($settings['provider']);
     }
 
+    /** Cost reported by the last OpenRouter call, in USD. Read by AiGateway to record spend. */
+    private static ?float $lastCost = null;
+
+    public static function lastCost(): ?float
+    {
+        return self::$lastCost;
+    }
+
+    /** The school's own OpenRouter key (encrypted in settings), or the server default. */
+    public static function openrouterKey(?School $school = null): ?string
+    {
+        $school ??= Tenant::school();
+        $enc = $school?->setting('ai_keys.openrouter');
+        if ($enc) {
+            try {
+                return Crypt::decryptString($enc);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return config('services.openrouter.key') ?: null;
+    }
+
     public static function providerKeyConfigured(string $provider): bool
     {
         return (bool) match ($provider) {
-            'openrouter' => config('services.openrouter.key'),
+            'openrouter' => self::openrouterKey(),
             default => config('services.anthropic.key'),
         };
+    }
+
+    /** Money spent through the model this calendar month, from recorded call costs. */
+    public static function monthSpend(?School $school = null): float
+    {
+        $school ??= Tenant::school();
+
+        return (float) AiAction::where('school_id', $school?->id)->where('created_at', '>=', now()->startOfMonth())->sum('cost');
+    }
+
+    /** True when a monthly cap is set and reached. Calls then stop and rules or canned text answer. */
+    public static function spendCapReached(?School $school = null): bool
+    {
+        $school ??= Tenant::school();
+        $cap = (float) ($school?->setting('ai.spend_cap_usd') ?? 0);
+
+        return $cap > 0 && self::monthSpend($school) >= $cap;
     }
 
     public static function answer(string $question, string $language = 'en'): array
@@ -212,7 +255,8 @@ class Ai
     public static function complete(string $system, string $prompt, int $maxTokens = 300, ?array $settings = null): ?string
     {
         $settings ??= self::aiSettings();
-        if (!$settings['enabled'] || !self::providerKeyConfigured($settings['provider'])) {
+        self::$lastCost = null;
+        if (!$settings['enabled'] || !self::providerKeyConfigured($settings['provider']) || self::spendCapReached()) {
             return null;
         }
 
@@ -220,7 +264,7 @@ class Ai
 
         try {
             if ($settings['provider'] === 'openrouter') {
-                $res = Http::withToken(config('services.openrouter.key'))
+                $res = Http::withToken(self::openrouterKey())
                     ->acceptJson()
                     ->timeout($timeout)
                     ->post(rtrim(config('services.openrouter.base'), '/').'/chat/completions', [
@@ -232,6 +276,7 @@ class Ai
                         ],
                     ]);
                 $text = $res->successful() ? data_get($res->json(), 'choices.0.message.content') : null;
+                self::$lastCost = $res->successful() ? (float) data_get($res->json(), 'usage.cost', 0) : null;
             } else {
                 $res = Http::withHeaders([
                     'x-api-key' => config('services.anthropic.key'),

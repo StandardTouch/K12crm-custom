@@ -71,6 +71,11 @@ class SettingsController extends Controller
                 'profile' => \App\Models\HermesProfile::first()?->only(['profile', 'status', 'last_error', 'verified_at']),
             ],
             'playbooks' => \App\Models\Playbook::latest()->get(),
+            'spend' => [
+                'month' => round(Ai::monthSpend($school), 4),
+                'cap' => (float) ($school->setting('ai.spend_cap_usd') ?? 0),
+                'hasOwnKey' => (bool) $school->setting('ai_keys.openrouter'),
+            ],
             'demoSections' => collect(DemoSeeder::SECTIONS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label, 'loaded' => $this->sectionLoaded($school, $key)])->values(),
         ]);
     }
@@ -102,6 +107,7 @@ class SettingsController extends Controller
             'autopilot.blocked_days.*' => 'integer|min:0|max:6',
         ]);
         $school = Tenant::school();
+        $data['spend_cap_usd'] = $school->setting('ai.spend_cap_usd'); // kept by the spend form, not reset here
         // Only known feature names are stored. Everything not ticked is off.
         $data['features'] = collect(array_keys(Ai::FEATURES))->mapWithKeys(fn ($f) => [$f => (bool) ($data['features'][$f] ?? false)])->all();
         $data['autopilot'] = array_filter($data['autopilot'] ?? [], fn ($v) => $v !== null);
@@ -145,6 +151,23 @@ class SettingsController extends Controller
             }
         }
         $setting->fill(['driver' => $data['driver'], 'config' => $config])->save();
+
+        return $this->ok(__('aiSales.saved'));
+    }
+
+    /** Per-school OpenRouter key (encrypted) and a monthly spend cap in USD. 0 means no cap. */
+    public function saveAiSpend(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate(['openrouter_key' => 'nullable|string|max:300', 'spend_cap_usd' => 'nullable|numeric|min:0|max:100000']);
+        $school = Tenant::school();
+        $keys = $school->setting('ai_keys', []);
+        if (filled($data['openrouter_key'] ?? null)) {
+            $keys['openrouter'] = \Illuminate\Support\Facades\Crypt::encryptString($data['openrouter_key']);
+        }
+        $ai = $school->setting('ai', []);
+        $ai['spend_cap_usd'] = (float) ($data['spend_cap_usd'] ?? 0);
+        $school->update(['settings' => array_replace($school->settings ?? [], ['ai_keys' => $keys, 'ai' => $ai])]);
 
         return $this->ok(__('aiSales.saved'));
     }

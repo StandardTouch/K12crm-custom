@@ -11,5 +11,5 @@ class AiAction extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['fields_sent' => 'array', 'input_refs' => 'array'];
+    protected $casts = ['fields_sent' => 'array', 'input_refs' => 'array', 'cost' => 'decimal:6'];
 }

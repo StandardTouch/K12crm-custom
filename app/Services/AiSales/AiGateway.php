@@ -52,10 +52,11 @@ class AiGateway
             'engine' => $engine->name(),
             'provider' => $engine->name() === 'direct' ? Ai::aiSettings()['provider'] : $engine->name(),
             'model' => Ai::aiSettings()['model'],
+            'cost' => $text === null ? null : Ai::lastCost(),
             'fields_sent' => $text === null ? [] : $ctx['fields'],
             'output' => $text ?? $fallbackText(),
             'status' => $text === null ? 'failed' : 'draft',
-            'stop_reason' => $text === null ? 'no model answer, rules used' : null,
+            'stop_reason' => $text === null ? (Ai::spendCapReached() ? 'monthly spend cap reached, rules used' : 'no model answer, rules used') : null,
             'policy_version' => self::POLICY_VERSION,
             'user_id' => auth('web')->id(),
         ]);

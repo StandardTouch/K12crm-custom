@@ -12,7 +12,7 @@ const { t } = useI18n();
 const props = defineProps({
     school: Object, themes: Array, campuses: Array, grades: Array, staff: Array, roles: Array, integrations: Array,
     driverMap: Object, knowledge: Array, documentTypes: Array, customFields: Array, featureFlags: Object, setup: Array, canEdit: Boolean,
-    ai: Object, aiModels: Object, aiFeatures: Object, hermes: Object, playbooks: Array, demoSections: Array,
+    ai: Object, aiModels: Object, aiFeatures: Object, hermes: Object, playbooks: Array, spend: Object, demoSections: Array,
 });
 
 const profile = useForm({ name: props.school.name, city: props.school.city, tagline: props.school.tagline ?? '', theme: props.school.theme });
@@ -64,6 +64,10 @@ const aiForm = useForm({
     autopilot: { followup_limit: props.ai.autopilot?.followup_limit ?? 3, hours_start: props.ai.autopilot?.hours_start ?? 8, hours_end: props.ai.autopilot?.hours_end ?? 20, blocked_days: props.ai.autopilot?.blocked_days ?? [] },
 });
 const featureGroups = ['coach', 'assistant', 'autopilot', 'privacy'];
+const spendForm = useForm({ openrouter_key: '', spend_cap_usd: props.spend?.cap ?? 0 });
+function saveSpend() {
+    spendForm.post('/settings/ai/spend', { preserveScroll: true, onSuccess: () => spendForm.reset('openrouter_key') });
+}
 const hermesForm = useForm({ base_url: props.hermes.base_url ?? '', route_pattern: props.hermes.route_pattern ?? '/p/school-{id}/v1', admin_key: '', school_key: '' });
 function saveHermes() {
     hermesForm.post('/settings/hermes', { preserveScroll: true, onSuccess: () => hermesForm.reset('admin_key', 'school_key') });
@@ -233,6 +237,19 @@ function loadDemo() {
                             </div>
                         </div>
                         <p class="text-xs text-muted">{{ $t('aiSales.autopilotHelp') }}</p>
+                        <div class="grid gap-2 md:grid-cols-2">
+                            <div>
+                                <label class="label" for="okey">{{ $t('aiSales.ownOpenrouterKey') }}</label>
+                                <input id="okey" v-model="spendForm.openrouter_key" type="password" class="input" :disabled="!canEdit" :placeholder="spend.hasOwnKey ? $t('aiSales.keepSaved') : 'sk-or-…'" autocomplete="off" />
+                                <p class="text-xs text-muted">{{ spend.hasOwnKey ? $t('aiSales.ownKeySet') : $t('aiSales.ownKeyNone') }}</p>
+                            </div>
+                            <div>
+                                <label class="label" for="cap">{{ $t('aiSales.spendCap') }}</label>
+                                <input id="cap" v-model.number="spendForm.spend_cap_usd" type="number" min="0" step="1" class="input" :disabled="!canEdit" />
+                                <p class="text-xs text-muted">{{ $t('aiSales.spendThisMonth', { amount: spend.month }) }}</p>
+                                <button v-if="canEdit" type="button" class="btn-ghost mt-1" :disabled="spendForm.processing" @click="saveSpend">{{ $t('aiSales.saveSpend') }}</button>
+                            </div>
+                        </div>
                         <div class="grid gap-2 md:grid-cols-2">
                             <div>
                                 <label class="label" for="aiprov">{{ $t('settings.aiProvider') }}</label>

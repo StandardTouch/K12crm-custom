@@ -72,6 +72,7 @@ $staffApp = function () {
     Route::post('/settings/ai', [SettingsController::class, 'saveAi']);
     Route::post('/settings/ai/test', [SettingsController::class, 'testAi']);
     Route::post('/settings/channel', [SettingsController::class, 'saveChannel']);
+    Route::post('/settings/ai/spend', [SettingsController::class, 'saveAiSpend']);
     Route::post('/settings/hermes', [SettingsController::class, 'saveHermes']);
     Route::post('/settings/hermes/provision', [SettingsController::class, 'provisionHermes']);
 
