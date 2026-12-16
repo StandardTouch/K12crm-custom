@@ -176,15 +176,17 @@ New permissions, added to `Access`:
 
 Suggested defaults: officers get coach, assist, tags.apply, forecast.view. Managers add autopilot.enable, autopilot.manage, review, tags.manage. School administrators get everything. Principals and group administrators get review and forecast.view.
 
-## 8. Decisions needed
+## 8. Decisions (Hamzah, 16 Dec 2026)
 
-1. Hermes hosting: confirm the Hermes version on the Dokploy server, whether it supports `profile create --no-alias` and `/p/<profile>/v1` routing, and whether new profiles load without a gateway restart.
-2. Network path between cPanel (CRM) and Dokploy (Hermes): HTTPS with per-profile keys and an IP allowlist, or a private network or VPN.
-3. WhatsApp provider: Meta Cloud API directly or a BSP. Which approved templates exist per school.
-4. Email: Google Workspace or Microsoft 365 mailboxes per school (API threading), or IMAP and SMTP.
-5. Forecast target per school: enrolled within 60 days, accepted offer, or cleared deposit.
-6. Model provider region and data residency for Saudi (SDAIA) and UAE (PDPL) schools.
-7. Who approves playbooks and knowledge-base updates in each school.
+1. **Hermes** is installed during deploy. Settings > AI > Hermes takes the connection details (base URL, admin API key for provisioning, profile route pattern, optional per-school key override). With no details, schools stay on the Direct driver and Hermes shows *Not connected*.
+2. **CRM to Hermes link:** HTTPS with a key per school profile, plus an optional IP allowlist note in the deploy guide.
+3. **WhatsApp:** Meta Cloud API driver first. A provider interface also covers BSPs: Unifonic and Twilio drivers are added as configurable stubs that can be filled in when a contract exists.
+4. **Mailboxes:** Google Workspace (Gmail API), Microsoft 365 (Graph API) or SMTP and IMAP. Threading uses Message-ID, In-Reply-To and References for all three, plus the provider thread ID where there is one.
+5. **Forecast target:** enrolled within 60 days by default, changeable per school. The setting has a short explanation for the person filling it in (what the target means, how long the window is, and that a probability only appears once there is enough history).
+6. **Data residency:** no rule for now. The CRM still logs which fields were sent to the model.
+7. **Playbooks and knowledge base:** approved by the admissions manager (permission `ai.playbooks.approve`).
+8. **Autopilot limits:** preset to 3 follow-ups per lead, sending 8am to 8pm school time, no Friday sends for Saudi schools. All of these are configurable per school, and the follow-up limit per lead too.
+9. **Branch:** `ai-enabled`.
 
 ## 9. Model routing used for this work
 
