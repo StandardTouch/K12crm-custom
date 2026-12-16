@@ -15,19 +15,14 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: k12crm_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
-          --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
       - uses: actions/checkout@v4
+
+      - name: Start MySQL 8 on the runner
+        run: |
+          sudo systemctl start mysql.service
+          sudo mysql -uroot -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY 'root'; CREATE DATABASE IF NOT EXISTS k12crm_test;"
+          mysql -h127.0.0.1 -uroot -proot -e "SELECT VERSION();"
 
       - uses: shivammathur/setup-php@v2
         with:
