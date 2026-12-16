@@ -4,48 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Guardian;
 use App\Models\School;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
+/**
+ * Parent sign-in (own guard) and staff school switching. Staff sign-in, MFA and
+ * password reset are handled by Fortify (see FortifyServiceProvider).
+ */
 class AuthController extends Controller
 {
-    public function showLogin()
-    {
-        return Inertia::render('Auth/Login', [
-            'demoAccounts' => User::where('is_demo', true)->orderBy('id')->get(['email', 'name'])
-                ->map(fn ($u) => ['email' => $u->email, 'name' => $u->name]),
-        ]);
-    }
-
-    public function login(Request $request)
-    {
-        $data = $request->validate(['email' => 'required|email', 'password' => 'required']);
-
-        if (!Auth::guard('web')->attempt($data, true)) {
-            return back()->withErrors(['email' => 'These details do not match our records.'])->onlyInput('email');
-        }
-
-        $request->session()->regenerate();
-        $user = Auth::guard('web')->user();
-        $first = $user->schools()->orderBy('schools.id')->first();
-        if ($first) {
-            $request->session()->put('school_id', $first->id);
-        }
-
-        return redirect()->intended('/');
-    }
-
-    public function logout(Request $request)
-    {
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect('/login');
-    }
-
     public function switchSchool(Request $request, School $school)
     {
         abort_unless($request->user()->schools()->where('schools.id', $school->id)->exists(), 404);
@@ -62,25 +33,35 @@ class AuthController extends Controller
         return back()->withCookie(cookie('locale', $locale, 60 * 24 * 365));
     }
 
-    public function showParentLogin()
+    public function showParentLogin(Request $request)
     {
         return Inertia::render('Parent/Login', [
             'demoParents' => Guardian::withoutGlobalScopes()->where('is_demo', true)->where('is_primary', true)->orderBy('id')->limit(3)->get(['email', 'name'])
                 ->map(fn ($g) => ['email' => $g->email, 'name' => $g->name]),
+            'status' => $request?->session()?->get('status'),
         ]);
     }
 
     public function parentLogin(Request $request)
     {
         $data = $request->validate(['email' => 'required|email', 'password' => 'required']);
+        $key = 'parent-login|'.Str::lower($data['email']).'|'.$request->ip();
 
-        $guardian = Guardian::withoutGlobalScopes()->where('email', $data['email'])->first();
-        if (!$guardian || !\Illuminate\Support\Facades\Hash::check($data['password'], $guardian->password ?? '')) {
-            return back()->withErrors(['email' => 'These details do not match our records.']);
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return back()->withErrors(['email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)])])->onlyInput('email');
         }
 
+        $guardian = Guardian::withoutGlobalScopes()->where('email', $data['email'])->first();
+        if (!$guardian || !Hash::check($data['password'], $guardian->password ?? '')) {
+            RateLimiter::hit($key, 60);
+
+            return back()->withErrors(['email' => __('auth.failed')])->onlyInput('email');
+        }
+
+        RateLimiter::clear($key);
         Auth::guard('parent')->login($guardian, true);
         $request->session()->regenerate();
+        $request->session()->put('last_active_at', now()->timestamp);
 
         return redirect('/parent');
     }

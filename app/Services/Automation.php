@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Models\Workflow;
 use App\Support\Tenant;
 use App\Models\WorkflowRun;
+use App\Jobs\RunWorkflows;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -16,7 +17,23 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Automation
 {
+    /**
+     * Fires a trigger. Runs inline by default; with WORKFLOWS_ASYNC=true it is queued
+     * (database queue, worker run by cron on the server) so the request never waits on it.
+     */
     public static function fire(string $trigger, Model $subject, array $context = []): void
+    {
+        if (config('queue.async_workflows') && Tenant::id()) {
+            RunWorkflows::dispatch(Tenant::id(), $trigger, $subject::class, $subject->getKey(), $context);
+
+            return;
+        }
+
+        self::run($trigger, $subject, $context);
+    }
+
+    /** Runs the workflows now. Called inline or from the queue job. */
+    public static function run(string $trigger, Model $subject, array $context = []): void
     {
         $workflows = Workflow::where('trigger', $trigger)->where('is_active', true)->get();
 

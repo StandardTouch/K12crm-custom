@@ -24,22 +24,23 @@ const themeVars = computed(() => {
     };
 });
 
+const base = computed(() => page.props.schoolBase ?? '');
 const nav = computed(() => [
-    { href: '/', label: t('nav.dashboard'), show: true },
-    { href: '/inquiries', label: t('nav.inquiries'), show: can.value['inquiries.view'] },
-    { href: '/pipeline', label: t('nav.pipeline'), show: can.value['applications.view'] },
-    { href: '/applications', label: t('nav.applications'), show: can.value['applications.view'] },
-    { href: '/forms', label: t('nav.forms'), show: can.value['forms.view'] },
-    { href: '/seats', label: t('nav.seats'), show: can.value['seats.view'] },
-    { href: '/calendar', label: t('nav.calendar'), show: can.value['calendar.view'] },
-    { href: '/inbox', label: t('nav.inbox'), show: can.value['inbox.view'] },
-    { href: '/finance', label: t('nav.finance'), show: can.value['invoices.view'] },
-    { href: '/reports', label: t('nav.reports'), show: can.value['reports.view'] },
-    { href: '/automation', label: t('nav.automation'), show: can.value['automation.view'] },
-    { href: '/reenrolment', label: t('nav.reenrolment'), show: true },
-    { href: '/support', label: t('nav.support'), show: true },
-    { href: '/alumni', label: t('nav.alumni'), show: true },
-    { href: '/settings', label: t('nav.settings'), show: can.value['settings.view'] },
+    { href: base.value + '/', label: t('nav.dashboard'), show: true },
+    { href: base.value + '/inquiries', label: t('nav.inquiries'), show: can.value['inquiries.view'] },
+    { href: base.value + '/pipeline', label: t('nav.pipeline'), show: can.value['applications.view'] },
+    { href: base.value + '/applications', label: t('nav.applications'), show: can.value['applications.view'] },
+    { href: base.value + '/forms', label: t('nav.forms'), show: can.value['forms.view'] },
+    { href: base.value + '/seats', label: t('nav.seats'), show: can.value['seats.view'] },
+    { href: base.value + '/calendar', label: t('nav.calendar'), show: can.value['calendar.view'] },
+    { href: base.value + '/inbox', label: t('nav.inbox'), show: can.value['inbox.view'] },
+    { href: base.value + '/finance', label: t('nav.finance'), show: can.value['invoices.view'] },
+    { href: base.value + '/reports', label: t('nav.reports'), show: can.value['reports.view'] },
+    { href: base.value + '/automation', label: t('nav.automation'), show: can.value['automation.view'] },
+    { href: base.value + '/reenrolment', label: t('nav.reenrolment'), show: true },
+    { href: base.value + '/support', label: t('nav.support'), show: true },
+    { href: base.value + '/alumni', label: t('nav.alumni'), show: true },
+    { href: base.value + '/settings', label: t('nav.settings'), show: can.value['settings.view'] },
 ].filter((i) => i.show));
 
 function switchSchool(e) {
@@ -52,7 +53,7 @@ function setLocale() {
 function logout() {
     router.post('/logout');
 }
-const isActive = (href) => (href === '/' ? page.url === '/' : page.url.startsWith(href));
+const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.startsWith(href));
 </script>
 
 <template>

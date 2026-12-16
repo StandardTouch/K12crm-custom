@@ -15,7 +15,7 @@ Done:
 - Automation: four seeded workflows, idempotent runs.
 - AI: knowledge-base answers (Claude when ANTHROPIC_API_KEY is set, canned otherwise), summaries, reply drafts, translation stand-in, next steps, form drafting.
 - Reports: eight reports with CSV export (UTF-8 BOM for Arabic).
-- Settings: setup wizard with skip, colour themes (Alephya default, Ocean, Forest, Slate), integrations with status badges, knowledge base, feature flags.
+- Settings: setup wizard with skip, colour themes (Standard Touch default, Ocean, Forest, Slate), integrations with status badges, knowledge base, feature flags.
 - Demo: three schools, 210 inquiries, 72 applications, 28 staff, 44 students, `php artisan demo:reset`.
 - Tests: 27 Pest tests passing (isolation, permissions, parent isolation, stage rules, seats, payments and refunds, workflow idempotency, duplicates, AI, demo journey, smoke).
 

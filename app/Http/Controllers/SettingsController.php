@@ -20,9 +20,9 @@ use Inertia\Inertia;
 
 class SettingsController extends Controller
 {
-    /** Colour themes. Each one is a set of CSS variables. Alephya is the mock default. */
+    /** Colour themes. Each one is a set of CSS variables. Standard Touch is the mock default. */
     public const THEMES = [
-        'alephya' => ['name' => 'Alephya (default)', 'brand-primary' => '#8E3A9D', 'brand-accent' => '#FDB913', 'brand-danger' => '#E0287D', 'brand-info' => '#5BC5E8'],
+        'standard' => ['name' => 'Brand default', 'brand-primary' => '#8E3A9D', 'brand-accent' => '#FDB913', 'brand-danger' => '#E0287D', 'brand-info' => '#5BC5E8'],
         'ocean' => ['name' => 'Ocean', 'brand-primary' => '#1D4E89', 'brand-accent' => '#F2A541', 'brand-danger' => '#C8553D', 'brand-info' => '#4FB0C6'],
         'forest' => ['name' => 'Forest', 'brand-primary' => '#2F6B4F', 'brand-accent' => '#E9C46A', 'brand-danger' => '#D1495B', 'brand-info' => '#7FB685'],
         'slate' => ['name' => 'Slate', 'brand-primary' => '#3D4B5C', 'brand-accent' => '#F4A261', 'brand-danger' => '#E76F51', 'brand-info' => '#8AB6D6'],
@@ -66,6 +66,15 @@ class SettingsController extends Controller
         Tenant::school()->update(['theme' => $data['theme']]);
 
         return $this->ok('Colour theme updated.');
+    }
+
+    /** Removes this school's demo records. School setup, real staff and real records are kept. */
+    public function removeDemo(Request $request)
+    {
+        $this->must('settings.edit');
+        $counts = \App\Services\DemoData::remove(Tenant::id());
+
+        return back()->with('success', __('settings.demo_removed', ['count' => array_sum($counts)]));
     }
 
     public function integration(Request $request)

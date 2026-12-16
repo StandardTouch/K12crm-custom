@@ -38,5 +38,8 @@ return [
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+        'timeout' => (int) env('ANTHROPIC_TIMEOUT', 20),
+        // Summaries and reply drafts send record text to Claude. Off by default: they use the canned text unless this is on.
+        'send_records' => (bool) env('AI_SEND_RECORDS', false),
     ],
 ];

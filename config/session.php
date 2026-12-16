@@ -34,6 +34,12 @@ return [
 
     'lifetime' => (int) env('SESSION_LIFETIME', 120),
 
+    /*
+    | Staff and parents are signed out after this many minutes without a request.
+    | Set 0 to turn the idle timeout off.
+    */
+    'idle_minutes' => (int) env('SESSION_IDLE_MINUTES', 30),
+
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
     /*

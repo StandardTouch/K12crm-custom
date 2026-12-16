@@ -12,7 +12,7 @@ class Activities
         return Activity::create([
             'subject_type' => $subject->getMorphClass(),
             'subject_id' => $subject->getKey(),
-            'user_id' => $userId ?? auth()->id(),
+            'user_id' => $userId ?? auth('web')->id(),
             'type' => $type,
             'body' => $body,
             'outcome' => $outcome,

@@ -49,7 +49,7 @@ class DemoSeeder extends Seeder
     private const SCHOOLS = [
         [
             'name' => 'Al-Basma', 'slug' => 'al-basma', 'city' => 'Dubai', 'country' => 'AE',
-            'currency' => 'AED', 'vat' => 500, 'theme' => 'alephya', 'locale' => 'en', 'tz' => 'Asia/Dubai',
+            'currency' => 'AED', 'vat' => 500, 'theme' => 'standard', 'locale' => 'en', 'tz' => 'Asia/Dubai',
             'tagline' => 'Demo school, Dubai',
             'campuses' => ['Al Barsha', 'Mirdif'], 'logo' => '/brand/al-basma.png',
         ],

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\SettingsController;
+use App\Http\Middleware\ResolveUrlSchool;
 use App\Models\School;
 use App\Support\Access;
 use App\Support\Tenant;
@@ -39,7 +40,7 @@ class HandleInertiaRequests extends Middleware
                 'slug' => $school->slug,
                 'currency' => $school->currency,
                 'theme' => $school->theme,
-                'themeColors' => SettingsController::THEMES[$school->theme] ?? SettingsController::THEMES['alephya'],
+                'themeColors' => SettingsController::THEMES[$school->theme] ?? SettingsController::THEMES['standard'],
                 'logo' => $school->logo_path,
                 'tagline' => $school->tagline,
                 'timezone' => $school->timezone,
@@ -49,6 +50,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            'schoolBase' => $school && ResolveUrlSchool::isStaffUrl($request) ? '/s/'.$school->slug : '',
             'demo' => (bool) config('demo.enabled'),
         ];
     }

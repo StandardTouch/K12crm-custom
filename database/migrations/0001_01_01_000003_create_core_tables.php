@@ -26,7 +26,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('vat_basis_points')->default(0);
             $table->string('timezone')->default('Asia/Dubai');
             $table->string('default_locale', 5)->default('en');
-            $table->string('theme')->default('alephya');
+            $table->string('theme')->default('standard');
             $table->string('logo_path')->nullable();
             $table->string('tagline')->nullable();
             $table->string('academic_year')->default('2027-2028');

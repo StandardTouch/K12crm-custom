@@ -8,12 +8,12 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-/** Wipes only demo data (the demo education group and its schools, demo users) and reseeds. */
+/** Wipes the demo education group and its schools, then reseeds them. Use demo:remove to keep the school setup. */
 class DemoReset extends Command
 {
     protected $signature = 'demo:reset {--force : Skip the confirmation}';
 
-    protected $description = 'Wipe demo data and reseed it. Never touches non-demo rows.';
+    protected $description = 'Wipe the demo schools and reseed them. Never touches non-demo schools.';
 
     public function handle(): int
     {

@@ -28,7 +28,7 @@ class Pipeline
         }
 
         $needsApproval = in_array($to, ['Admission Approved', 'Rejected', 'Waitlisted'], true);
-        if ($needsApproval && !$system && !auth()->user()?->can('applications.approve')) {
+        if ($needsApproval && !$system && !auth('web')->user()?->can('applications.approve')) {
             throw new AuthorizationException('You need the approve permission for this decision.');
         }
 

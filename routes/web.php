@@ -14,6 +14,7 @@ use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SeatController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
@@ -24,12 +25,7 @@ use App\Models\Offer;
 use App\Models\Task;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect('/login'));
-
-// Staff login
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/logout', [AuthController::class, 'logout']);
+// Staff sign-in, MFA, password reset and sign-out are provided by Fortify.
 Route::post('/locale/{locale}', [AuthController::class, 'setLocale']);
 
 // Public school pages (no login). The school comes from the URL slug.
@@ -57,17 +53,19 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::post('/messages', [ParentController::class, 'message']);
 });
 
-// Staff app
-Route::middleware('auth:web')->group(function () {
+// Staff app. Each page is served twice: at the root (school from the session, used by the
+// app's own links) and under /s/{school} (school from the URL, which also sets the session school).
+$staffApp = function () {
     Route::get('/', DashboardController::class);
-    Route::post('/switch-school/{school}', [AuthController::class, 'switchSchool']);
 
     Route::get('/setup', fn () => redirect('/settings'));
+    Route::get('/security', [SecurityController::class, 'index']);
     Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::post('/settings/theme', [SettingsController::class, 'theme']);
     Route::post('/settings/integration', [SettingsController::class, 'integration']);
     Route::post('/settings/knowledge', [SettingsController::class, 'knowledgeStore']);
+    Route::post('/settings/demo/remove', [SettingsController::class, 'removeDemo']);
 
     Route::get('/inquiries', [InquiryController::class, 'index']);
     Route::get('/inquiries/new', [InquiryController::class, 'create']);
@@ -113,6 +111,7 @@ Route::middleware('auth:web')->group(function () {
     Route::get('/calendar', [CalendarController::class, 'index']);
     Route::post('/calendar', [CalendarController::class, 'store']);
     Route::post('/appointments/{appointment}/status', [CalendarController::class, 'status']);
+    Route::post('/appointments/{appointment}/reschedule', [CalendarController::class, 'reschedule']);
 
     Route::get('/finance', [FinanceController::class, 'index']);
     Route::post('/finance/fees', [FinanceController::class, 'feeStore']);
@@ -143,6 +142,11 @@ Route::middleware('auth:web')->group(function () {
     Route::get('/support', [ShellController::class, 'support']);
     Route::get('/alumni', [ShellController::class, 'alumni']);
     Route::get('/voice-ai', [ShellController::class, 'voiceAi']);
+};
 
-    Route::post('/logout', [AuthController::class, 'logout']);
+Route::middleware(['auth:web'])->group(function () use ($staffApp) {
+    Route::post('/switch-school/{school}', [AuthController::class, 'switchSchool']);
+    $staffApp();
+
+    Route::prefix('s/{school}')->group($staffApp);
 });

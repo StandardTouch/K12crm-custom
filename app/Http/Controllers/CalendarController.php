@@ -82,4 +82,31 @@ class CalendarController extends Controller
 
         return $this->ok('Marked as '.$data['status'].'.');
     }
+
+    /** Drag or resize on the calendar. The same clash check as booking applies. */
+    public function reschedule(Request $request, Appointment $appointment)
+    {
+        $this->must('calendar.edit');
+        $data = $request->validate([
+            'starts_at' => 'required|date',
+            'ends_at' => 'required|date|after:starts_at',
+        ]);
+
+        $start = \Carbon\Carbon::parse($data['starts_at']);
+        $end = \Carbon\Carbon::parse($data['ends_at']);
+        $clash = Appointment::where('id', '!=', $appointment->id)
+            ->where('campus_id', $appointment->campus_id)
+            ->where('status', 'Booked')
+            ->where('starts_at', '<', $end)
+            ->where('ends_at', '>', $start)
+            ->when($appointment->assignee_id, fn ($q, $id) => $q->where('assignee_id', $id))
+            ->exists();
+        if ($clash) {
+            return response()->json(['message' => __('calendar.clash')], 422);
+        }
+
+        $appointment->update(['starts_at' => $start, 'ends_at' => $end]);
+
+        return response()->json(['ok' => true]);
+    }
 }

@@ -38,7 +38,7 @@ function makeSchool(string $slug): School
     $school = School::create([
         'education_group_id' => $group->id, 'name' => ucfirst($slug).' School', 'slug' => $slug, 'city' => 'Dubai',
         'country' => 'AE', 'currency' => 'AED', 'vat_basis_points' => 500, 'timezone' => 'Asia/Dubai',
-        'default_locale' => 'en', 'theme' => 'alephya', 'is_demo' => true, 'settings' => ['setup' => []],
+        'default_locale' => 'en', 'theme' => 'standard', 'is_demo' => true, 'settings' => ['setup' => []],
     ]);
 
     Tenant::set($school);

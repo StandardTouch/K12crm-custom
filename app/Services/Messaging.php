@@ -28,7 +28,7 @@ class Messaging
             'body' => $body,
             'status' => 'Sent',
             'idempotency_key' => $idempotencyKey,
-            'user_id' => $userId ?? auth()->id(),
+            'user_id' => $userId ?? auth('web')->id(),
         ]);
     }
 

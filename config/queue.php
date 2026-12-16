@@ -16,6 +16,11 @@ return [
     'default' => env('QUEUE_CONNECTION', 'database'),
 
     /*
+    | Run automation workflows in the queue instead of inline. Needs a queue worker (see docs/deploy-cpanel.md).
+    */
+    'async_workflows' => (bool) env('WORKFLOWS_ASYNC', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------

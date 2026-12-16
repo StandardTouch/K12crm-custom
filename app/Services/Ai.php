@@ -60,12 +60,34 @@ class Ai
         }
         $lines = $acts->map(fn ($a) => '- '.$a->created_at->format('d M').': '.$a->body)->implode("\n");
 
+        if (self::maySendRecords()) {
+            $text = self::complete(
+                'You summarise an admissions timeline for staff in five short bullet points. Use only the events given. Do not decide on admission.',
+                $lines,
+                200,
+            );
+            if ($text) {
+                return $text;
+            }
+        }
+
         return "Summary of the last {$acts->count()} events:\n".$lines;
     }
 
     /** Suggested reply for staff to review. Never sent automatically. */
     public static function draftReply(Inquiry $inquiry): string
     {
+        if (self::maySendRecords()) {
+            $text = self::complete(
+                'Write a short, warm reply from a school admissions office to a parent. Two or three sentences. No promises about admission or fees. Sign off as the admissions team. Reply in the language of the enquiry.',
+                "Parent: {$inquiry->parent_name}\nChild: {$inquiry->child_name}\nLanguage: {$inquiry->language}",
+                220,
+            );
+            if ($text) {
+                return $text;
+            }
+        }
+
         return "Dear {$inquiry->parent_name},\n\nThank you for getting in touch about {$inquiry->child_name}. "
             ."I would be happy to arrange a school tour for you. Could you let me know two or three times that suit you this week?\n\n"
             .'Kind regards';
@@ -132,6 +154,43 @@ class Ai
         ];
     }
 
+    /** Record text may go to Claude only when the school has switched it on (AI_SEND_RECORDS). */
+    public static function maySendRecords(): bool
+    {
+        return self::usingLlm() && (bool) config('services.anthropic.send_records');
+    }
+
+    /**
+     * One call to Claude. Returns null when there is no key, the call fails or times out,
+     * so every caller falls back to its canned text and the app keeps working.
+     */
+    public static function complete(string $system, string $prompt, int $maxTokens = 300): ?string
+    {
+        if (!self::usingLlm()) {
+            return null;
+        }
+
+        try {
+            $res = Http::withHeaders([
+                'x-api-key' => config('services.anthropic.key'),
+                'anthropic-version' => '2023-06-01',
+            ])->timeout((int) config('services.anthropic.timeout', 20))->post('https://api.anthropic.com/v1/messages', [
+                'model' => config('services.anthropic.model'),
+                'max_tokens' => $maxTokens,
+                'system' => $system,
+                'messages' => [['role' => 'user', 'content' => $prompt]],
+            ]);
+
+            $text = $res->successful() ? data_get($res->json(), 'content.0.text') : null;
+
+            return filled($text) ? trim($text) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     private static function similarity(string $a, string $b): float
     {
         $wa = array_unique(array_filter(preg_split('/\W+/u', Str::lower($a))));
@@ -146,24 +205,10 @@ class Ai
     private static function callClaude(string $question, $entries, string $language): ?string
     {
         $kb = $entries->map(fn ($e) => "Q: {$e->question}\nA: {$e->answer}")->implode("\n\n");
-        $system = "You are the admissions assistant for ".Tenant::school()?->name.". Answer only from this approved knowledge base. "
-            ."If the answer is not there, say you will pass the parent to the admissions team. Never share student data. "
-            ."Never decide on admission. Reply in ".($language === 'ar' ? 'Arabic' : 'English').".\n\nKnowledge base:\n".$kb;
+        $system = 'You are the admissions assistant for '.Tenant::school()?->name.'. Answer only from this approved knowledge base. '
+            .'If the answer is not there, say you will pass the parent to the admissions team. Never share student data. '
+            .'Never decide on admission. Reply in '.($language === 'ar' ? 'Arabic' : 'English').".\n\nKnowledge base:\n".$kb;
 
-        try {
-            $res = Http::withHeaders([
-                'x-api-key' => config('services.anthropic.key'),
-                'anthropic-version' => '2023-06-01',
-            ])->timeout(15)->post('https://api.anthropic.com/v1/messages', [
-                'model' => config('services.anthropic.model'),
-                'max_tokens' => 300,
-                'system' => $system,
-                'messages' => [['role' => 'user', 'content' => $question]],
-            ]);
-
-            return $res->successful() ? data_get($res->json(), 'content.0.text') : null;
-        } catch (\Throwable) {
-            return null;
-        }
+        return self::complete($system, $question, 300);
     }
 }

@@ -2,9 +2,9 @@
 import { computed } from 'vue';
 import { router } from '@inertiajs/vue3';
 
-// Themes are stored per school. Alephya is the default mock theme.
+// Themes are stored per school. Standard Touch is the default mock theme.
 const themes = [
-    { key: 'alephya', name: 'Alephya (default)', color: '#8E3A9D' },
+    { key: 'standard', name: 'Brand default', color: '#8E3A9D' },
     { key: 'ocean', name: 'Ocean', color: '#1D4E89' },
     { key: 'forest', name: 'Forest', color: '#2F6B4F' },
     { key: 'slate', name: 'Slate', color: '#3D4B5C' },

@@ -1,8 +1,12 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import Wizard from '../../Components/Wizard.vue';
-import { Link, router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+const page = usePage();
+const { t } = useI18n();
 
 const props = defineProps({
     school: Object, themes: Array, campuses: Array, grades: Array, staff: Array, roles: Array, integrations: Array,
@@ -43,6 +47,12 @@ function theme(key) {
     router.post('/settings/theme', { theme: key }, { preserveScroll: true });
 }
 const driverTone = { fake: 'bg-brand-info/30', real: 'bg-brand-primary text-white', null: 'bg-brand-accent/40' };
+
+const demo = computed(() => page.props.demo);
+function removeDemo() {
+    if (!window.confirm(t('settings.removeDemoConfirm'))) return;
+    router.post('/settings/demo/remove', {}, { preserveScroll: true });
+}
 </script>
 
 <template>
@@ -146,6 +156,11 @@ const driverTone = { fake: 'bg-brand-info/30', real: 'bg-brand-primary text-whit
                 <div class="card space-y-2">
                     <h2 class="font-semibold">Document types</h2>
                     <div v-for="d in documentTypes" :key="d.id" class="flex justify-between text-sm"><span>{{ d.name }}</span><span v-if="d.is_confidential" class="badge bg-canvas">Confidential</span></div>
+                </div>
+                <div v-if="demo" class="card space-y-2">
+                    <h2 class="font-semibold">{{ $t('settings.demoTitle') }}</h2>
+                    <p class="text-xs text-muted">{{ $t('settings.demoHelp') }}</p>
+                    <button type="button" class="btn-ghost text-brand-danger" @click="removeDemo">{{ $t('settings.removeDemo') }}</button>
                 </div>
                 <div class="card space-y-2">
                     <h2 class="font-semibold">Custom fields</h2>
