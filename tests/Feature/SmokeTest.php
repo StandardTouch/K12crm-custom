@@ -41,7 +41,7 @@ it('serves the public apply page for a school slug and 404s for an unknown one',
     $this->get('/s/nowhere/apply')->assertNotFound();
 });
 
-it('seeds three schools with separate data', function () {
-    expect(School::count())->toBe(3);
-    expect(Application::count())->toBe(72);
+it('seeds two demo schools with separate data', function () {
+    expect(School::count())->toBe(2);
+    expect(Application::count())->toBe(48);
 });
