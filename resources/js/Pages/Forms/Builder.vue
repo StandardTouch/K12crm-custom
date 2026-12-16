@@ -4,6 +4,9 @@ import FormRenderer from '../../Components/FormRenderer.vue';
 import { Link, router } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import axios from 'axios';
+import { useI18n } from 'vue-i18n';
+
+const { t: tr } = useI18n();
 
 const props = defineProps({ form: Object, fieldTypes: Array, canEdit: Boolean, canPublish: Boolean, audiences: Object });
 
@@ -19,7 +22,7 @@ const steps = computed(() => schema.value.steps ?? []);
 const currentStep = computed(() => steps.value[activeStep.value]);
 
 function addStep() {
-    steps.value.push({ id: 'step_' + (steps.value.length + 1), title: 'New step', optional: true, fields: [] });
+    steps.value.push({ id: 'step_' + (steps.value.length + 1), title: tr('forms.newStep'), optional: true, fields: [] });
     activeStep.value = steps.value.length - 1;
 }
 function removeStep(i) {
@@ -28,7 +31,7 @@ function removeStep(i) {
 }
 function addField(type) {
     const key = 'field_' + Math.random().toString(36).slice(2, 7);
-    const field = { key, label: 'New question', type, required: false };
+    const field = { key, label: tr('forms.newQuestion'), type, required: false };
     if (['select', 'radio'].includes(type)) field.options = ['Yes', 'No'];
     currentStep.value.fields.push(field);
     selectedField.value = field;
@@ -49,7 +52,7 @@ function setOptions(field, text) {
 function save() {
     router.put(`/forms/${props.form.id}`, { schema: schema.value }, {
         preserveScroll: true,
-        onSuccess: () => (message.value = 'Draft saved.'),
+        onSuccess: () => (message.value = tr('forms.draftSaved')),
         onError: (e) => (message.value = Object.values(e).join(' ')),
     });
 }
@@ -60,7 +63,7 @@ async function draftWithAi() {
     const { data } = await axios.post('/ai/draft-form', { request: aiRequest.value, audience: props.form.audience });
     schema.value = { steps: data.steps };
     activeStep.value = 0;
-    message.value = 'Draft from AI. Review each field, then save.';
+    message.value = tr('forms.aiDrafted');
 }
 const conditionalFields = computed(() => currentStep.value?.fields.filter((f) => f.condition) ?? []);
 </script>
@@ -74,42 +77,42 @@ const conditionalFields = computed(() => currentStep.value?.fields.filter((f) =>
             </div>
             <div class="flex flex-wrap gap-2">
                 <div class="flex rounded-lg bg-canvas p-1 text-sm">
-                    <button class="rounded-md px-3 py-1" :class="tab === 'build' ? 'bg-white shadow' : ''" @click="tab = 'build'">Build</button>
-                    <button class="rounded-md px-3 py-1" :class="tab === 'preview' ? 'bg-white shadow' : ''" @click="tab = 'preview'">Preview</button>
+                    <button class="rounded-md px-3 py-1" :class="tab === 'build' ? 'bg-white shadow' : ''" @click="tab = 'build'">{{ $t('forms.build') }}</button>
+                    <button class="rounded-md px-3 py-1" :class="tab === 'preview' ? 'bg-white shadow' : ''" @click="tab = 'preview'">{{ $t('forms.preview') }}</button>
                 </div>
-                <button class="btn-ghost" :disabled="locked" @click="save">Save draft</button>
-                <button class="btn-primary" :disabled="locked || !canPublish" @click="publish">Publish</button>
+                <button class="btn-ghost" :disabled="locked" @click="save">{{ $t('common.saveDraft') }}</button>
+                <button class="btn-primary" :disabled="locked || !canPublish" @click="publish">{{ $t('forms.publish') }}</button>
             </div>
         </div>
         <div v-if="message" class="rounded-lg bg-white px-4 py-2 text-sm text-brand-primary shadow-sm">{{ message }}</div>
-        <p v-if="locked" class="text-sm text-muted">You can view this form but not change it.</p>
+        <p v-if="locked" class="text-sm text-muted">{{ $t('forms.viewOnly') }}</p>
 
         <div v-if="tab === 'build'" class="grid gap-4 lg:grid-cols-12">
             <!-- Left: palette and steps -->
             <div class="card space-y-4 lg:col-span-3">
                 <div>
-                    <div class="mb-2 text-xs font-semibold uppercase text-muted">Steps</div>
+                    <div class="mb-2 text-xs font-semibold uppercase text-muted">{{ $t('forms.steps') }}</div>
                     <div class="space-y-1">
                         <div v-for="(s, i) in steps" :key="s.id" class="flex items-center gap-1">
                             <button class="flex-1 rounded-lg px-2 py-1.5 text-start text-sm" :class="i === activeStep ? 'bg-brand-primary text-white' : 'hover:bg-canvas'" @click="activeStep = i">
-                                {{ i + 1 }}. {{ s.title }}<span v-if="s.optional" class="opacity-70"> · skippable</span>
+                                {{ i + 1 }}. {{ s.title }}<span v-if="s.optional" class="opacity-70"> · {{ $t('forms.skippable') }}</span>
                             </button>
                             <button v-if="!locked" class="text-xs text-brand-danger" @click="removeStep(i)">×</button>
                         </div>
                     </div>
-                    <button v-if="!locked" class="btn-ghost mt-2 w-full text-xs" @click="addStep">+ Add step</button>
+                    <button v-if="!locked" class="btn-ghost mt-2 w-full text-xs" @click="addStep">{{ $t('forms.addStep') }}</button>
                 </div>
                 <div>
-                    <div class="mb-2 text-xs font-semibold uppercase text-muted">Add a field</div>
+                    <div class="mb-2 text-xs font-semibold uppercase text-muted">{{ $t('forms.addField') }}</div>
                     <div class="grid grid-cols-2 gap-1">
                         <button v-for="t in fieldTypes" :key="t" class="btn-ghost text-xs" :disabled="locked || !currentStep" @click="addField(t)">{{ t }}</button>
                     </div>
                 </div>
-                <div class="text-xs text-muted">Fields with a condition only show when the answer matches. Optional steps get a Skip button for the family.</div>
+                <div class="text-xs text-muted">{{ $t('forms.conditionHint') }}</div>
                 <div class="border-t border-line pt-3">
-                    <div class="mb-1 text-xs font-semibold uppercase text-muted">Draft with AI</div>
-                    <input v-model="aiRequest" class="input text-xs" placeholder="Describe the form" :disabled="locked" />
-                    <button class="btn-accent mt-2 w-full text-xs" :disabled="locked || !aiRequest" @click="draftWithAi">Draft</button>
+                    <div class="mb-1 text-xs font-semibold uppercase text-muted">{{ $t('forms.draftWithAi') }}</div>
+                    <input v-model="aiRequest" class="input text-xs" :placeholder="$t('forms.describeForm')" :disabled="locked" />
+                    <button class="btn-accent mt-2 w-full text-xs" :disabled="locked || !aiRequest" @click="draftWithAi">{{ $t('forms.draft') }}</button>
                 </div>
             </div>
 
@@ -118,60 +121,60 @@ const conditionalFields = computed(() => currentStep.value?.fields.filter((f) =>
                 <template v-if="currentStep">
                     <div class="flex gap-2">
                         <input v-model="currentStep.title" class="input font-semibold" :disabled="locked" />
-                        <label class="flex items-center gap-1 whitespace-nowrap text-xs"><input v-model="currentStep.optional" type="checkbox" :disabled="locked" /> Optional</label>
+                        <label class="flex items-center gap-1 whitespace-nowrap text-xs"><input v-model="currentStep.optional" type="checkbox" :disabled="locked" /> {{ $t('forms.optional') }}</label>
                     </div>
                     <div v-for="(f, i) in currentStep.fields" :key="f.key" class="rounded-lg border p-3" :class="selectedField?.key === f.key ? 'border-brand-primary' : 'border-line'" @click="selectedField = f">
                         <div class="flex items-center justify-between gap-2">
-                            <div class="text-sm font-semibold">{{ f.label }} <span class="text-xs text-muted">· {{ f.type }}<span v-if="f.required"> · required</span><span v-if="f.sensitive"> · private</span></span></div>
-                            <div v-if="!locked" class="flex gap-1 text-xs"><button @click.stop="moveField(i, -1)">↑</button><button @click.stop="moveField(i, 1)">↓</button><button class="text-brand-danger" @click.stop="removeField(i)">Remove</button></div>
+                            <div class="text-sm font-semibold">{{ f.label }} <span class="text-xs text-muted">· {{ f.type }}<span v-if="f.required"> · {{ $t('forms.required') }}</span><span v-if="f.sensitive"> · {{ $t('forms.private') }}</span></span></div>
+                            <div v-if="!locked" class="flex gap-1 text-xs"><button @click.stop="moveField(i, -1)">↑</button><button @click.stop="moveField(i, 1)">↓</button><button class="text-brand-danger" @click.stop="removeField(i)">{{ $t('forms.remove') }}</button></div>
                         </div>
                         <div class="mt-2 text-sm text-muted">
                             <template v-if="f.type === 'textarea'"><div class="h-12 rounded bg-canvas" /></template>
-                            <template v-else-if="['select', 'radio'].includes(f.type)"><div class="text-xs">Options: {{ (f.options ?? []).join(', ') }}</div></template>
+                            <template v-else-if="['select', 'radio'].includes(f.type)"><div class="text-xs">{{ $t('forms.options', { list: (f.options ?? []).join(', ') }) }}</div></template>
                             <template v-else><div class="h-8 rounded bg-canvas" /></template>
                         </div>
                     </div>
-                    <div v-if="!currentStep.fields.length" class="rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted">Add a field from the left.</div>
+                    <div v-if="!currentStep.fields.length" class="rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted">{{ $t('forms.addFieldLeft') }}</div>
                 </template>
-                <div v-else class="text-sm text-muted">Add a step to start.</div>
+                <div v-else class="text-sm text-muted">{{ $t('forms.addStepStart') }}</div>
             </div>
 
             <!-- Right: properties -->
             <div class="card space-y-3 lg:col-span-3">
-                <div class="text-xs font-semibold uppercase text-muted">Properties</div>
+                <div class="text-xs font-semibold uppercase text-muted">{{ $t('forms.properties') }}</div>
                 <template v-if="selectedField">
-                    <label class="label" for="flabel">Label</label>
+                    <label class="label" for="flabel">{{ $t('forms.label') }}</label>
                     <input id="flabel" v-model="selectedField.label" class="input" :disabled="locked" />
-                    <label class="label" for="fkey">Key</label>
+                    <label class="label" for="fkey">{{ $t('forms.key') }}</label>
                     <input id="fkey" v-model="selectedField.key" class="input font-mono text-xs" :disabled="locked" />
-                    <label class="flex items-center gap-2 text-sm"><input v-model="selectedField.required" type="checkbox" :disabled="locked" /> Required</label>
-                    <label class="flex items-center gap-2 text-sm"><input v-model="selectedField.sensitive" type="checkbox" :disabled="locked" /> Private (encrypted, access logged)</label>
+                    <label class="flex items-center gap-2 text-sm"><input v-model="selectedField.required" type="checkbox" :disabled="locked" /> {{ $t('forms.requiredCheck') }}</label>
+                    <label class="flex items-center gap-2 text-sm"><input v-model="selectedField.sensitive" type="checkbox" :disabled="locked" /> {{ $t('forms.privateCheck') }}</label>
                     <template v-if="['select', 'radio'].includes(selectedField.type)">
-                        <label class="label" for="fopts">Options (comma separated)</label>
+                        <label class="label" for="fopts">{{ $t('forms.optionsComma') }}</label>
                         <input id="fopts" :value="(selectedField.options ?? []).join(', ')" class="input" :disabled="locked" @input="setOptions(selectedField, $event.target.value)" />
                     </template>
-                    <label class="label" for="fcond">Show only when</label>
+                    <label class="label" for="fcond">{{ $t('forms.showOnlyWhen') }}</label>
                     <div class="grid grid-cols-2 gap-1">
                         <select id="fcond" class="input text-xs" :disabled="locked" :value="selectedField.condition?.key ?? ''" @change="selectedField.condition = $event.target.value ? { key: $event.target.value, equals: 'Yes' } : undefined">
-                            <option value="">Always</option>
+                            <option value="">{{ $t('forms.always') }}</option>
                             <option v-for="f in currentStep.fields.filter((x) => x.key !== selectedField.key)" :key="f.key" :value="f.key">{{ f.label }}</option>
                         </select>
-                        <input v-if="selectedField.condition" v-model="selectedField.condition.equals" class="input text-xs" placeholder="equals" :disabled="locked" />
+                        <input v-if="selectedField.condition" v-model="selectedField.condition.equals" class="input text-xs" :placeholder="$t('forms.equals')" :disabled="locked" />
                     </div>
-                    <div v-if="conditionalFields.length" class="text-xs text-muted">{{ conditionalFields.length }} conditional field(s) in this step.</div>
+                    <div v-if="conditionalFields.length" class="text-xs text-muted">{{ $t('forms.conditionalCount', { n: conditionalFields.length }) }}</div>
                 </template>
-                <div v-else class="text-sm text-muted">Select a field to edit its properties.</div>
+                <div v-else class="text-sm text-muted">{{ $t('forms.selectField') }}</div>
             </div>
         </div>
 
         <div v-else class="grid gap-4 lg:grid-cols-2">
             <div class="card">
-                <div class="mb-3 text-xs text-muted">Preview: this is how the family sees the form. Optional steps have a Skip button.</div>
+                <div class="mb-3 text-xs text-muted">{{ $t('forms.previewHint') }}</div>
                 <FormRenderer :steps="steps" />
             </div>
-            <div class="card text-sm text-muted">Preview uses the same renderer as the parent portal, so what you see here is what families get.</div>
+            <div class="card text-sm text-muted">{{ $t('forms.previewNote') }}</div>
         </div>
 
-        <Link href="/forms" class="text-sm font-semibold text-brand-primary">Back to forms</Link>
+        <Link href="/forms" class="text-sm font-semibold text-brand-primary">{{ $t('forms.backToForms') }}</Link>
     </AppLayout>
 </template>

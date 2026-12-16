@@ -10,7 +10,7 @@ const wizardSteps = computed(() => props.steps.map((s) => ({ id: s.id, title: s.
 </script>
 
 <template>
-    <Wizard :steps="wizardSteps" finish-label="Submit">
+    <Wizard :steps="wizardSteps" :finish-label="$t('fields.submit')">
         <template #default="{ index }">
             <div class="space-y-4">
                 <h3 class="text-lg font-semibold">{{ steps[index]?.title }}</h3>

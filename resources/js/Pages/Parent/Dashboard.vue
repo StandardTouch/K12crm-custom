@@ -1,8 +1,10 @@
 <script setup>
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps({ guardian: String, school: String, children: Array, slots: Array, applicationsForBooking: Array });
+const { t } = useI18n();
 const lang = ref('en');
 const tab = ref('home');
 const msg = useForm({ body: '' });
@@ -26,7 +28,7 @@ function sendMessage() {
 function logout() {
     router.post('/parent/logout');
 }
-const tabs = [['home', 'Home'], ['bookings', 'Bookings'], ['payments', 'Payments'], ['messages', 'Messages']];
+const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('parentPortal.dashboard.tabBookings')], ['payments', t('parentPortal.dashboard.tabPayments')], ['messages', t('parentPortal.dashboard.tabMessages')]];
 </script>
 
 <template>
@@ -35,11 +37,11 @@ const tabs = [['home', 'Home'], ['bookings', 'Bookings'], ['payments', 'Payments
             <div class="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
                 <div>
                     <div class="text-xs text-muted">{{ school }}</div>
-                    <div class="font-semibold">Hello, {{ guardian }}</div>
+                    <div class="font-semibold">{{ $t('parentPortal.dashboard.hello', { name: guardian }) }}</div>
                 </div>
                 <div class="flex gap-2">
                     <button class="btn-ghost text-xs" @click="lang = lang === 'en' ? 'ar' : 'en'">{{ lang === 'en' ? 'العربية' : 'English' }}</button>
-                    <button class="btn-ghost text-xs" @click="logout">Log out</button>
+                    <button class="btn-ghost text-xs" @click="logout">{{ $t('common.logout') }}</button>
                 </div>
             </div>
             <nav class="mx-auto flex max-w-xl gap-1 overflow-x-auto px-4 pb-2 text-sm">
@@ -57,22 +59,22 @@ const tabs = [['home', 'Home'], ['bookings', 'Bookings'], ['payments', 'Payments
                 <div v-for="child in children" :key="child.id" class="card space-y-3">
                     <div class="flex items-center justify-between">
                         <div class="font-semibold">{{ child.name }}</div>
-                        <span class="text-xs text-muted">DOB {{ child.dob ?? '—' }}</span>
+                        <span class="text-xs text-muted">{{ $t('parentPortal.dashboard.dob', { dob: child.dob ?? '—' }) }}</span>
                     </div>
-                    <div v-if="!child.applications.length" class="text-sm text-muted">No application yet.</div>
+                    <div v-if="!child.applications.length" class="text-sm text-muted">{{ $t('parentPortal.dashboard.noApplication') }}</div>
                     <div v-for="app in child.applications" :key="app.id" class="space-y-3">
                         <div class="rounded-lg bg-brand-primary/10 p-3">
                             <div class="text-xs text-muted">{{ app.ref }} · {{ app.grade }} · {{ app.campus }}</div>
                             <div class="font-semibold">{{ app.stage }}</div>
-                            <div class="text-sm">Next: {{ app.nextStep }}</div>
+                            <div class="text-sm">{{ $t('parentPortal.dashboard.nextStep', { step: app.nextStep }) }}</div>
                         </div>
 
                         <div v-if="app.stage === 'Application Started'" class="flex flex-wrap gap-2">
-                            <Link :href="`/parent/children/${child.id}/apply`" class="btn-primary">Continue application</Link>
+                            <Link :href="`/parent/children/${child.id}/apply`" class="btn-primary">{{ $t('parentPortal.dashboard.continueApplication') }}</Link>
                         </div>
 
                         <div v-if="app.documents.length" class="space-y-2">
-                            <div class="text-xs font-semibold uppercase text-muted">Documents</div>
+                            <div class="text-xs font-semibold uppercase text-muted">{{ $t('parentPortal.dashboard.documents') }}</div>
                             <div v-for="d in app.documents" :key="d.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-2 text-sm">
                                 <div>
                                     <div>{{ d.type }}</div>
@@ -81,7 +83,7 @@ const tabs = [['home', 'Home'], ['bookings', 'Bookings'], ['payments', 'Payments
                                 <div class="flex items-center gap-2">
                                     <span class="badge" :class="d.status === 'Verified' ? 'bg-brand-primary text-white' : d.status === 'Rejected' ? 'bg-brand-danger/15 text-brand-danger' : 'bg-canvas'">{{ d.status }}</span>
                                     <label class="btn-ghost cursor-pointer text-xs">
-                                        Upload
+                                        {{ $t('parentPortal.dashboard.upload') }}
                                         <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png" @change="upload(d, $event)" />
                                     </label>
                                 </div>
@@ -89,17 +91,17 @@ const tabs = [['home', 'Home'], ['bookings', 'Bookings'], ['payments', 'Payments
                         </div>
 
                         <div v-for="o in app.offers" :key="o.id" class="rounded-lg border border-brand-accent p-3 text-sm">
-                            <div class="font-semibold">Admission offer · {{ o.status }}</div>
+                            <div class="font-semibold">{{ $t('parentPortal.dashboard.admissionOffer', { status: o.status }) }}</div>
                             <p class="mt-1 whitespace-pre-line text-xs">{{ o.body }}</p>
                             <div v-if="o.status === 'Sent'" class="mt-2 flex gap-2">
-                                <button class="btn-primary" @click="respond(o, 'accept')">Accept offer</button>
-                                <button class="btn-ghost" @click="respond(o, 'decline')">Decline</button>
+                                <button class="btn-primary" @click="respond(o, 'accept')">{{ $t('parentPortal.dashboard.acceptOffer') }}</button>
+                                <button class="btn-ghost" @click="respond(o, 'decline')">{{ $t('parentPortal.dashboard.decline') }}</button>
                             </div>
                         </div>
 
                         <div v-for="i in app.invoices" :key="i.id" class="flex items-center justify-between rounded-lg bg-white p-3 text-sm shadow-sm">
                             <div><div class="font-semibold">{{ i.number }}</div><div class="text-xs text-muted">{{ i.status }}</div></div>
-                            <div class="flex items-center gap-2"><span class="font-semibold">{{ i.total }}</span><Link v-if="i.status === 'Unpaid'" :href="`/parent/invoices/${i.id}/pay`" class="btn-accent text-xs">Pay now</Link></div>
+                            <div class="flex items-center gap-2"><span class="font-semibold">{{ i.total }}</span><Link v-if="i.status === 'Unpaid'" :href="`/parent/invoices/${i.id}/pay`" class="btn-accent text-xs">{{ $t('parentPortal.dashboard.payNow') }}</Link></div>
                         </div>
                     </div>
                 </div>
@@ -107,27 +109,27 @@ const tabs = [['home', 'Home'], ['bookings', 'Bookings'], ['payments', 'Payments
 
             <template v-else-if="tab === 'bookings'">
                 <div class="card space-y-3">
-                    <div class="font-semibold">Book a school visit or interview</div>
+                    <div class="font-semibold">{{ $t('parentPortal.dashboard.bookTitle') }}</div>
                     <select v-model="bookingApp" class="input">
                         <option v-for="a in applicationsForBooking" :key="a.id" :value="a.id">{{ a.label }}</option>
                     </select>
                     <div v-for="s in slots" :key="s.id" class="flex items-center justify-between rounded-lg border border-line p-3 text-sm">
-                        <div><div class="font-semibold">{{ s.title }}</div><div class="text-xs text-muted">{{ s.when }} · {{ s.capacity }} places</div></div>
-                        <button class="btn-primary text-xs" :disabled="!bookingApp" @click="bookVisit(s)">Book</button>
+                        <div><div class="font-semibold">{{ s.title }}</div><div class="text-xs text-muted">{{ $t('parentPortal.dashboard.slotInfo', { when: s.when, count: s.capacity }) }}</div></div>
+                        <button class="btn-primary text-xs" :disabled="!bookingApp" @click="bookVisit(s)">{{ $t('parentPortal.dashboard.book') }}</button>
                     </div>
-                    <div v-if="!slots.length" class="text-sm text-muted">No slots open right now.</div>
+                    <div v-if="!slots.length" class="text-sm text-muted">{{ $t('parentPortal.dashboard.noSlots') }}</div>
                 </div>
             </template>
 
             <template v-else-if="tab === 'payments'">
-                <div class="card text-sm text-muted">Invoices and receipts appear under each child on the Home tab.</div>
+                <div class="card text-sm text-muted">{{ $t('parentPortal.dashboard.paymentsNote') }}</div>
             </template>
 
             <template v-else>
                 <form class="card space-y-2" @submit.prevent="sendMessage">
-                    <div class="font-semibold">Message the admissions team</div>
-                    <textarea v-model="msg.body" class="input" rows="3" placeholder="Write your message" required />
-                    <button class="btn-primary">Send</button>
+                    <div class="font-semibold">{{ $t('parentPortal.dashboard.messageTeam') }}</div>
+                    <textarea v-model="msg.body" class="input" rows="3" :placeholder="$t('parentPortal.dashboard.messagePlaceholder')" required />
+                    <button class="btn-primary">{{ $t('parentPortal.dashboard.send') }}</button>
                 </form>
             </template>
         </main>

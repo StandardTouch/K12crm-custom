@@ -35,3 +35,36 @@ The upload extracts over the old files. It does not delete files removed from th
 
 - Demo data is not reseeded on deploy. To seed a demo school on the server, run `php artisan db:seed --class=DemoSeeder --force` by hand, once.
 - You can also run the deploy from the *Actions* tab with *Run workflow*.
+
+## Background work on cPanel (queues and schedule)
+
+cPanel has no long-running worker, so two cron jobs (*Cron Jobs* in cPanel, every minute) keep the app moving:
+
+```
+* * * * * cd /home/<cpanel-user>/k12crm && /opt/cpanel/ea-php83/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd /home/<cpanel-user>/k12crm && /opt/cpanel/ea-php83/root/usr/bin/php artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1
+```
+
+- `schedule:run` releases expired seat reservations daily.
+- `queue:work` runs queued jobs (automation workflows when `WORKFLOWS_ASYNC=true`). The database queue needs no Redis.
+
+## Environment to set on the server
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SESSION_IDLE_MINUTES` | `30` | Staff and parents are signed out after this many idle minutes. `0` turns it off. |
+| `QUEUE_CONNECTION` | `database` | Keep `database` on cPanel. |
+| `WORKFLOWS_ASYNC` | `false` | Set `true` once the queue cron job is running. |
+| `ANTHROPIC_API_KEY` | empty | Without it, the assistant uses the knowledge base only. |
+| `ANTHROPIC_TIMEOUT` | `20` | Seconds before a Claude call gives up and the canned answer is used. |
+| `AI_SEND_RECORDS` | `false` | Keep `false` unless the school agrees that summaries and reply drafts may send record text to Claude. |
+
+## Staff sign-in and MFA
+
+Staff sign in at `/login`. Two-factor sign-in is switched on per user from *Security* (any signed-in user). Password reset emails use the mail settings in `.env`; with `MAIL_MAILER=log` they are written to the log only.
+
+## Demo data
+
+- `php artisan demo:remove` removes demo records in every school (or `--school=slug`). School setup, real staff and real records stay.
+- `php artisan demo:reset` wipes the demo schools and seeds them again.
+- Administrators can also remove a school's demo records from *Settings > Demo data*.

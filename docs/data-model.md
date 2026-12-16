@@ -19,3 +19,9 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 | Marketing | marketing_campaigns | Spend in minor units. |
 | Integrations | integration_settings, sis_sync_logs | Driver per service: fake, real, null. SIS log written on Enrolled. |
 | Audit | sensitive_access_logs | Table ready; view logging is not wired in the mock. |
+
+## Changes on the full branch (Dec 16, 2026)
+
+- `users`: added `two_factor_secret`, `two_factor_recovery_codes` (encrypted by Fortify) and `two_factor_confirmed_at`. Migration `2026_12_16_200000_add_two_factor_columns_to_users`.
+- Demo removal (`DemoData::remove`) deletes rows with `is_demo = true` and the rows linked to them by subject (activities, tasks, appointments, messages, calls, workflow runs) and by foreign key. It keeps schools, campuses, grades, forms, fee items, document types, roles, knowledge base, workflows, integrations and real users.
+

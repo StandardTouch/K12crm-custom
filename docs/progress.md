@@ -1,5 +1,35 @@
 # Progress log
 
+## Dec 16, 2026: full build (branch full)
+
+Done:
+- Fortify staff sign-in with TOTP two-factor and recovery codes, password reset, password confirmation, and a Security page. Sign-in is rate limited (5 a minute per email and IP). Self-registration is off.
+- Idle session timeout for staff and parents (`SESSION_IDLE_MINUTES`, default 30).
+- Staff pages also under `/s/{school}`. A user who is not in the school gets 404. Root staff pages use the session school, as before.
+- Parent sign-in throttled the same way. Activity and message authors come from the staff guard only.
+- Database queue. Automation workflows can run in the queue (`WORKFLOWS_ASYNC`) with idempotent runs.
+- Calendar on FullCalendar: week, month and list views, drag or resize to reschedule (same clash check as booking), click to set status, select a slot to book.
+- Demo data: `demo:remove` (command and Settings button) removes demo records and keeps school setup. `demo:reset` reseeds the demo schools.
+- Claude for the assistant, summaries and reply drafts. Each call has a timeout and falls back to the knowledge base or canned text. Record text is sent only when `AI_SEND_RECORDS` is on.
+- Arabic pass on the screens: keys in `resources/js/lang/en|ar`, logical RTL classes.
+- Theme key renamed to `standard` (default brand colours from the logo). The school name is Standard Touch School CRM.
+- Tests: 45 passing (was 27).
+
+Not done or partial:
+- Redis and Horizon (not needed on cPanel; database queue used).
+- Playwright end-to-end tests.
+- TypeScript (the screens stay in plain JS).
+- Sensitive-field access logging is still not wired.
+- Arabic for server-side data labels (statuses stored in the database) shows the English stored value unless a key exists.
+- Local test database is MariaDB 10.11 (CI runs MySQL 8 on the runner).
+
+Next:
+- Confirm the demo school that opens first (Al-Basma is the default in the seeder).
+- Real school logos (Al-Basma and Tarbiyah al-Islamiyah) from Hamzah.
+- Deploy: set the six secrets and SSH, then add the cron jobs in docs/deploy-cpanel.md.
+
+---
+
 ## Dec 16, 2026: mock build (one session)
 
 Done:

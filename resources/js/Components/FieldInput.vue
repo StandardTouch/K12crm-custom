@@ -13,7 +13,7 @@ function visible() {
     <div v-if="visible()">
         <label class="label" :for="field.key">
             {{ field.label }}<span v-if="field.required" class="text-brand-danger"> *</span>
-            <span v-if="field.sensitive" class="ms-1 normal-case text-muted">(private)</span>
+            <span v-if="field.sensitive" class="ms-1 normal-case text-muted">({{ $t('fields.private') }})</span>
         </label>
         <textarea v-if="field.type === 'textarea'" :id="field.key" v-model="answers[field.key]" class="input" rows="3" />
         <select v-else-if="field.type === 'select'" :id="field.key" v-model="answers[field.key]" class="input">

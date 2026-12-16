@@ -1,0 +1,89 @@
+{
+  "parentPortal": {
+    "login": {
+      "title": "Parent portal",
+      "email": "Email",
+      "password": "Password",
+      "signIn": "Sign in",
+      "demoParents": "Demo parents"
+    },
+    "dashboard": {
+      "hello": "Hello, {name}",
+      "tabHome": "Home",
+      "tabBookings": "Bookings",
+      "tabPayments": "Payments",
+      "tabMessages": "Messages",
+      "dob": "DOB {dob}",
+      "noApplication": "No application yet.",
+      "nextStep": "Next: {step}",
+      "continueApplication": "Continue application",
+      "documents": "Documents",
+      "upload": "Upload",
+      "admissionOffer": "Admission offer · {status}",
+      "acceptOffer": "Accept offer",
+      "decline": "Decline",
+      "payNow": "Pay now",
+      "bookTitle": "Book a school visit or interview",
+      "slotInfo": "{when} · {count} places",
+      "book": "Book",
+      "noSlots": "No slots open right now.",
+      "paymentsNote": "Invoices and receipts appear under each child on the Home tab.",
+      "messageTeam": "Message the admissions team",
+      "messagePlaceholder": "Write your message",
+      "send": "Send"
+    },
+    "wizard": {
+      "applicationFor": "Application for",
+      "suggestedGrade": "Based on the date of birth, {grade} is suggested.",
+      "draftSaved": "Draft saved. You can continue later.",
+      "gradeAndCampus": "Grade and campus",
+      "grade": "Grade",
+      "chooseGrade": "Choose a grade",
+      "campus": "Campus",
+      "saveDraftLater": "Save draft and finish later",
+      "submitApplication": "Submit application"
+    },
+    "checkout": {
+      "title": "Demo checkout (fake gateway)",
+      "pay": "Pay",
+      "simulateDecline": "Simulate a declined card",
+      "note": "The gateway sends back a signed result. A repeated result with the same reference records one payment."
+    }
+  },
+  "assistant": {
+    "title": "Admissions assistant",
+    "subtitle": "Answers come only from the school's approved knowledge base.",
+    "close": "Close",
+    "tryHint": "Try: \"What are the fees?\" or \"Which documents do I need?\"",
+    "handover": "Passing you to the admissions team.",
+    "placeholder": "Type a question",
+    "ask": "Ask",
+    "error": "Something went wrong. Please try again."
+  },
+  "devPanel": {
+    "intro": "Simulated services (demo only). Fake drivers behave like the real ones.",
+    "done": "Done",
+    "whatsapp": "WhatsApp in",
+    "phone": "Phone",
+    "message": "Message",
+    "sendWhatsapp": "Send WhatsApp",
+    "call": "Phone call",
+    "callerNumber": "Caller number",
+    "deptAdmissions": "Admissions",
+    "deptFinance": "Finance",
+    "deptTransport": "Transport",
+    "answered": "Answered",
+    "simulateCall": "Simulate call",
+    "adLead": "Ad lead",
+    "sourceMeta": "Meta lead ad",
+    "sourceGoogle": "Google lead form",
+    "dropLead": "Drop a lead"
+  },
+  "shell": {},
+  "themes": {
+    "standard": "Brand default",
+    "ocean": "Ocean",
+    "forest": "Forest",
+    "slate": "Slate"
+  }
+}

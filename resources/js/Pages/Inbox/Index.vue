@@ -1,7 +1,9 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import { router, useForm } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
 
+const { t } = useI18n();
 const props = defineProps({ channel: String, messages: Array, counts: Object, calls: Array, canSend: Boolean });
 const form = useForm({ channel: props.channel, body: '', to: '' });
 
@@ -15,19 +17,19 @@ function send() {
 function tick(m) {
     router.post(`/inbox/messages/${m.id}/tick`, {}, { preserveScroll: true });
 }
-const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ read' })[s] ?? '';
+const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ ' + t('inbox.read') })[s] ?? '';
 </script>
 
 <template>
     <AppLayout>
         <div>
-            <h1 class="text-2xl font-bold">Inbox</h1>
-            <p class="text-sm text-muted">One inbox for email, WhatsApp and SMS. WhatsApp and SMS run on fake drivers in the demo; outgoing messages tick to delivered and read when you tap them.</p>
+            <h1 class="text-2xl font-bold">{{ $t('inbox.title') }}</h1>
+            <p class="text-sm text-muted">{{ $t('inbox.intro') }}</p>
         </div>
 
         <div class="flex gap-2">
             <button v-for="c in ['whatsapp', 'email', 'sms']" :key="c" class="rounded-lg px-4 py-2 text-sm font-semibold capitalize" :class="channel === c ? 'bg-brand-primary text-white' : 'bg-white'" @click="tab(c)">
-                {{ c }} <span class="opacity-70">({{ counts[c] }})</span>
+                {{ $t(`inbox.channels.${c}`) }} <span class="opacity-70">({{ counts[c] }})</span>
             </button>
         </div>
 
@@ -41,26 +43,26 @@ const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ read'
                             <div class="mt-1 flex items-center justify-end gap-2 text-[11px] text-muted">
                                 <span>{{ m.at }}</span>
                                 <span v-if="m.direction === 'out'">{{ tickMark(m.status) }}</span>
-                                <button v-if="m.direction === 'out' && m.status !== 'Read'" class="font-semibold text-brand-primary" @click="tick(m)">Tick</button>
+                                <button v-if="m.direction === 'out' && m.status !== 'Read'" class="font-semibold text-brand-primary" @click="tick(m)">{{ $t('inbox.tick') }}</button>
                             </div>
                         </div>
                     </div>
-                    <div v-if="!messages.length" class="text-sm text-muted">No messages on this channel yet.</div>
+                    <div v-if="!messages.length" class="text-sm text-muted">{{ $t('inbox.empty') }}</div>
                 </div>
                 <form v-if="canSend" class="flex gap-2" @submit.prevent="send">
-                    <input v-model="form.to" class="input w-48" placeholder="To (phone or email)" />
-                    <input v-model="form.body" class="input" placeholder="Write a reply" required />
-                    <button class="btn-primary">Send</button>
+                    <input v-model="form.to" class="input w-48" :placeholder="$t('inbox.toPlaceholder')" />
+                    <input v-model="form.body" class="input" :placeholder="$t('inbox.replyPlaceholder')" required />
+                    <button class="btn-primary">{{ $t('inbox.send') }}</button>
                 </form>
             </div>
 
             <div class="card space-y-2">
-                <div class="font-semibold">Calls</div>
+                <div class="font-semibold">{{ $t('inbox.calls') }}</div>
                 <div v-for="c in calls" :key="c.id" class="rounded-lg bg-canvas p-2 text-xs">
                     <div class="font-semibold">{{ c.from }} · {{ c.outcome }}</div>
                     <div class="text-muted">{{ c.department }} · {{ c.language }} · {{ c.at }}</div>
                 </div>
-                <div v-if="!calls.length" class="text-sm text-muted">No calls yet.</div>
+                <div v-if="!calls.length" class="text-sm text-muted">{{ $t('inbox.noCalls') }}</div>
             </div>
         </div>
     </AppLayout>

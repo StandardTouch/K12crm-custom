@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 
 // Generic wizard. Each step: { id, title, optional }. Optional steps show a Skip button.
 // Use the default slot with the current step. Emits 'finish' on the last step.
-const props = defineProps({ steps: { type: Array, required: true }, finishLabel: { type: String, default: 'Finish' } });
+const props = defineProps({ steps: { type: Array, required: true }, finishLabel: { type: String, default: '' } });
 const emit = defineEmits(['finish', 'step']);
 const index = ref(0);
 const skipped = ref([]);
@@ -47,7 +47,7 @@ defineExpose({ index, next, back });
                 <button class="btn-ghost" :disabled="index === 0" @click="back">{{ $t('common.back') }}</button>
                 <div class="flex gap-2">
                     <button v-if="current?.optional" class="btn-ghost" @click="skip">{{ $t('common.skip') }}</button>
-                    <button class="btn-primary" @click="next">{{ isLast ? finishLabel : $t('common.next') }}</button>
+                    <button class="btn-primary" @click="next">{{ isLast ? (finishLabel || $t('common.finish')) : $t('common.next') }}</button>
                 </div>
             </div>
         </div>

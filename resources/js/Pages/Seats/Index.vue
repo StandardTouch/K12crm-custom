@@ -25,16 +25,16 @@ function release() {
     <AppLayout>
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-                <h1 class="text-2xl font-bold">Seats {{ year }}</h1>
-                <p class="text-sm text-muted">Colour shows how full each grade is. Click a cell for reservations and the waitlist.</p>
+                <h1 class="text-2xl font-bold">{{ $t('seats.title', { year }) }}</h1>
+                <p class="text-sm text-muted">{{ $t('seats.intro') }}</p>
             </div>
-            <button class="btn-ghost" :disabled="!canEdit" @click="release">Release expired reservations</button>
+            <button class="btn-ghost" :disabled="!canEdit" @click="release">{{ $t('seats.release') }}</button>
         </div>
 
         <div class="card overflow-x-auto p-0">
             <table class="w-full">
                 <thead class="bg-canvas">
-                    <tr><th class="th">Grade</th><th v-for="c in campuses" :key="c.id" class="th">{{ c.name }}</th></tr>
+                    <tr><th class="th">{{ $t('seats.grade') }}</th><th v-for="c in campuses" :key="c.id" class="th">{{ c.name }}</th></tr>
                 </thead>
                 <tbody>
                     <tr v-for="row in grid" :key="row.grade_id" class="border-t border-line">
@@ -47,15 +47,15 @@ function release() {
                                 @click="open = open === cell.capacity_id ? null : cell.capacity_id"
                             >
                                 <template v-if="cell.capacity_id">
-                                    <div class="font-semibold">{{ cell.available }} left of {{ cell.max }}</div>
-                                    <div class="text-muted">{{ cell.pct }}% used · waitlist {{ cell.waitlist }}</div>
+                                    <div class="font-semibold">{{ $t('seats.leftOf', { available: cell.available, max: cell.max }) }}</div>
+                                    <div class="text-muted">{{ $t('seats.usedWaitlist', { pct: cell.pct, waitlist: cell.waitlist }) }}</div>
                                 </template>
-                                <template v-else><span class="text-muted">No capacity set</span></template>
+                                <template v-else><span class="text-muted">{{ $t('seats.noCapacity') }}</span></template>
                             </button>
                             <div v-if="open === cell.capacity_id && cell.capacity_id" class="mt-1 rounded-lg bg-white p-2 text-xs shadow">
-                                <div class="mb-1 font-semibold">Reservations</div>
-                                <div v-for="r in cell.reservations" :key="r.ref">{{ r.student }} · {{ r.ref }} · until {{ r.expires }}</div>
-                                <div v-if="!cell.reservations.length" class="text-muted">None right now.</div>
+                                <div class="mb-1 font-semibold">{{ $t('seats.reservations') }}</div>
+                                <div v-for="r in cell.reservations" :key="r.ref">{{ r.student }} · {{ r.ref }} · {{ $t('seats.until', { date: r.expires }) }}</div>
+                                <div v-if="!cell.reservations.length" class="text-muted">{{ $t('seats.none') }}</div>
                             </div>
                         </td>
                     </tr>
@@ -64,11 +64,11 @@ function release() {
         </div>
 
         <form v-if="canEdit" class="card grid gap-3 md:grid-cols-5" @submit.prevent="setCapacity">
-            <div class="md:col-span-5 font-semibold">Set capacity</div>
-            <select v-model="cap.campus_id" class="input" required><option value="">Campus</option><option v-for="c in campuses" :key="c.id" :value="c.id">{{ c.name }}</option></select>
-            <select v-model="cap.grade_id" class="input" required><option value="">Grade</option><option v-for="g in grid" :key="g.grade_id" :value="g.grade_id">{{ g.grade }}</option></select>
+            <div class="md:col-span-5 font-semibold">{{ $t('seats.setCapacity') }}</div>
+            <select v-model="cap.campus_id" class="input" required><option value="">{{ $t('seats.campus') }}</option><option v-for="c in campuses" :key="c.id" :value="c.id">{{ c.name }}</option></select>
+            <select v-model="cap.grade_id" class="input" required><option value="">{{ $t('seats.grade') }}</option><option v-for="g in grid" :key="g.grade_id" :value="g.grade_id">{{ g.grade }}</option></select>
             <input v-model.number="cap.max_seats" type="number" min="0" class="input" />
-            <button class="btn-primary">Save</button>
+            <button class="btn-primary">{{ $t('seats.save') }}</button>
         </form>
     </AppLayout>
 </template>

@@ -1,0 +1,89 @@
+{
+  "parentPortal": {
+    "login": {
+      "title": "بوابة أولياء الأمور",
+      "email": "البريد الإلكتروني",
+      "password": "كلمة المرور",
+      "signIn": "تسجيل الدخول",
+      "demoParents": "حسابات أولياء أمور تجريبية"
+    },
+    "dashboard": {
+      "hello": "مرحبًا {name}",
+      "tabHome": "الرئيسية",
+      "tabBookings": "الحجوزات",
+      "tabPayments": "المدفوعات",
+      "tabMessages": "الرسائل",
+      "dob": "تاريخ الميلاد: {dob}",
+      "noApplication": "لا يوجد طلب التحاق بعد.",
+      "nextStep": "الخطوة التالية: {step}",
+      "continueApplication": "متابعة الطلب",
+      "documents": "المستندات",
+      "upload": "رفع",
+      "admissionOffer": "عرض القبول · {status}",
+      "acceptOffer": "قبول العرض",
+      "decline": "رفض",
+      "payNow": "ادفع الآن",
+      "bookTitle": "احجز زيارة للمدرسة أو مقابلة",
+      "slotInfo": "{when} · {count} مقاعد متاحة",
+      "book": "احجز",
+      "noSlots": "لا توجد مواعيد متاحة حاليًا.",
+      "paymentsNote": "تجد الفواتير والإيصالات تحت كل ابن أو ابنة في تبويب الرئيسية.",
+      "messageTeam": "راسل فريق القبول",
+      "messagePlaceholder": "اكتب رسالتك",
+      "send": "إرسال"
+    },
+    "wizard": {
+      "applicationFor": "طلب التحاق لـ",
+      "suggestedGrade": "بحسب تاريخ الميلاد، نقترح الصف: {grade}.",
+      "draftSaved": "تم حفظ المسودة. يمكنك المتابعة لاحقًا.",
+      "gradeAndCampus": "الصف والفرع",
+      "grade": "الصف",
+      "chooseGrade": "اختر الصف",
+      "campus": "الفرع",
+      "saveDraftLater": "احفظ المسودة وأكمل لاحقًا",
+      "submitApplication": "إرسال الطلب"
+    },
+    "checkout": {
+      "title": "صفحة دفع تجريبية (بوابة وهمية)",
+      "pay": "ادفع",
+      "simulateDecline": "محاكاة رفض البطاقة",
+      "note": "ترسل البوابة نتيجة موقّعة. وإذا تكررت النتيجة بالمرجع نفسه فلن تُسجَّل إلا دفعة واحدة."
+    }
+  },
+  "assistant": {
+    "title": "مساعد القبول",
+    "subtitle": "تأتي الإجابات من قاعدة المعرفة المعتمدة لدى المدرسة فقط.",
+    "close": "إغلاق",
+    "tryHint": "جرّب أن تسأل: «ما الرسوم الدراسية؟» أو «ما المستندات المطلوبة؟»",
+    "handover": "سنحوّلك إلى فريق القبول.",
+    "placeholder": "اكتب سؤالك",
+    "ask": "اسأل",
+    "error": "حدث خطأ ما. يُرجى المحاولة مرة أخرى."
+  },
+  "devPanel": {
+    "intro": "خدمات محاكاة (للعرض التجريبي فقط). تعمل المشغّلات الوهمية مثل الحقيقية.",
+    "done": "تم",
+    "whatsapp": "رسالة واتساب واردة",
+    "phone": "رقم الهاتف",
+    "message": "الرسالة",
+    "sendWhatsapp": "إرسال واتساب",
+    "call": "مكالمة هاتفية",
+    "callerNumber": "رقم المتصل",
+    "deptAdmissions": "القبول",
+    "deptFinance": "الشؤون المالية",
+    "deptTransport": "النقل",
+    "answered": "تم الرد",
+    "simulateCall": "محاكاة مكالمة",
+    "adLead": "عميل محتمل من إعلان",
+    "sourceMeta": "إعلان عملاء محتملين على ميتا",
+    "sourceGoogle": "نموذج عملاء محتملين من جوجل",
+    "dropLead": "إضافة عميل محتمل"
+  },
+  "shell": {},
+  "themes": {
+    "standard": "الافتراضي",
+    "ocean": "المحيط",
+    "forest": "الغابة",
+    "slate": "الأردواز"
+  }
+}

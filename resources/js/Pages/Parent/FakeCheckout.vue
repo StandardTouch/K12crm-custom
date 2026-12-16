@@ -10,14 +10,14 @@ function pay(result) {
 <template>
     <div class="flex min-h-screen items-center justify-center bg-canvas p-4">
         <div class="card w-full max-w-sm space-y-4 text-center">
-            <div class="text-xs uppercase tracking-wide text-muted">Demo checkout (fake gateway)</div>
+            <div class="text-xs uppercase tracking-wide text-muted">{{ $t('parentPortal.checkout.title') }}</div>
             <div class="text-lg font-semibold">{{ invoice.number }}</div>
             <div class="text-3xl font-bold text-brand-primary">{{ invoice.total }}</div>
             <div class="space-y-2">
-                <button class="btn-primary w-full" @click="pay('success')">Pay</button>
-                <button class="btn-ghost w-full" @click="pay('fail')">Simulate a declined card</button>
+                <button class="btn-primary w-full" @click="pay('success')">{{ $t('parentPortal.checkout.pay') }}</button>
+                <button class="btn-ghost w-full" @click="pay('fail')">{{ $t('parentPortal.checkout.simulateDecline') }}</button>
             </div>
-            <p class="text-xs text-muted">The gateway sends back a signed result. A repeated result with the same reference records one payment.</p>
+            <p class="text-xs text-muted">{{ $t('parentPortal.checkout.note') }}</p>
         </div>
     </div>
 </template>
