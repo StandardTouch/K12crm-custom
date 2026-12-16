@@ -24,7 +24,24 @@ class Ai
         'records' => false,   // summaries and reply drafts may send record text to the model
         'provider' => 'anthropic', // anthropic | openrouter
         'model' => null,      // empty means the provider's default model
+        'features' => [],     // per-feature switches, see FEATURES. All off until the admin turns them on.
     ];
+
+    /** Feature switches shown under the master AI engine switch. Mode is shown on the settings screen. */
+    public const FEATURES = [
+        'briefing' => 'coach', 'reply_feedback' => 'coach', 'stage_coaching' => 'coach', 'role_play' => 'coach',
+        'manager_review' => 'coach', 'reply_drafts' => 'assistant', 'tasks_tags_facts' => 'assistant',
+        'handover_notes' => 'assistant', 'kb_assistant' => 'assistant', 'queue' => 'assistant',
+        'forecast' => 'assistant', 'autopilot' => 'autopilot', 'send_records' => 'privacy',
+    ];
+
+    /** Master switch on, this feature switch on, and the engine's feature flag. Every endpoint checks this on the server. */
+    public static function feature(string $name, ?School $school = null): bool
+    {
+        $s = self::aiSettings($school);
+
+        return (bool) $s['enabled'] && (bool) ($s['features'][$name] ?? false);
+    }
 
     public static function aiSettings(?School $school = null): array
     {
@@ -69,7 +86,7 @@ class Ai
             ];
         }
 
-        if (self::usingLlm() && self::aiSettings()['coach']) {
+        if (self::usingLlm() && (self::aiSettings()['coach'] || self::feature('kb_assistant'))) {
             $llm = self::callClaude($question, $entries, $language);
             if ($llm) {
                 return ['answer' => $llm, 'handover' => false, 'mode' => 'llm'];
@@ -185,7 +202,7 @@ class Ai
     /** Record text may go to the model only when the school has switched it on in AI settings. */
     public static function maySendRecords(): bool
     {
-        return self::usingLlm() && (bool) self::aiSettings()['records'];
+        return self::usingLlm() && ((bool) self::aiSettings()['records'] || self::feature('send_records'));
     }
 
     /**

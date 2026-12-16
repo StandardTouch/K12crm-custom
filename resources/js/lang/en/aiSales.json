@@ -1,0 +1,112 @@
+{
+  "aiSales": {
+    "tiers": {
+      "Hot": "Hot",
+      "Warm": "Warm",
+      "Cool": "Cool",
+      "Cold": "Cold",
+      "Unknown": "Not enough evidence",
+      "none": "No tier"
+    },
+    "states": {
+      "Off": "Off",
+      "Active": "Active",
+      "Paused": "Paused",
+      "Needs review": "Needs review",
+      "Handed over": "Handed over",
+      "Complete": "Complete"
+    },
+    "channels": {
+      "whatsapp": "WhatsApp",
+      "email": "Email"
+    },
+    "modes": {
+      "coach": "Coach",
+      "coachHint": "Internal only. Nothing here reaches the parent.",
+      "coachWho": "Staff only",
+      "assistant": "Assistant",
+      "assistantHint": "Drafts for staff to review and send.",
+      "assistantWho": "Staff send",
+      "autopilot": "Autopilot",
+      "autopilotHint": "Follow-ups go out within the school's limits.",
+      "autopilotWho": "Automatic, can be stopped"
+    },
+    "lastContact": "Last contact {n} days ago",
+    "saved": "Saved.",
+    "autopilot_on": "Autopilot is on for this channel.",
+    "autopilot_off": "Autopilot is paused.",
+    "hermes_queued": "Hermes setup has been queued.",
+    "leadsTitle": "Leads",
+    "board": "Board",
+    "list": "List",
+    "queueLink": "Today's queue",
+    "allTags": "All tags",
+    "allTiers": "All tiers",
+    "allOwners": "All owners",
+    "tags": "Tags",
+    "tier": "Priority",
+    "queueTitle": "Today's queue",
+    "queueHint": "Ranked by simple rules. Each item says why it is here.",
+    "queueEmpty": "Nothing needs attention right now.",
+    "backToLeads": "Back to leads",
+    "open": "Open",
+    "reasons": {
+      "no_first_response": "No first response yet",
+      "task_overdue": "Task overdue",
+      "gone_quiet": "Gone quiet",
+      "tour_follow_up": "Tour to confirm"
+    },
+    "actions": {
+      "call_now": "Call now",
+      "do_overdue_task": "Do the overdue task",
+      "follow_up": "Follow up",
+      "confirm_tour": "Confirm the tour"
+    },
+    "engineSwitch": "AI engine (off by default)",
+    "engineHelp": "When this is off, every AI button is hidden or shows \"AI is off\" and the CRM works from rules and canned text. Turning it on shows the features below, each with its own switch. All are off until you pick them.",
+    "groups": {
+      "coach": "Coach (internal only)",
+      "assistant": "Assistant (staff send)",
+      "autopilot": "Autopilot (automatic, can be stopped)",
+      "privacy": "Privacy"
+    },
+    "features": {
+      "briefing": "Lead briefing",
+      "reply_feedback": "Reply feedback before sending",
+      "stage_coaching": "Stage coaching from approved playbooks",
+      "role_play": "Role-play practice with a fictional parent",
+      "manager_review": "Manager review",
+      "reply_drafts": "Reply drafts for staff to review",
+      "tasks_tags_facts": "Suggested tasks, tags and facts",
+      "handover_notes": "Handover notes",
+      "kb_assistant": "Knowledge-base assistant answers",
+      "queue": "Daily opportunity queue",
+      "forecast": "Forecast and the one missing question",
+      "autopilot": "Autopilot (each lead and channel still needs its own switch-on)",
+      "send_records": "Send record text to the model (off sends only non-identifying facts)"
+    },
+    "forecastDays": "Forecast target: enrolled within (days)",
+    "forecastDaysHelp": "The forecast asks: will this family be enrolled within this many days? Tiers show how sure the CRM is from the evidence it has. No percentage is shown until the school's own history has been checked.",
+    "followupLimit": "Follow-ups per lead (max)",
+    "hoursFrom": "Send from (hour)",
+    "hoursTo": "Send until (hour)",
+    "autopilotHelp": "Preset: 3 follow-ups per lead, 8am to 8pm school time, and no Friday sends for Saudi schools. Change these to suit the school. Parents who reply STOP are removed from every channel at once.",
+    "hermesTitle": "Hermes (AI profile for this school)",
+    "hermesHelp": "Hermes is installed on the server at deploy. Enter its address and keys here. Keys are stored encrypted. Set up creates this school's profile and checks it before showing Ready.",
+    "hermesConnected": "Connection details saved",
+    "hermesNotConnected": "Not connected: this school uses the direct engine",
+    "profileStatus": "Profile",
+    "profileStates": {
+      "Setting up": "Setting up",
+      "Ready": "Ready",
+      "Needs attention": "Needs attention"
+    },
+    "hermesBase": "Hermes address (https)",
+    "hermesRoute": "Route pattern ({id} is the school id)",
+    "hermesAdminKey": "Admin key (for setup)",
+    "hermesSchoolKey": "School key (optional)",
+    "keepSaved": "Leave blank to keep the saved key",
+    "hermesSave": "Save Hermes details",
+    "hermesSetUp": "Set up profile now"
+  }
+}

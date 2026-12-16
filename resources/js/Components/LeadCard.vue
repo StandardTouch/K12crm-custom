@@ -2,13 +2,15 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-// lead: { id, ref_no, child_name, parent_name, campus, grade, tags: [{id,name,color}], tier, channels: {whatsapp, email},
+// lead: { id, ref_no, child_name, parent_name, campus, grade, tags: [{id,name,colour}], tier (Hot|Warm|Cool|Cold|Unknown|null), channels: {whatsapp: state, email: state},
 //         owner_initials, last_contact_days, next_task_due, next_task_overdue, url }
 const props = defineProps({ lead: Object, draggable: Boolean });
 
-const tierTone = { high: 'bg-brand-danger/15 text-brand-danger', medium: 'bg-brand-accent/30', low: 'bg-canvas text-muted', none: 'bg-canvas text-muted' };
+const tierTone = {
+    Hot: 'bg-brand-danger/15 text-brand-danger', Warm: 'bg-brand-accent/30', Cool: 'bg-brand-info/15', Cold: 'bg-canvas text-muted', Unknown: 'bg-canvas text-muted', none: 'bg-canvas text-muted',
+};
 const stateDot = {
-    off: 'bg-gray-300', active: 'bg-green-500', paused: 'bg-brand-accent', needs_review: 'bg-brand-danger', handed_over: 'bg-brand-info', complete: 'bg-brand-primary',
+    Off: 'bg-gray-300', Active: 'bg-green-500', Paused: 'bg-brand-accent', 'Needs review': 'bg-brand-danger', 'Handed over': 'bg-brand-info', Complete: 'bg-brand-primary',
 };
 const shownTags = computed(() => (props.lead.tags ?? []).slice(0, 3));
 const extraTags = computed(() => Math.max(0, (props.lead.tags ?? []).length - 3));

@@ -13,8 +13,8 @@ class Access
     public const ROLES = [
         'School administrator' => ['*'],
         'Principal' => ['*.view', 'applications.approve', 'offers.approve', 'exceptions.approve', 'reports.export'],
-        'Admissions manager' => ['inquiries.*', 'applications.*', 'documents.*', 'seats.*', 'calendar.*', 'offers.*', 'invoices.view', 'reports.*', 'forms.view', 'forms.edit', 'automation.*', 'inbox.*', 'ai.use', 'settings.view'],
-        'Admissions officer' => ['inquiries.view', 'inquiries.create', 'inquiries.edit', 'inquiries.assign', 'applications.view', 'applications.create', 'applications.edit', 'documents.view', 'documents.edit', 'calendar.view', 'calendar.create', 'inbox.view', 'inbox.create', 'ai.use'],
+        'Admissions manager' => ['inquiries.*', 'applications.*', 'documents.*', 'seats.*', 'calendar.*', 'offers.*', 'invoices.view', 'reports.*', 'forms.view', 'forms.edit', 'automation.*', 'inbox.*', 'ai.*', 'tags.*', 'forecast.view', 'settings.view'],
+        'Admissions officer' => ['inquiries.view', 'inquiries.create', 'inquiries.edit', 'inquiries.assign', 'applications.view', 'applications.create', 'applications.edit', 'documents.view', 'documents.edit', 'calendar.view', 'calendar.create', 'inbox.view', 'inbox.create', 'ai.use', 'ai.coach', 'ai.assist', 'tags.apply', 'forecast.view'],
         'Marketing manager' => ['inquiries.view', 'reports.view', 'reports.export', 'marketing.*', 'inbox.view'],
         'Finance officer' => ['invoices.*', 'payments.*', 'applications.view', 'reports.view', 'reports.export'],
         'Academic reviewer' => ['applications.view', 'reviews.*', 'documents.view', 'calendar.view'],
@@ -45,7 +45,9 @@ class Access
             'settings' => ['view', 'edit'],
             'users' => ['view', 'edit'],
             'exceptions' => ['approve'],
-            'ai' => ['use'],
+            'ai' => ['use', 'coach', 'assist', 'review', 'playbooks.approve', 'autopilot.enable', 'autopilot.manage'],
+            'tags' => ['manage', 'apply'],
+            'forecast' => ['view'],
             'students' => ['view', 'view_sensitive'],
         ];
 

@@ -18,6 +18,11 @@ class Messaging
             return null; // retries never send twice
         }
 
+        // A staff message on a lead means a person has taken over: autopilot stops for that lead.
+        if ($subject instanceof \App\Models\Inquiry && ($userId ?? auth('web')->id())) {
+            \App\Services\AiSales\Autopilot::takeover($subject, $userId ?? auth('web')->id());
+        }
+
         return Message::create([
             'channel' => $channel,
             'direction' => 'out',
@@ -34,7 +39,7 @@ class Messaging
 
     public static function receive(string $channel, ?Model $subject, ?string $from, string $body): Message
     {
-        return Message::create([
+        $message = Message::create([
             'channel' => $channel,
             'direction' => 'in',
             'subject_type' => $subject?->getMorphClass(),
@@ -43,5 +48,10 @@ class Messaging
             'body' => $body,
             'status' => 'Read',
         ]);
+        if ($subject instanceof \App\Models\Inquiry) {
+            \App\Services\AiSales\Autopilot::inbound($subject, $channel, $body);
+        }
+
+        return $message;
     }
 }

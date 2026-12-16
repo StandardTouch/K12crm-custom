@@ -59,3 +59,22 @@ Next:
 - Decide on the logo (see the question in the chat), product name, subdomains, and which demo school opens first.
 - Replace the simple login with Fortify, and add MFA and session timeout.
 - Translate all screens to Arabic, and check every screen at 390 px.
+
+## AI sales engine (branch ai-enabled), first build pass
+Done and tested (71 tests pass):
+- Master AI engine switch and one switch per feature in Settings > AI. Every AI endpoint checks the master switch, the feature switch and the user's permission on the server.
+- Engine layer: Engine interface with Direct, Hermes and Null drivers; AiGateway writes ai_actions with the fields sent to the model; LeadContext keeps identifying text out unless "send record text" is on.
+- Coach (briefing, reply feedback, stage coaching, role-play, manager review) and Assistant (reply drafts, handover notes, facts, tag suggestions).
+- Lead memory (confirm, edit with supersede), tags with AI suggestions that staff approve.
+- Leads board and list with shared filters, and the daily opportunity queue (rule-based, works with AI off).
+- Forecast v1: tiers, completeness, signals, blockers, unknowns, one missing question. No probability yet.
+- Autopilot foundations: per lead, per channel activation; SendPolicy checked at plan time and send time; STOP opt-out; takeover on staff reply; handover words; limits preset (3 follow-ups, 8am to 8pm, no Friday in Saudi) and configurable.
+- Channels: Meta Cloud API driver, Unifonic and Twilio stubs, fake driver by default. Mailbox drivers (Google Workspace, Microsoft 365, SMTP) are not built yet.
+- Hermes: connection settings in Settings > AI, idempotent provisioning job queued at school creation, Ready only after an authenticated check.
+
+Not done yet:
+- Mailbox drivers and live WhatsApp sending (needs real accounts).
+- Playbook editor screen (the model and approval endpoint exist).
+- forecast:backtest command (Phase 3).
+- Browser checks of the new screens at 390 px and in Arabic.
+- Running the Haiku routing: Haiku was unavailable for part of this session; the switch to claude-haiku-5-5 was accepted afterwards.

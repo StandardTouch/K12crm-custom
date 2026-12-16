@@ -76,6 +76,8 @@ class SchoolSetup
             app(PermissionRegistrar::class)->setPermissionsTeamId($previous?->id);
         }
 
+        \App\Jobs\ProvisionHermesProfile::dispatch($school->id)->afterCommit();
+
         return $school;
     }
 

@@ -10,4 +10,7 @@ class IntegrationSetting extends Model
     use BelongsToSchool;
 
     protected $guarded = [];
+
+    protected $casts = ['config' => 'encrypted:array'];
+    protected $hidden = ['config'];
 }

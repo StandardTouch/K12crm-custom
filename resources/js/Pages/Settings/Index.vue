@@ -12,7 +12,7 @@ const { t } = useI18n();
 const props = defineProps({
     school: Object, themes: Array, campuses: Array, grades: Array, staff: Array, roles: Array, integrations: Array,
     driverMap: Object, knowledge: Array, documentTypes: Array, customFields: Array, featureFlags: Object, setup: Array, canEdit: Boolean,
-    ai: Object, aiModels: Object, demoSections: Array,
+    ai: Object, aiModels: Object, aiFeatures: Object, hermes: Object, playbooks: Array, demoSections: Array,
 });
 
 const profile = useForm({ name: props.school.name, city: props.school.city, tagline: props.school.tagline ?? '', theme: props.school.theme });
@@ -59,7 +59,18 @@ function removeDemo() {
 const aiForm = useForm({
     enabled: props.ai.enabled, coach: props.ai.coach, records: props.ai.records,
     provider: props.ai.provider, model: props.ai.model ?? '',
+    features: { ...Object.fromEntries(Object.keys(props.aiFeatures).map((k) => [k, false])), ...(props.ai.features ?? {}) },
+    forecast_days: props.ai.forecast_days ?? 60,
+    autopilot: { followup_limit: props.ai.autopilot?.followup_limit ?? 3, hours_start: props.ai.autopilot?.hours_start ?? 8, hours_end: props.ai.autopilot?.hours_end ?? 20, blocked_days: props.ai.autopilot?.blocked_days ?? [] },
 });
+const featureGroups = ['coach', 'assistant', 'autopilot', 'privacy'];
+const hermesForm = useForm({ base_url: props.hermes.base_url ?? '', route_pattern: props.hermes.route_pattern ?? '/p/school-{id}/v1', admin_key: '', school_key: '' });
+function saveHermes() {
+    hermesForm.post('/settings/hermes', { preserveScroll: true, onSuccess: () => hermesForm.reset('admin_key', 'school_key') });
+}
+function provisionHermes() {
+    router.post('/settings/hermes/provision', {}, { preserveScroll: true });
+}
 const aiTesting = ref(false);
 const aiTestResult = ref(null);
 const demoPick = ref([]);
@@ -189,10 +200,31 @@ function loadDemo() {
                 <div class="card space-y-3 lg:col-span-2">
                     <h2 class="font-semibold">{{ $t('settings.aiTitle') }}</h2>
                     <p class="text-xs text-muted">{{ $t('settings.aiHelp') }}</p>
-                    <label class="flex items-center gap-2 text-sm font-semibold"><input v-model="aiForm.enabled" type="checkbox" :disabled="!canEdit" /> {{ $t('settings.aiEnabled') }}</label>
-                    <div class="ms-6 space-y-2" :class="{ 'opacity-50': !aiForm.enabled }">
-                        <label class="flex items-center gap-2 text-sm"><input v-model="aiForm.coach" type="checkbox" :disabled="!canEdit || !aiForm.enabled" /> {{ $t('settings.aiCoach') }}</label>
-                        <label class="flex items-center gap-2 text-sm"><input v-model="aiForm.records" type="checkbox" :disabled="!canEdit || !aiForm.enabled" /> {{ $t('settings.aiRecords') }}</label>
+                    <label class="flex items-center gap-2 text-sm font-semibold"><input v-model="aiForm.enabled" type="checkbox" :disabled="!canEdit" /> {{ $t('aiSales.engineSwitch') }}</label>
+                    <p class="text-xs text-muted">{{ $t('aiSales.engineHelp') }}</p>
+                    <div class="ms-6 space-y-3" :class="{ 'opacity-50': !aiForm.enabled }">
+                        <div v-for="group in featureGroups" :key="group" class="space-y-1">
+                            <div class="text-xs font-semibold uppercase text-muted">{{ $t(`aiSales.groups.${group}`) }}</div>
+                            <label v-for="(mode, key) in aiFeatures" v-show="mode === group" :key="key" class="flex items-center gap-2 text-sm">
+                                <input v-model="aiForm.features[key]" type="checkbox" :disabled="!canEdit || !aiForm.enabled" /> {{ $t(`aiSales.features.${key}`) }}
+                            </label>
+                        </div>
+                        <div class="grid gap-2 md:grid-cols-3">
+                            <div>
+                                <label class="label" for="fdays">{{ $t('aiSales.forecastDays') }}</label>
+                                <input id="fdays" v-model.number="aiForm.forecast_days" type="number" min="7" max="365" class="input" :disabled="!canEdit" />
+                                <p class="text-xs text-muted">{{ $t('aiSales.forecastDaysHelp') }}</p>
+                            </div>
+                            <div>
+                                <label class="label" for="fup">{{ $t('aiSales.followupLimit') }}</label>
+                                <input id="fup" v-model.number="aiForm.autopilot.followup_limit" type="number" min="1" max="10" class="input" :disabled="!canEdit" />
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div><label class="label" for="hs">{{ $t('aiSales.hoursFrom') }}</label><input id="hs" v-model.number="aiForm.autopilot.hours_start" type="number" min="0" max="23" class="input" :disabled="!canEdit" /></div>
+                                <div><label class="label" for="he">{{ $t('aiSales.hoursTo') }}</label><input id="he" v-model.number="aiForm.autopilot.hours_end" type="number" min="1" max="24" class="input" :disabled="!canEdit" /></div>
+                            </div>
+                        </div>
+                        <p class="text-xs text-muted">{{ $t('aiSales.autopilotHelp') }}</p>
                         <div class="grid gap-2 md:grid-cols-2">
                             <div>
                                 <label class="label" for="aiprov">{{ $t('settings.aiProvider') }}</label>
@@ -221,6 +253,26 @@ function loadDemo() {
                         <span v-if="aiTestResult" class="text-sm" :class="aiTestResult.ok ? 'text-brand-primary' : 'text-brand-danger'">
                             {{ aiTestResult.ok ? $t('settings.aiTestOk') : $t('settings.aiTestFail') }}
                         </span>
+                    </div>
+                </div>
+
+                <div class="card space-y-3 lg:col-span-2">
+                    <h2 class="font-semibold">{{ $t('aiSales.hermesTitle') }}</h2>
+                    <p class="text-xs text-muted">{{ $t('aiSales.hermesHelp') }}</p>
+                    <div class="flex flex-wrap items-center gap-2 text-sm">
+                        <span class="badge" :class="hermes.connected ? 'bg-brand-info/30' : 'bg-canvas'">{{ hermes.connected ? $t('aiSales.hermesConnected') : $t('aiSales.hermesNotConnected') }}</span>
+                        <span v-if="hermes.profile" class="badge bg-canvas">{{ $t('aiSales.profileStatus') }}: {{ $t(`aiSales.profileStates.${hermes.profile.status}`) }}</span>
+                        <span v-if="hermes.profile?.last_error" class="text-xs text-brand-danger">{{ hermes.profile.last_error }}</span>
+                    </div>
+                    <div class="grid gap-2 md:grid-cols-2">
+                        <div><label class="label" for="hb">{{ $t('aiSales.hermesBase') }}</label><input id="hb" v-model="hermesForm.base_url" type="url" class="input" :disabled="!canEdit" placeholder="https://" /></div>
+                        <div><label class="label" for="hr">{{ $t('aiSales.hermesRoute') }}</label><input id="hr" v-model="hermesForm.route_pattern" class="input" :disabled="!canEdit" /></div>
+                        <div><label class="label" for="ha">{{ $t('aiSales.hermesAdminKey') }}</label><input id="ha" v-model="hermesForm.admin_key" type="password" class="input" :disabled="!canEdit" :placeholder="$t('aiSales.keepSaved')" autocomplete="off" /></div>
+                        <div><label class="label" for="hk">{{ $t('aiSales.hermesSchoolKey') }}</label><input id="hk" v-model="hermesForm.school_key" type="password" class="input" :disabled="!canEdit" :placeholder="$t('aiSales.keepSaved')" autocomplete="off" /></div>
+                    </div>
+                    <div v-if="canEdit" class="flex flex-wrap gap-2">
+                        <button type="button" class="btn-primary" :disabled="hermesForm.processing" @click="saveHermes">{{ $t('aiSales.hermesSave') }}</button>
+                        <button type="button" class="btn-ghost" :disabled="!hermes.connected" @click="provisionHermes">{{ $t('aiSales.hermesSetUp') }}</button>
                     </div>
                 </div>
 

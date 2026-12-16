@@ -46,4 +46,11 @@ return [
         'base' => env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1'),
         'default_model' => env('OPENROUTER_MODEL', 'anthropic/claude-haiku-4.5'),
     ],
+
+    // Hermes is installed at deploy. Details can also be entered per school in Settings > AI > Hermes.
+    'hermes' => [
+        'base_url' => env('HERMES_BASE_URL'),
+        'admin_key' => env('HERMES_ADMIN_KEY'),
+        'route_pattern' => env('HERMES_ROUTE_PATTERN', '/p/school-{id}/v1'),
+    ],
 ];

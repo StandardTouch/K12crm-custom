@@ -77,3 +77,12 @@ Staff sign in at `/login`. Two-factor sign-in is switched on per user from *Secu
 - Administrators can also remove a school's demo records from *Settings > Demo data*.
 - *Settings > Demo data* loads chosen sections into a school (structure, staff, workflows, forms, finance, admissions, capacity, calendar). Sections already loaded are skipped.
 - *New school* asks for the country (Saudi Arabia, UAE, Oman, or another Gulf country). The currency, VAT and time zone follow from it. Demo data can be loaded at the same time.
+
+## Hermes (AI sales engine)
+| Variable | Purpose |
+| --- | --- |
+| `HERMES_BASE_URL` | HTTPS address of the Hermes installation on the server. |
+| `HERMES_ADMIN_KEY` | Admin key used only to create school profiles. Can also be entered per school in Settings > AI. |
+| `HERMES_ROUTE_PATTERN` | Default `/p/school-{id}/v1`. |
+
+Leave these empty and schools stay on the direct engine, with Hermes shown as "Not connected".

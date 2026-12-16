@@ -63,6 +63,14 @@ class SettingsController extends Controller
                 'openrouter' => Ai::providerKeyConfigured('openrouter'),
             ]],
             'aiModels' => self::AI_MODEL_SUGGESTIONS,
+            'aiFeatures' => Ai::FEATURES,
+            'hermes' => [
+                'connected' => \App\Services\AiSales\Hermes::connected($school),
+                'base_url' => \App\Services\AiSales\Hermes::config($school)['base_url'],
+                'route_pattern' => \App\Services\AiSales\Hermes::config($school)['route_pattern'],
+                'profile' => \App\Models\HermesProfile::first()?->only(['profile', 'status', 'last_error', 'verified_at']),
+            ],
+            'playbooks' => \App\Models\Playbook::latest()->get(),
             'demoSections' => collect(DemoSeeder::SECTIONS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label, 'loaded' => $this->sectionLoaded($school, $key)])->values(),
         ]);
     }
@@ -79,15 +87,49 @@ class SettingsController extends Controller
         $this->must('settings.edit');
         $data = $request->validate([
             'enabled' => 'required|boolean',
-            'coach' => 'required|boolean',
-            'records' => 'required|boolean',
+            'coach' => 'nullable|boolean',
+            'records' => 'nullable|boolean',
             'provider' => 'required|in:anthropic,openrouter',
             'model' => 'nullable|string|max:120',
+            'features' => 'nullable|array',
+            'features.*' => 'boolean',
+            'forecast_days' => 'nullable|integer|min:7|max:365',
+            'autopilot' => 'nullable|array',
+            'autopilot.followup_limit' => 'nullable|integer|min:1|max:10',
+            'autopilot.hours_start' => 'nullable|integer|min:0|max:23',
+            'autopilot.hours_end' => 'nullable|integer|min:1|max:24',
+            'autopilot.blocked_days' => 'nullable|array',
+            'autopilot.blocked_days.*' => 'integer|min:0|max:6',
         ]);
         $school = Tenant::school();
+        // Only known feature names are stored. Everything not ticked is off.
+        $data['features'] = collect(array_keys(Ai::FEATURES))->mapWithKeys(fn ($f) => [$f => (bool) ($data['features'][$f] ?? false)])->all();
+        $data['autopilot'] = array_filter($data['autopilot'] ?? [], fn ($v) => $v !== null);
+        $data = array_filter($data, fn ($v) => $v !== null);
+        $wasOn = Ai::aiSettings($school)['enabled'];
         $school->update(['settings' => array_replace($school->settings ?? [], ['ai' => $data])]);
+        if ($wasOn && !$data['enabled'] || ($wasOn && !$data['features']['autopilot'])) {
+            \App\Services\AiSales\Autopilot::stopAll($data['enabled'] ? 'autopilot_off' : 'engine_off');
+        }
 
         return $this->ok(__('settings.ai_saved'));
+    }
+
+    public function saveHermes(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate(['base_url' => 'nullable|url|max:200', 'route_pattern' => 'nullable|string|max:120', 'admin_key' => 'nullable|string|max:300', 'school_key' => 'nullable|string|max:300']);
+        \App\Services\AiSales\Hermes::saveConfig(Tenant::school(), $data);
+
+        return $this->ok(__('aiSales.saved'));
+    }
+
+    public function provisionHermes()
+    {
+        $this->must('settings.edit');
+        \App\Jobs\ProvisionHermesProfile::dispatch(Tenant::id());
+
+        return $this->ok(__('aiSales.hermes_queued'));
     }
 
     /** One-word test call with the saved provider and model. */

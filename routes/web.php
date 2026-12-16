@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AiController;
+use App\Http\Controllers\AiSalesController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\CalendarController;
@@ -70,6 +71,8 @@ $staffApp = function () {
     Route::post('/settings/demo/load', [SettingsController::class, 'loadDemo']);
     Route::post('/settings/ai', [SettingsController::class, 'saveAi']);
     Route::post('/settings/ai/test', [SettingsController::class, 'testAi']);
+    Route::post('/settings/hermes', [SettingsController::class, 'saveHermes']);
+    Route::post('/settings/hermes/provision', [SettingsController::class, 'provisionHermes']);
 
     Route::get('/inquiries', [InquiryController::class, 'index']);
     Route::get('/inquiries/new', [InquiryController::class, 'create']);
@@ -136,6 +139,28 @@ $staffApp = function () {
     Route::get('/reports', [ReportController::class, 'index']);
     Route::get('/reports/{report}/export', [ReportController::class, 'export']);
 
+    Route::get('/leads', [AiSalesController::class, 'leads']);
+    Route::get('/queue', [AiSalesController::class, 'queue']);
+    Route::get('/inquiries/{inquiry}/workspace', [AiSalesController::class, 'workspace']);
+    Route::post('/inquiries/{inquiry}/ai/briefing', [AiSalesController::class, 'briefing']);
+    Route::post('/inquiries/{inquiry}/ai/feedback', [AiSalesController::class, 'replyFeedback']);
+    Route::post('/inquiries/{inquiry}/ai/stage', [AiSalesController::class, 'stageCoaching']);
+    Route::post('/inquiries/{inquiry}/ai/draft', [AiSalesController::class, 'draft']);
+    Route::post('/inquiries/{inquiry}/ai/handover', [AiSalesController::class, 'handover']);
+    Route::post('/inquiries/{inquiry}/ai/extract', [AiSalesController::class, 'memoryExtract']);
+    Route::post('/inquiries/{inquiry}/ai/tag-suggest', [AiSalesController::class, 'tagSuggest']);
+    Route::post('/inquiries/{inquiry}/memory', [AiSalesController::class, 'memoryStore']);
+    Route::post('/memory/{memory}/confirm', [AiSalesController::class, 'memoryConfirm']);
+    Route::post('/memory/{memory}/edit', [AiSalesController::class, 'memoryEdit']);
+    Route::post('/inquiries/{inquiry}/tags', [AiSalesController::class, 'tagApply']);
+    Route::post('/tags', [AiSalesController::class, 'tagStore']);
+    Route::post('/tag-suggestions/{suggestion}', [AiSalesController::class, 'suggestionDecide']);
+    Route::post('/ai/role-play', [AiSalesController::class, 'rolePlay']);
+    Route::get('/ai/manager-review', [AiSalesController::class, 'managerReview']);
+    Route::post('/inquiries/{inquiry}/autopilot', [AiSalesController::class, 'autopilotEnable']);
+    Route::post('/autopilot/{channel}/stop', [AiSalesController::class, 'autopilotStop']);
+    Route::post('/playbooks', [AiSalesController::class, 'playbookStore']);
+    Route::post('/playbooks/{playbook}/approve', [AiSalesController::class, 'playbookApprove']);
     Route::post('/ai/ask', [AiController::class, 'ask']);
     Route::post('/ai/summary', [AiController::class, 'summarise']);
     Route::post('/ai/draft-reply', [AiController::class, 'draftReply']);
