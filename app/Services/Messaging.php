@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Message;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Outbound messages. Email goes to Mailpit in the demo (Laravel mail).
+ * WhatsApp, SMS are fake drivers: they store the message and tick its status
+ * (Sent, Delivered, Read) when simulated.
+ */
+class Messaging
+{
+    public static function send(string $channel, ?Model $subject, ?string $to, string $subjectLine, string $body, ?string $idempotencyKey = null, ?int $userId = null): ?Message
+    {
+        if ($idempotencyKey && Message::where('idempotency_key', $idempotencyKey)->exists()) {
+            return null; // retries never send twice
+        }
+
+        return Message::create([
+            'channel' => $channel,
+            'direction' => 'out',
+            'subject_type' => $subject?->getMorphClass(),
+            'subject_id' => $subject?->getKey(),
+            'to_address' => $to,
+            'subject' => $subjectLine,
+            'body' => $body,
+            'status' => 'Sent',
+            'idempotency_key' => $idempotencyKey,
+            'user_id' => $userId ?? auth()->id(),
+        ]);
+    }
+
+    public static function receive(string $channel, ?Model $subject, ?string $from, string $body): Message
+    {
+        return Message::create([
+            'channel' => $channel,
+            'direction' => 'in',
+            'subject_type' => $subject?->getMorphClass(),
+            'subject_id' => $subject?->getKey(),
+            'to_address' => $from,
+            'body' => $body,
+            'status' => 'Read',
+        ]);
+    }
+}

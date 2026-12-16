@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Application;
+use App\Models\Campus;
+use App\Models\Inquiry;
+use App\Models\Invoice;
+use App\Models\Payment;
+use App\Models\MarketingCampaign;
+use App\Support\Tenant;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ReportController extends Controller
+{
+    /** Eight fixed reports. CSV export for each. */
+    public const REPORTS = [
+        'inquiries_by_source' => 'Inquiries by source',
+        'funnel' => 'Admissions funnel',
+        'enrolment_by_grade' => 'Enrolment by grade and campus',
+        'capacity' => 'Seat capacity use',
+        'staff_performance' => 'Staff performance',
+        'payments' => 'Payments collected',
+        'applications' => 'All applications',
+        'cost_per_enrolment' => 'Marketing cost per enrolment',
+    ];
+
+    public function index(Request $request)
+    {
+        $this->must('reports.view');
+        $report = $request->string('report', 'funnel')->toString();
+        abort_unless(isset(self::REPORTS[$report]), 404);
+
+        [$headers, $rows] = $this->build($report);
+
+        return Inertia::render('Reports/Index', [
+            'reports' => self::REPORTS,
+            'report' => $report,
+            'headers' => $headers,
+            'rows' => $rows,
+            'canExport' => (bool) $request->user()?->can('reports.export'),
+        ]);
+    }
+
+    public function export(Request $request, string $report): StreamedResponse
+    {
+        $this->must('reports.export');
+        abort_unless(isset(self::REPORTS[$report]), 404);
+        [$headers, $rows] = $this->build($report);
+
+        return response()->streamDownload(function () use ($headers, $rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel reads Arabic correctly
+            fputcsv($out, $headers);
+            foreach ($rows as $row) {
+                fputcsv($out, $row);
+            }
+            fclose($out);
+        }, $report.'-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function build(string $report): array
+    {
+        $school = Tenant::school();
+
+        return match ($report) {
+            'inquiries_by_source' => [
+                ['Source', 'Inquiries', 'Enrolled'],
+                Inquiry::selectRaw('source, count(*) as n')->groupBy('source')->orderByDesc('n')->get()->map(fn ($r) => [
+                    $r->source, $r->n, Inquiry::where('source', $r->source)->where('status', 'Enrolled')->count(),
+                ])->all(),
+            ],
+            'funnel' => [
+                ['Stage', 'Applications'],
+                collect(Application::STAGES)->map(fn ($s) => [$s, Application::where('stage', $s)->count()])->all(),
+            ],
+            'enrolment_by_grade' => [
+                ['Campus', 'Grade', 'Enrolled'],
+                Campus::orderBy('name')->get()->flatMap(fn ($c) => Application::where('campus_id', $c->id)->where('stage', 'Enrolled')
+                    ->with('grade')->get()->groupBy('grade.name')->map(fn ($g, $grade) => [$c->name, $grade, $g->count()])->values())->all(),
+            ],
+            'capacity' => [
+                ['Campus', 'Grade', 'Max seats', 'Available', 'Used %'],
+                \App\Models\SeatCapacity::with(['campus', 'grade'])->get()->map(fn ($c) => [
+                    $c->campus->name, $c->grade->name, $c->max_seats, $c->availableSeats(),
+                    $c->max_seats ? round(($c->max_seats - $c->availableSeats()) / $c->max_seats * 100) : 0,
+                ])->all(),
+            ],
+            'staff_performance' => [
+                ['Officer', 'Inquiries', 'Enrolled'],
+                \App\Models\User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get()->map(fn ($u) => [
+                    $u->name, Inquiry::where('assignee_id', $u->id)->count(), Application::where('assignee_id', $u->id)->where('stage', 'Enrolled')->count(),
+                ])->all(),
+            ],
+            'payments' => [
+                ['Invoice', 'Method', 'Amount', 'Status', 'Date'],
+                Payment::with('invoice')->latest()->get()->map(fn ($p) => [
+                    $p->invoice->number, $p->method, $school->formatMoney($p->amount_minor), $p->status, $p->paid_at?->format('Y-m-d'),
+                ])->all(),
+            ],
+            'applications' => [
+                ['Ref', 'Student', 'Campus', 'Grade', 'Stage', 'Assignee'],
+                Application::with(['student', 'campus', 'grade', 'assignee'])->get()->map(fn ($a) => [
+                    $a->ref_no, $a->student->fullName(), $a->campus->name, $a->grade->name, $a->stage, $a->assignee?->name,
+                ])->all(),
+            ],
+            'cost_per_enrolment' => [
+                ['Campaign', 'Spend', 'Enrolled', 'Cost per enrolment'],
+                MarketingCampaign::all()->map(function ($c) use ($school) {
+                    $enrolled = Inquiry::where('utm_campaign', $c->name)->where('status', 'Enrolled')->count();
+
+                    return [$c->name, $school->formatMoney($c->spend_minor), $enrolled, $enrolled ? $school->formatMoney((int) ($c->spend_minor / $enrolled)) : '-'];
+                })->all(),
+            ],
+        };
+    }
+}

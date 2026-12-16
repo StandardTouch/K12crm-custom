@@ -1,0 +1,148 @@
+<?php
+
+use App\Http\Controllers\AiController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AutomationController;
+use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\FormController;
+use App\Http\Controllers\InboxController;
+use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\ParentController;
+use App\Http\Controllers\PipelineController;
+use App\Http\Controllers\PublicInquiryController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SeatController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ShellController;
+use App\Http\Middleware\SetPublicSchool;
+use App\Models\Appointment;
+use App\Models\Application;
+use App\Models\Document;
+use App\Models\Offer;
+use App\Models\Task;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', fn () => redirect('/login'));
+
+// Staff login
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login']);
+Route::post('/logout', [AuthController::class, 'logout']);
+Route::post('/locale/{locale}', [AuthController::class, 'setLocale']);
+
+// Public school pages (no login). The school comes from the URL slug.
+Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function () {
+    Route::get('/apply', [PublicInquiryController::class, 'show']);
+    Route::post('/apply', [PublicInquiryController::class, 'store']);
+    Route::post('/assistant', [AiController::class, 'publicAsk']);
+});
+
+// Parent portal login. Guard: parent.
+Route::get('/parent/login', [AuthController::class, 'showParentLogin'])->name('parent.login');
+Route::post('/parent/login', [AuthController::class, 'parentLogin']);
+Route::post('/parent/logout', [AuthController::class, 'parentLogout']);
+
+Route::middleware('auth:parent')->prefix('parent')->group(function () {
+    Route::get('/', [ParentController::class, 'dashboard']);
+    Route::get('/children/{student}/apply', [ParentController::class, 'newApplication']);
+    Route::post('/children/{student}/draft', [ParentController::class, 'saveDraft']);
+    Route::post('/children/{student}/submit', [ParentController::class, 'submit']);
+    Route::post('/documents/{document}/upload', [ParentController::class, 'upload']);
+    Route::post('/applications/{application}/book', [ParentController::class, 'book']);
+    Route::post('/offers/{offer}/respond', [ParentController::class, 'acceptOffer']);
+    Route::get('/invoices/{invoice}/pay', [ParentController::class, 'checkout']);
+    Route::post('/invoices/{invoice}/pay', [ParentController::class, 'pay']);
+    Route::post('/messages', [ParentController::class, 'message']);
+});
+
+// Staff app
+Route::middleware('auth:web')->group(function () {
+    Route::get('/', DashboardController::class);
+    Route::post('/switch-school/{school}', [AuthController::class, 'switchSchool']);
+
+    Route::get('/setup', fn () => redirect('/settings'));
+    Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
+    Route::get('/settings', [SettingsController::class, 'index']);
+    Route::post('/settings/theme', [SettingsController::class, 'theme']);
+    Route::post('/settings/integration', [SettingsController::class, 'integration']);
+    Route::post('/settings/knowledge', [SettingsController::class, 'knowledgeStore']);
+
+    Route::get('/inquiries', [InquiryController::class, 'index']);
+    Route::get('/inquiries/new', [InquiryController::class, 'create']);
+    Route::post('/inquiries', [InquiryController::class, 'store']);
+    Route::get('/inquiries/{inquiry}', [InquiryController::class, 'show']);
+    Route::post('/inquiries/{inquiry}/activity', [InquiryController::class, 'activity']);
+    Route::post('/inquiries/{inquiry}/task', [InquiryController::class, 'task']);
+    Route::post('/inquiries/{inquiry}/status', [InquiryController::class, 'status']);
+    Route::post('/inquiries/{inquiry}/assign', [InquiryController::class, 'assign']);
+    Route::post('/inquiries/{inquiry}/convert', [InquiryController::class, 'convert']);
+    Route::post('/tasks/{task}/done', [InquiryController::class, 'completeTask']);
+
+    Route::get('/pipeline', [PipelineController::class, 'board']);
+    Route::get('/applications', [PipelineController::class, 'index']);
+    Route::get('/applications/{application}', [PipelineController::class, 'show']);
+    Route::post('/applications/{application}/stage', [PipelineController::class, 'move']);
+    Route::post('/applications/{application}/assign', [PipelineController::class, 'assign']);
+    Route::post('/applications/{application}/checklist', [PipelineController::class, 'updateChecklist']);
+    Route::post('/applications/{application}/reviewers', [PipelineController::class, 'reviewerAssign']);
+    Route::post('/applications/{application}/review', [PipelineController::class, 'review']);
+    Route::post('/applications/{application}/decision', [PipelineController::class, 'decide']);
+    Route::post('/applications/{application}/offer', [PipelineController::class, 'offerCreate']);
+    Route::post('/applications/{application}/enrol', [PipelineController::class, 'enrol']);
+    Route::post('/applications/{application}/reserve', [PipelineController::class, 'reserve']);
+    Route::post('/applications/{application}/waitlist', [PipelineController::class, 'waitlist']);
+    Route::post('/applications/{application}/invoice', [FinanceController::class, 'invoice']);
+    Route::post('/documents/{document}/review', [PipelineController::class, 'documentReview']);
+    Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);
+    Route::post('/offers/{offer}/send', [PipelineController::class, 'offerSend']);
+
+    Route::get('/forms', [FormController::class, 'index']);
+    Route::post('/forms', [FormController::class, 'store']);
+    Route::get('/forms/{form}', [FormController::class, 'show']);
+    Route::put('/forms/{form}', [FormController::class, 'update']);
+    Route::post('/forms/{form}/publish', [FormController::class, 'publish']);
+    Route::post('/forms/{form}/duplicate', [FormController::class, 'duplicate']);
+    Route::post('/forms/preview-check', [FormController::class, 'previewCheck']);
+
+    Route::get('/seats', [SeatController::class, 'index']);
+    Route::post('/seats/capacity', [SeatController::class, 'setCapacity']);
+    Route::post('/seats/release', [SeatController::class, 'release']);
+
+    Route::get('/calendar', [CalendarController::class, 'index']);
+    Route::post('/calendar', [CalendarController::class, 'store']);
+    Route::post('/appointments/{appointment}/status', [CalendarController::class, 'status']);
+
+    Route::get('/finance', [FinanceController::class, 'index']);
+    Route::post('/finance/fees', [FinanceController::class, 'feeStore']);
+    Route::post('/invoices/{invoice}/pay', [FinanceController::class, 'manualPayment']);
+    Route::post('/payments/{payment}/refund', [FinanceController::class, 'refund']);
+
+    Route::get('/inbox', [InboxController::class, 'index']);
+    Route::post('/inbox/send', [InboxController::class, 'send']);
+    Route::post('/inbox/messages/{message}/tick', [InboxController::class, 'tick']);
+    Route::post('/dev/whatsapp', [InboxController::class, 'simulateWhatsapp']);
+    Route::post('/dev/call', [InboxController::class, 'simulateCall']);
+    Route::post('/dev/lead', [InboxController::class, 'simulateLead']);
+
+    Route::get('/automation', [AutomationController::class, 'index']);
+    Route::post('/automation', [AutomationController::class, 'store']);
+    Route::post('/automation/{workflow}/toggle', [AutomationController::class, 'toggle']);
+
+    Route::get('/reports', [ReportController::class, 'index']);
+    Route::get('/reports/{report}/export', [ReportController::class, 'export']);
+
+    Route::post('/ai/ask', [AiController::class, 'ask']);
+    Route::post('/ai/summary', [AiController::class, 'summarise']);
+    Route::post('/ai/draft-reply', [AiController::class, 'draftReply']);
+    Route::post('/ai/translate', [AiController::class, 'translate']);
+    Route::post('/ai/draft-form', [AiController::class, 'draftForm']);
+
+    Route::get('/reenrolment', [ShellController::class, 'reenrolment']);
+    Route::get('/support', [ShellController::class, 'support']);
+    Route::get('/alumni', [ShellController::class, 'alumni']);
+    Route::get('/voice-ai', [ShellController::class, 'voiceAi']);
+
+    Route::post('/logout', [AuthController::class, 'logout']);
+});

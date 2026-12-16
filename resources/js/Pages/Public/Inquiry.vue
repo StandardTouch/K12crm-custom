@@ -1,0 +1,61 @@
+<script setup>
+import { useForm, usePage } from '@inertiajs/vue3';
+import AiAssistant from '../../Components/AiAssistant.vue';
+import { ref, computed } from 'vue';
+
+const props = defineProps({ slug: String, schoolName: String, campuses: Array, grades: Array, themeColors: Object });
+const page = usePage();
+const form = useForm({ parent_name: '', child_name: '', child_dob: '', phone: '', email: '', campus_id: '', grade_id: '', language: 'en', message: '', consent: false });
+const showAssistant = ref(false);
+const ok = computed(() => page.props.flash?.success);
+const style = computed(() => ({
+    '--brand-primary': props.themeColors?.['brand-primary'] ?? '#8E3A9D',
+    '--brand-accent': props.themeColors?.['brand-accent'] ?? '#FDB913',
+}));
+function submit() {
+    form.post(`/s/${props.slug}/apply`, { onSuccess: () => form.reset('parent_name', 'child_name', 'phone', 'email', 'message') });
+}
+</script>
+
+<template>
+    <div class="min-h-screen bg-canvas" :style="style" :dir="page.props.dir">
+        <header class="bg-white px-4 py-4 shadow-sm">
+            <div class="mx-auto flex max-w-2xl items-center justify-between">
+                <div class="font-bold">{{ schoolName }}</div>
+                <button class="btn-accent" @click="showAssistant = true">Ask a question</button>
+            </div>
+        </header>
+        <main class="mx-auto max-w-2xl space-y-4 p-4">
+            <div v-if="ok" class="rounded-xl bg-white p-4 text-sm font-medium text-brand-primary shadow-sm">{{ ok }}</div>
+            <div class="card space-y-4">
+                <div>
+                    <h1 class="text-xl font-bold">Register your interest</h1>
+                    <p class="text-sm text-muted">Takes under a minute. Our admissions team will contact you. Add anything else later.</p>
+                </div>
+                <form class="grid gap-4 md:grid-cols-2" @submit.prevent="submit">
+                    <div class="md:col-span-2"><label class="label" for="ppn">Your name *</label><input id="ppn" v-model="form.parent_name" class="input" required /></div>
+                    <div><label class="label" for="pph">Phone (WhatsApp preferred)</label><input id="pph" v-model="form.phone" class="input" /></div>
+                    <div><label class="label" for="pem">Email</label><input id="pem" v-model="form.email" type="email" class="input" /></div>
+                    <div v-if="form.errors.phone" class="err md:col-span-2">{{ form.errors.phone }}</div>
+                    <div><label class="label" for="pcn">Child's name *</label><input id="pcn" v-model="form.child_name" class="input" required /></div>
+                    <div><label class="label" for="pdo">Child's date of birth</label><input id="pdo" v-model="form.child_dob" type="date" class="input" /></div>
+                    <div>
+                        <label class="label" for="pgr">Grade</label>
+                        <select id="pgr" v-model="form.grade_id" class="input"><option value="">Not sure</option><option v-for="g in grades" :key="g.id" :value="g.id">{{ g.name }}</option></select>
+                    </div>
+                    <div>
+                        <label class="label" for="pcp">Campus</label>
+                        <select id="pcp" v-model="form.campus_id" class="input"><option value="">Any</option><option v-for="c in campuses" :key="c.id" :value="c.id">{{ c.name }}</option></select>
+                    </div>
+                    <div class="md:col-span-2"><label class="label" for="pms">Anything we should know?</label><textarea id="pms" v-model="form.message" class="input" rows="3" /></div>
+                    <label class="md:col-span-2 flex items-start gap-2 text-xs text-muted">
+                        <input v-model="form.consent" type="checkbox" class="mt-0.5" required />
+                        I agree that the school may contact me about admissions. See the privacy notice.
+                    </label>
+                    <button class="btn-primary md:col-span-2" :disabled="form.processing || !form.consent">Send my inquiry</button>
+                </form>
+            </div>
+        </main>
+        <AiAssistant v-if="showAssistant" :open="showAssistant" :endpoint="`/s/${slug}/assistant`" @close="showAssistant = false" />
+    </div>
+</template>

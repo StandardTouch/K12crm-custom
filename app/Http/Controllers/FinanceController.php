@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Application;
+use App\Models\FeeItem;
+use App\Models\Invoice;
+use App\Models\Payment;
+use App\Services\Finance;
+use App\Services\Pipeline;
+use App\Support\Tenant;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class FinanceController extends Controller
+{
+    public function index()
+    {
+        $this->must('invoices.view');
+        $school = Tenant::school();
+
+        return Inertia::render('Finance/Index', [
+            'fees' => FeeItem::orderBy('id')->get()->map(fn ($f) => [
+                'id' => $f->id, 'name' => $f->name, 'amount' => $school->formatMoney($f->amount_minor), 'amount_minor' => $f->amount_minor,
+            ]),
+            'vat' => $school->vat_basis_points / 100,
+            'currency' => $school->currency,
+            'invoices' => Invoice::with('application.student')->latest()->get()->map(fn ($i) => [
+                'id' => $i->id, 'number' => $i->number, 'student' => $i->application->student->fullName(),
+                'ref' => $i->application->ref_no, 'total' => $school->formatMoney($i->total_minor), 'status' => $i->status,
+                'vat' => $school->formatMoney($i->vat_minor), 'app_id' => $i->application_id,
+            ]),
+            'payments' => Payment::with('invoice')->latest()->limit(50)->get()->map(fn ($p) => [
+                'id' => $p->id, 'invoice' => $p->invoice->number, 'amount' => $school->formatMoney($p->amount_minor),
+                'method' => $p->method, 'status' => $p->status, 'reference' => $p->reference,
+            ]),
+            'totals' => [
+                'collected' => $school->formatMoney((int) Payment::where('status', 'Succeeded')->sum('amount_minor')),
+                'outstanding' => $school->formatMoney((int) Invoice::where('status', 'Unpaid')->sum('total_minor')),
+            ],
+        ]);
+    }
+
+    public function feeStore(Request $request)
+    {
+        $this->must('invoices.create');
+        $data = $request->validate(['name' => 'required|string|max:120', 'amount' => 'required|numeric|min:0']);
+        FeeItem::create(['name' => $data['name'], 'amount_minor' => (int) round($data['amount'] * 100)]);
+
+        return $this->ok('Fee added.');
+    }
+
+    public function invoice(Application $application)
+    {
+        $this->must('invoices.create');
+        Finance::invoiceFor($application);
+
+        return $this->ok('Invoice created.');
+    }
+
+    public function manualPayment(Request $request, Invoice $invoice)
+    {
+        $this->must('payments.create');
+        $data = $request->validate(['method' => 'required|in:cash,bank_transfer,card', 'reference' => 'required|string|max:60']);
+        Finance::recordPayment($invoice, $invoice->total_minor, $data['method'], $data['reference']);
+
+        return $this->ok('Payment recorded.');
+    }
+
+    public function refund(Payment $payment)
+    {
+        $this->must('payments.refund');
+        Finance::refund($payment);
+
+        return $this->ok('Payment refunded.');
+    }
+}

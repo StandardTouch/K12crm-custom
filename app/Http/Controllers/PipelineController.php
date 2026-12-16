@@ -1,0 +1,329 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Application;
+use App\Models\ApplicationForm;
+use App\Models\Campus;
+use App\Models\Document;
+use App\Models\DocumentType;
+use App\Models\Grade;
+use App\Models\Offer;
+use App\Models\Review;
+use App\Models\User;
+use App\Services\Activities;
+use App\Services\Ai;
+use App\Services\Automation;
+use App\Services\Messaging;
+use App\Services\Pipeline;
+use App\Services\Seats;
+use App\Services\SisExport;
+use App\Services\Finance;
+use App\Support\Tenant;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class PipelineController extends Controller
+{
+    /** Kanban board, one column per stage. */
+    public function board(Request $request)
+    {
+        $this->must('applications.view');
+
+        $apps = Application::with(['student', 'campus', 'grade', 'assignee'])->get();
+        $columns = collect(Application::STAGES)->map(fn ($stage) => [
+            'stage' => $stage,
+            'cards' => $apps->where('stage', $stage)->values()->map(fn ($a) => $this->card($a)),
+        ])->values();
+
+        $ended = $apps->whereIn('stage', Application::END_STATUSES)->values()->map(fn ($a) => $this->card($a));
+
+        return Inertia::render('Admissions/Pipeline', [
+            'columns' => $columns,
+            'ended' => $ended,
+            'canApprove' => (bool) $request->user()?->can('applications.approve'),
+            'stages' => Application::STAGES,
+        ]);
+    }
+
+    public function index()
+    {
+        $this->must('applications.view');
+
+        return Inertia::render('Admissions/Applications', [
+            'applications' => Application::with(['student', 'campus', 'grade', 'assignee'])->latest()->get()
+                ->map(fn ($a) => $this->card($a)),
+        ]);
+    }
+
+    public function show(Application $application)
+    {
+        $this->must('applications.view');
+
+        $form = $application->form ?? ApplicationForm::where('audience', 'parent')->where('status', 'published')->latest('version')->first();
+
+        return Inertia::render('Admissions/ApplicationShow', [
+            'app' => [
+                'id' => $application->id,
+                'ref' => $application->ref_no,
+                'stage' => $application->stage,
+                'student' => $application->student->fullName(),
+                'dob' => $application->student->date_of_birth?->format('d M Y'),
+                'family' => $application->family->name,
+                'campus' => $application->campus->name,
+                'grade' => $application->grade->name,
+                'assignee_id' => $application->assignee_id,
+                'assignee' => $application->assignee?->name,
+                'decision_reason' => $application->decision_reason,
+                'year' => $application->academic_year,
+                'checklist' => $this->checklistItems($application),
+            ],
+            'form' => $form ? ['name' => $form->name, 'version' => $form->version, 'steps' => $form->schema['steps'] ?? []] : null,
+            'answers' => $application->answers ?? [],
+            'documents' => $application->documents->map(fn ($d) => [
+                'id' => $d->id, 'type' => $d->documentType->name, 'file' => $d->file_name, 'status' => $d->status,
+                'reason' => $d->reason, 'version' => $d->version, 'confidential' => $d->documentType->is_confidential,
+            ]),
+            'reviews' => $application->reviews->map(fn ($r) => [
+                'id' => $r->id, 'reviewer' => $r->reviewer->name, 'total' => $r->total, 'scores' => $r->scores,
+                'recommendation' => $r->recommendation, 'comment' => $r->comment,
+            ]),
+            'offers' => $application->offers->map(fn ($o) => [
+                'id' => $o->id, 'status' => $o->status, 'expires' => $o->expires_on?->format('d M Y'), 'body_en' => $o->body_en,
+            ]),
+            'invoices' => $application->invoices->map(fn ($i) => [
+                'id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status,
+            ]),
+            'histories' => $application->histories->map(fn ($h) => [
+                'from' => $h->from_stage, 'to' => $h->to_stage, 'reason' => $h->reason,
+                'user' => $h->user?->name ?? 'System', 'at' => $h->created_at->format('d M Y H:i'),
+            ]),
+            'timeline' => $application->activities()->limit(30)->get()->map(fn ($a) => [
+                'type' => $a->type, 'body' => $a->body, 'at' => $a->created_at->diffForHumans(),
+            ]),
+            'documentTypes' => DocumentType::orderBy('name')->get(['id', 'name']),
+            'reviewers' => User::role('Academic reviewer')->orderBy('name')->get(['id', 'name']),
+            'stages' => Application::STAGES,
+            'transitions' => Application::TRANSITIONS[$application->stage] ?? [],
+            'canApprove' => (bool) auth()->user()?->can('applications.approve'),
+            'seat' => $this->seatInfo($application),
+            'aiSummary' => Ai::summarise($application),
+            'aiNext' => Ai::nextSteps($application),
+            'officers' => User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    /** Drag from one stage to another. Permission, transition and history are checked in the service. */
+    public function move(Request $request, Application $application)
+    {
+        $this->must('applications.edit');
+        $data = $request->validate(['stage' => 'required|string', 'reason' => 'nullable|string|max:200']);
+
+        try {
+            Pipeline::move($application, $data['stage'], $request->user()->id, $data['reason'] ?? null);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->withErrors($e->errors());
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            return back()->withErrors(['stage' => $e->getMessage()]);
+        }
+
+        return $this->ok('Moved to '.$data['stage'].'.');
+    }
+
+    public function assign(Request $request, Application $application)
+    {
+        $this->must('applications.assign');
+        $data = $request->validate(['assignee_id' => 'nullable|exists:users,id']);
+        $application->update(['assignee_id' => $data['assignee_id'] ?? null]);
+        Activities::log($application, 'system', 'Reassigned to '.(User::find($data['assignee_id'] ?? 0)?->name ?? 'nobody'));
+
+        return $this->ok('Assigned.');
+    }
+
+    public function updateChecklist(Request $request, Application $application)
+    {
+        $this->must('applications.edit');
+        $data = $request->validate(['item' => 'required|string', 'done' => 'required|boolean']);
+        $list = $application->checklist ?? [];
+        $list[$data['item']] = $data['done'];
+        $application->update(['checklist' => $list]);
+
+        return $this->ok('Checklist updated.');
+    }
+
+    public function review(Request $request, Application $application)
+    {
+        $this->must('reviews.create');
+        $data = $request->validate([
+            'academic' => 'required|integer|min:0|max:10',
+            'readiness' => 'required|integer|min:0|max:10',
+            'fit' => 'required|integer|min:0|max:10',
+            'recommendation' => 'required|in:Accept,Waitlist,Reject',
+            'comment' => 'nullable|string|max:900',
+        ]);
+        $scores = collect($data)->only(['academic', 'readiness', 'fit'])->all();
+        Review::updateOrCreate(
+            ['application_id' => $application->id, 'reviewer_id' => $request->user()->id],
+            ['scores' => $scores, 'total' => array_sum($scores), 'recommendation' => $data['recommendation'], 'comment' => $data['comment'] ?? null],
+        );
+        Activities::log($application, 'note', 'Review submitted: '.$data['recommendation'].' ('.array_sum($scores).'/30)');
+
+        return $this->ok('Review saved.');
+    }
+
+    public function reviewerAssign(Request $request, Application $application)
+    {
+        $this->must('applications.assign');
+        $data = $request->validate(['reviewer_ids' => 'required|array|min:1|max:3', 'reviewer_ids.*' => 'exists:users,id']);
+        foreach ($data['reviewer_ids'] as $id) {
+            Review::firstOrCreate(['application_id' => $application->id, 'reviewer_id' => $id], ['scores' => [], 'total' => 0]);
+        }
+        Activities::log($application, 'system', 'Reviewers assigned: '.count($data['reviewer_ids']));
+
+        return $this->ok('Reviewers assigned.');
+    }
+
+    public function decide(Request $request, Application $application)
+    {
+        $data = $request->validate([
+            'decision' => 'required|in:approve,reject,waitlist',
+            'reason' => 'required_unless:decision,approve|nullable|string|max:200',
+        ]);
+        $map = ['approve' => 'Admission Approved', 'reject' => 'Rejected', 'waitlist' => 'Waitlisted'];
+
+        try {
+            Pipeline::move($application, $map[$data['decision']], $request->user()->id, $data['reason'] ?? 'Approved by admissions');
+        } catch (\Throwable $e) {
+            return back()->withErrors(['decision' => $e->getMessage()]);
+        }
+
+        return $this->ok('Decision recorded: '.$map[$data['decision']].'.');
+    }
+
+    public function documentReview(Request $request, Document $document)
+    {
+        $this->must('documents.edit');
+        $data = $request->validate(['status' => 'required|in:Verified,Rejected', 'reason' => 'required_if:status,Rejected|nullable|string|max:200']);
+
+        $document->update([
+            'status' => $data['status'],
+            'reason' => $data['status'] === 'Rejected' ? $data['reason'] : null,
+            'reviewed_by' => $request->user()->id,
+        ]);
+        Activities::log($document->application, 'system', "Document {$document->documentType->name} {$data['status']}".($data['reason'] ? ': '.$data['reason'] : ''));
+
+        if ($data['status'] === 'Rejected') {
+            Messaging::send('whatsapp', $document->application, null, 'Document needs a new upload',
+                "Please re-upload your {$document->documentType->name}: {$data['reason']}", 'doc-reject:'.$document->id.':'.$document->version);
+            Messaging::send('email', $document->application, $document->application->family->primary_email, 'Document needs a new upload',
+                "Please re-upload your {$document->documentType->name}: {$data['reason']}", 'doc-reject-email:'.$document->id.':'.$document->version);
+            Automation::fire('document.rejected', $document, ['event' => 'v'.$document->version]);
+        }
+
+        return $this->ok('Document '.$data['status'].'.');
+    }
+
+    public function offerCreate(Request $request, Application $application)
+    {
+        $this->must('offers.create');
+        $school = Tenant::school();
+        $offer = Offer::create([
+            'application_id' => $application->id,
+            'status' => 'Pending approval',
+            'body_en' => "Dear {$application->family->name},\n\nWe are pleased to offer {$application->student->fullName()} a place in {$application->grade->name} at {$school->name}, {$application->campus->name} campus, for the academic year {$application->academic_year}.\n\nPlease accept within 14 days.",
+            'body_ar' => "عزيزي {$application->family->name}،\n\nيسرنا أن نقدم لـ {$application->student->fullName()} مقعداً في {$application->grade->name} في {$school->name}، فرع {$application->campus->name}، للعام الدراسي {$application->academic_year}.\n\nيرجى القبول خلال 14 يوماً.",
+            'expires_on' => now()->addDays(14),
+        ]);
+        Activities::log($application, 'system', 'Offer drafted, waiting for principal approval.');
+
+        return $this->ok('Offer drafted. It needs principal approval before it goes out.');
+    }
+
+    public function offerApprove(Offer $offer)
+    {
+        $this->must('offers.approve');
+        $offer->update(['status' => 'Draft', 'approved_by' => auth()->id()]);
+        Activities::log($offer->application, 'system', 'Offer approved by '.auth()->user()->name);
+
+        return $this->ok('Offer approved. You can send it now.');
+    }
+
+    public function offerSend(Offer $offer)
+    {
+        $this->must('offers.send');
+        if (!$offer->approved_by) {
+            return back()->withErrors(['offer' => 'Principal approval is required before sending.']);
+        }
+        $offer->update(['status' => 'Sent', 'sent_at' => now()]);
+        Pipeline::move($offer->application, 'Offer Sent', auth()->id(), 'Offer sent to parent');
+        Messaging::send('email', $offer->application, $offer->application->family->primary_email, 'Your admission offer', $offer->body_en, 'offer:'.$offer->id, auth()->id());
+
+        return $this->ok('Offer sent to the parent.');
+    }
+
+    public function enrol(Request $request, Application $application)
+    {
+        $this->must('applications.approve');
+        $data = $request->validate(['checklist_confirmed' => 'accepted']);
+
+        try {
+            Pipeline::move($application, 'Enrolled', $request->user()->id, 'Registration checklist complete');
+        } catch (\Throwable $e) {
+            return back()->withErrors(['stage' => $e->getMessage()]);
+        }
+        SisExport::run($application);
+
+        return $this->ok('Enrolled. The SIS export is logged.');
+    }
+
+    public function reserve(Request $request, Application $application)
+    {
+        $this->must('seats.edit');
+        $result = Seats::reserve($application);
+        if (!$result['ok'] && !empty($result['waitlist'])) {
+            return back()->withErrors(['seat' => $result['reason'].' Add the applicant to the waitlist?'])->with('offer_waitlist', true);
+        }
+        Activities::log($application, 'system', $result['reason']);
+
+        return $result['ok'] ? $this->ok($result['reason']) : back()->withErrors(['seat' => $result['reason']]);
+    }
+
+    public function waitlist(Application $application)
+    {
+        $this->must('seats.edit');
+        $entry = Seats::addToWaitlist($application);
+        Activities::log($application, 'system', 'Added to the waitlist at position '.$entry->position);
+
+        return $this->ok('Added to the waitlist at position '.$entry->position.'.');
+    }
+
+    private function checklistItems(Application $a): array
+    {
+        $defaults = ['Birth certificate', 'Passport copy', 'Emirates ID or Iqama', 'Previous school report', 'Vaccination record'];
+        $saved = $a->checklist ?? [];
+
+        return collect($defaults)->map(fn ($item) => ['item' => $item, 'done' => (bool) ($saved[$item] ?? false)])->values()->all();
+    }
+
+    private function card(Application $a): array
+    {
+        return [
+            'id' => $a->id,
+            'ref' => $a->ref_no,
+            'student' => $a->student->fullName(),
+            'family' => $a->family->name,
+            'stage' => $a->stage,
+            'grade' => $a->grade->name,
+            'campus' => $a->campus->name,
+            'assignee' => $a->assignee?->name,
+            'assignee_id' => $a->assignee_id,
+        ];
+    }
+
+    private function seatInfo(Application $a): ?array
+    {
+        $cap = \App\Models\SeatCapacity::where('campus_id', $a->campus_id)->where('grade_id', $a->grade_id)->where('academic_year', $a->academic_year)->first();
+
+        return $cap ? ['max' => $cap->max_seats, 'available' => $cap->availableSeats(), 'grade' => $a->grade->name] : null;
+    }
+}

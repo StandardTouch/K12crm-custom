@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Campus;
+use App\Models\Grade;
+use App\Models\IntegrationSetting;
+use App\Models\KnowledgeEntry;
+use App\Models\School;
+use App\Models\User;
+use App\Models\DocumentType;
+use App\Models\Workflow;
+use App\Models\MarketingCampaign;
+use App\Models\FeeItem;
+use App\Models\ApplicationForm;
+use App\Support\Access;
+use App\Support\Tenant;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class SettingsController extends Controller
+{
+    /** Colour themes. Each one is a set of CSS variables. Alephya is the mock default. */
+    public const THEMES = [
+        'alephya' => ['name' => 'Alephya (default)', 'brand-primary' => '#8E3A9D', 'brand-accent' => '#FDB913', 'brand-danger' => '#E0287D', 'brand-info' => '#5BC5E8'],
+        'ocean' => ['name' => 'Ocean', 'brand-primary' => '#1D4E89', 'brand-accent' => '#F2A541', 'brand-danger' => '#C8553D', 'brand-info' => '#4FB0C6'],
+        'forest' => ['name' => 'Forest', 'brand-primary' => '#2F6B4F', 'brand-accent' => '#E9C46A', 'brand-danger' => '#D1495B', 'brand-info' => '#7FB685'],
+        'slate' => ['name' => 'Slate', 'brand-primary' => '#3D4B5C', 'brand-accent' => '#F4A261', 'brand-danger' => '#E76F51', 'brand-info' => '#8AB6D6'],
+    ];
+
+    public const SETUP_STEPS = ['profile', 'campuses', 'grades', 'staff', 'integrations', 'forms'];
+
+    public function index()
+    {
+        $this->must('settings.view');
+        $school = Tenant::school();
+
+        return Inertia::render('Settings/Index', [
+            'school' => ['name' => $school->name, 'city' => $school->city, 'currency' => $school->currency, 'vat' => $school->vat_basis_points / 100, 'theme' => $school->theme, 'tagline' => $school->tagline, 'timezone' => $school->timezone],
+            'themes' => collect(self::THEMES)->map(fn ($t, $k) => ['key' => $k] + $t)->values(),
+            'campuses' => Campus::orderBy('name')->get(['id', 'name']),
+            'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
+            'staff' => User::whereHas('schools', fn ($q) => $q->where('schools.id', $school->id))->get()->map(fn ($u) => [
+                'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'roles' => $u->getRoleNames()->values(),
+            ]),
+            'roles' => array_keys(Access::ROLES),
+            'integrations' => ['whatsapp', 'telephony', 'sms', 'email', 'payments', 'lead_sources', 'calendar', 'sis', 'llm'],
+            'driverMap' => IntegrationSetting::pluck('driver', 'service'),
+            'knowledge' => KnowledgeEntry::orderBy('topic')->get(['id', 'language', 'topic', 'question', 'answer']),
+            'documentTypes' => DocumentType::orderBy('name')->get(['id', 'name', 'is_confidential']),
+            'customFields' => [['entity' => 'Inquiry', 'name' => 'Preferred curriculum', 'type' => 'select'], ['entity' => 'Student', 'name' => 'Sibling at school', 'type' => 'checkbox']],
+            'featureFlags' => ['ai_assistant' => true, 'ai_staff' => true, 'whatsapp_inbox' => true, 'ivr' => true, 'custom_report_builder' => false],
+            'setup' => collect(self::SETUP_STEPS)->map(fn ($k) => [
+                'key' => $k,
+                'done' => (bool) ($school->setting('setup.'.$k) ?? false),
+                'skipped' => (bool) ($school->setting('setup.'.$k.'_skipped') ?? false),
+            ])->values(),
+            'canEdit' => (bool) auth()->user()?->can('settings.edit'),
+        ]);
+    }
+
+    public function theme(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate(['theme' => 'required|in:'.implode(',', array_keys(self::THEMES))]);
+        Tenant::school()->update(['theme' => $data['theme']]);
+
+        return $this->ok('Colour theme updated.');
+    }
+
+    public function integration(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate(['service' => 'required|string', 'driver' => 'required|in:fake,real,null']);
+        IntegrationSetting::updateOrCreate(['service' => $data['service']], ['driver' => $data['driver']]);
+
+        return $this->ok('Integration set to '.$data['driver'].'.');
+    }
+
+    public function knowledgeStore(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate(['language' => 'required|in:en,ar', 'topic' => 'required|string|max:40', 'question' => 'required|string|max:200', 'answer' => 'required|string|max:1000']);
+        KnowledgeEntry::create($data);
+
+        return $this->ok('Answer added to the knowledge base.');
+    }
+
+    /** Setup wizard step: save the step's answers, or skip it. Both count as handled. */
+    public function setupStep(Request $request, string $step)
+    {
+        $this->must('settings.edit');
+        abort_unless(in_array($step, self::SETUP_STEPS, true), 404);
+
+        $school = Tenant::school();
+        $settings = $school->settings ?? [];
+
+        if ($request->boolean('skip')) {
+            $settings['setup'][$step.'_skipped'] = true;
+            $settings['setup'][$step] = false;
+            $school->update(['settings' => $settings]);
+
+            return $this->ok('Skipped. You can finish this later from Settings.');
+        }
+
+        $data = $request->validate([
+            'name' => 'nullable|string|max:120', 'city' => 'nullable|string|max:80', 'tagline' => 'nullable|string|max:160',
+            'campus_names' => 'nullable|string|max:400', 'invite_emails' => 'nullable|string|max:400',
+            'theme' => 'nullable|in:'.implode(',', array_keys(self::THEMES)),
+        ]);
+
+        if ($step === 'profile') {
+            $school->update(array_filter(['name' => $data['name'] ?? null, 'city' => $data['city'] ?? null, 'tagline' => $data['tagline'] ?? null, 'theme' => $data['theme'] ?? null]));
+        }
+        if ($step === 'campuses' && !empty($data['campus_names'])) {
+            foreach (array_filter(array_map('trim', explode(',', $data['campus_names']))) as $name) {
+                Campus::firstOrCreate(['name' => $name]);
+            }
+        }
+        $settings['setup'][$step] = true;
+        $settings['setup'][$step.'_skipped'] = false;
+        $school->update(['settings' => $settings]);
+
+        return $this->ok('Saved.');
+    }
+}

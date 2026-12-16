@@ -1,0 +1,29 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --brand-primary: #8E3A9D;
+    --brand-accent: #FDB913;
+    --brand-danger: #E0287D;
+    --brand-info: #5BC5E8;
+}
+
+@layer components {
+    .card { @apply rounded-xl border border-line bg-white p-5 shadow-sm; }
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50; }
+    .btn-primary { @apply btn bg-brand-primary text-white hover:opacity-90; }
+    .btn-accent { @apply btn bg-brand-accent text-ink hover:opacity-90; }
+    .btn-ghost { @apply btn border border-line bg-white text-ink hover:bg-canvas; }
+    .btn-danger { @apply btn bg-brand-danger text-white hover:opacity-90; }
+    .input { @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm focus:border-brand-primary focus:outline-none }
+    .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-muted; }
+    .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold; }
+    .th { @apply px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-muted; }
+    .td { @apply px-3 py-2 text-sm text-ink; }
+    .err { @apply mt-1 text-xs font-medium text-brand-danger; }
+}
+
+body { @apply bg-canvas text-ink antialiased; }
+[dir='rtl'] body { font-family: 'IBM Plex Sans Arabic', 'Inter', sans-serif; }

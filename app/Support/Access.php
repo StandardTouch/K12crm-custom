@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Roles and permissions, seeded per school (spatie team = school_id).
+ * Permission names follow module.action.
+ */
+class Access
+{
+    public const ACTIONS = ['view', 'create', 'edit', 'delete', 'export', 'approve', 'assign'];
+
+    public const ROLES = [
+        'School administrator' => ['*'],
+        'Principal' => ['*.view', 'applications.approve', 'offers.approve', 'exceptions.approve', 'reports.export'],
+        'Admissions manager' => ['inquiries.*', 'applications.*', 'documents.*', 'seats.*', 'calendar.*', 'offers.*', 'invoices.view', 'reports.*', 'forms.view', 'forms.edit', 'automation.*', 'inbox.*', 'ai.use', 'settings.view'],
+        'Admissions officer' => ['inquiries.view', 'inquiries.create', 'inquiries.edit', 'inquiries.assign', 'applications.view', 'applications.create', 'applications.edit', 'documents.view', 'documents.edit', 'calendar.view', 'calendar.create', 'inbox.view', 'inbox.create', 'ai.use'],
+        'Marketing manager' => ['inquiries.view', 'reports.view', 'reports.export', 'marketing.*', 'inbox.view'],
+        'Finance officer' => ['invoices.*', 'payments.*', 'applications.view', 'reports.view', 'reports.export'],
+        'Academic reviewer' => ['applications.view', 'reviews.*', 'documents.view', 'calendar.view'],
+        'Parent' => [],
+        'Support agent' => ['inbox.view', 'inbox.create', 'inquiries.view'],
+        'Group administrator' => ['*.view', 'reports.view', 'reports.export', 'settings.view'],
+        'Forms designer' => ['forms.view', 'forms.edit', 'forms.publish', 'settings.view'],
+    ];
+
+    /** Every concrete permission name used in the app. */
+    public static function allPermissions(): array
+    {
+        $names = [
+            'inquiries' => ['view', 'create', 'edit', 'delete', 'export', 'assign'],
+            'applications' => ['view', 'create', 'edit', 'delete', 'export', 'approve', 'assign'],
+            'documents' => ['view', 'edit', 'view_confidential'],
+            'seats' => ['view', 'edit', 'approve'],
+            'calendar' => ['view', 'create', 'edit'],
+            'reviews' => ['view', 'create', 'edit'],
+            'offers' => ['view', 'create', 'approve', 'send'],
+            'invoices' => ['view', 'create', 'edit'],
+            'payments' => ['view', 'create', 'refund'],
+            'inbox' => ['view', 'create'],
+            'automation' => ['view', 'edit'],
+            'marketing' => ['view', 'edit'],
+            'reports' => ['view', 'export'],
+            'forms' => ['view', 'edit', 'publish'],
+            'settings' => ['view', 'edit'],
+            'users' => ['view', 'edit'],
+            'exceptions' => ['approve'],
+            'ai' => ['use'],
+            'students' => ['view', 'view_sensitive'],
+        ];
+
+        $out = [];
+        foreach ($names as $module => $actions) {
+            foreach ($actions as $a) {
+                $out[] = "{$module}.{$a}";
+            }
+        }
+
+        return $out;
+    }
+
+    /** Expands wildcard grants like inquiries.* and *.view. */
+    public static function expand(array $patterns): array
+    {
+        $all = self::allPermissions();
+        $out = [];
+        foreach ($patterns as $p) {
+            if ($p === '*') {
+                $out = array_merge($out, $all);
+            } elseif (str_starts_with($p, '*.')) {
+                $suffix = substr($p, 2);
+                $out = array_merge($out, array_filter($all, fn ($n) => str_ends_with($n, '.'.$suffix)));
+            } elseif (str_ends_with($p, '.*')) {
+                $prefix = substr($p, 0, -2);
+                $out = array_merge($out, array_filter($all, fn ($n) => str_starts_with($n, $prefix.'.')));
+            } else {
+                $out[] = $p;
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+}

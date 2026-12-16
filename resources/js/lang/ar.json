@@ -1,0 +1,18 @@
+{
+  "nav": {
+    "dashboard": "لوحة التحكم", "inquiries": "الاستفسارات", "admissions": "القبول", "pipeline": "مسار القبول",
+    "applications": "الطلبات", "forms": "منشئ النماذج", "families": "الأسر", "calendar": "التقويم",
+    "seats": "المقاعد", "inbox": "صندوق الوارد", "finance": "المالية", "marketing": "التسويق", "reenrolment": "إعادة التسجيل",
+    "support": "الدعم", "reports": "التقارير", "automation": "الأتمتة", "settings": "الإعدادات", "alumni": "الخريجون", "voice": "الصوت الذكي"
+  },
+  "common": {
+    "save": "حفظ", "cancel": "إلغاء", "skip": "تخطّي الآن", "next": "التالي", "back": "رجوع", "finish": "إنهاء",
+    "saveDraft": "حفظ كمسودة", "search": "بحث", "logout": "تسجيل الخروج", "language": "English", "poweredBy": "Standard Touch School CRM",
+    "demo": "وضع العرض التجريبي", "switchSchool": "المدرسة", "themes": "سمة الألوان", "aiAssistant": "المساعد الذكي", "devPanel": "لوحة المحاكاة",
+    "configPending": "الإعداد معلّق", "optional": "اختياري"
+  },
+  "parent": {
+    "welcome": "مرحباً", "children": "أبناؤك", "newApplication": "بدء الطلب", "continue": "متابعة",
+    "upload": "رفع", "book": "حجز زيارة", "accept": "قبول العرض", "decline": "رفض", "pay": "ادفع الآن", "messages": "الرسائل"
+  }
+}

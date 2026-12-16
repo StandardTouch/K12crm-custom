@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Application;
+use App\Models\FeeItem;
+use App\Models\Invoice;
+use App\Models\InvoiceLine;
+use App\Models\Payment;
+use App\Support\Tenant;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Invoices with VAT (school setting), and payments with an idempotency reference.
+ */
+class Finance
+{
+    public static function invoiceFor(Application $app): Invoice
+    {
+        $school = Tenant::school();
+        $items = FeeItem::orderBy('id')->get();
+
+        return DB::transaction(function () use ($app, $school, $items) {
+            $subtotal = $items->sum('amount_minor');
+            $vatRate = $school->vat_basis_points;
+            $vat = (int) round($subtotal * $vatRate / 10000);
+
+            $invoice = Invoice::create([
+                'application_id' => $app->id,
+                'number' => Sequences::next('INV'),
+                'currency' => $school->currency,
+                'subtotal_minor' => $subtotal,
+                'vat_minor' => $vat,
+                'total_minor' => $subtotal + $vat,
+                'status' => 'Unpaid',
+                'issued_at' => now(),
+            ]);
+
+            foreach ($items as $item) {
+                InvoiceLine::create(['invoice_id' => $invoice->id, 'description' => $item->name, 'amount_minor' => $item->amount_minor]);
+            }
+
+            return $invoice;
+        });
+    }
+
+    /**
+     * Records a payment. The reference is the idempotency key, so a repeated
+     * gateway webhook records one payment only.
+     */
+    public static function recordPayment(Invoice $invoice, int $amountMinor, string $method, string $reference): Payment
+    {
+        return DB::transaction(function () use ($invoice, $amountMinor, $method, $reference) {
+            $existing = Payment::where('reference', $reference)->first();
+            if ($existing) {
+                return $existing;
+            }
+
+            $payment = Payment::create([
+                'invoice_id' => $invoice->id,
+                'amount_minor' => $amountMinor,
+                'method' => $method,
+                'reference' => $reference,
+                'status' => 'Succeeded',
+                'paid_at' => now(),
+            ]);
+
+            $paid = $invoice->payments()->where('status', 'Succeeded')->sum('amount_minor');
+            if ($paid >= $invoice->total_minor) {
+                $invoice->update(['status' => 'Paid']);
+                Automation::fire('payment.received', $invoice, ['event' => $reference]);
+            }
+
+            return $payment;
+        });
+    }
+
+    public static function refund(Payment $payment): Payment
+    {
+        $payment->update(['status' => 'Refunded']);
+        $payment->invoice->update(['status' => 'Refunded']);
+
+        return $payment;
+    }
+}

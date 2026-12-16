@@ -1,0 +1,118 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { Link, usePage, router } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
+import DevPanel from './DevPanel.vue';
+import AiAssistant from './AiAssistant.vue';
+
+const page = usePage();
+const { t, locale } = useI18n();
+const can = computed(() => page.props.auth?.can ?? {});
+const school = computed(() => page.props.school);
+const dir = computed(() => page.props.dir);
+const showAi = ref(false);
+const showThemes = ref(false);
+const logoUrl = computed(() => (school.value?.logo ? school.value.logo : null));
+
+const themeVars = computed(() => {
+    const c = school.value?.themeColors ?? {};
+    return {
+        '--brand-primary': c['brand-primary'] ?? '#8E3A9D',
+        '--brand-accent': c['brand-accent'] ?? '#FDB913',
+        '--brand-danger': c['brand-danger'] ?? '#E0287D',
+        '--brand-info': c['brand-info'] ?? '#5BC5E8',
+    };
+});
+
+const nav = computed(() => [
+    { href: '/', label: t('nav.dashboard'), show: true },
+    { href: '/inquiries', label: t('nav.inquiries'), show: can.value['inquiries.view'] },
+    { href: '/pipeline', label: t('nav.pipeline'), show: can.value['applications.view'] },
+    { href: '/applications', label: t('nav.applications'), show: can.value['applications.view'] },
+    { href: '/forms', label: t('nav.forms'), show: can.value['forms.view'] },
+    { href: '/seats', label: t('nav.seats'), show: can.value['seats.view'] },
+    { href: '/calendar', label: t('nav.calendar'), show: can.value['calendar.view'] },
+    { href: '/inbox', label: t('nav.inbox'), show: can.value['inbox.view'] },
+    { href: '/finance', label: t('nav.finance'), show: can.value['invoices.view'] },
+    { href: '/reports', label: t('nav.reports'), show: can.value['reports.view'] },
+    { href: '/automation', label: t('nav.automation'), show: can.value['automation.view'] },
+    { href: '/reenrolment', label: t('nav.reenrolment'), show: true },
+    { href: '/support', label: t('nav.support'), show: true },
+    { href: '/alumni', label: t('nav.alumni'), show: true },
+    { href: '/settings', label: t('nav.settings'), show: can.value['settings.view'] },
+].filter((i) => i.show));
+
+function switchSchool(e) {
+    router.post(`/switch-school/${e.target.value}`);
+}
+function setLocale() {
+    // Reload so the document direction and the translations both switch.
+    router.post(`/locale/${locale.value === 'en' ? 'ar' : 'en'}`, {}, { onSuccess: () => window.location.reload() });
+}
+function logout() {
+    router.post('/logout');
+}
+const isActive = (href) => (href === '/' ? page.url === '/' : page.url.startsWith(href));
+</script>
+
+<template>
+    <div :dir="dir" :style="themeVars" class="min-h-screen lg:flex">
+        <aside class="w-full bg-sidebar text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0">
+            <div class="flex items-center gap-3 px-5 py-4">
+                <img v-if="logoUrl" :src="logoUrl" alt="" class="h-10 w-auto rounded bg-white/90 p-0.5" />
+                <div class="min-w-0">
+                    <div class="truncate text-sm font-bold">{{ school?.name }}</div>
+                    <div class="truncate text-xs text-white/60">{{ school?.tagline }}</div>
+                </div>
+            </div>
+            <nav class="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible">
+                <Link
+                    v-for="item in nav"
+                    :key="item.href"
+                    :href="item.href"
+                    class="whitespace-nowrap rounded-lg px-3 py-2 text-sm"
+                    :class="isActive(item.href) ? 'bg-white/15 font-semibold text-white shadow-inner' : 'text-white/75 hover:bg-white/10'"
+                >
+                    {{ item.label }}
+                </Link>
+            </nav>
+            <div class="mt-auto hidden px-5 py-4 text-xs text-white/50 lg:block">{{ $t('common.poweredBy') }}</div>
+        </aside>
+
+        <div class="min-w-0 flex-1">
+            <header class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur">
+                <div class="flex items-center gap-2">
+                    <select v-if="page.props.schools?.length > 1" class="input w-auto" :value="school?.id" @change="switchSchool">
+                        <option v-for="s in page.props.schools" :key="s.id" :value="s.id">{{ s.name }}</option>
+                    </select>
+                    <span v-if="page.props.demo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button class="btn-ghost" @click="showThemes = !showThemes">{{ $t('common.themes') }}</button>
+                    <button class="btn-accent" @click="showAi = true">{{ $t('common.aiAssistant') }}</button>
+                    <button class="btn-ghost" @click="setLocale">{{ $t('common.language') }}</button>
+                    <span class="hidden text-sm text-muted md:inline">{{ page.props.auth?.user?.name ?? page.props.auth?.guardian?.name }}</span>
+                    <button v-if="page.props.auth?.user" class="btn-ghost" @click="logout">{{ $t('common.logout') }}</button>
+                </div>
+                <div v-if="showThemes" class="card absolute end-4 top-16 z-30 w-72">
+                    <ThemePicker />
+                </div>
+            </header>
+
+            <main class="mx-auto max-w-7xl space-y-4 p-4 lg:p-6">
+                <div v-if="page.props.flash?.success" class="rounded-lg border border-brand-primary/30 bg-white px-4 py-3 text-sm font-medium text-brand-primary">
+                    {{ page.props.flash.success }}
+                </div>
+                <div v-if="page.props.flash?.error" class="rounded-lg bg-brand-danger/10 px-4 py-3 text-sm text-brand-danger">
+                    {{ page.props.flash.error }}
+                </div>
+                <slot />
+            </main>
+
+            <footer class="border-t border-line px-4 py-3 text-center text-xs text-muted">{{ $t('common.poweredBy') }}</footer>
+        </div>
+
+        <DevPanel v-if="page.props.demo && page.props.auth?.user" />
+        <AiAssistant v-if="showAi" :open="showAi" @close="showAi = false" />
+    </div>
+</template>

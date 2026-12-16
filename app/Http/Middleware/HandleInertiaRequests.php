@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Http\Controllers\SettingsController;
+use App\Models\School;
+use App\Support\Access;
+use App\Support\Tenant;
+use Illuminate\Http\Request;
+use Inertia\Middleware;
+
+class HandleInertiaRequests extends Middleware
+{
+    protected $rootView = 'app';
+
+    public function version(Request $request): ?string
+    {
+        return parent::version($request);
+    }
+
+    public function share(Request $request): array
+    {
+        $user = $request->user('web');
+        $guardian = $request->user('parent');
+        $school = Tenant::school();
+
+        return [
+            ...parent::share($request),
+            'locale' => app()->getLocale(),
+            'dir' => app()->getLocale() === 'ar' ? 'rtl' : 'ltr',
+            'auth' => [
+                'user' => $user ? ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'roles' => $user->getRoleNames()->values()] : null,
+                'guardian' => $guardian ? ['id' => $guardian->id, 'name' => $guardian->name, 'family' => $guardian->family?->name] : null,
+                'can' => $user && $school ? collect(Access::allPermissions())->mapWithKeys(fn ($p) => [$p => $user->can($p)])->all() : [],
+            ],
+            'school' => $school ? [
+                'id' => $school->id,
+                'name' => $school->name,
+                'slug' => $school->slug,
+                'currency' => $school->currency,
+                'theme' => $school->theme,
+                'themeColors' => SettingsController::THEMES[$school->theme] ?? SettingsController::THEMES['alephya'],
+                'logo' => $school->logo_path,
+                'tagline' => $school->tagline,
+                'timezone' => $school->timezone,
+            ] : null,
+            'schools' => $user ? $user->schools()->orderBy('name')->get(['schools.id', 'schools.name', 'schools.slug']) : [],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
+            'demo' => (bool) config('demo.enabled'),
+        ];
+    }
+}

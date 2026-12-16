@@ -1,0 +1,64 @@
+<script setup>
+import Wizard from '../../Components/Wizard.vue';
+import FieldInput from '../../Components/FieldInput.vue';
+import { Link, router, useForm } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+
+const props = defineProps({ student: Object, form: Object, suggestedGrade: String, grades: Array, campuses: Array, draft: Object });
+
+const meta = useForm({ grade_id: '', campus_id: props.campuses[0]?.id ?? '' });
+const answers = ref({ ...(props.draft ?? {}) });
+const message = ref('');
+
+// Step 1 is grade and campus. Each form step after it can be skipped when optional.
+const steps = computed(() => [
+    { id: 'school', title: 'Grade and campus', optional: false },
+    ...(props.form?.steps ?? []).map((s) => ({ id: s.id, title: s.title, optional: !!s.optional, fields: s.fields })),
+]);
+
+function saveDraft() {
+    router.post(`/parent/children/${props.student.id}/draft`, { ...meta.data(), answers: answers.value }, {
+        preserveScroll: true,
+        onSuccess: () => (message.value = 'Draft saved. You can continue later.'),
+    });
+}
+function submit() {
+    router.post(`/parent/children/${props.student.id}/submit`, { ...meta.data(), answers: answers.value }, { preserveScroll: true });
+}
+</script>
+
+<template>
+    <div class="min-h-screen bg-canvas p-4">
+        <div class="mx-auto max-w-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-muted">Application for</div>
+                    <div class="text-lg font-semibold">{{ student.name }}</div>
+                </div>
+                <Link href="/parent" class="btn-ghost text-xs">Back</Link>
+            </div>
+            <div v-if="suggestedGrade" class="rounded-lg bg-brand-info/25 p-3 text-sm">Based on the date of birth, {{ suggestedGrade }} is suggested.</div>
+            <div v-if="message" class="rounded-lg bg-white p-3 text-sm text-brand-primary">{{ message }}</div>
+            <div v-if="$page.props.errors?.submit" class="rounded-lg bg-brand-danger/10 p-3 text-sm text-brand-danger">{{ $page.props.errors.submit }}</div>
+
+            <Wizard :steps="steps" finish-label="Submit application" @finish="submit">
+                <template #default="{ step, index }">
+                    <div v-if="index === 0" class="space-y-3">
+                        <h2 class="font-semibold">Grade and campus</h2>
+                        <label class="label" for="pg">Grade</label>
+                        <select id="pg" v-model="meta.grade_id" class="input"><option value="">Choose a grade</option><option v-for="g in grades" :key="g.id" :value="g.id">{{ g.name }}</option></select>
+                        <label class="label" for="pc">Campus</label>
+                        <select id="pc" v-model="meta.campus_id" class="input"><option v-for="c in campuses" :key="c.id" :value="c.id">{{ c.name }}</option></select>
+                    </div>
+                    <div v-else class="space-y-4">
+                        <h2 class="font-semibold">{{ step.title }}</h2>
+                        <FieldInput v-for="field in step.fields" :key="field.key" :field="field" :answers="answers" />
+                    </div>
+                    <div class="mt-4 border-t border-line pt-3">
+                        <button class="btn-ghost w-full" @click="saveDraft">Save draft and finish later</button>
+                    </div>
+                </template>
+            </Wizard>
+        </div>
+    </div>
+</template>

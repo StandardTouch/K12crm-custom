@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Call;
+use App\Models\Message;
+use App\Services\Activities;
+use App\Services\Inquiries;
+use App\Services\Messaging;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class InboxController extends Controller
+{
+    public function index(Request $request)
+    {
+        $this->must('inbox.view');
+        $channel = $request->string('channel', 'whatsapp')->toString();
+
+        return Inertia::render('Inbox/Index', [
+            'channel' => $channel,
+            'messages' => Message::where('channel', $channel)->latest()->limit(80)->get()->reverse()->values()->map(fn ($m) => [
+                'id' => $m->id, 'direction' => $m->direction, 'body' => $m->body, 'status' => $m->status,
+                'to' => $m->to_address, 'subject' => $m->subject, 'at' => $m->created_at->format('d M H:i'),
+            ]),
+            'counts' => ['whatsapp' => Message::where('channel', 'whatsapp')->count(), 'email' => Message::where('channel', 'email')->count(), 'sms' => Message::where('channel', 'sms')->count()],
+            'calls' => Call::latest()->limit(30)->get()->map(fn ($c) => [
+                'id' => $c->id, 'from' => $c->from_number, 'outcome' => $c->outcome, 'language' => $c->language,
+                'department' => $c->department, 'at' => $c->created_at->format('d M H:i'),
+            ]),
+            'canSend' => (bool) $request->user()?->can('inbox.create'),
+        ]);
+    }
+
+    public function send(Request $request)
+    {
+        $this->must('inbox.create');
+        $data = $request->validate(['channel' => 'required|in:whatsapp,sms,email', 'body' => 'required|string|max:1000', 'to' => 'required|string|max:120']);
+        Messaging::send($data['channel'], null, $data['to'], 'Message', $data['body']);
+
+        return $this->ok('Sent.');
+    }
+
+    /** Ticks the status of an outbound message: Sent, Delivered, Read. */
+    public function tick(Message $message)
+    {
+        $this->must('inbox.view');
+        $next = ['Sent' => 'Delivered', 'Delivered' => 'Read'][$message->status] ?? null;
+        if ($next) {
+            $message->update(['status' => $next]);
+        }
+
+        return $this->ok('Status: '.$message->fresh()->status);
+    }
+
+    /** Dev panel: simulate an incoming WhatsApp message. Creates or matches an inquiry. */
+    public function simulateWhatsapp(Request $request)
+    {
+        $this->must('inbox.create');
+        $data = $request->validate(['from' => 'required|string', 'body' => 'required|string', 'parent_name' => 'nullable|string', 'child_name' => 'nullable|string']);
+
+        $existing = \App\Models\Inquiry::where('phone', $data['from'])->first();
+        $message = Messaging::receive('whatsapp', $existing, $data['from'], $data['body']);
+
+        if (!$existing) {
+            $result = Inquiries::create([
+                'parent_name' => $data['parent_name'] ?: 'WhatsApp contact',
+                'child_name' => $data['child_name'] ?: 'Not given yet',
+                'phone' => $data['from'],
+                'message' => $data['body'],
+                'language' => preg_match('/\p{Arabic}/u', $data['body']) ? 'ar' : 'en',
+            ], 'whatsapp');
+            $message->update(['subject_type' => $result['inquiry']->getMorphClass(), 'subject_id' => $result['inquiry']->id]);
+        } else {
+            Activities::log($existing, 'whatsapp', 'Parent: '.$data['body']);
+        }
+
+        return $this->ok('Incoming WhatsApp message handled.');
+    }
+
+    /** Dev panel: a missed call from an unknown number becomes an inquiry with a callback task. */
+    public function simulateCall(Request $request)
+    {
+        $this->must('inbox.create');
+        $data = $request->validate(['from' => 'required|string', 'language' => 'required|in:en,ar', 'department' => 'required|string', 'answered' => 'required|boolean']);
+
+        $match = \App\Models\Inquiry::where('phone', $data['from'])->first();
+        $outcome = $data['answered'] ? 'Answered' : 'Missed';
+        $call = Call::create([
+            'from_number' => $data['from'], 'outcome' => $outcome, 'language' => $data['language'],
+            'department' => $data['department'], 'subject_type' => $match?->getMorphClass(), 'subject_id' => $match?->id,
+        ]);
+
+        if (!$data['answered']) {
+            $inquiry = $match ?? Inquiries::create([
+                'parent_name' => 'Caller '.substr($data['from'], -4), 'child_name' => 'Not given yet',
+                'phone' => $data['from'], 'language' => $data['language'], 'message' => 'Missed call to '.$data['department'],
+            ], 'call')['inquiry'];
+            $inquiry->tasks()->create([
+                'school_id' => $inquiry->school_id, 'title' => 'Call back: missed call', 'due_at' => now()->addHours(2),
+                'assignee_id' => $inquiry->assignee_id,
+            ]);
+            $call->update(['subject_type' => $inquiry->getMorphClass(), 'subject_id' => $inquiry->id]);
+        }
+
+        return $this->ok($outcome.' call logged.');
+    }
+
+    /** Dev panel: a Meta or Google lead drops in with UTM tags. */
+    public function simulateLead(Request $request)
+    {
+        $this->must('inbox.create');
+        $data = $request->validate(['source' => 'required|in:meta,google', 'campaign' => 'required|string|max:80']);
+        $n = random_int(1000, 9999);
+        Inquiries::create([
+            'parent_name' => 'Lead '.$n, 'child_name' => 'Child '.$n, 'phone' => '05'.random_int(10000000, 99999999),
+            'utm_campaign' => $data['campaign'], 'message' => 'Lead form', 'language' => 'en',
+        ], $data['source']);
+
+        return $this->ok('Lead created from '.ucfirst($data['source']).'.');
+    }
+}

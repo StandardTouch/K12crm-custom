@@ -1,0 +1,105 @@
+<?php
+
+use App\Models\Campus;
+use App\Models\EducationGroup;
+use App\Models\Family;
+use App\Models\Grade;
+use App\Models\Guardian;
+use App\Models\School;
+use App\Models\Student;
+use App\Models\User;
+use App\Services\Inquiries;
+use App\Support\Access;
+use App\Support\Tenant;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+/** Runs a callback in a school's context, then restores whatever school was set before. */
+function inSchool(School $school, callable $fn)
+{
+    $previous = Tenant::school();
+    Tenant::set($school);
+    try {
+        return $fn();
+    } finally {
+        Tenant::set($previous);
+    }
+}
+
+/** Creates a school with roles, one campus and one grade, and returns it. */
+function makeSchool(string $slug): School
+{
+    foreach (Access::allPermissions() as $name) {
+        Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
+    }
+    $group = EducationGroup::firstOrCreate(['name' => 'Test group'], ['is_demo' => true]);
+    $school = School::create([
+        'education_group_id' => $group->id, 'name' => ucfirst($slug).' School', 'slug' => $slug, 'city' => 'Dubai',
+        'country' => 'AE', 'currency' => 'AED', 'vat_basis_points' => 500, 'timezone' => 'Asia/Dubai',
+        'default_locale' => 'en', 'theme' => 'alephya', 'is_demo' => true, 'settings' => ['setup' => []],
+    ]);
+
+    Tenant::set($school);
+    app(PermissionRegistrar::class)->setPermissionsTeamId($school->id);
+    foreach (array_keys(Access::ROLES) as $roleName) {
+        $role = Role::create(['name' => $roleName, 'guard_name' => 'web', 'school_id' => $school->id]);
+        $role->syncPermissions(Access::expand(Access::ROLES[$roleName]));
+    }
+    Campus::create(['name' => 'Main', 'is_demo' => true]);
+    Grade::create(['name' => 'Grade 3', 'sort_order' => 3, 'min_age' => 8, 'max_age' => 9]);
+    Tenant::clear();
+    app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+
+    return $school;
+}
+
+/** Creates a staff user for a school with the given role. */
+function staffIn(School $school, string $role, string $email = null): User
+{
+    Tenant::set($school);
+    app(PermissionRegistrar::class)->setPermissionsTeamId($school->id);
+    $user = User::create([
+        'name' => $role, 'email' => $email ?? str_replace(' ', '-', strtolower($role)).'@'.$school->slug.'.test',
+        'password' => Hash::make('secret'),
+    ]);
+    $user->schools()->attach($school->id);
+    $user->assignRole(Role::where('name', $role)->where('school_id', $school->id)->first());
+    Tenant::clear();
+    app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+
+    return $user;
+}
+
+/** Makes a family with one parent login and one child, inside the school. */
+function familyIn(School $school, string $surname = 'Test'): array
+{
+    return inSchool($school, fn () => _familyIn($school, $surname));
+}
+
+function _familyIn(School $school, string $surname): array
+{
+    $family = Family::create(['name' => 'Parent '.$surname, 'primary_phone' => '0501'.random_int(100000, 999999), 'primary_email' => strtolower($surname).random_int(1, 99999).'@example.test']);
+    $guardian = Guardian::create([
+        'family_id' => $family->id, 'name' => 'Parent '.$surname, 'email' => $family->primary_email,
+        'password' => Hash::make('secret'), 'is_primary' => true,
+    ]);
+    $student = Student::create([
+        'family_id' => $family->id, 'first_name' => 'Child', 'last_name' => $surname, 'date_of_birth' => '2018-05-01',
+    ]);
+
+    return [$family, $guardian, $student];
+}
+
+/** Creates an inquiry through the real service and returns it. */
+function inquiryIn(School $school, array $overrides = []): \App\Models\Inquiry
+{
+    return inSchool($school, function () use ($overrides) {
+        $result = Inquiries::create(array_merge([
+            'parent_name' => 'Test Parent', 'child_name' => 'Test Child', 'phone' => '0509'.random_int(100000, 999999), 'language' => 'en',
+        ], $overrides), 'website');
+
+        return $result['inquiry'];
+    });
+}
