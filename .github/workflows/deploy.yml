@@ -21,7 +21,8 @@ jobs:
       - name: Start MySQL 8 on the runner
         run: |
           sudo systemctl start mysql.service
-          sudo mysql -uroot -e "CREATE DATABASE IF NOT EXISTS k12crm_test; CREATE USER IF NOT EXISTS 'ci'@'%' IDENTIFIED BY 'ci-secret'; GRANT ALL ON *.* TO 'ci'@'%'; FLUSH PRIVILEGES;"
+          sudo mysql -e "CREATE DATABASE IF NOT EXISTS k12crm_test; CREATE USER IF NOT EXISTS 'ci'@'%' IDENTIFIED BY 'ci-secret'; CREATE USER IF NOT EXISTS 'ci'@'localhost' IDENTIFIED BY 'ci-secret'; GRANT ALL ON *.* TO 'ci'@'%'; GRANT ALL ON *.* TO 'ci'@'localhost'; FLUSH PRIVILEGES;"
+          mysql -h127.0.0.1 -uci -pci-secret -e "SELECT CURRENT_USER(), VERSION();"
 
       - uses: shivammathur/setup-php@v2
         with:
