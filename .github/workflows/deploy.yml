@@ -109,13 +109,14 @@ jobs:
           CPANEL_APP_PATH: ${{ secrets.CPANEL_APP_PATH }}
         run: |
           # Ship the built app as one archive. .env and storage stay on the server.
-          tar -czf release.tgz \
+          # The archive is written outside the folder being archived.
+          tar -czf "$RUNNER_TEMP/release.tgz" \
             --exclude=./.env --exclude=./storage --exclude=./.git --exclude=./.github \
             --exclude=./tests --exclude=./node_modules --exclude=./docs \
             --exclude=./phpunit.xml --exclude=./.phpunit.result.cache \
             .
           ssh -i ~/.ssh/deploy_key -p "$CPANEL_PORT" "$CPANEL_USER@$CPANEL_HOST" \
-            "mkdir -p '$CPANEL_APP_PATH' && tar -xzf - -C '$CPANEL_APP_PATH'" < release.tgz
+            "mkdir -p '$CPANEL_APP_PATH' && tar -xzf - -C '$CPANEL_APP_PATH'" < "$RUNNER_TEMP/release.tgz"
 
       - name: Run migrations and refresh caches
         env:
