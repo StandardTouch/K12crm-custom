@@ -36,7 +36,7 @@ class ParentController extends Controller
         return Inertia::render('Parent/Dashboard', [
             'applicationsForBooking' => $family->applications()->get(['id', 'ref_no', 'stage'])->map(fn ($a) => ['id' => $a->id, 'label' => $a->ref_no.' · '.$a->stage]),
             'guardian' => $guardian->name,
-            'school' => Tenant::school()->name,
+            'schoolName' => Tenant::school()->name,
             'children' => $family->students()->with(['applications' => fn ($q) => $q->with(['grade', 'campus', 'offers', 'invoices', 'documents.documentType'])])->get()->map(fn ($s) => [
                 'id' => $s->id,
                 'name' => $s->fullName(),

@@ -5,7 +5,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ school: String, kpis: Object, funnel: Array, sources: Array, seats: Array, staff: Array, recent: Array, unread: Number, setup: Array });
+const props = defineProps({ schoolName: String, kpis: Object, funnel: Array, sources: Array, seats: Array, staff: Array, recent: Array, unread: Number, setup: Array });
 
 const { t, te } = useI18n();
 const page = usePage();
@@ -14,13 +14,14 @@ const maxFunnel = computed(() => Math.max(1, ...props.funnel.map((f) => f.count)
 const setupLeft = computed(() => props.setup.filter((s) => !s.done && !s.skipped));
 const setupLabel = (k) => (te(`dashboard.setup.${k}`) ? t(`dashboard.setup.${k}`) : k);
 const lbl = (group, v) => (te(`inquiries.${group}.${v}`) ? t(`inquiries.${group}.${v}`) : v);
+const stageLbl = (v) => { const k = 'admissions.stages.' + String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); return te(k) ? t(k) : v; };
 </script>
 
 <template>
     <AppLayout>
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-bold">{{ school }}</h1>
+                <h1 class="text-2xl font-bold">{{ schoolName }}</h1>
                 <p class="text-sm text-muted">{{ $t('dashboard.overview') }}</p>
             </div>
             <div class="flex gap-2">
@@ -53,7 +54,7 @@ const lbl = (group, v) => (te(`inquiries.${group}.${v}`) ? t(`inquiries.${group}
                 <h2 class="mb-3 font-semibold">{{ $t('dashboard.funnel') }}</h2>
                 <div class="space-y-1.5">
                     <div v-for="f in funnel" :key="f.stage" class="flex items-center gap-3 text-xs">
-                        <div class="w-36 shrink-0 truncate text-muted">{{ lbl('statuses', f.stage) }}</div>
+                        <div class="w-36 shrink-0 truncate text-muted">{{ stageLbl(f.stage) }}</div>
                         <div class="h-4 flex-1 rounded bg-canvas">
                             <div class="h-4 rounded bg-brand-primary" :style="{ width: (f.count / maxFunnel) * 100 + '%' }" />
                         </div>

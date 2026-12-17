@@ -1,11 +1,13 @@
 <script setup>
-import { Link, router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ guardian: String, school: String, children: Array, slots: Array, applicationsForBooking: Array });
+const props = defineProps({ guardian: String, schoolName: String, children: Array, slots: Array, applicationsForBooking: Array });
 const { t } = useI18n();
-const lang = ref('en');
+const page = usePage();
+// Switch the server-side locale so the text, not just the layout direction, changes.
+const toggleLanguage = () => router.post(`/locale/${page.props.locale === 'en' ? 'ar' : 'en'}`, {}, { onSuccess: () => window.location.reload() });
 const tab = ref('home');
 const msg = useForm({ body: '' });
 const bookingApp = ref(props.applicationsForBooking[0]?.id ?? null);
@@ -36,11 +38,11 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
         <header class="sticky top-0 z-10 bg-white shadow-sm">
             <div class="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
                 <div>
-                    <div class="text-xs text-muted">{{ school }}</div>
+                    <div class="text-xs text-muted">{{ schoolName }}</div>
                     <div class="font-semibold">{{ $t('parentPortal.dashboard.hello', { name: guardian }) }}</div>
                 </div>
                 <div class="flex gap-2">
-                    <button class="btn-ghost text-xs" @click="lang = lang === 'en' ? 'ar' : 'en'">{{ lang === 'en' ? 'العربية' : 'English' }}</button>
+                    <button class="btn-ghost text-xs" @click="toggleLanguage">{{ page.props.locale === 'en' ? 'العربية' : 'English' }}</button>
                     <button class="btn-ghost text-xs" @click="logout">{{ $t('common.logout') }}</button>
                 </div>
             </div>
@@ -49,7 +51,7 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
             </nav>
         </header>
 
-        <main class="mx-auto max-w-xl space-y-4 p-4" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
+        <main class="mx-auto max-w-xl space-y-4 p-4" :dir="page.props.dir">
             <div v-if="$page.props.flash?.success" class="rounded-xl bg-white p-3 text-sm font-medium text-brand-primary shadow-sm">{{ $page.props.flash.success }}</div>
             <div v-if="$page.props.errors?.submit || $page.props.errors?.payment || $page.props.errors?.offer || $page.props.errors?.appointment" class="rounded-xl bg-brand-danger/10 p-3 text-sm text-brand-danger">
                 {{ $page.props.errors?.submit || $page.props.errors?.payment || $page.props.errors?.offer || $page.props.errors?.appointment }}

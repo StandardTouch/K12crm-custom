@@ -30,12 +30,13 @@ function submit() {
         <h1 class="text-2xl font-bold">{{ $t('inquiries.new') }}</h1>
         <p class="text-sm text-muted">{{ $t('inquiries.newIntro') }}</p>
 
+        <div v-if="form.hasErrors" class="mt-4 max-w-3xl rounded-xl bg-brand-danger/10 p-3 text-sm text-brand-danger">{{ Object.values(form.errors)[0] }}</div>
         <Wizard :steps="steps" :finish-label="$t('inquiries.create')" class="max-w-3xl" @finish="submit">
             <template #default="{ step }">
                 <div v-if="step.id === 'parent'" class="grid gap-4 md:grid-cols-2">
                     <div class="md:col-span-2"><label class="label" for="pn">{{ $t('inquiries.parentName') }}</label><input id="pn" v-model="form.parent_name" class="input" /><div v-if="form.errors.parent_name" class="err">{{ form.errors.parent_name }}</div></div>
-                    <div><label class="label" for="ph">{{ $t('inquiries.phone') }}</label><input id="ph" v-model="form.phone" class="input" /></div>
-                    <div><label class="label" for="em">{{ $t('inquiries.email') }}</label><input id="em" v-model="form.email" type="email" class="input" /></div>
+                    <div><label class="label" for="ph">{{ $t('inquiries.phone') }}</label><input id="ph" v-model="form.phone" class="input" /><div v-if="form.errors.phone" class="err">{{ form.errors.phone }}</div></div>
+                    <div><label class="label" for="em">{{ $t('inquiries.email') }}</label><input id="em" v-model="form.email" type="email" class="input" /><div v-if="form.errors.email" class="err">{{ form.errors.email }}</div></div>
                     <div v-if="form.errors.phone" class="err md:col-span-2">{{ form.errors.phone }}</div>
                 </div>
                 <div v-else-if="step.id === 'child'" class="grid gap-4 md:grid-cols-2">
