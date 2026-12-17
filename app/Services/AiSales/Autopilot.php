@@ -26,7 +26,9 @@ class Autopilot
     {
         $contact = $channel === 'whatsapp' ? $lead->phone : $lead->email;
         abort_if(blank($contact), 422, 'This lead has no '.$channel.' contact.');
-        abort_unless(Ai::feature('autopilot'), 403, 'Autopilot is off for this school.');
+        if (! Ai::feature('autopilot')) {
+            throw new \App\Exceptions\FeatureOff('autopilot');
+        }
 
         $ch = AutopilotChannel::updateOrCreate(
             ['inquiry_id' => $lead->id, 'channel' => $channel],

@@ -13,7 +13,9 @@ abstract class Controller extends BaseController
     /** Server-side permission check. Hiding a button in Vue is never enough. */
     protected function must(string $permission): void
     {
-        abort_unless(auth('web')->user()?->can($permission), 403, 'You do not have permission: '.$permission);
+        if (! auth('web')->user()?->can($permission)) {
+            throw new \App\Exceptions\NoAccess($permission);
+        }
     }
 
     protected function ok(string $message): \Illuminate\Http\RedirectResponse

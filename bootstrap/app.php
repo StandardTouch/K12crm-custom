@@ -8,6 +8,8 @@ use App\Http\Middleware\ResolveSchool;
 use App\Http\Middleware\ResolveUrlSchool;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\Facades\Route;
@@ -32,5 +34,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn ($request) => $request->is('parent*') ? '/parent/login' : '/login');
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Friendly pages for "no access" and "AI feature off". JSON callers keep the default response.
+        $exceptions->render(function (\App\Exceptions\NoAccess|\App\Exceptions\FeatureOff $e, Request $request) {
+            if ($request->expectsJson()) {
+                return null;
+            }
+            $isNoAccess = $e instanceof \App\Exceptions\NoAccess;
+
+            return Inertia::render('Errors/Locked', [
+                'kind' => $isNoAccess ? 'no-access' : 'feature-off',
+                'title' => null,
+                'message' => null,
+                'feature' => $isNoAccess ? null : $e->feature,
+                'roles' => $isNoAccess ? $e->roles() : [],
+                'backHref' => '/',
+            ])->toResponse($request)->setStatusCode(403);
+        });
     })->create();
