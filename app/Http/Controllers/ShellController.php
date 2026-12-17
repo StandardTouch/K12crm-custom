@@ -44,6 +44,13 @@ class ShellController extends Controller
 
     private function shell(string $title, string $note, array $rows)
     {
-        return Inertia::render('Shell/Index', ['title' => $title, 'note' => $note, 'rows' => $rows]);
+        // The module exists in the product but is not switched on for this school yet. No sample data is shown.
+        return Inertia::render('Errors/Locked', [
+            'kind' => 'not-enabled',
+            'title' => $title,
+            'message' => $note,
+            'roles' => [],
+            'backHref' => '/',
+        ]);
     }
 }

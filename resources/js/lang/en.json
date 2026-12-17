@@ -188,5 +188,24 @@
     "BH": "Bahrain",
     "KW": "Kuwait",
     "QA": "Qatar"
+  },
+  "access": {
+    "back": "Back to dashboard",
+    "noAccess": {
+      "title": "You don't have access to this page",
+      "body": "This page needs one of these roles: {roles}. Ask a school administrator to change your role if you need it."
+    },
+    "feature": {
+      "title": "AI features are off",
+      "body": "{feature} is switched off for this school. A school administrator can turn AI features on in Settings.",
+      "names": {
+        "queue": "The daily queue",
+        "manager_review": "Manager review",
+        "autopilot": "Autopilot"
+      }
+    },
+    "notEnabled": {
+      "body": "{module} needs to be enabled for this school. Ask a school administrator to turn it on."
+    }
   }
 }

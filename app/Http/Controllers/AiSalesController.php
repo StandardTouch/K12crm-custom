@@ -26,7 +26,9 @@ class AiSalesController extends Controller
     private function gate(string $feature, string $permission): void
     {
         $this->must($permission);
-        abort_unless(Ai::feature($feature), 403, 'This AI feature is switched off for the school.');
+        if (! Ai::feature($feature)) {
+            throw new \App\Exceptions\FeatureOff($feature);
+        }
     }
 
     /** Everything the AI Sales panel on a lead needs, in one call. Safe with AI off: it shows rules-based items only. */
@@ -219,7 +221,9 @@ class AiSalesController extends Controller
     public function queue(Request $request)
     {
         $this->must('inquiries.view');
-        abort_unless(Ai::feature('queue'), 403, 'The daily queue is switched off for the school.');
+        if (! Ai::feature('queue')) {
+            throw new \App\Exceptions\FeatureOff('queue');
+        }
 
         return Inertia::render('AiSales/Queue', ['items' => OpportunityQueue::forUser(auth('web')->id())]);
     }

@@ -61,6 +61,25 @@ class Access
         return $out;
     }
 
+    /**
+     * Roles that grant a permission, for the no-access message. School administrator is only
+     * named when no other role grants it.
+     */
+    public static function rolesFor(string $permission): array
+    {
+        $out = [];
+        foreach (self::ROLES as $name => $patterns) {
+            if ($name === 'School administrator' || $name === 'Parent') {
+                continue;
+            }
+            if (in_array($permission, self::expand($patterns), true)) {
+                $out[] = $name;
+            }
+        }
+
+        return $out ?: ['School administrator'];
+    }
+
     /** Expands wildcard grants like inquiries.* and *.view. */
     public static function expand(array $patterns): array
     {
