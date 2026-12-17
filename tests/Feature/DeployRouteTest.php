@@ -39,3 +39,11 @@ it('rejects unknown actions', function () {
         ->postJson('/api/deploy', ['action' => 'migrate:fresh'])
         ->assertUnprocessable();
 });
+
+it('refuses the deploy action when no release archive was uploaded', function () {
+    config(['app.deploy_secret' => 'test-secret-123']);
+
+    $this->withHeaders(['X-Deploy-Token' => 'test-secret-123'])
+        ->postJson('/api/deploy', ['action' => 'deploy'])
+        ->assertUnprocessable();
+});
