@@ -57,12 +57,12 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      - name: Create SQLite test database
-        run: touch k12crm_test database/k12crm_test
-
       - name: Run tests
         env:
-          DB_CONNECTION: sqlite
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USERNAME: ci
+          DB_PASSWORD: ci-secret
         run: php artisan test
 
   deploy:
