@@ -273,10 +273,14 @@ class SettingsController extends Controller
             'name' => 'nullable|string|max:120', 'city' => 'nullable|string|max:80', 'tagline' => 'nullable|string|max:160',
             'campus_names' => 'nullable|string|max:400', 'invite_emails' => 'nullable|string|max:400',
             'theme' => 'nullable|in:'.implode(',', array_keys(self::THEMES)),
+            'logo' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
 
         if ($step === 'profile') {
             $school->update(array_filter(['name' => $data['name'] ?? null, 'city' => $data['city'] ?? null, 'tagline' => $data['tagline'] ?? null, 'theme' => $data['theme'] ?? null]));
+            if ($request->hasFile('logo')) {
+                $this->storeLogo($school, $request->file('logo'));
+            }
         }
         if ($step === 'campuses' && !empty($data['campus_names'])) {
             foreach (array_filter(array_map('trim', explode(',', $data['campus_names']))) as $name) {
@@ -288,5 +292,29 @@ class SettingsController extends Controller
         $school->update(['settings' => $settings]);
 
         return $this->ok('Saved.');
+    }
+
+    /**
+     * Stores a school logo under public/uploads/logos so it survives deploys
+     * (the deploy never removes files it did not ship). Replaces the previous
+     * uploaded logo, and only ever deletes files in that folder.
+     */
+    private function storeLogo(School $school, \Illuminate\Http\UploadedFile $file): void
+    {
+        $dir = public_path('uploads/logos');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $name = 'school-'.$school->id.'-'.\Illuminate\Support\Str::random(10).'.'.strtolower($file->extension());
+        $file->move($dir, $name);
+
+        $old = $school->logo_path;
+        if ($old && str_starts_with($old, '/uploads/logos/')) {
+            $oldFile = public_path(ltrim($old, '/'));
+            if (is_file($oldFile)) {
+                @unlink($oldFile);
+            }
+        }
+        $school->update(['logo_path' => '/uploads/logos/'.$name]);
     }
 }

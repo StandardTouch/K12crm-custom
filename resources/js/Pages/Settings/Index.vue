@@ -15,7 +15,7 @@ const props = defineProps({
     ai: Object, aiModels: Object, aiFeatures: Object, hermes: Object, playbooks: Array, spend: Object, demoSections: Array,
 });
 
-const profile = useForm({ name: props.school.name, city: props.school.city, tagline: props.school.tagline ?? '', theme: props.school.theme });
+const profile = useForm({ name: props.school.name, city: props.school.city, tagline: props.school.tagline ?? '', theme: props.school.theme, logo: null });
 const campusNames = ref('');
 const kb = useForm({ language: 'en', topic: 'fees', question: '', answer: '' });
 const driverKeys = ref({ ...props.driverMap });
@@ -125,6 +125,14 @@ function loadDemo() {
                     <div><label class="label" for="sn">{{ $t('settings.schoolName') }}</label><input id="sn" v-model="profile.name" class="input" :disabled="!canEdit" /></div>
                     <div><label class="label" for="sc">{{ $t('settings.city') }}</label><input id="sc" v-model="profile.city" class="input" :disabled="!canEdit" /></div>
                     <div class="md:col-span-2"><label class="label" for="st">{{ $t('settings.tagline') }}</label><input id="st" v-model="profile.tagline" class="input" :disabled="!canEdit" /></div>
+                    <div class="md:col-span-2 flex flex-wrap items-center gap-4">
+                        <img v-if="page.props.school?.logo" :src="page.props.school.logo" alt="" class="h-14 w-auto rounded bg-white p-1 ring-1 ring-line" />
+                        <div class="min-w-0 flex-1">
+                            <label class="label" for="slogo">{{ $t('settings.logo') }}</label>
+                            <input id="slogo" type="file" accept="image/png,image/jpeg,image/webp" class="input" :disabled="!canEdit" @change="profile.logo = $event.target.files[0] ?? null" />
+                            <p class="mt-1 text-xs text-muted">{{ $t('settings.logoHint') }}</p>
+                        </div>
+                    </div>
                     <div class="md:col-span-2">
                         <div class="label">{{ $t('common.themes') }}</div>
                         <div class="flex flex-wrap gap-2">

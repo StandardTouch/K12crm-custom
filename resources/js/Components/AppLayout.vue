@@ -58,7 +58,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
 
 <template>
     <div :dir="dir" :style="themeVars" class="min-h-screen lg:flex">
-        <aside class="w-full bg-sidebar text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0">
+        <aside class="w-full bg-sidebar text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto">
             <div class="flex items-center gap-3 px-5 py-4">
                 <img v-if="logoUrl" :src="logoUrl" alt="" class="h-10 w-auto rounded bg-white/90 p-0.5" />
                 <div class="min-w-0">
