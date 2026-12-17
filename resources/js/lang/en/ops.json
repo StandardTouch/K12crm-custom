@@ -76,6 +76,8 @@
     "colourTheme": "Colour theme",
     "themesHint": "Themes are colour sets only. The school logo is shown as uploaded.",
     "saveProfile": "Save profile",
+    "logo": "School logo",
+    "logoHint": "PNG, JPG or WebP, up to 2 MB. Shown in the sidebar.",
     "skip": "Skip",
     "current": "Current: {list}",
     "none": "none",
