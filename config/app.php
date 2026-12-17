@@ -67,6 +67,9 @@ return [
 
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
+    // Token for the post-deploy migration call. Leave empty to switch that endpoint off.
+    'deploy_secret' => env('DEPLOY_SECRET'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
