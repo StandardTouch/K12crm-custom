@@ -64,7 +64,7 @@ AI is off for every school until its admin turns it on in *Settings > AI*. That 
 
 ## Deploy
 
-The deploy job runs on pushes to `main` and `full`.
+The deploy job runs on pushes to `main`, `full` and `ai-enabled`. The `ai-enabled` branch deploys to crmst.standardtouch.com (folder `/home/standardtouhcrm/k12crm-ai`).
 
 ## Staff sign-in and MFA
 
