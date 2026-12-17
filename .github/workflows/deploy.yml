@@ -99,6 +99,13 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          # Fail early with a clear message if the secret is not an unencrypted OpenSSH key.
+          if ! ssh-keygen -y -P "" -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub 2>/tmp/keyerr; then
+            cat /tmp/keyerr
+            echo "::error::CPANEL_SSH_KEY is not a usable key. It must be an OpenSSH private key without a passphrase (not a PuTTY .ppk file)."
+            exit 1
+          fi
+          echo "Deploy key fingerprint: $(ssh-keygen -lf ~/.ssh/deploy_key.pub)"
           ssh-keyscan -p "$CPANEL_PORT" "$CPANEL_HOST" >> ~/.ssh/known_hosts
 
       - name: Upload code to cPanel
