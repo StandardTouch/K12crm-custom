@@ -15,14 +15,23 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # MySQL 8 as a service container. The runner's own MySQL no longer
+    # accepts passwordless root, so the job uses its own database instead.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root-secret
+          MYSQL_DATABASE: k12crm_test
+          MYSQL_USER: ci
+          MYSQL_PASSWORD: ci-secret
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot-secret"
+          --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
       - uses: actions/checkout@v4
-
-      - name: Start MySQL 8 on the runner
-        run: |
-          sudo systemctl start mysql.service
-          sudo mysql -e "CREATE DATABASE IF NOT EXISTS k12crm_test; CREATE USER IF NOT EXISTS 'ci'@'%' IDENTIFIED BY 'ci-secret'; CREATE USER IF NOT EXISTS 'ci'@'localhost' IDENTIFIED BY 'ci-secret'; GRANT ALL ON *.* TO 'ci'@'%'; GRANT ALL ON *.* TO 'ci'@'localhost'; FLUSH PRIVILEGES;"
-          mysql -h127.0.0.1 -uci -pci-secret -e "SELECT CURRENT_USER(), VERSION();"
 
       - uses: shivammathur/setup-php@v2
         with:
