@@ -90,48 +90,33 @@ jobs:
           npm run build
           rm -rf node_modules
 
-      # Uploads only what changed. Server-side files that the repo never ships
-      # (.env, storage, uploaded logos) are excluded so they are never touched.
-      - name: Upload code over FTP
+      # One zip file, so the host sees one upload instead of thousands.
+      - name: Pack release
+        run: |
+          mkdir -p deploy-out
+          zip -qr deploy-out/release.zip . \
+            -x '.git*' '.github/*' 'node_modules/*' 'tests/*' 'docs/*' \
+            '.env' '.env.*' 'storage/*' 'public/uploads/*' \
+            'phpunit.xml' '.phpunit.result.cache' 'vite.config.js' \
+            'package.json' 'package-lock.json' 'deploy-out/*'
+
+      - name: Upload release.zip over FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
-          local-dir: ./
+          local-dir: deploy-out/
           server-dir: ${{ secrets.FTP_TARGET_DIR }}
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .github/**
-            node_modules/**
-            tests/**
-            docs/**
-            .env
-            .env.*
-            storage/**
-            public/uploads/**
-            phpunit.xml
-            .phpunit.result.cache
-            vite.config.js
-            package.json
-            package-lock.json
 
-      - name: Run migrations
+      # The server unpacks release.zip (keeping .env, storage and uploads),
+      # runs migrations and clears caches, in one request.
+      - name: Unpack and migrate on the server
         env:
           DEPLOY_SECRET: ${{ secrets.DEPLOY_SECRET }}
         run: |
-          curl -fsS -X POST \
+          curl -fsS --max-time 600 -X POST \
             -H "X-Deploy-Token: $DEPLOY_SECRET" \
-            -d "action=migrate" \
-            https://crmst.standardtouch.com/api/deploy
-
-      - name: Clear caches
-        env:
-          DEPLOY_SECRET: ${{ secrets.DEPLOY_SECRET }}
-        run: |
-          curl -fsS -X POST \
-            -H "X-Deploy-Token: $DEPLOY_SECRET" \
-            -d "action=clear-cache" \
+            -d "action=deploy" \
             https://crmst.standardtouch.com/api/deploy
