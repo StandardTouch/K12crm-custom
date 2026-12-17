@@ -59,7 +59,7 @@ class DashboardController extends Controller
         ]);
 
         return Inertia::render('Dashboard', [
-            'school' => $school?->name,
+            'schoolName' => $school?->name,
             'kpis' => $kpis,
             'funnel' => $funnel,
             'sources' => $sources,
