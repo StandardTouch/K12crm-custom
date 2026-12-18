@@ -26,6 +26,7 @@ use App\Http\Controllers\ParentPagesController;
 use App\Http\Controllers\AlumniController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\LeadImportController;
+use App\Http\Controllers\FeeRulesController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
@@ -151,6 +152,9 @@ $staffApp = function () {
 
     Route::get('/finance', [FinanceController::class, 'index']);
     Route::post('/finance/fees', [FinanceController::class, 'feeStore']);
+    Route::get('/finance/rules', [FeeRulesController::class, 'index']);
+    Route::post('/finance/rules', [FeeRulesController::class, 'store']);
+    Route::post('/invoices/{invoice}/plan', [FeeRulesController::class, 'plan']);
     Route::post('/invoices/{invoice}/pay', [FinanceController::class, 'manualPayment']);
     Route::post('/payments/{payment}/refund', [FinanceController::class, 'refund']);
 
