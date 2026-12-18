@@ -98,6 +98,26 @@ jobs:
 
           ls -lh /tmp/release.tgz
 
+      - name: Validate SSH private key
+        env:
+          SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+        run: |
+          set -euo pipefail
+
+          printf '%s\n' "$SSH_KEY" > /tmp/k12crm_key
+          chmod 600 /tmp/k12crm_key
+
+          echo "Checking private key format..."
+
+          head -n 1 /tmp/k12crm_key
+
+          ssh-keygen -y -f /tmp/k12crm_key > /tmp/k12crm_key.pub
+
+          echo "Private key is valid!"
+          ssh-keygen -lf /tmp/k12crm_key.pub
+
+          rm -f /tmp/k12crm_key /tmp/k12crm_key.pub
+
       # Use the same SFTP action as your working project.
       - name: Upload release using SFTP
         uses: wlixcc/SFTP-Deploy-Action@v1.2.4
