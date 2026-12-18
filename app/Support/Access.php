@@ -20,7 +20,7 @@ class Access
         'Academic reviewer' => ['applications.view', 'reviews.*', 'documents.view', 'calendar.view'],
         'Parent' => [],
         'Support agent' => ['inbox.view', 'inbox.create', 'inquiries.view', 'tickets.*'],
-        'Group administrator' => ['*.view', 'reports.view', 'reports.export', 'settings.view'],
+        'Group administrator' => ['*.view', 'reports.view', 'reports.export', 'settings.view', 'group.view'],
         'Forms designer' => ['forms.view', 'forms.edit', 'forms.publish', 'settings.view'],
     ];
 
@@ -52,6 +52,7 @@ class Access
             'tickets' => ['view', 'create', 'edit', 'assign'],
             'reenrolment' => ['view', 'edit'],
             'alumni' => ['view', 'edit'],
+            'group' => ['view'],
         ];
 
         $out = [];
