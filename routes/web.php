@@ -27,6 +27,8 @@ use App\Http\Controllers\AlumniController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\LeadImportController;
 use App\Http\Controllers\FeeRulesController;
+use App\Http\Controllers\RubricController;
+use App\Http\Controllers\CapacityController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
@@ -142,6 +144,9 @@ $staffApp = function () {
     Route::post('/forms/preview-check', [FormController::class, 'previewCheck']);
 
     Route::get('/seats', [SeatController::class, 'index']);
+    Route::get('/seats/forecast', [CapacityController::class, 'index']);
+    Route::get('/rubrics', [RubricController::class, 'index']);
+    Route::post('/rubrics', [RubricController::class, 'store']);
     Route::post('/seats/capacity', [SeatController::class, 'setCapacity']);
     Route::post('/seats/release', [SeatController::class, 'release']);
 
