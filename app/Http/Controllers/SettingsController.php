@@ -132,6 +132,7 @@ class SettingsController extends Controller
             'secret' => 'nullable|string|max:300',
             'api_key' => 'nullable|string|max:200',
             'api_secret' => 'nullable|string|max:300',
+            'google_key' => 'nullable|string|max:300',
             'app_secret' => 'nullable|string|max:300',
             'verify_token' => 'nullable|string|max:300',
             'phone_number_id' => 'nullable|string|max:60',
@@ -155,7 +156,7 @@ class SettingsController extends Controller
 
         $setting = IntegrationSetting::firstOrNew(['service' => $data['service']]);
         $current = $setting->exists ? ($setting->config ?? []) : [];
-        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token', 'url', 'secret', 'api_key', 'api_secret'];
+        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token', 'url', 'secret', 'api_key', 'api_secret', 'google_key'];
         $config = $current;
         foreach ($keys as $k) {
             if (array_key_exists($k, $data) && filled($data[$k])) {

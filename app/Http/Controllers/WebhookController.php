@@ -7,6 +7,8 @@ use App\Models\WebhookEvent;
 use App\Jobs\ProcessWhatsAppEvent;
 use App\Services\Connectors\MetaLeadAds;
 use App\Services\Connectors\MetaWhatsApp;
+use App\Services\Connectors\GoogleLeadForm;
+use App\Services\LeadIntake;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -89,5 +91,29 @@ class WebhookController extends Controller
         }
 
         return 0;
+    }
+
+    /** Google Ads lead form. The key in the body must match the school's saved key. Creates a silent lead. */
+    public function googleLeads(Request $request, string $school)
+    {
+        $payload = $request->json()->all();
+        if (!GoogleLeadForm::keyValid($payload)) {
+            return response('Invalid key', 403);
+        }
+        $leadId = (string) ($payload['lead_id'] ?? '');
+        if ($leadId === '') {
+            return response('Missing lead_id', 422);
+        }
+        $event = WebhookEvent::firstOrCreate(
+            ['school_id' => Tenant::id(), 'provider' => 'google-leads', 'external_id' => $leadId],
+            ['payload' => ['form_id' => $payload['form_id'] ?? null], 'status' => 'Received'],
+        );
+        if (!$event->wasRecentlyCreated) {
+            return response()->json(['created' => false, 'reason' => 'already received']);
+        }
+        $result = LeadIntake::create(GoogleLeadForm::toCandidate($payload), 'google-lead-form');
+        $event->update(['status' => 'Done', 'processed_at' => now(), 'payload' => $event->payload + ['result' => $result['skipped'] ?? ($result['duplicate'] ? 'duplicate' : 'created')]]);
+
+        return response()->json(['created' => !$result['duplicate'] && !$result['skipped']]);
     }
 }
