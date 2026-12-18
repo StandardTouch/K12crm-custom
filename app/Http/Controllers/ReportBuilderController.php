@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\SavedReport;
+use App\Services\AiReport;
+use App\Services\GovExport;
 use App\Services\ReportBuilder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,7 +19,8 @@ class ReportBuilderController extends Controller
         $definition = $request->query('dataset') ? [
             'dataset' => $request->query('dataset'),
             'columns' => array_filter(explode(',', (string) $request->query('columns'))),
-            'filters' => array_filter(['source' => $request->query('source'), 'status' => $request->query('status')]),
+            'filters' => array_filter(collect(ReportBuilder::DATASETS[$request->query('dataset')][2] ?? [])
+                ->mapWithKeys(fn ($col) => [$col => $request->query($col)])->all()),
         ] : null;
 
         return Inertia::render('Reports/Builder', [
@@ -37,6 +40,36 @@ class ReportBuilderController extends Controller
         SavedReport::create(['name' => $data['name'], 'dataset' => $data['dataset'], 'definition' => $definition, 'created_by' => auth('web')->id()]);
 
         return $this->ok('Report saved.');
+    }
+
+    /** Turns a plain question into a definition and opens it on the builder screen. */
+    public function ask(Request $request)
+    {
+        $this->must('reports.view');
+        $request->validate(['question' => 'required|string|max:200']);
+        $found = AiReport::fromQuestion($request->string('question')->toString());
+        if (!$found) {
+            return back()->with('error', 'I could not map that question to a report yet. Try asking about leads, applications, payments or tickets.');
+        }
+
+        return redirect('/report-builder?'.http_build_query(AiReport::query($found)))->with('success', $found['explanation']);
+    }
+
+    /** Enrolled students for government upload. Layout is pending confirmation. */
+    public function govExport(Request $request): StreamedResponse
+    {
+        $this->must('reports.export');
+        $result = GovExport::enrolled($request->integer('year') ?: null);
+
+        return response()->streamDownload(function () use ($result) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $result['headers']);
+            foreach ($result['rows'] as $row) {
+                fputcsv($out, $row);
+            }
+            fclose($out);
+        }, 'enrolled-students-format-to-confirm.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function csv(Request $request): StreamedResponse

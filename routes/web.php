@@ -184,6 +184,8 @@ $staffApp = function () {
     Route::get('/report-builder', [ReportBuilderController::class, 'index']);
     Route::post('/report-builder/save', [ReportBuilderController::class, 'save']);
     Route::get('/report-builder/csv', [ReportBuilderController::class, 'csv']);
+    Route::get('/report-builder/ask', [ReportBuilderController::class, 'ask']);
+    Route::get('/reports/gov-export.csv', [ReportBuilderController::class, 'govExport']);
     Route::get('/reports/{report}/export', [ReportController::class, 'export']);
 
     Route::get('/leads', [AiSalesController::class, 'leads']);
