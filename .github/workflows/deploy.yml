@@ -82,7 +82,9 @@ jobs:
 
       - name: Create deployment archive
         run: |
-          tar -czf release.tgz \
+          set -euo pipefail
+
+          tar -czf /tmp/release.tgz \
             --exclude=./.env \
             --exclude=./storage \
             --exclude=./.git \
@@ -94,7 +96,7 @@ jobs:
             --exclude=./.phpunit.result.cache \
             .
 
-          ls -lh release.tgz
+          ls -lh /tmp/release.tgz
 
       # Use the same SFTP action as your working project.
       - name: Upload release using SFTP
