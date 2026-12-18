@@ -25,6 +25,7 @@ use App\Http\Controllers\ReenrolmentParentController;
 use App\Http\Controllers\ParentPagesController;
 use App\Http\Controllers\AlumniController;
 use App\Http\Controllers\GroupController;
+use App\Http\Controllers\LeadImportController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
@@ -99,6 +100,9 @@ $staffApp = function () {
 
     Route::get('/inquiries', [InquiryController::class, 'index']);
     Route::get('/inquiries/new', [InquiryController::class, 'create']);
+    Route::get('/inquiries/import/{import?}', [LeadImportController::class, 'show']);
+    Route::post('/inquiries/import', [LeadImportController::class, 'upload']);
+    Route::post('/inquiries/import/{import}/confirm', [LeadImportController::class, 'confirm']);
     Route::post('/inquiries', [InquiryController::class, 'store']);
     Route::get('/inquiries/{inquiry}', [InquiryController::class, 'show']);
     Route::post('/inquiries/{inquiry}/activity', [InquiryController::class, 'activity']);
