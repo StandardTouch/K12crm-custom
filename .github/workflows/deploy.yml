@@ -98,15 +98,17 @@ jobs:
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
         run: |
+          # Write the archive outside the project tree. Tarring "." while
+          # release.tgz sits inside it makes tar exit with "file changed as we read it".
           # .env and storage stay on the server. public/build from npm run build is included.
-          tar -czf release.tgz \
+          tar -czf /tmp/release.tgz \
             --exclude=./.env --exclude=./storage --exclude=./.git --exclude=./.github \
             --exclude=./tests --exclude=./node_modules --exclude=./docs \
             --exclude=./phpunit.xml --exclude=./.phpunit.result.cache \
             .
           ssh -i ~/.ssh/deploy_key -p "$CPANEL_PORT" -o IdentitiesOnly=yes -o BatchMode=yes \
             "$CPANEL_USER@$CPANEL_HOST" \
-            "mkdir -p \"\$HOME/k12crm-ai\" && tar -xzf - -C \"\$HOME/k12crm-ai\"" < release.tgz
+            "mkdir -p \"\$HOME/k12crm-ai\" && tar -xzf - -C \"\$HOME/k12crm-ai\"" < /tmp/release.tgz
 
       - name: Publish public_html and refresh Laravel
         env:
