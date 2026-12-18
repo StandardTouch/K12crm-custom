@@ -82,3 +82,12 @@ it('sends WhatsApp through the channel driver and keeps the provider id', functi
 
     expect($msg->provider_message_id)->toStartWith('fake_')->and($msg->status)->toBe('Sent');
 });
+
+it('sends SMS through the channel layer, which is fake until a provider is built', function () {
+    $school = makeSchool('sms-send');
+    Tenant::set($school);
+
+    $msg = Messaging::send('sms', null, '+966501234567', 'Message', 'Your OTP is 123456');
+
+    expect($msg->provider_message_id)->toStartWith('fake_')->and($msg->status)->toBe('Sent');
+});
