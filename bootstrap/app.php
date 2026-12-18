@@ -31,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             ResolveSchool::class,
         ]);
+        // Provider webhooks come from outside the app, so they carry no CSRF token. They are verified by signature.
+        $middleware->validateCsrfTokens(except: ['s/*/hooks/*']);
         $middleware->redirectGuestsTo(fn ($request) => $request->is('parent*') ? '/parent/login' : '/login');
     })
     ->withExceptions(function (Exceptions $exceptions) {

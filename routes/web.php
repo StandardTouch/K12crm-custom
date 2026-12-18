@@ -18,6 +18,7 @@ use App\Http\Controllers\SeatController;
 use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
 use App\Models\Appointment;
@@ -35,6 +36,9 @@ Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function 
     Route::get('/apply', [PublicInquiryController::class, 'show']);
     Route::post('/apply', [PublicInquiryController::class, 'store']);
     Route::post('/assistant', [AiController::class, 'publicAsk']);
+    // Provider webhooks. Verified by signature or handshake, not by login.
+    Route::get('/hooks/meta-leads', [WebhookController::class, 'metaLeadsVerify']);
+    Route::post('/hooks/meta-leads', [WebhookController::class, 'metaLeads']);
 });
 
 // Parent portal login. Guard: parent.

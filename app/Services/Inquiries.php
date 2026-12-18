@@ -16,8 +16,10 @@ use Illuminate\Support\Str;
  */
 class Inquiries
 {
-    public static function create(array $data, string $source, ?int $userId = null): array
+    /** @param array{silent?: bool} $options silent: no acknowledgement and no workflows (connectors, imports). */
+    public static function create(array $data, string $source, ?int $userId = null, array $options = []): array
     {
+        $silent = (bool) ($options['silent'] ?? false);
         $schoolId = Tenant::id();
         $dup = self::findDuplicate($data);
 
@@ -51,12 +53,16 @@ class Inquiries
 
         $inquiry->update(['assignee_id' => Assignment::next($schoolId, $inquiry->campus_id)]);
 
-        Activities::log($inquiry, 'system', 'Inquiry created from '.$source.' and assigned.', null);
+        Activities::log($inquiry, 'system', $silent
+            ? 'Lead created from '.$source.' (silent: no acknowledgement, no workflows).'
+            : 'Inquiry created from '.$source.' and assigned.', null);
 
-        Messaging::send('email', $inquiry, $inquiry->email, 'We received your inquiry',
-            self::acknowledgement($inquiry), 'ack:'.$inquiry->id, null);
+        if (!$silent) {
+            Messaging::send('email', $inquiry, $inquiry->email, 'We received your inquiry',
+                self::acknowledgement($inquiry), 'ack:'.$inquiry->id, null);
 
-        Automation::fire('inquiry.created', $inquiry);
+            Automation::fire('inquiry.created', $inquiry);
+        }
 
         return ['inquiry' => $inquiry, 'duplicate' => false];
     }

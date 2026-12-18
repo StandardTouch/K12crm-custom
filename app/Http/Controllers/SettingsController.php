@@ -126,8 +126,10 @@ class SettingsController extends Controller
     {
         $this->must('settings.edit');
         $data = $request->validate([
-            'service' => 'required|in:whatsapp,email',
-            'driver' => 'required|in:null,meta_cloud,unifonic,twilio,google,microsoft,smtp',
+            'service' => 'required|in:whatsapp,email,lead_ads',
+            'driver' => 'required|in:null,meta_cloud,unifonic,twilio,google,microsoft,smtp,fake,meta',
+            'app_secret' => 'nullable|string|max:300',
+            'verify_token' => 'nullable|string|max:300',
             'phone_number_id' => 'nullable|string|max:60',
             'token' => 'nullable|string|max:500',
             'access_token' => 'nullable|string|max:2000',
@@ -138,12 +140,16 @@ class SettingsController extends Controller
             'username' => 'nullable|string|max:200',
             'password' => 'nullable|string|max:300',
         ]);
-        $allowed = $data['service'] === 'whatsapp' ? ['null', 'meta_cloud', 'unifonic', 'twilio'] : ['null', 'google', 'microsoft', 'smtp'];
+        $allowed = match ($data['service']) {
+            'whatsapp' => ['null', 'meta_cloud', 'unifonic', 'twilio'],
+            'lead_ads' => ['fake', 'meta'],
+            default => ['null', 'google', 'microsoft', 'smtp'],
+        };
         abort_unless(in_array($data['driver'], $allowed, true), 422, 'That driver does not belong to this channel.');
 
         $setting = IntegrationSetting::firstOrNew(['service' => $data['service']]);
         $current = $setting->exists ? ($setting->config ?? []) : [];
-        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password'];
+        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token'];
         $config = $current;
         foreach ($keys as $k) {
             if (array_key_exists($k, $data) && filled($data[$k])) {
