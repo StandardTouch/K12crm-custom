@@ -3,11 +3,12 @@
 Status: draft, 18 Dec 2026. Planned on Opus. Coding runs on Haiku, first screen designs on Sonnet.
 Source: requirements.md section 36, plan.md "Path from demo to MVP". This plan refines plan.md; it does not replace it.
 
-Out of scope here:
-- AI sales engine (docs/ai-sales-plan.md), already built.
-- Social media and voice intake add-on (lead-intake-plan.md, `socialmedia` branch), paused. Meta and Google lead ads belong to it and are skipped here unless Hamzah says otherwise.
+Update 18 Dec 2026 (Hamzah: "go ahead with 2 and 3, including the AI sales engine and social media add-on"):
+- All 13 planning questions go with the defaults marked **[assumed]** below.
+- The social media and voice intake add-on is unpaused and built in this run, from docs/lead-intake-plan.md (now on main with its first designs). Meta and Google lead ads are included. See section 5.
+- Gaps in the AI sales engine (docs/ai-sales-plan.md) are finished here too. See section 6.
 
-Assumptions still open with Hamzah are marked **[assumed]**. Each one is cheap to change because every provider sits behind a driver.
+Each **[assumed]** default is cheap to change later because every provider sits behind a driver.
 
 ## 1. Ground rules for every feature
 
@@ -146,16 +147,38 @@ Per campus, grade and year: current enrolled + expected progression (retention r
 ### Phase 3 order
 3.5 Group dashboard → 3.11 Capacity forecasting → 3.10 Attribution → 3.9 Alumni → 3.4 AI reporting → 3.6 ERPNext → 3.7 SIS → 3.8 Government exports → 3.2 Call summaries → 3.1 WhatsApp assistant → 3.3 Voice assistant.
 
-## 5. New permissions
+## 5. Social media and voice intake add-on
+
+Full spec: docs/lead-intake-plan.md. Built in its own order (import first, then forms, then messaging and AI), in PRs after the Phase 2 foundations, because it reuses webhook intake, templates and telephony.
+
+Defaults for its six open questions:
+1. Telephony: one provider-neutral interface shared with 2.3; ZIWO first, Unifonic voice second.
+2. No automatic acknowledgement for imports. Live forms only when the form captured consent and the school turns it on.
+3. One StandardTouch Meta app for all schools (one app review), each school connects its own pages and numbers.
+4. Call recordings and transcripts off by default per school, switched on by the school admin.
+5. Raw payloads and uploaded files purged after 90 days; answers and evidence references kept.
+6. No existing Snapchat or TikTok CRM integrations assumed; the "slot taken" path (Ads Manager export upload) is still built.
+
+Connectors: Meta Lead Ads (Facebook and Instagram), Google Ads lead form webhook, Snapchat and TikTok instant forms, Messenger, Instagram Direct, TikTok messaging, Excel/CSV import, telephony. All create leads silently and never merge two children under one guardian.
+
+## 6. AI sales engine gaps
+
+- Unifonic and Twilio WhatsApp drivers to replace `BspStub`.
+- Mailbox drivers: finish send and inbound sync for Google Workspace (Gmail API), Microsoft 365 (Graph) and SMTP/IMAP, with OAuth connect buttons.
+- Playbook editor screen (list, edit, submit, approve) on the existing model and endpoint.
+- Hermes: live connection check and clear errors on the settings screen; provisioning retries from the screen.
+- Browser checks of the AI screens at 390 px and in Arabic.
+
+## 7. New permissions
 
 `tickets.view|create|edit|assign`, `reenrolment.view|edit`, `marketing.send`, `calls.listen`, `fees.discount_approve`, `alumni.view|edit`, `integrations.manage`, `reports.build`, `reports.schedule`, `group.view`.
 Role defaults: Support agent gets tickets; Finance officer gets fees and discounts; Marketing manager gets marketing.send and attribution; Admissions manager gets re-enrolment and tickets; Group administrator gets group.view.
 
-## 6. New tables (summary)
+## 8. New tables (summary)
 
 webhook_events, message_templates, score_rules, score_history, rubrics, fee_structures, discount_rules, installment_plans, credit_notes, payment_gateway_events, audiences, broadcasts, broadcast_recipients, saved_reports, report_schedules, reenrolment_cycles, reenrolment_records, tickets, ticket_messages, ticket_surveys, alumni, alumni_gifts, touchpoints, capacity_forecasts, sync_logs (renamed from sis_sync_logs). Column additions: messages.provider_message_id, calls (provider fields), workflow_runs (step state), inquiries (first and last touch).
 
-## 7. What needs real accounts from Hamzah
+## 9. What needs real accounts from Hamzah
 
 | Feature | Needed |
 |---|---|
@@ -169,6 +192,6 @@ webhook_events, message_templates, score_rules, score_history, rubrics, fee_stru
 
 Until then each runs on the Fake driver and the card says "Not connected".
 
-## 8. Done means
+## 10. Done means
 
 Section 37 of requirements.md for each feature: actions work, forms validate, permissions enforced, school data isolated, history traceable, payment status verifiable, integration status shown. Tests pass in CI, the feature is live on crmst.standardtouch.com, and docs/progress.md is updated.
