@@ -39,7 +39,7 @@ class Access
             'payments' => ['view', 'create', 'refund'],
             'inbox' => ['view', 'create'],
             'automation' => ['view', 'edit'],
-            'marketing' => ['view', 'edit'],
+            'marketing' => ['view', 'edit', 'send'],
             'reports' => ['view', 'export'],
             'forms' => ['view', 'edit', 'publish'],
             'settings' => ['view', 'edit'],

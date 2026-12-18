@@ -29,6 +29,7 @@ use App\Http\Controllers\LeadImportController;
 use App\Http\Controllers\FeeRulesController;
 use App\Http\Controllers\RubricController;
 use App\Http\Controllers\CapacityController;
+use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
@@ -145,6 +146,9 @@ $staffApp = function () {
 
     Route::get('/seats', [SeatController::class, 'index']);
     Route::get('/seats/forecast', [CapacityController::class, 'index']);
+    Route::get('/marketing', [CampaignController::class, 'index']);
+    Route::post('/marketing', [CampaignController::class, 'store']);
+    Route::post('/marketing/{campaign}/broadcast', [CampaignController::class, 'broadcast']);
     Route::get('/rubrics', [RubricController::class, 'index']);
     Route::post('/rubrics', [RubricController::class, 'store']);
     Route::post('/seats/capacity', [SeatController::class, 'setCapacity']);
