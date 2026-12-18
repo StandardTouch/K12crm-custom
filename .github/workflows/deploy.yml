@@ -56,6 +56,7 @@ jobs:
     needs: test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@v4
@@ -65,68 +66,23 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, pdo_mysql, intl, bcmath, zip, sodium
           coverage: none
+          tools: composer:v2
 
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: npm
 
-      - name: Build production bundle
+      - name: Build production application
         run: |
           composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
           npm ci
           npm run build
           rm -rf node_modules
 
-      - name: Set up SSH key
-        env:
-          SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+      - name: Create deployment archive
         run: |
-          set -Eeuo pipefail
-
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-
-          if ! ssh-keygen -y -P "" -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub 2>/tmp/keyerr; then
-            cat /tmp/keyerr
-            echo "::error::Invalid or encrypted SSH private key."
-            exit 1
-          fi
-
-          echo "SSH key fingerprint:"
-          ssh-keygen -lf ~/.ssh/deploy_key.pub
-
-          echo "Adding cPanel host to known_hosts..."
-
-          ssh-keyscan -T 15 -p "$CPANEL_PORT" -H "$CPANEL_HOST" \
-            >> ~/.ssh/known_hosts 2>/dev/null
-
-          if [ ! -s ~/.ssh/known_hosts ]; then
-            echo "::error::Could not retrieve SSH host key."
-            exit 1
-          fi
-
-          chmod 600 ~/.ssh/known_hosts
-
-      - name: Upload and deploy to cPanel
-        env:
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
-          CPANEL_USER: ${{ secrets.CPANEL_USER }}
-          CPANEL_PHP_BIN: ${{ secrets.CPANEL_PHP_BIN }}
-        run: |
-          set -Eeuo pipefail
-
-          echo "======================================"
-          echo "STEP 1: Creating deployment archive"
-          echo "======================================"
-
-          tar -czf /tmp/release.tgz \
+          tar -czf release.tgz \
             --exclude=./.env \
             --exclude=./storage \
             --exclude=./.git \
@@ -138,86 +94,63 @@ jobs:
             --exclude=./.phpunit.result.cache \
             .
 
-          ls -lh /tmp/release.tgz
+          ls -lh release.tgz
 
-          TARGET="$CPANEL_USER@$CPANEL_HOST"
+      # Use the same SFTP action as your working project.
+      - name: Upload release using SFTP
+        uses: wlixcc/SFTP-Deploy-Action@v1.2.4
+        with:
+          server: ${{ secrets.CPANEL_HOST }}
+          username: ${{ secrets.CPANEL_USER }}
+          ssh_private_key: ${{ secrets.CPANEL_SSH_KEY }}
+          port: ${{ secrets.CPANEL_PORT || 22 }}
+          local_path: './release.tgz'
+          remote_path: ${{ secrets.CPANEL_HOME }}
+          sftp_only: true
+          delete_remote_files: false
+          sftpArgs: '-o ConnectTimeout=30'
 
-          SSH_OPTS=(
-            -i "$HOME/.ssh/deploy_key"
-            -o IdentitiesOnly=yes
-            -o BatchMode=yes
-            -o StrictHostKeyChecking=yes
-            -o ConnectTimeout=20
-            -o ServerAliveInterval=30
-            -o ServerAliveCountMax=3
-            -p "$CPANEL_PORT"
-          )
-
-          SCP_OPTS=(
-            -i "$HOME/.ssh/deploy_key"
-            -o IdentitiesOnly=yes
-            -o BatchMode=yes
-            -o StrictHostKeyChecking=yes
-            -o ConnectTimeout=20
-            -P "$CPANEL_PORT"
-          )
-
-          echo "======================================"
-          echo "STEP 2: Testing SSH connection"
-          echo "======================================"
-
-          ssh "${SSH_OPTS[@]}" "$TARGET" \
-            'echo SSH_CONNECTED; whoami; pwd; echo "HOME=$HOME"; command -v bash; command -v tar'
-
-          echo "======================================"
-          echo "STEP 3: Uploading archive"
-          echo "======================================"
-
-          if ! scp "${SCP_OPTS[@]}" -v \
-            /tmp/release.tgz \
-            "$TARGET:k12crm-release.tgz"; then
-
-            echo "SFTP transfer failed. Retrying with legacy SCP protocol..."
-
-            scp "${SCP_OPTS[@]}" -O -v \
-              /tmp/release.tgz \
-              "$TARGET:k12crm-release.tgz"
-          fi
-
-          echo "======================================"
-          echo "STEP 4: Extracting and deploying"
-          echo "======================================"
-
-          PHP_BIN="${CPANEL_PHP_BIN:-php}"
-          printf -v PHP_BIN_Q '%q' "$PHP_BIN"
-
-          REMOTE_CMD='
+      # Use the same SSH action as your working project.
+      - name: Extract and deploy application
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          CPANEL_PHP_BIN: ${{ secrets.CPANEL_PHP_BIN }}
+        with:
+          host: ${{ secrets.CPANEL_HOST }}
+          username: ${{ secrets.CPANEL_USER }}
+          key: ${{ secrets.CPANEL_SSH_KEY }}
+          port: ${{ secrets.CPANEL_PORT || 22 }}
+          command_timeout: 15m
+          envs: CPANEL_PHP_BIN
+          script: |
             set -Eeuo pipefail
+
+            echo "================================"
+            echo "Starting cPanel deployment"
+            echo "================================"
 
             echo "Checking uploaded archive..."
 
+            test -f "$HOME/release.tgz"
+
             mkdir -p "$HOME/k12crm-ai"
 
-            tar -tzf "$HOME/k12crm-release.tgz" >/dev/null
+            echo "Validating archive..."
+
+            tar -tzf "$HOME/release.tgz" >/dev/null
 
             echo "Extracting application..."
 
-            tar -xzf "$HOME/k12crm-release.tgz" \
+            tar -xzf "$HOME/release.tgz" \
               -C "$HOME/k12crm-ai"
 
-            rm -f "$HOME/k12crm-release.tgz"
+            rm -f "$HOME/release.tgz"
 
-            echo "Starting Laravel deployment..."
+            echo "Running Laravel deployment script..."
 
-            bash "$HOME/k12crm-ai/scripts/cpanel-deploy.sh" '"$PHP_BIN_Q"
+            bash "$HOME/k12crm-ai/scripts/cpanel-deploy.sh" \
+              "${CPANEL_PHP_BIN:-php}"
 
-          ssh "${SSH_OPTS[@]}" "$TARGET" "$REMOTE_CMD"
-
-          echo "======================================"
-          echo "DEPLOYMENT SUCCESSFUL"
-          echo "======================================"
-
-      - name: Remove SSH key
-        if: always()
-        run: |
-          rm -f ~/.ssh/deploy_key ~/.ssh/deploy_key.pub
+            echo "================================"
+            echo "DEPLOYMENT SUCCESSFUL"
+            echo "================================"
