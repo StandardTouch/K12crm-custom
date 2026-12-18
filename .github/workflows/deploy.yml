@@ -107,10 +107,14 @@ jobs:
             --exclude=./tests --exclude=./node_modules --exclude=./docs \
             --exclude=./phpunit.xml --exclude=./.phpunit.result.cache \
             .
-          ssh -i ~/.ssh/deploy_key -p "$CPANEL_PORT" -o IdentitiesOnly=yes -o BatchMode=yes \
+          set +e
+          ssh -v -i ~/.ssh/deploy_key -p "$CPANEL_PORT" -o IdentitiesOnly=yes -o BatchMode=yes \
             "$CPANEL_USER@$CPANEL_HOST" \
-            "mkdir -p \"\$HOME/k12crm-ai\" && tar -xzf - -C \"\$HOME/k12crm-ai\" && bash \"\$HOME/k12crm-ai/scripts/cpanel-publish.sh\" $(printf '%q' "$CPANEL_PHP_BIN")" \
+            "echo DEPLOY_CONNECTED && mkdir -p \"\$HOME/k12crm-ai\" && tar -xzf - -C \"\$HOME/k12crm-ai\" && bash \"\$HOME/k12crm-ai/scripts/cpanel-publish.sh\" $(printf '%q' "$CPANEL_PHP_BIN")" \
             < /tmp/release.tgz
+          code=$?
+          echo "SSH_EXIT=$code"
+          exit "$code"
 
       - name: Remove SSH key
         if: always()
