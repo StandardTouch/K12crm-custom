@@ -1,3 +1,4 @@
+
 name: Test and deploy to cPanel
 
 on:
@@ -15,6 +16,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +56,7 @@ jobs:
     needs: test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -81,41 +84,140 @@ jobs:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
         run: |
+          set -Eeuo pipefail
+
           mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+
           if ! ssh-keygen -y -P "" -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub 2>/tmp/keyerr; then
             cat /tmp/keyerr
-            echo "::error::CPANEL_SSH_KEY must be an unencrypted OpenSSH private key, not a .ppk or a public key."
+            echo "::error::Invalid or encrypted SSH private key."
             exit 1
           fi
-          echo "Deploy key fingerprint: $(ssh-keygen -lf ~/.ssh/deploy_key.pub)"
-          ssh-keyscan -p "$CPANEL_PORT" "$CPANEL_HOST" >> ~/.ssh/known_hosts
 
-      - name: Upload the app and publish public_html
+          echo "SSH key fingerprint:"
+          ssh-keygen -lf ~/.ssh/deploy_key.pub
+
+          echo "Adding cPanel host to known_hosts..."
+
+          ssh-keyscan -T 15 -p "$CPANEL_PORT" -H "$CPANEL_HOST" \
+            >> ~/.ssh/known_hosts 2>/dev/null
+
+          if [ ! -s ~/.ssh/known_hosts ]; then
+            echo "::error::Could not retrieve SSH host key."
+            exit 1
+          fi
+
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload and deploy to cPanel
         env:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_PHP_BIN: ${{ secrets.CPANEL_PHP_BIN }}
         run: |
-          # Pack outside the project tree so tar does not archive the file it is writing.
-          # Upload with scp. Piping the archive into the remote shell makes cPanel's
-          # jailshell exit 255 after printing the first command.
+          set -Eeuo pipefail
+
+          echo "======================================"
+          echo "STEP 1: Creating deployment archive"
+          echo "======================================"
+
           tar -czf /tmp/release.tgz \
-            --exclude=./.env --exclude=./storage --exclude=./.git --exclude=./.github \
-            --exclude=./tests --exclude=./node_modules --exclude=./docs \
-            --exclude=./phpunit.xml --exclude=./.phpunit.result.cache \
+            --exclude=./.env \
+            --exclude=./storage \
+            --exclude=./.git \
+            --exclude=./.github \
+            --exclude=./tests \
+            --exclude=./node_modules \
+            --exclude=./docs \
+            --exclude=./phpunit.xml \
+            --exclude=./.phpunit.result.cache \
             .
-          CTRL="${RUNNER_TEMP}/cpanel-ssh.sock"
-          common=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes -o ControlMaster=auto -o ControlPersist=180 -o "ControlPath=$CTRL")
-          ssh "${common[@]}" -p "$CPANEL_PORT" -fN "$CPANEL_USER@$CPANEL_HOST"
-          cleanup() { ssh "${common[@]}" -p "$CPANEL_PORT" -O exit "$CPANEL_USER@$CPANEL_HOST" || true; }
-          trap cleanup EXIT
-          scp "${common[@]}" -P "$CPANEL_PORT" /tmp/release.tgz "$CPANEL_USER@$CPANEL_HOST:k12crm-release.tgz"
-          ssh "${common[@]}" -p "$CPANEL_PORT" "$CPANEL_USER@$CPANEL_HOST" \
-            "mkdir -p \"\$HOME/k12crm-ai\" && tar -xzf \"\$HOME/k12crm-release.tgz\" -C \"\$HOME/k12crm-ai\" && rm -f \"\$HOME/k12crm-release.tgz\" && bash \"\$HOME/k12crm-ai/scripts/cpanel-publish.sh\" $(printf '%q' "$CPANEL_PHP_BIN")"
+
+          ls -lh /tmp/release.tgz
+
+          TARGET="$CPANEL_USER@$CPANEL_HOST"
+
+          SSH_OPTS=(
+            -i "$HOME/.ssh/deploy_key"
+            -o IdentitiesOnly=yes
+            -o BatchMode=yes
+            -o StrictHostKeyChecking=yes
+            -o ConnectTimeout=20
+            -o ServerAliveInterval=30
+            -o ServerAliveCountMax=3
+            -p "$CPANEL_PORT"
+          )
+
+          SCP_OPTS=(
+            -i "$HOME/.ssh/deploy_key"
+            -o IdentitiesOnly=yes
+            -o BatchMode=yes
+            -o StrictHostKeyChecking=yes
+            -o ConnectTimeout=20
+            -P "$CPANEL_PORT"
+          )
+
+          echo "======================================"
+          echo "STEP 2: Testing SSH connection"
+          echo "======================================"
+
+          ssh "${SSH_OPTS[@]}" "$TARGET" \
+            'echo SSH_CONNECTED; whoami; pwd; echo "HOME=$HOME"; command -v bash; command -v tar'
+
+          echo "======================================"
+          echo "STEP 3: Uploading archive"
+          echo "======================================"
+
+          if ! scp "${SCP_OPTS[@]}" -v \
+            /tmp/release.tgz \
+            "$TARGET:k12crm-release.tgz"; then
+
+            echo "SFTP transfer failed. Retrying with legacy SCP protocol..."
+
+            scp "${SCP_OPTS[@]}" -O -v \
+              /tmp/release.tgz \
+              "$TARGET:k12crm-release.tgz"
+          fi
+
+          echo "======================================"
+          echo "STEP 4: Extracting and deploying"
+          echo "======================================"
+
+          PHP_BIN="${CPANEL_PHP_BIN:-php}"
+          printf -v PHP_BIN_Q '%q' "$PHP_BIN"
+
+          REMOTE_CMD='
+            set -Eeuo pipefail
+
+            echo "Checking uploaded archive..."
+
+            mkdir -p "$HOME/k12crm-ai"
+
+            tar -tzf "$HOME/k12crm-release.tgz" >/dev/null
+
+            echo "Extracting application..."
+
+            tar -xzf "$HOME/k12crm-release.tgz" \
+              -C "$HOME/k12crm-ai"
+
+            rm -f "$HOME/k12crm-release.tgz"
+
+            echo "Starting Laravel deployment..."
+
+            bash "$HOME/k12crm-ai/scripts/cpanel-deploy.sh" '"$PHP_BIN_Q"
+
+          ssh "${SSH_OPTS[@]}" "$TARGET" "$REMOTE_CMD"
+
+          echo "======================================"
+          echo "DEPLOYMENT SUCCESSFUL"
+          echo "======================================"
 
       - name: Remove SSH key
         if: always()
-        run: rm -f ~/.ssh/deploy_key
+        run: |
+          rm -f ~/.ssh/deploy_key ~/.ssh/deploy_key.pub
