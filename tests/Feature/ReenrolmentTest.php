@@ -1,0 +1,66 @@
+<?php
+
+use App\Models\Message;
+use App\Models\ReenrolmentRecord;
+use App\Models\Student;
+use App\Services\Reenrolment;
+use App\Support\Tenant;
+
+it('creates one record per student and sends each invitation once', function () {
+    $school = makeSchool('reenrol-send');
+    familyIn($school, 'Alpha');
+    Tenant::set($school);
+    $cycle = Reenrolment::openCycle(2027, null, null, 0);
+    Reenrolment::openCycle(2027, null, null, 0);
+
+    expect($cycle->records()->count())->toBe(Student::count());
+
+    $record = $cycle->records()->first();
+    $user = staffIn($school, 'Admissions manager');
+    Tenant::set($school);
+    Reenrolment::send($record, $user->id);
+    Reenrolment::send($record, $user->id);
+
+    expect($record->fresh()->status)->toBe('Sent')
+        ->and(Message::where('idempotency_key', 'reenrol:'.$record->id)->count())->toBe(1);
+});
+
+it('lets a parent confirm once and refuses a second answer', function () {
+    $school = makeSchool('reenrol-once');
+    [$family, $parent] = familyIn($school, 'Alpha');
+    Tenant::set($school);
+    $cycle = Reenrolment::openCycle(2027, null, null, 150000);
+    $record = $cycle->records()->where('family_id', $family->id)->first();
+
+    $this->actingAs($parent, 'parent')->post('/parent/reenrolment/'.$record->id.'/confirm', ['needs_transport' => true])->assertOk();
+    $this->actingAs($parent, 'parent')->post('/parent/reenrolment/'.$record->id.'/not-returning', ['reason' => 'Moving'])->assertStatus(409);
+
+    $fresh = $record->fresh();
+    expect($fresh->status)->toBe('Confirmed')
+        ->and($fresh->needs_transport)->toBeTrue()
+        ->and($fresh->deposit_minor)->toBe(150000);
+});
+
+it('stops a parent answering for another family', function () {
+    $school = makeSchool('reenrol-iso');
+    [$famA, $parentA] = familyIn($school, 'Alpha');
+    [$famB] = familyIn($school, 'Bravo');
+    Tenant::set($school);
+    $cycle = Reenrolment::openCycle(2027, null, null, 0);
+    $recordB = $cycle->records()->where('family_id', $famB->id)->first();
+
+    $this->actingAs($parentA, 'parent')->post('/parent/reenrolment/'.$recordB->id.'/confirm', [])->assertNotFound();
+    expect($recordB->fresh()->status)->toBe('Not sent');
+});
+
+it('records a family that is not returning, with the reason', function () {
+    $school = makeSchool('reenrol-leave');
+    [$family] = familyIn($school, 'Alpha');
+    Tenant::set($school);
+    $cycle = Reenrolment::openCycle(2027, null, null, 0);
+    $record = $cycle->records()->where('family_id', $family->id)->first();
+
+    Reenrolment::notReturning($record, 'Relocating abroad');
+
+    expect(ReenrolmentRecord::find($record->id))->status->toBe('Not returning')->reason->toBe('Relocating abroad');
+});

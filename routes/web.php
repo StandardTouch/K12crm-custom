@@ -20,6 +20,8 @@ use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\SupportTicketParentController;
+use App\Http\Controllers\ReenrolmentController;
+use App\Http\Controllers\ReenrolmentParentController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
@@ -59,6 +61,9 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::get('/invoices/{invoice}/pay', [ParentController::class, 'checkout']);
     Route::post('/invoices/{invoice}/pay', [ParentController::class, 'pay']);
     Route::post('/messages', [ParentController::class, 'message']);
+    Route::get('/reenrolment', [ReenrolmentParentController::class, 'index']);
+    Route::post('/reenrolment/{record}/confirm', [ReenrolmentParentController::class, 'confirm']);
+    Route::post('/reenrolment/{record}/not-returning', [ReenrolmentParentController::class, 'notReturning']);
     Route::get('/tickets', [SupportTicketParentController::class, 'index']);
     Route::post('/tickets', [SupportTicketParentController::class, 'store']);
     Route::post('/tickets/{ticket}/reply', [SupportTicketParentController::class, 'reply']);
@@ -179,7 +184,10 @@ $staffApp = function () {
     Route::post('/ai/translate', [AiController::class, 'translate']);
     Route::post('/ai/draft-form', [AiController::class, 'draftForm']);
 
-    Route::get('/reenrolment', [ShellController::class, 'reenrolment']);
+    Route::get('/reenrolment', [ReenrolmentController::class, 'index']);
+    Route::post('/reenrolment/open', [ReenrolmentController::class, 'open']);
+    Route::post('/reenrolment/records/{record}/send', [ReenrolmentController::class, 'send']);
+    Route::post('/reenrolment/cycles/{cycle}/send-all', [ReenrolmentController::class, 'sendAll']);
     Route::get('/support', [SupportController::class, 'index']);
     Route::get('/support/{ticket}', [SupportController::class, 'show']);
     Route::post('/support/{ticket}/reply', [SupportController::class, 'reply']);
