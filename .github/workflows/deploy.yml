@@ -113,7 +113,7 @@ jobs:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
-          CPANEL_APP_PATH: ${{ secrets.CPANEL_APP_PATH }}
+          CPANEL_APP_PATH: /home/standardtouhcrm/k12crm-ai
           CPANEL_PHP_BIN: ${{ secrets.CPANEL_PHP_BIN }}
         run: |
           # Ship the built app as one archive. .env and storage stay on the server.
