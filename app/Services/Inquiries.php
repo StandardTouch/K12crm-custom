@@ -85,27 +85,10 @@ class Inquiries
         return $q->whereNotIn('status', ['Enrolled'])->first();
     }
 
+    /** Scores come from the school's rules (see LeadScoring). */
     public static function score(array $data, string $source): int
     {
-        $score = 20;
-        $score += match ($source) {
-            'referral', 'walk-in' => 25,
-            'open day', 'tour' => 20,
-            'whatsapp' => 15,
-            'website' => 10,
-            default => 5,
-        };
-        if (!empty($data['phone'])) {
-            $score += 10;
-        }
-        if (!empty($data['email'])) {
-            $score += 5;
-        }
-        if (!empty($data['grade_id'])) {
-            $score += 10;
-        }
-
-        return min(100, $score);
+        return LeadScoring::score($data, $source);
     }
 
     private static function defaultCampus(int $schoolId): ?int
