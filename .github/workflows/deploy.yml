@@ -73,18 +73,37 @@ jobs:
           node-version: '20'
           cache: npm
 
+      # ------------------------------------------
+      # BUILD PRODUCTION APPLICATION
+      # ------------------------------------------
+
       - name: Build production application
         run: |
-          composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+          set -euo pipefail
+
+          composer install \
+            --no-dev \
+            --prefer-dist \
+            --optimize-autoloader \
+            --no-interaction \
+            --no-progress
+
           npm ci
           npm run build
+
           rm -rf node_modules
+
+      # ------------------------------------------
+      # CREATE DEPLOYMENT ARCHIVE
+      # ------------------------------------------
 
       - name: Create deployment archive
         run: |
           set -euo pipefail
 
-          tar -czf /tmp/release.tgz \
+          echo "Creating release archive..."
+
+          tar -czf "$RUNNER_TEMP/release.tgz" \
             --exclude=./.env \
             --exclude=./storage \
             --exclude=./.git \
@@ -96,7 +115,19 @@ jobs:
             --exclude=./.phpunit.result.cache \
             .
 
-          ls -lh /tmp/release.tgz
+          echo "Copying archive into GitHub workspace..."
+
+          cp "$RUNNER_TEMP/release.tgz" \
+            "$GITHUB_WORKSPACE/release.tgz"
+
+          echo "Archive details:"
+          ls -lh "$GITHUB_WORKSPACE/release.tgz"
+
+          echo "Archive created successfully."
+
+      # ------------------------------------------
+      # VALIDATE SSH PRIVATE KEY
+      # ------------------------------------------
 
       - name: Validate SSH private key
         env:
@@ -111,14 +142,20 @@ jobs:
 
           head -n 1 /tmp/k12crm_key
 
-          ssh-keygen -y -f /tmp/k12crm_key > /tmp/k12crm_key.pub
+          ssh-keygen -y \
+            -f /tmp/k12crm_key \
+            > /tmp/k12crm_key.pub
 
           echo "Private key is valid!"
+
           ssh-keygen -lf /tmp/k12crm_key.pub
 
           rm -f /tmp/k12crm_key /tmp/k12crm_key.pub
 
-      # Use the same SFTP action as your working project.
+      # ------------------------------------------
+      # UPLOAD RELEASE USING SFTP
+      # ------------------------------------------
+
       - name: Upload release using SFTP
         uses: wlixcc/SFTP-Deploy-Action@v1.2.4
         with:
@@ -132,7 +169,10 @@ jobs:
           delete_remote_files: false
           sftpArgs: '-o ConnectTimeout=30'
 
-      # Use the same SSH action as your working project.
+      # ------------------------------------------
+      # EXTRACT AND DEPLOY THROUGH SSH
+      # ------------------------------------------
+
       - name: Extract and deploy application
         uses: appleboy/ssh-action@v1.2.0
         env:
@@ -168,7 +208,7 @@ jobs:
 
             rm -f "$HOME/release.tgz"
 
-            echo "Running Laravel deployment script..."
+            echo "Running Laravel deployment..."
 
             bash "$HOME/k12crm-ai/scripts/cpanel-deploy.sh" \
               "${CPANEL_PHP_BIN:-php}"
