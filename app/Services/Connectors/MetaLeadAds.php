@@ -19,9 +19,10 @@ class MetaLeadAds
         return IntegrationSetting::where('service', 'lead_ads')->first();
     }
 
+    /** "off" until the school saves the connector, so the public endpoint refuses everything by default. */
     public static function driver(): string
     {
-        return self::setting()?->driver ?? 'fake';
+        return self::setting()?->driver ?? 'off';
     }
 
     /** Checks the hub.verify_token handshake. Returns the challenge to echo, or null. */
@@ -39,6 +40,9 @@ class MetaLeadAds
     /** X-Hub-Signature-256 is HMAC-SHA256 of the raw body with the app secret. Fake driver accepts unsigned bodies. */
     public static function signatureValid(string $rawBody, ?string $header): bool
     {
+        if (self::driver() === 'off') {
+            return false;
+        }
         if (self::driver() === 'fake') {
             return true;
         }
