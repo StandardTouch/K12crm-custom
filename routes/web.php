@@ -23,6 +23,7 @@ use App\Http\Controllers\SupportTicketParentController;
 use App\Http\Controllers\ReenrolmentController;
 use App\Http\Controllers\ReenrolmentParentController;
 use App\Http\Controllers\ParentPagesController;
+use App\Http\Controllers\AlumniController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
@@ -197,7 +198,9 @@ $staffApp = function () {
     Route::post('/support/{ticket}/reply', [SupportController::class, 'reply']);
     Route::post('/support/{ticket}/assign', [SupportController::class, 'assign']);
     Route::post('/support/{ticket}/resolve', [SupportController::class, 'resolve']);
-    Route::get('/alumni', [ShellController::class, 'alumni']);
+    Route::get('/alumni', [AlumniController::class, 'index']);
+    Route::post('/alumni', [AlumniController::class, 'store']);
+    Route::post('/alumni/from-leaver/{record}', [AlumniController::class, 'fromLeaver']);
     Route::get('/voice-ai', [ShellController::class, 'voiceAi']);
 };
 
