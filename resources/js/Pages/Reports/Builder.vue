@@ -1,0 +1,56 @@
+<script setup>
+import AppLayout from '../../Components/AppLayout.vue';
+import { useForm, router } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+
+const props = defineProps({ datasets: Array, definition: Object, result: Object, saved: Array });
+const dataset = ref(props.definition?.dataset ?? props.datasets[0].key);
+const chosen = ref(props.definition?.columns ?? []);
+const current = computed(() => props.datasets.find((d) => d.key === dataset.value));
+const save = useForm({ name: '', dataset: dataset.value, columns: '' });
+
+function run() {
+    router.get('/report-builder', { dataset: dataset.value, columns: chosen.value.join(',') }, { preserveState: false });
+}
+function saveReport() {
+    save.dataset = dataset.value;
+    save.columns = chosen.value.join(',');
+    save.post('/report-builder/save', { preserveScroll: true });
+}
+</script>
+
+<template>
+    <AppLayout>
+        <div>
+            <h1 class="text-2xl font-bold">Report builder</h1>
+            <p class="text-sm text-muted">Choose a dataset and columns. Only the fields listed here can be reported on.</p>
+        </div>
+
+        <div class="card space-y-3">
+            <select v-model="dataset" class="input" @change="chosen = []">
+                <option v-for="d in datasets" :key="d.key" :value="d.key">{{ d.key }}</option>
+            </select>
+            <div class="grid grid-cols-2 gap-1 text-sm">
+                <label v-for="c in current.columns" :key="c" class="flex items-center gap-2"><input v-model="chosen" type="checkbox" :value="c" /> {{ c }}</label>
+            </div>
+            <button class="btn-primary" :disabled="!chosen.length" @click="run">Run</button>
+        </div>
+
+        <div v-if="result" class="card overflow-x-auto p-0">
+            <table class="w-full text-sm">
+                <thead class="bg-canvas"><tr><th v-for="h in result.headers" :key="h" class="th">{{ h }}</th></tr></thead>
+                <tbody>
+                    <tr v-for="(row, i) in result.rows" :key="i" class="border-t border-line"><td v-for="(cell, j) in row" :key="j" class="td">{{ cell }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div v-if="result" class="flex gap-2">
+            <a class="btn" :href="`/report-builder/csv?dataset=${dataset}&columns=${chosen.join(',')}`">Export CSV</a>
+            <form class="flex flex-1 gap-2" @submit.prevent="saveReport">
+                <input v-model="save.name" class="input" placeholder="Save as" required />
+                <button class="btn">Save</button>
+            </form>
+        </div>
+        <div v-if="saved.length" class="card text-sm">Saved: {{ saved.map((s) => s.name + ' (' + s.dataset + ')').join(' · ') }}</div>
+    </AppLayout>
+</template>

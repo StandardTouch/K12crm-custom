@@ -30,6 +30,7 @@ use App\Http\Controllers\FeeRulesController;
 use App\Http\Controllers\RubricController;
 use App\Http\Controllers\CapacityController;
 use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\ReportBuilderController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
@@ -179,6 +180,9 @@ $staffApp = function () {
     Route::post('/automation/{workflow}/toggle', [AutomationController::class, 'toggle']);
 
     Route::get('/reports', [ReportController::class, 'index']);
+    Route::get('/report-builder', [ReportBuilderController::class, 'index']);
+    Route::post('/report-builder/save', [ReportBuilderController::class, 'save']);
+    Route::get('/report-builder/csv', [ReportBuilderController::class, 'csv']);
     Route::get('/reports/{report}/export', [ReportController::class, 'export']);
 
     Route::get('/leads', [AiSalesController::class, 'leads']);
