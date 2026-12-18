@@ -69,6 +69,8 @@ jobs:
     needs: test
     if: github.ref == 'refs/heads/ai-enabled'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+
     steps:
       - uses: actions/checkout@v4
 
@@ -77,57 +79,153 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, pdo_mysql, intl, bcmath, zip, sodium
           coverage: none
+          tools: composer:v2
 
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: npm
 
-      - name: Build production bundle
+      # ------------------------------------------
+      # BUILD PRODUCTION APPLICATION
+      # ------------------------------------------
+
+      - name: Build production application
         run: |
-          composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+          set -euo pipefail
+
+          composer install \
+            --no-dev \
+            --prefer-dist \
+            --optimize-autoloader \
+            --no-interaction \
+            --no-progress
+
           npm ci
           npm run build
+
           rm -rf node_modules
 
-      - name: Set up SSH key
+      # ------------------------------------------
+      # CREATE DEPLOYMENT ARCHIVE
+      # ------------------------------------------
+
+      - name: Create deployment archive
+        run: |
+          set -euo pipefail
+
+          echo "Creating release archive..."
+
+          tar -czf "$RUNNER_TEMP/release.tgz" \
+            --exclude=./.env \
+            --exclude=./storage \
+            --exclude=./.git \
+            --exclude=./.github \
+            --exclude=./tests \
+            --exclude=./node_modules \
+            --exclude=./docs \
+            --exclude=./phpunit.xml \
+            --exclude=./.phpunit.result.cache \
+            .
+
+          echo "Copying archive into GitHub workspace..."
+
+          cp "$RUNNER_TEMP/release.tgz" \
+            "$GITHUB_WORKSPACE/release.tgz"
+
+          echo "Archive details:"
+          ls -lh "$GITHUB_WORKSPACE/release.tgz"
+
+          echo "Archive created successfully."
+
+      # ------------------------------------------
+      # VALIDATE SSH PRIVATE KEY
+      # ------------------------------------------
+
+      - name: Validate SSH private key
         env:
           SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
         run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          # Fail early with a clear message if the secret is not an unencrypted OpenSSH key.
-          if ! ssh-keygen -y -P "" -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub 2>/tmp/keyerr; then
-            cat /tmp/keyerr
-            echo "::error::CPANEL_SSH_KEY is not a usable key. It must be an OpenSSH private key without a passphrase (not a PuTTY .ppk file)."
-            exit 1
-          fi
-          echo "Deploy key fingerprint: $(ssh-keygen -lf ~/.ssh/deploy_key.pub)"
-          ssh-keyscan -p "$CPANEL_PORT" "$CPANEL_HOST" >> ~/.ssh/known_hosts
+          set -euo pipefail
 
-      - name: Upload code, migrate and refresh caches
+          printf '%s\n' "$SSH_KEY" > /tmp/k12crm_key
+          chmod 600 /tmp/k12crm_key
+
+          echo "Checking private key format..."
+
+          head -n 1 /tmp/k12crm_key
+
+          ssh-keygen -y \
+            -f /tmp/k12crm_key \
+            > /tmp/k12crm_key.pub
+
+          echo "Private key is valid!"
+
+          ssh-keygen -lf /tmp/k12crm_key.pub
+
+          rm -f /tmp/k12crm_key /tmp/k12crm_key.pub
+
+      # ------------------------------------------
+      # UPLOAD RELEASE USING SFTP
+      # ------------------------------------------
+
+      - name: Upload release using SFTP
+        uses: wlixcc/SFTP-Deploy-Action@v1.2.4
+        with:
+          server: ${{ secrets.CPANEL_HOST }}
+          username: ${{ secrets.CPANEL_USER }}
+          ssh_private_key: ${{ secrets.CPANEL_SSH_KEY }}
+          port: ${{ secrets.CPANEL_PORT || 22 }}
+          local_path: './release.tgz'
+          remote_path: /home/standardtouhcrm
+          sftp_only: true
+          delete_remote_files: false
+          sftpArgs: '-o ConnectTimeout=30'
+
+      # ------------------------------------------
+      # EXTRACT AND DEPLOY THROUGH SSH
+      # ------------------------------------------
+
+      - name: Extract and deploy application
+        uses: appleboy/ssh-action@v1.2.0
         env:
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
-          CPANEL_USER: ${{ secrets.CPANEL_USER }}
-          CPANEL_APP_PATH: /home/standardtouhcrm/k12crm-ai
           CPANEL_PHP_BIN: ${{ secrets.CPANEL_PHP_BIN }}
-        run: |
-          # Ship the built app as one archive. .env and storage stay on the server.
-          # The archive is written outside the folder being archived.
-          tar -czf "$RUNNER_TEMP/release.tgz" \
-            --exclude=./.env --exclude=./storage --exclude=./.git --exclude=./.github \
-            --exclude=./tests --exclude=./node_modules --exclude=./docs \
-            --exclude=./phpunit.xml --exclude=./.phpunit.result.cache \
-            .
-          # One SSH connection does the upload, the migrations and the cache refresh.
-          # Opening several connections in a row gets them dropped by the host.
-          ssh -i ~/.ssh/deploy_key -p "$CPANEL_PORT" "$CPANEL_USER@$CPANEL_HOST" \
-            "mkdir -p '$CPANEL_APP_PATH' && tar -xzf - -C '$CPANEL_APP_PATH' && cd '$CPANEL_APP_PATH' && $CPANEL_PHP_BIN artisan migrate --force && $CPANEL_PHP_BIN artisan config:cache && $CPANEL_PHP_BIN artisan route:cache && $CPANEL_PHP_BIN artisan view:cache" < "$RUNNER_TEMP/release.tgz"
+        with:
+          host: ${{ secrets.CPANEL_HOST }}
+          username: ${{ secrets.CPANEL_USER }}
+          key: ${{ secrets.CPANEL_SSH_KEY }}
+          port: ${{ secrets.CPANEL_PORT || 22 }}
+          command_timeout: 15m
+          envs: CPANEL_PHP_BIN
+          script: |
+            set -Eeuo pipefail
 
-      - name: Remove SSH key
-        if: always()
-        run: rm -f ~/.ssh/deploy_key
+            echo "================================"
+            echo "Starting cPanel deployment"
+            echo "================================"
+
+            echo "Checking uploaded archive..."
+
+            test -f "$HOME/release.tgz"
+
+            mkdir -p "$HOME/k12crm-ai"
+
+            echo "Validating archive..."
+
+            tar -tzf "$HOME/release.tgz" >/dev/null
+
+            echo "Extracting application..."
+
+            tar -xzf "$HOME/release.tgz" \
+              -C "$HOME/k12crm-ai"
+
+            rm -f "$HOME/release.tgz"
+
+            echo "Running Laravel deployment..."
+
+            bash "$HOME/k12crm-ai/scripts/cpanel-publish.sh" \
+              "${CPANEL_PHP_BIN:-php}"
+
+            echo "================================"
+            echo "DEPLOYMENT SUCCESSFUL"
+            echo "================================"

@@ -56,6 +56,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Public Web Root
+    |--------------------------------------------------------------------------
+    |
+    | cPanel serves ~/public_html while the application lives in ~/k12crm-ai.
+    | Leave this empty in local development so Laravel keeps using public/.
+    |
+    */
+
+    'public_path' => env('APP_PUBLIC_PATH'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |
