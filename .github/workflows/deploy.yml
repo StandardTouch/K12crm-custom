@@ -210,7 +210,7 @@ jobs:
 
             echo "Running Laravel deployment..."
 
-            bash "$HOME/k12crm-ai/scripts/cpanel-deploy.sh" \
+            bash "$HOME/k12crm-ai/scripts/cpanel-publish.sh" \
               "${CPANEL_PHP_BIN:-php}"
 
             echo "================================"
