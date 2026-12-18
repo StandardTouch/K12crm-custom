@@ -126,8 +126,11 @@ class SettingsController extends Controller
     {
         $this->must('settings.edit');
         $data = $request->validate([
-            'service' => 'required|in:whatsapp,email,lead_ads,sis,erpnext,telephony',
-            'driver' => 'required|in:null,meta_cloud,unifonic,twilio,google,microsoft,smtp,fake,meta,csv,webhook,erpnext,ziwo',
+            'service' => 'required|in:whatsapp,email,lead_ads,sis,erpnext,telephony,sms,payments',
+            'driver' => 'required|in:null,meta_cloud,unifonic,twilio,google,microsoft,smtp,fake,meta,csv,webhook,erpnext,ziwo,hyperpay',
+            'sender_id' => 'nullable|string|max:11',
+            'entity_id' => 'nullable|string|max:100',
+            'mode' => 'nullable|in:test,live',
             'url' => 'nullable|url|max:300',
             'secret' => 'nullable|string|max:300',
             'api_key' => 'nullable|string|max:200',
@@ -151,13 +154,15 @@ class SettingsController extends Controller
             'sis' => ['fake', 'csv', 'webhook'],
             'erpnext' => ['fake', 'erpnext'],
             'telephony' => ['fake', 'ziwo'],
+            'sms' => ['fake', 'unifonic'],
+            'payments' => ['fake', 'hyperpay'],
             default => ['null', 'google', 'microsoft', 'smtp'],
         };
         abort_unless(in_array($data['driver'], $allowed, true), 422, 'That driver does not belong to this channel.');
 
         $setting = IntegrationSetting::firstOrNew(['service' => $data['service']]);
         $current = $setting->exists ? ($setting->config ?? []) : [];
-        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token', 'url', 'secret', 'api_key', 'api_secret', 'google_key', 'secret'];
+        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token', 'url', 'secret', 'api_key', 'api_secret', 'google_key', 'secret', 'sender_id', 'entity_id', 'mode'];
         $config = $current;
         foreach ($keys as $k) {
             if (array_key_exists($k, $data) && filled($data[$k])) {

@@ -9,9 +9,14 @@ class Channels
 {
     public static function for(string $channel): ChannelDriver
     {
-        // SMS has no real provider yet (Unifonic is the planned first one). Until then it always uses the fake driver.
         if ($channel === 'sms') {
-            return new FakeChannel;
+            $sms = IntegrationSetting::where('service', 'sms')->first();
+            $cfg = $sms?->config ?? [];
+
+            return match ($sms?->driver ?? 'fake') {
+                'unifonic' => new UnifonicSms($cfg['api_key'] ?? '', $cfg['sender_id'] ?? ''),
+                default => new FakeChannel,
+            };
         }
 
         $setting = IntegrationSetting::where('service', $channel === 'whatsapp' ? 'whatsapp' : 'email')->first();
