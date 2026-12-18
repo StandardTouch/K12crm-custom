@@ -99,22 +99,22 @@ jobs:
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_PHP_BIN: ${{ secrets.CPANEL_PHP_BIN }}
         run: |
-          # One SSH session. A second connection is often dropped by the cPanel firewall
-          # after the archive upload, which shows up as "Connection timed out".
-          # The archive lives outside the project tree so tar does not read the file it is writing.
+          # Pack outside the project tree so tar does not archive the file it is writing.
+          # Upload with scp. Piping the archive into the remote shell makes cPanel's
+          # jailshell exit 255 after printing the first command.
           tar -czf /tmp/release.tgz \
             --exclude=./.env --exclude=./storage --exclude=./.git --exclude=./.github \
             --exclude=./tests --exclude=./node_modules --exclude=./docs \
             --exclude=./phpunit.xml --exclude=./.phpunit.result.cache \
             .
-          set +e
-          ssh -v -i ~/.ssh/deploy_key -p "$CPANEL_PORT" -o IdentitiesOnly=yes -o BatchMode=yes \
-            "$CPANEL_USER@$CPANEL_HOST" \
-            "echo DEPLOY_CONNECTED && mkdir -p \"\$HOME/k12crm-ai\" && tar -xzf - -C \"\$HOME/k12crm-ai\" && bash \"\$HOME/k12crm-ai/scripts/cpanel-publish.sh\" $(printf '%q' "$CPANEL_PHP_BIN")" \
-            < /tmp/release.tgz
-          code=$?
-          echo "SSH_EXIT=$code"
-          exit "$code"
+          CTRL="${RUNNER_TEMP}/cpanel-ssh.sock"
+          common=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes -o ControlMaster=auto -o ControlPersist=180 -o "ControlPath=$CTRL")
+          ssh "${common[@]}" -p "$CPANEL_PORT" -fN "$CPANEL_USER@$CPANEL_HOST"
+          cleanup() { ssh "${common[@]}" -p "$CPANEL_PORT" -O exit "$CPANEL_USER@$CPANEL_HOST" || true; }
+          trap cleanup EXIT
+          scp "${common[@]}" -P "$CPANEL_PORT" /tmp/release.tgz "$CPANEL_USER@$CPANEL_HOST:k12crm-release.tgz"
+          ssh "${common[@]}" -p "$CPANEL_PORT" "$CPANEL_USER@$CPANEL_HOST" \
+            "mkdir -p \"\$HOME/k12crm-ai\" && tar -xzf \"\$HOME/k12crm-release.tgz\" -C \"\$HOME/k12crm-ai\" && rm -f \"\$HOME/k12crm-release.tgz\" && bash \"\$HOME/k12crm-ai/scripts/cpanel-publish.sh\" $(printf '%q' "$CPANEL_PHP_BIN")"
 
       - name: Remove SSH key
         if: always()
