@@ -126,8 +126,12 @@ class SettingsController extends Controller
     {
         $this->must('settings.edit');
         $data = $request->validate([
-            'service' => 'required|in:whatsapp,email,lead_ads',
-            'driver' => 'required|in:null,meta_cloud,unifonic,twilio,google,microsoft,smtp,fake,meta',
+            'service' => 'required|in:whatsapp,email,lead_ads,sis,erpnext',
+            'driver' => 'required|in:null,meta_cloud,unifonic,twilio,google,microsoft,smtp,fake,meta,csv,webhook,erpnext',
+            'url' => 'nullable|url|max:300',
+            'secret' => 'nullable|string|max:300',
+            'api_key' => 'nullable|string|max:200',
+            'api_secret' => 'nullable|string|max:300',
             'app_secret' => 'nullable|string|max:300',
             'verify_token' => 'nullable|string|max:300',
             'phone_number_id' => 'nullable|string|max:60',
@@ -143,13 +147,15 @@ class SettingsController extends Controller
         $allowed = match ($data['service']) {
             'whatsapp' => ['null', 'meta_cloud', 'unifonic', 'twilio'],
             'lead_ads' => ['fake', 'meta'],
+            'sis' => ['fake', 'csv', 'webhook'],
+            'erpnext' => ['fake', 'erpnext'],
             default => ['null', 'google', 'microsoft', 'smtp'],
         };
         abort_unless(in_array($data['driver'], $allowed, true), 422, 'That driver does not belong to this channel.');
 
         $setting = IntegrationSetting::firstOrNew(['service' => $data['service']]);
         $current = $setting->exists ? ($setting->config ?? []) : [];
-        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token'];
+        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token', 'url', 'secret', 'api_key', 'api_secret'];
         $config = $current;
         foreach ($keys as $k) {
             if (array_key_exists($k, $data) && filled($data[$k])) {
