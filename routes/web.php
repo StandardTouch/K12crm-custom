@@ -127,6 +127,7 @@ $staffApp = function () {
     Route::post('/applications/{application}/waitlist', [PipelineController::class, 'waitlist']);
     Route::post('/applications/{application}/invoice', [FinanceController::class, 'invoice']);
     Route::post('/documents/{document}/review', [PipelineController::class, 'documentReview']);
+    Route::get('/offers/{offer}/letter', [PipelineController::class, 'offerLetter']);
     Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);
     Route::post('/offers/{offer}/send', [PipelineController::class, 'offerSend']);
 

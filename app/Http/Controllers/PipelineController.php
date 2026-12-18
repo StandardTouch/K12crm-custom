@@ -171,6 +171,25 @@ class PipelineController extends Controller
         return $this->ok('Review saved.');
     }
 
+    /** Printable offer letter (bilingual). Print to PDF from the browser. Needs permission to view applications. */
+    public function offerLetter(Offer $offer)
+    {
+        $this->must('applications.view');
+        $offer->loadMissing('application.student', 'application.grade', 'application.campus');
+        $app = $offer->application;
+
+        return response()->view('letters.offer', [
+            'school' => \App\Support\Tenant::school()->name,
+            'ref' => $app->ref_no,
+            'student' => $app->student->fullName(),
+            'grade' => $app->grade?->name,
+            'campus' => $app->campus?->name,
+            'expires' => $offer->expires_on?->format('d M Y'),
+            'bodyEn' => $offer->body_en,
+            'bodyAr' => $offer->body_ar,
+        ]);
+    }
+
     public function reviewerAssign(Request $request, Application $application)
     {
         $this->must('applications.assign');
