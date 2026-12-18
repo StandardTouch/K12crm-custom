@@ -2,7 +2,7 @@ name: Test and deploy to cPanel
 
 on:
   push:
-    branches: [ai-enabled]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -67,7 +67,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/ai-enabled'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
