@@ -40,14 +40,12 @@ it('shows an AI-off notice for the manager review page when AI is off', function
             ->where('feature', 'manager_review'));
 });
 
-it('shows the not-enabled notice on the placeholder modules without sample rows', function () {
+it('shows the support desk to an administrator', function () {
     $school = makeSchool('not-enabled');
     $admin = staffIn($school, 'School administrator');
 
     $this->actingAs($admin)->withSession(['school_id' => $school->id])
         ->get('/support')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Errors/Locked')
-            ->where('kind', 'not-enabled'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Support/Index'));
 });

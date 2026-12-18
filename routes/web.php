@@ -18,6 +18,8 @@ use App\Http\Controllers\SeatController;
 use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SupportController;
+use App\Http\Controllers\SupportTicketParentController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
@@ -57,6 +59,10 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::get('/invoices/{invoice}/pay', [ParentController::class, 'checkout']);
     Route::post('/invoices/{invoice}/pay', [ParentController::class, 'pay']);
     Route::post('/messages', [ParentController::class, 'message']);
+    Route::get('/tickets', [SupportTicketParentController::class, 'index']);
+    Route::post('/tickets', [SupportTicketParentController::class, 'store']);
+    Route::post('/tickets/{ticket}/reply', [SupportTicketParentController::class, 'reply']);
+    Route::post('/tickets/{ticket}/survey', [SupportTicketParentController::class, 'survey']);
 });
 
 // Staff app. Each page is served twice: at the root (school from the session, used by the
@@ -174,7 +180,11 @@ $staffApp = function () {
     Route::post('/ai/draft-form', [AiController::class, 'draftForm']);
 
     Route::get('/reenrolment', [ShellController::class, 'reenrolment']);
-    Route::get('/support', [ShellController::class, 'support']);
+    Route::get('/support', [SupportController::class, 'index']);
+    Route::get('/support/{ticket}', [SupportController::class, 'show']);
+    Route::post('/support/{ticket}/reply', [SupportController::class, 'reply']);
+    Route::post('/support/{ticket}/assign', [SupportController::class, 'assign']);
+    Route::post('/support/{ticket}/resolve', [SupportController::class, 'resolve']);
     Route::get('/alumni', [ShellController::class, 'alumni']);
     Route::get('/voice-ai', [ShellController::class, 'voiceAi']);
 };

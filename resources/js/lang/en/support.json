@@ -1,0 +1,24 @@
+{
+  "support": {
+    "title": "Support tickets",
+    "intro": "Parent requests with response times. Clocks count school working hours only.",
+    "open": "Open",
+    "breached": "Past SLA",
+    "resolved": "Resolved",
+    "all": "All",
+    "colTicket": "Ticket",
+    "colFamily": "Family",
+    "colPriority": "Priority",
+    "colStatus": "Status",
+    "colSla": "SLA",
+    "empty": "No tickets here.",
+    "back": "Back to tickets",
+    "assignee": "Assigned to",
+    "unassigned": "Unassigned",
+    "reply": "Reply to parent",
+    "send": "Send reply",
+    "resolve": "Mark resolved",
+    "survey": "Satisfaction",
+    "noSurvey": "No survey answer yet."
+  }
+}
