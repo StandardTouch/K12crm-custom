@@ -23,7 +23,7 @@ class Messaging
             \App\Services\AiSales\Autopilot::takeover($subject, $userId ?? auth('web')->id());
         }
 
-        return Message::create([
+        $message = Message::create([
             'channel' => $channel,
             'direction' => 'out',
             'subject_type' => $subject?->getMorphClass(),
@@ -35,6 +35,17 @@ class Messaging
             'idempotency_key' => $idempotencyKey,
             'user_id' => $userId ?? auth('web')->id(),
         ]);
+
+        // WhatsApp goes through the school's channel driver (fake until a real account is connected).
+        if ($channel === 'whatsapp' && $to) {
+            $res = \App\Services\Channels\Channels::for('whatsapp')->send($to, $body);
+            $message->update([
+                'status' => $res['ok'] ? 'Sent' : 'Failed',
+                'provider_message_id' => $res['provider_message_id'],
+            ]);
+        }
+
+        return $message;
     }
 
     public static function receive(string $channel, ?Model $subject, ?string $from, string $body): Message

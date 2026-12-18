@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\School;
+use App\Services\Fees;
+use App\Services\Offers;
 use App\Services\Seats;
 use App\Services\Tickets;
 use App\Support\Tenant;
@@ -16,3 +18,14 @@ Schedule::call(function () {
         Tenant::set(null);
     });
 })->everyFifteenMinutes()->name('check-ticket-sla');
+
+// Offers, instalments and reminders. Each school is handled in its own context.
+Schedule::call(function () {
+    School::withoutGlobalScopes()->get()->each(function (School $school) {
+        Tenant::set($school);
+        Offers::expireDue();
+        Offers::sendReminders();
+        Fees::markOverdue();
+        Tenant::set(null);
+    });
+})->dailyAt('07:00')->name('offers-and-fees-daily');
