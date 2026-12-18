@@ -1,4 +1,4 @@
-name: Test and deploy
+name: Test and deploy to cPanel
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-ftp
+  group: deploy-cpanel
   cancel-in-progress: false
 
 permissions:
@@ -15,7 +15,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-
+    # MySQL 8 as a service container. The runner's own MySQL no longer
+    # accepts passwordless root, so the job uses its own database instead.
     services:
       mysql:
         image: mysql:8.0
@@ -29,7 +30,6 @@ jobs:
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot-secret"
           --health-interval=10s --health-timeout=5s --health-retries=10
-
     steps:
       - uses: actions/checkout@v4
 
@@ -90,33 +90,44 @@ jobs:
           npm run build
           rm -rf node_modules
 
-      # One zip file, so the host sees one upload instead of thousands.
-      - name: Pack release
-        run: |
-          mkdir -p deploy-out
-          zip -qr deploy-out/release.zip . \
-            -x '.git*' '.github/*' 'node_modules/*' 'tests/*' 'docs/*' \
-            '.env' '.env.*' 'storage/*' 'public/uploads/*' \
-            'phpunit.xml' '.phpunit.result.cache' 'vite.config.js' \
-            'package.json' 'package-lock.json' 'deploy-out/*'
-
-      - name: Upload release.zip over FTPS
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          local-dir: deploy-out/
-          server-dir: ${{ secrets.FTP_TARGET_DIR }}
-
-      # The server unpacks release.zip (keeping .env, storage and uploads),
-      # runs migrations and clears caches, in one request.
-      - name: Unpack and migrate on the server
+      - name: Set up SSH key
         env:
-          DEPLOY_SECRET: ${{ secrets.DEPLOY_SECRET }}
+          SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
         run: |
-          curl -fsS --max-time 600 -X POST \
-            -H "X-Deploy-Token: $DEPLOY_SECRET" \
-            -d "action=deploy" \
-            https://crmst.standardtouch.com/api/deploy
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Fail early with a clear message if the secret is not an unencrypted OpenSSH key.
+          if ! ssh-keygen -y -P "" -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub 2>/tmp/keyerr; then
+            cat /tmp/keyerr
+            echo "::error::CPANEL_SSH_KEY is not a usable key. It must be an OpenSSH private key without a passphrase (not a PuTTY .ppk file)."
+            exit 1
+          fi
+          echo "Deploy key fingerprint: $(ssh-keygen -lf ~/.ssh/deploy_key.pub)"
+          ssh-keyscan -p "$CPANEL_PORT" "$CPANEL_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload code, migrate and refresh caches
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_APP_PATH: ${{ secrets.CPANEL_APP_PATH }}
+          CPANEL_PHP_BIN: ${{ secrets.CPANEL_PHP_BIN }}
+        run: |
+          # Ship the built app as one archive. .env and storage stay on the server.
+          # The archive is written outside the folder being archived.
+          tar -czf "$RUNNER_TEMP/release.tgz" \
+            --exclude=./.env --exclude=./storage --exclude=./.git --exclude=./.github \
+            --exclude=./tests --exclude=./node_modules --exclude=./docs \
+            --exclude=./phpunit.xml --exclude=./.phpunit.result.cache \
+            .
+          # One SSH connection does the upload, the migrations and the cache refresh.
+          # Opening several connections in a row gets them dropped by the host.
+          ssh -i ~/.ssh/deploy_key -p "$CPANEL_PORT" "$CPANEL_USER@$CPANEL_HOST" \
+            "mkdir -p '$CPANEL_APP_PATH' && tar -xzf - -C '$CPANEL_APP_PATH' && cd '$CPANEL_APP_PATH' && $CPANEL_PHP_BIN artisan migrate --force && $CPANEL_PHP_BIN artisan config:cache && $CPANEL_PHP_BIN artisan route:cache && $CPANEL_PHP_BIN artisan view:cache" < "$RUNNER_TEMP/release.tgz"
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
