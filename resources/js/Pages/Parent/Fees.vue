@@ -1,0 +1,29 @@
+<script setup>
+import { Link, router } from '@inertiajs/vue3';
+
+defineProps({ schoolName: String, invoices: Array });
+</script>
+
+<template>
+    <div class="min-h-screen bg-canvas">
+        <main class="mx-auto max-w-xl space-y-4 p-4">
+            <Link href="/parent" class="text-sm text-brand-primary">← {{ $t('parentPages.back') }}</Link>
+            <div>
+                <div class="text-xs text-muted">{{ schoolName }}</div>
+                <h1 class="text-xl font-bold">{{ $t('parentPages.feesTitle') }}</h1>
+                <p class="text-sm text-muted">{{ $t('parentPages.feesIntro') }}</p>
+            </div>
+
+            <div v-for="i in invoices" :key="i.id" class="card space-y-2">
+                <div class="flex justify-between font-semibold"><span>{{ i.number }} · {{ i.child }}</span><span>{{ i.total }}</span></div>
+                <div class="text-sm" :class="i.status === 'Paid' ? 'text-green-700' : ''">{{ i.status === 'Paid' ? $t('parentPages.paid') : $t('parentPages.due') }}</div>
+                <ul v-if="i.plan.length" class="space-y-1 text-sm">
+                    <li v-for="p in i.plan" :key="p.sequence" class="flex justify-between">
+                        <span>{{ p.due }} · {{ p.status }}</span><span>{{ p.amount }}</span>
+                    </li>
+                </ul>
+                <button v-if="i.payable" class="btn-primary w-full" @click="router.get(`/parent/invoices/${i.id}/pay`)">{{ $t('parentPages.pay') }}</button>
+            </div>
+        </main>
+    </div>
+</template>

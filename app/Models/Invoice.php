@@ -28,4 +28,9 @@ class Invoice extends Model
     {
         return $this->belongsTo(Application::class);
     }
+
+    public function installments()
+    {
+        return $this->hasMany(Installment::class)->orderBy('sequence');
+    }
 }

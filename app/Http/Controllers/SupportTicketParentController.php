@@ -9,15 +9,6 @@ use Illuminate\Http\Request;
 /** Parent side of support tickets. Every ticket is checked against the parent's family. */
 class SupportTicketParentController extends Controller
 {
-    public function index(Request $request)
-    {
-        $family = $request->user('parent')->family_id;
-
-        return response()->json(['tickets' => Ticket::where('family_id', $family)->latest('id')->get()->map(fn (Ticket $t) => [
-            'ref' => $t->ref_no, 'subject' => $t->subject, 'status' => $t->status, 'id' => $t->id,
-        ])]);
-    }
-
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -27,7 +18,7 @@ class SupportTicketParentController extends Controller
         ]);
         $ticket = Tickets::open($data + ['priority' => 'normal'], 'portal', $request->user('parent')->family_id);
 
-        return response()->json(['ref' => $ticket->ref_no], 201);
+        return back()->with('success', 'Ticket '.$ticket->ref_no.' sent.');
     }
 
     public function reply(Request $request, Ticket $ticket)
@@ -36,7 +27,7 @@ class SupportTicketParentController extends Controller
         $data = $request->validate(['body' => 'required|string|max:4000']);
         Tickets::parentReply($ticket, $data['body']);
 
-        return response()->json(['ok' => true]);
+        return back()->with('success', 'Reply sent.');
     }
 
     /** One satisfaction answer per ticket, only after it is resolved. */
@@ -47,7 +38,7 @@ class SupportTicketParentController extends Controller
         $data = $request->validate(['rating' => 'required|integer|between:1,5', 'comment' => 'nullable|string|max:500']);
         \App\Models\TicketSurvey::firstOrCreate(['ticket_id' => $ticket->id], $data);
 
-        return response()->json(['ok' => true]);
+        return back()->with('success', 'Thank you for your answer.');
     }
 
     private function ownTicket(Request $request, Ticket $ticket): void

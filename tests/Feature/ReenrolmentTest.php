@@ -32,7 +32,7 @@ it('lets a parent confirm once and refuses a second answer', function () {
     $cycle = Reenrolment::openCycle(2027, null, null, 150000);
     $record = $cycle->records()->where('family_id', $family->id)->first();
 
-    $this->actingAs($parent, 'parent')->post('/parent/reenrolment/'.$record->id.'/confirm', ['needs_transport' => true])->assertOk();
+    $this->actingAs($parent, 'parent')->post('/parent/reenrolment/'.$record->id.'/confirm', ['needs_transport' => true])->assertRedirect();
     $this->actingAs($parent, 'parent')->post('/parent/reenrolment/'.$record->id.'/not-returning', ['reason' => 'Moving'])->assertStatus(409);
 
     $fresh = $record->fresh();
@@ -63,4 +63,15 @@ it('records a family that is not returning, with the reason', function () {
     Reenrolment::notReturning($record, 'Relocating abroad');
 
     expect(ReenrolmentRecord::find($record->id))->status->toBe('Not returning')->reason->toBe('Relocating abroad');
+});
+
+it('shows the parent their own re-enrolment page', function () {
+    $school = makeSchool('reenrol-page');
+    [$family, $parent] = familyIn($school, 'Alpha');
+    Tenant::set($school);
+    Reenrolment::openCycle(2027, null, null, 0);
+
+    $this->actingAs($parent, 'parent')->get('/parent/reenrolment')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Parent/Reenrolment', false)->has('records', 1));
 });
