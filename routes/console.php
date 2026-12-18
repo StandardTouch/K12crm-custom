@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\School;
+use App\Models\WorkflowRun;
+use App\Services\Automation;
 use App\Services\Fees;
 use App\Services\Offers;
 use App\Services\Seats;
@@ -29,3 +31,12 @@ Schedule::call(function () {
         Tenant::set(null);
     });
 })->dailyAt('07:00')->name('offers-and-fees-daily');
+
+// Workflow runs parked on a wait step, resumed when their time has come (checked every 5 minutes).
+Schedule::call(function () {
+    WorkflowRun::withoutGlobalScopes()->where('status', 'Waiting')->where('resume_at', '<=', now())->get()->each(function (WorkflowRun $run) {
+        Tenant::set(School::withoutGlobalScopes()->find($run->school_id));
+        Automation::resume($run);
+        Tenant::set(null);
+    });
+})->everyFiveMinutes()->name('resume-workflow-waits');

@@ -44,6 +44,7 @@ class Offers
                 "Dear {$family->name},\n\nYour admission offer expires on {$offer->expires_on}. Please accept it in the parent portal to keep the place.",
                 $key, null);
             $sent += $message ? 1 : 0;
+            Automation::fire('offer.expiring', $offer, ['event' => $today->toDateString()]);
         }
 
         return $sent;

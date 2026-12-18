@@ -62,6 +62,9 @@ class Messaging
         if ($subject instanceof \App\Models\Inquiry) {
             \App\Services\AiSales\Autopilot::inbound($subject, $channel, $body);
         }
+        if ($subject) {
+            Automation::stopWaiting($subject, 'the parent replied');
+        }
 
         return $message;
     }

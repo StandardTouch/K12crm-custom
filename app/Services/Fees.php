@@ -86,6 +86,12 @@ class Fees
     /** Marks instalments past their due date as overdue. Run daily. */
     public static function markOverdue(): int
     {
-        return Installment::where('status', 'Due')->where('due_on', '<', now()->toDateString())->update(['status' => 'Overdue']);
+        $late = Installment::where('status', 'Due')->where('due_on', '<', now()->toDateString())->get();
+        foreach ($late as $installment) {
+            $installment->update(['status' => 'Overdue']);
+            Automation::fire('invoice.overdue', $installment, ['event' => 'overdue']);
+        }
+
+        return $late->count();
     }
 }

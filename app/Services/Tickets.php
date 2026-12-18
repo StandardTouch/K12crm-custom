@@ -98,6 +98,7 @@ class Tickets
             ->get()->each(function (Ticket $t) use (&$newly) {
                 $t->update(['sla_breached' => true]);
                 $newly[] = $t;
+                Automation::fire('ticket.sla_breached', $t, ['event' => 'sla']);
             });
 
         return $newly;
