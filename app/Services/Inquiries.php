@@ -52,6 +52,7 @@ class Inquiries
         ]);
 
         $inquiry->update(['assignee_id' => Assignment::next($schoolId, $inquiry->campus_id)]);
+        Attribution::record($inquiry, $source, $data['utm_campaign'] ?? null);
 
         Activities::log($inquiry, 'system', $silent
             ? 'Lead created from '.$source.' (silent: no acknowledgement, no workflows).'
