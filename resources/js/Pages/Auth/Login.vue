@@ -18,7 +18,7 @@ function signIn(email) {
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-lg bg-gradient-to-br from-brand-accent via-brand-danger to-brand-info" />
                     <div>
-                        <h1 class="text-xl font-bold">Admissions CRM</h1>
+                        <h1 class="text-xl font-bold">Admissions CRMMMMMM</h1>
                         <p class="text-sm text-muted">Staff sign-in</p>
                     </div>
                 </div>
