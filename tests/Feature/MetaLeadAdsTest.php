@@ -56,3 +56,12 @@ it('normalises Saudi and UAE numbers and refuses junk', function () {
         ->and(LeadIntake::normalisePhone('12'))->toBeNull()
         ->and(LeadIntake::normalisePhone(null))->toBeNull();
 });
+
+it('refuses leads on a school that has not set up the connector', function () {
+    makeSchool('meta-off');
+    Tenant::set(\App\Models\School::where('slug', 'meta-off')->first());
+
+    $body = json_encode(leadgenBody('L-off'));
+    $this->call('POST', '/s/meta-off/hooks/meta-leads', [], [], [], ['CONTENT_TYPE' => 'application/json'], $body)->assertForbidden();
+    expect(WebhookEvent::count())->toBe(0)->and(Inquiry::count())->toBe(0);
+});
