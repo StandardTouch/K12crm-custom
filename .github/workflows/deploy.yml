@@ -92,15 +92,16 @@ jobs:
           echo "Deploy key fingerprint: $(ssh-keygen -lf ~/.ssh/deploy_key.pub)"
           ssh-keyscan -p "$CPANEL_PORT" "$CPANEL_HOST" >> ~/.ssh/known_hosts
 
-      - name: Upload the app to k12crm-ai
+      - name: Upload the app and publish public_html
         env:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_PHP_BIN: ${{ secrets.CPANEL_PHP_BIN }}
         run: |
-          # Write the archive outside the project tree. Tarring "." while
-          # release.tgz sits inside it makes tar exit with "file changed as we read it".
-          # .env and storage stay on the server. public/build from npm run build is included.
+          # One SSH session. A second connection is often dropped by the cPanel firewall
+          # after the archive upload, which shows up as "Connection timed out".
+          # The archive lives outside the project tree so tar does not read the file it is writing.
           tar -czf /tmp/release.tgz \
             --exclude=./.env --exclude=./storage --exclude=./.git --exclude=./.github \
             --exclude=./tests --exclude=./node_modules --exclude=./docs \
@@ -108,72 +109,8 @@ jobs:
             .
           ssh -i ~/.ssh/deploy_key -p "$CPANEL_PORT" -o IdentitiesOnly=yes -o BatchMode=yes \
             "$CPANEL_USER@$CPANEL_HOST" \
-            "mkdir -p \"\$HOME/k12crm-ai\" && tar -xzf - -C \"\$HOME/k12crm-ai\"" < /tmp/release.tgz
-
-      - name: Publish public_html and refresh Laravel
-        env:
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
-          CPANEL_USER: ${{ secrets.CPANEL_USER }}
-          CPANEL_PHP_BIN: ${{ secrets.CPANEL_PHP_BIN }}
-        run: |
-          ssh -i ~/.ssh/deploy_key -p "$CPANEL_PORT" -o IdentitiesOnly=yes -o BatchMode=yes \
-            "$CPANEL_USER@$CPANEL_HOST" "bash -s -- $(printf '%q' "$CPANEL_PHP_BIN")" << 'EOF'
-          set -euo pipefail
-          PHP_BIN="${1:-php}"
-          APP="$HOME/k12crm-ai"
-          WEB="$HOME/public_html"
-
-          mkdir -p \
-            "$APP/storage/framework/cache/data" \
-            "$APP/storage/framework/sessions" \
-            "$APP/storage/framework/views" \
-            "$APP/storage/logs" \
-            "$APP/storage/app/public" \
-            "$APP/bootstrap/cache" \
-            "$WEB"
-
-          chmod -R ug+rwx "$APP/storage" "$APP/bootstrap/cache"
-
-          if [ ! -f "$APP/.env" ]; then
-            echo ".env is missing in $APP. Create it on the server before deploying." >&2
-            exit 1
-          fi
-
-          if ! grep -q '^APP_PUBLIC_PATH=' "$APP/.env"; then
-            printf '\nAPP_PUBLIC_PATH=%s\n' "$WEB" >> "$APP/.env"
-          fi
-
-          find "$APP/public" -mindepth 1 -maxdepth 1 ! -name storage -exec cp -a {} "$WEB/" \;
-          rm -f "$WEB/index.html"
-
-          cat > "$WEB/index.php" << 'PHP'
-          <?php
-
-          use Illuminate\Http\Request;
-
-          define('LARAVEL_START', microtime(true));
-
-          $appRoot = dirname(__DIR__).'/k12crm-ai';
-
-          if (file_exists($maintenance = $appRoot.'/storage/framework/maintenance.php')) {
-              require $maintenance;
-          }
-
-          require $appRoot.'/vendor/autoload.php';
-
-          (require_once $appRoot.'/bootstrap/app.php')
-              ->handleRequest(Request::capture());
-          PHP
-
-          ln -sfn "$APP/storage/app/public" "$WEB/storage"
-
-          cd "$APP"
-          "$PHP_BIN" artisan migrate --force
-          "$PHP_BIN" artisan config:cache
-          "$PHP_BIN" artisan route:cache
-          "$PHP_BIN" artisan view:cache
-          EOF
+            "mkdir -p \"\$HOME/k12crm-ai\" && tar -xzf - -C \"\$HOME/k12crm-ai\" && bash \"\$HOME/k12crm-ai/scripts/cpanel-publish.sh\" $(printf '%q' "$CPANEL_PHP_BIN")" \
+            < /tmp/release.tgz
 
       - name: Remove SSH key
         if: always()
