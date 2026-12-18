@@ -53,6 +53,7 @@ Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function 
     Route::get('/hooks/meta-leads', [WebhookController::class, 'metaLeadsVerify']);
     Route::post('/hooks/meta-leads', [WebhookController::class, 'metaLeads']);
     Route::post('/hooks/google-leads', [WebhookController::class, 'googleLeads']);
+    Route::post('/hooks/telephony', [WebhookController::class, 'telephony']);
     Route::get('/hooks/meta-whatsapp', [WebhookController::class, 'whatsappVerify']);
     Route::post('/hooks/meta-whatsapp', [WebhookController::class, 'whatsapp']);
 });

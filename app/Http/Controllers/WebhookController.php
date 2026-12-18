@@ -9,6 +9,8 @@ use App\Services\Connectors\MetaLeadAds;
 use App\Services\Connectors\MetaWhatsApp;
 use App\Services\Connectors\GoogleLeadForm;
 use App\Services\LeadIntake;
+use App\Services\Telephony;
+use App\Models\IntegrationSetting;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -115,5 +117,18 @@ class WebhookController extends Controller
         $event->update(['status' => 'Done', 'processed_at' => now(), 'payload' => $event->payload + ['result' => $result['skipped'] ?? ($result['duplicate'] ? 'duplicate' : 'created')]]);
 
         return response()->json(['created' => !$result['duplicate'] && !$result['skipped']]);
+    }
+
+    /** Telephony events (answered, missed, ended). Checked against the shared secret in X-Telephony-Secret. */
+    public function telephony(Request $request, string $school)
+    {
+        $secret = IntegrationSetting::where('service', 'telephony')->first()?->config['secret'] ?? null;
+        if (!$secret || !Telephony::verifySecret($request->header('X-Telephony-Secret'), $secret)) {
+            return response('Forbidden', 403);
+        }
+        $data = $request->validate(['call_id' => 'required|string|max:120', 'from' => 'required|string|max:30', 'event' => 'required|in:answered,missed,ended', 'duration_s' => 'nullable|integer|min:0']);
+        $call = Telephony::event($data['call_id'], $data['from'], $data['event'], $data['duration_s'] ?? null);
+
+        return response()->json(['call' => $call?->id]);
     }
 }

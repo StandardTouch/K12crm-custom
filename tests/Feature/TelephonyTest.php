@@ -1,0 +1,30 @@
+<?php
+
+use App\Models\Call;
+use App\Models\IntegrationSetting;
+use App\Models\Inquiry;
+use App\Models\Task;
+use App\Support\Tenant;
+
+it('refuses a call event without the shared secret', function () {
+    $school = makeSchool('tel-sec');
+    Tenant::set($school);
+    IntegrationSetting::create(['service' => 'telephony', 'driver' => 'ziwo', 'config' => ['secret' => 'tel-1']]);
+
+    $this->post('/s/tel-sec/hooks/telephony', ['call_id' => 'c1', 'from' => '+966501000099', 'event' => 'missed'], ['X-Telephony-Secret' => 'wrong'])->assertForbidden();
+    expect(Call::count())->toBe(0);
+});
+
+it('turns one missed call from a stranger into one silent lead and one callback task', function () {
+    $school = makeSchool('tel-miss');
+    Tenant::set($school);
+    IntegrationSetting::create(['service' => 'telephony', 'driver' => 'ziwo', 'config' => ['secret' => 'tel-2']]);
+    $headers = ['X-Telephony-Secret' => 'tel-2'];
+
+    $this->post('/s/tel-miss/hooks/telephony', ['call_id' => 'c9', 'from' => '+966501000099', 'event' => 'missed'], $headers)->assertOk();
+    $this->post('/s/tel-miss/hooks/telephony', ['call_id' => 'c9', 'from' => '+966501000099', 'event' => 'ended', 'duration_s' => 0], $headers)->assertOk();
+
+    expect(Call::where('provider_call_id', 'c9')->count())->toBe(1)
+        ->and(Inquiry::where('source', 'phone-call')->count())->toBe(1)
+        ->and(Task::where('title', 'Call back missed call')->count())->toBe(1);
+});
