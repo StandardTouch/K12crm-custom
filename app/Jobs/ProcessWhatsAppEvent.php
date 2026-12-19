@@ -82,10 +82,8 @@ class ProcessWhatsAppEvent implements ShouldQueue
 
         if ($inquiry) {
             $message = Messaging::receive('whatsapp', $inquiry, $from, (string) ($event->payload['body'] ?? ''));
-            // Only families who were already known get an after-hours AI answer (strangers stay silent).
-            if ($known) {
-                AiWhatsAppReplies::maybeReply($message, $inquiry);
-            }
+            // After-hours AI answers go only where an approval covers the contact. Without one, nothing is sent.
+            AiWhatsAppReplies::maybeReply($message, $inquiry, $known);
         }
     }
 }

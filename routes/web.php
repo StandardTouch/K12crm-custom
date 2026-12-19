@@ -296,6 +296,8 @@ $staffApp = function () {
     Route::post('/inbox/messages/{message}/tick', [InboxController::class, 'tick']);
     Route::post('/inbox/messages/{message}/ticket', [InboxController::class, 'makeTicket']);
     Route::post('/inbox/ai-replies', [InboxController::class, 'aiReplies']);
+    Route::post('/inbox/ai-approvals', [InboxController::class, 'approveAi']);
+    Route::delete('/inbox/ai-approvals/{approval}', [InboxController::class, 'revokeAi']);
     Route::post('/dev/whatsapp', [InboxController::class, 'simulateWhatsapp']);
     Route::post('/dev/call', [InboxController::class, 'simulateCall']);
     Route::post('/dev/lead', [InboxController::class, 'simulateLead']);

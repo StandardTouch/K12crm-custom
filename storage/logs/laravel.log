@@ -4746,3 +4746,4 @@
 #102 /home/user/k12crm-custom/vendor/pestphp/pest/bin/pest(192): {closure}()
 #103 {main}
 "} 
+[2026-12-20 00:11:24] testing.WARNING: whatsapp: signature refused {"school":12} 

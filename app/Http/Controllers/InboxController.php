@@ -6,6 +6,7 @@ use App\Models\Call;
 use App\Models\Message;
 use App\Models\Ticket;
 use App\Services\Activities;
+use App\Services\AiWhatsAppApprovals;
 use App\Services\AiWhatsAppReplies;
 use App\Services\Inquiries;
 use App\Services\Messaging;
@@ -31,7 +32,14 @@ class InboxController extends Controller
                 'ticketId' => $tickets[$m->id] ?? null, 'aiGenerated' => (bool) $m->ai_generated,
             ]),
             'canTicket' => (bool) $request->user()?->can('tickets.create'),
-            'aiReplies' => ['enabled' => AiWhatsAppReplies::enabled(), 'canToggle' => (bool) $request->user()?->can('settings.edit')],
+            'aiReplies' => [
+                'enabled' => AiWhatsAppReplies::enabled(),
+                'canToggle' => (bool) $request->user()?->can('settings.edit'),
+                'newContacts' => AiWhatsAppApprovals::newContactsAllowed(),
+                'approvals' => collect(AiWhatsAppApprovals::rules())->map(fn ($r) => [
+                    'id' => $r['id'], 'label' => self::approvalLabel($r), 'approved_at' => $r['approved_at'],
+                ])->values(),
+            ],
             'counts' => ['whatsapp' => Message::where('channel', 'whatsapp')->count(), 'email' => Message::where('channel', 'email')->count(), 'sms' => Message::where('channel', 'sms')->count()],
             'calls' => Call::latest()->limit(30)->get()->map(fn ($c) => [
                 'id' => $c->id, 'from' => $c->from_number, 'outcome' => $c->outcome, 'language' => $c->language,
@@ -64,12 +72,51 @@ class InboxController extends Controller
     }
 
     /** Admins switch after-hours AI replies on or off. Off by default. */
+    private static function approvalLabel(array $r): string
+    {
+        return match ($r['scope']) {
+            'all' => 'Every conversation',
+            'after' => 'Leads since '.$r['after'],
+            'source' => 'Sources: '.implode(', ', $r['sources']),
+            'lead' => 'Single leads: '.implode(', ', $r['lead_ids']),
+            default => $r['scope'],
+        };
+    }
+
+    /** Asks for an approval scope for AI WhatsApp replies, or revokes one. Needs settings.edit. */
+    public function approveAi(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate([
+            'scope' => 'required|in:'.implode(',', AiWhatsAppApprovals::SCOPES),
+            'after' => 'required_if:scope,after|nullable|date',
+            'sources' => 'required_if:scope,source|array|max:20',
+            'sources.*' => 'string|max:40',
+            'lead_ids' => 'required_if:scope,lead|array|max:200',
+            'lead_ids.*' => 'integer',
+            'new_contacts' => 'nullable|boolean',
+        ]);
+        if (array_key_exists('new_contacts', $data) && $data['new_contacts'] !== null) {
+            AiWhatsAppApprovals::setNewContacts((bool) $data['new_contacts']);
+        }
+        AiWhatsAppApprovals::approve($data, $request->user()?->id);
+
+        return $this->ok('Approval saved.');
+    }
+
+    public function revokeAi(Request $request, string $approval)
+    {
+        $this->must('settings.edit');
+        AiWhatsAppApprovals::revoke($approval);
+
+        return $this->ok('Approval removed.');
+    }
+
     public function aiReplies(Request $request)
     {
         $this->must('settings.edit');
         $data = $request->validate(['enabled' => 'required|boolean']);
-        $school = \App\Support\Tenant::school();
-        $school->update(['settings' => array_replace($school->settings ?? [], ['ai_whatsapp' => ['enabled' => $data['enabled']]])]);
+        AiWhatsAppApprovals::write(['enabled' => $data['enabled']]);
 
         return $this->ok($data['enabled'] ? 'After-hours AI replies are on.' : 'After-hours AI replies are off.');
     }
