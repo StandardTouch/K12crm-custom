@@ -59,8 +59,9 @@ const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ ' + t
             <div class="card space-y-2">
                 <div class="font-semibold">{{ $t('inbox.calls') }}</div>
                 <div v-for="c in calls" :key="c.id" class="rounded-lg bg-canvas p-2 text-xs">
-                    <div class="font-semibold">{{ c.from }} · {{ c.outcome }}</div>
+                    <div class="font-semibold">{{ c.direction === 'out' ? 'Outbound' : 'Inbound' }} · {{ c.from }} · {{ c.outcome }}</div>
                     <div class="text-muted">{{ c.department }} · {{ c.language }} · {{ c.at }}</div>
+                    <audio v-if="c.recording" controls preload="none" class="mt-1 w-full" :src="`/calls/${c.id}/recording`"></audio>
                 </div>
                 <div v-if="!calls.length" class="text-sm text-muted">{{ $t('inbox.noCalls') }}</div>
             </div>

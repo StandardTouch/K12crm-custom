@@ -21,6 +21,7 @@ use App\Http\Controllers\AppointmentCalendarController;
 use App\Http\Controllers\OfferConditionController;
 use App\Http\Controllers\ParentRecoveryController;
 use App\Http\Controllers\BankReconciliationController;
+use App\Http\Controllers\CallController;
 use App\Http\Controllers\CreditNoteController;
 use App\Http\Controllers\MessageTemplateController;
 use App\Http\Controllers\ReceiptController;
@@ -257,6 +258,8 @@ $staffApp = function () {
     Route::post('/payments/{payment}/refund', [FinanceController::class, 'refund']);
     Route::get('/finance/reconciliation', [BankReconciliationController::class, 'index']);
     Route::post('/finance/reconciliation/import', [BankReconciliationController::class, 'import']);
+    Route::post('/calls/dial', [CallController::class, 'dial']);
+    Route::get('/calls/{call}/recording', [CallController::class, 'recording']);
     Route::post('/finance/reconciliation/{transaction}/match', [BankReconciliationController::class, 'match']);
     Route::post('/finance/reconciliation/{transaction}/ignore', [BankReconciliationController::class, 'ignore']);
     Route::post('/invoices/{invoice}/credit-notes', [CreditNoteController::class, 'store']);
