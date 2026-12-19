@@ -29,6 +29,14 @@
     "reply": "Reply",
     "rate": "Rate this answer (1 to 5)",
     "resolvedNote": "Resolved. Thank you.",
-    "noTickets": "No requests yet."
+    "noTickets": "No requests yet.",
+    "navPreferences": "Contact",
+    "prefTitle": "How should we contact you?",
+    "prefIntro": "Choose the channel we use for messages about your child. You can change this any time.",
+    "prefWhatsapp": "WhatsApp",
+    "prefSms": "SMS",
+    "prefEmail": "Email",
+    "prefSave": "Save",
+    "prefNoPhone": "Add a phone number at the school to use WhatsApp or SMS."
   }
 }
