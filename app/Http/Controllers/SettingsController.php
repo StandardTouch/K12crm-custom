@@ -136,6 +136,8 @@ class SettingsController extends Controller
             'api_key' => 'nullable|string|max:200',
             'api_secret' => 'nullable|string|max:300',
             'google_key' => 'nullable|string|max:300',
+            'snapchat_secret' => 'nullable|string|max:300',
+            'tiktok_secret' => 'nullable|string|max:300',
             'app_secret' => 'nullable|string|max:300',
             'verify_token' => 'nullable|string|max:300',
             'phone_number_id' => 'nullable|string|max:60',
@@ -162,7 +164,7 @@ class SettingsController extends Controller
 
         $setting = IntegrationSetting::firstOrNew(['service' => $data['service']]);
         $current = $setting->exists ? ($setting->config ?? []) : [];
-        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token', 'url', 'secret', 'api_key', 'api_secret', 'google_key', 'secret', 'sender_id', 'entity_id', 'mode'];
+        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token', 'url', 'secret', 'api_key', 'api_secret', 'google_key', 'secret', 'sender_id', 'entity_id', 'mode', 'snapchat_secret', 'tiktok_secret'];
         $config = $current;
         foreach ($keys as $k) {
             if (array_key_exists($k, $data) && filled($data[$k])) {
