@@ -54,6 +54,7 @@ class Access
             'alumni' => ['view', 'edit'],
             'group' => ['view'],
             'security' => ['audit'],
+            'roles' => ['manage'],
         ];
 
         $out = [];

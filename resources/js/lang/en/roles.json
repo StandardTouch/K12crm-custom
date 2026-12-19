@@ -1,0 +1,16 @@
+{
+  "roles": {
+    "title": "Roles",
+    "intro": "Built-in roles are read-only. Copy one to change it, or build a custom role from the matrix.",
+    "builtIn": "Built-in",
+    "people": "people",
+    "newName": "New role name",
+    "create": "Create role",
+    "copy": "Copy this role",
+    "save": "Save role",
+    "delete": "Delete role",
+    "readOnly": "Built-in roles cannot be changed. Copy it to make your own.",
+    "module": "Module",
+    "grantNote": "You can only tick permissions you hold yourself."
+  }
+}
