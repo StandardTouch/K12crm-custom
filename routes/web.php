@@ -20,6 +20,7 @@ use App\Http\Controllers\ApplicationExportController;
 use App\Http\Controllers\AppointmentCalendarController;
 use App\Http\Controllers\OfferConditionController;
 use App\Http\Controllers\ParentRecoveryController;
+use App\Http\Controllers\BankReconciliationController;
 use App\Http\Controllers\CreditNoteController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\StatementController;
@@ -250,6 +251,10 @@ $staffApp = function () {
     Route::post('/invoices/{invoice}/plan', [FeeRulesController::class, 'plan']);
     Route::post('/invoices/{invoice}/pay', [FinanceController::class, 'manualPayment']);
     Route::post('/payments/{payment}/refund', [FinanceController::class, 'refund']);
+    Route::get('/finance/reconciliation', [BankReconciliationController::class, 'index']);
+    Route::post('/finance/reconciliation/import', [BankReconciliationController::class, 'import']);
+    Route::post('/finance/reconciliation/{transaction}/match', [BankReconciliationController::class, 'match']);
+    Route::post('/finance/reconciliation/{transaction}/ignore', [BankReconciliationController::class, 'ignore']);
     Route::post('/invoices/{invoice}/credit-notes', [CreditNoteController::class, 'store']);
     Route::get('/credit-notes/{creditNote}/pdf', [CreditNoteController::class, 'pdf']);
     Route::get('/payments/{payment}/receipt.pdf', [ReceiptController::class, 'show']);

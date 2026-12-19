@@ -1,0 +1,18 @@
+{
+  "reconciliation": {
+    "title": "Bank reconciliation",
+    "intro": "Match bank lines to unpaid invoices. A line matches automatically when its reference has the invoice number and the amount is exactly the balance.",
+    "importTitle": "Import a bank statement",
+    "importHelp": "CSV with a date column, an amount column and a reference (or description) column. Debits, zero and unreadable lines are skipped. Importing the same file twice adds nothing new.",
+    "import": "Import",
+    "date": "Date",
+    "amount": "Amount",
+    "reference": "Reference",
+    "status": "Status",
+    "actions": "Actions",
+    "pickInvoice": "Choose invoice",
+    "match": "Match",
+    "ignore": "Ignore",
+    "empty": "No bank lines yet. Import a statement to start."
+  }
+}
