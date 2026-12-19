@@ -48,6 +48,7 @@ class ParentController extends Controller
                     'offers' => $a->offers->map(fn ($o) => ['id' => $o->id, 'status' => $o->status, 'body' => $o->body_en]),
                     'invoices' => $a->invoices->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status]),
                     'nextStep' => $this->nextStep($a),
+                    'correction' => $this->correction($a),
                 ]),
             ]),
             'slots' => Appointment::where('status', 'Booked')->where('starts_at', '>', now())->orderBy('starts_at')->limit(8)->get()->map(fn ($a) => [
@@ -264,6 +265,26 @@ class ParentController extends Controller
         Messaging::receive('email', $app, $guardian->email, $data['body']);
 
         return redirect('/parent')->with('success', 'Message sent to the admissions team.');
+    }
+
+    /** The open correction request, with the asked fields and documents, for the portal. */
+    private function correction(Application $a): ?array
+    {
+        $open = \App\Services\CorrectionRequests::openFor($a);
+        if (! $open) {
+            return null;
+        }
+        $labels = collect(\App\Services\CorrectionRequests::fieldsFor($a))->pluck('label', 'key');
+        $answers = $a->answers ?? [];
+
+        return [
+            'id' => $open->id,
+            'note' => $open->note,
+            'fields' => collect($open->fields)->map(fn ($k) => ['key' => $k, 'label' => $labels[$k] ?? $k, 'value' => (string) ($answers[$k] ?? '')])->values(),
+            'documents' => $a->documents->whereIn('id', array_keys($open->documents))->map(fn ($d) => [
+                'id' => $d->id, 'type' => $d->documentType->name, 'uploaded' => $d->version > ($open->documents[$d->id] ?? PHP_INT_MAX),
+            ])->values(),
+        ];
     }
 
     private function checklist(Application $a): array

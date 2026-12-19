@@ -15,6 +15,8 @@ use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\DocumentExpiryController;
 use App\Http\Controllers\AdmissionStageController;
 use App\Http\Controllers\ApplicationExportController;
+use App\Http\Controllers\CorrectionRequestController;
+use App\Http\Controllers\ParentCorrectionController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventKioskController;
@@ -88,6 +90,7 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::post('/children/{student}/draft', [ParentController::class, 'saveDraft']);
     Route::post('/children/{student}/submit', [ParentController::class, 'submit']);
     Route::post('/documents/{document}/upload', [ParentController::class, 'upload']);
+    Route::post('/corrections/{correction}', [ParentCorrectionController::class, 'resubmit']);
     Route::post('/applications/{application}/book', [ParentController::class, 'book']);
     Route::post('/offers/{offer}/respond', [ParentController::class, 'acceptOffer']);
     Route::get('/invoices/{invoice}/pay', [ParentController::class, 'checkout']);
@@ -177,6 +180,7 @@ $staffApp = function () {
     Route::get('/documents/{document}/file', [DocumentFileController::class, 'preview']);
     Route::get('/applications/{application}/documents.zip', [DocumentFileController::class, 'zip']);
     Route::get('/applications/{application}/export.pdf', [ApplicationExportController::class, 'pdf']);
+    Route::post('/applications/{application}/corrections', [CorrectionRequestController::class, 'store']);
     Route::post('/documents/{document}/expiry', [DocumentExpiryController::class, 'setExpiry']);
     Route::get('/offers/{offer}/letter', [PipelineController::class, 'offerLetter']);
     Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);

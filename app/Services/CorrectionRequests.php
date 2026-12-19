@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Application;
+use App\Models\CorrectionRequest;
+use App\Models\Document;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Asks a family to correct fields and re-upload documents. The application moves to Correction
+ * requested. The parent can change only the asked fields. Both versions stay on the request.
+ */
+class CorrectionRequests
+{
+    public const STAGE = 'Correction requested';
+
+    /** Form field keys and labels for the application, in form order. @return list<array{key: string, label: string}> */
+    public static function fieldsFor(Application $application): array
+    {
+        $form = $application->form ?? \App\Models\ApplicationForm::where('audience', 'parent')->where('status', 'published')->latest('version')->first();
+        $out = [];
+        foreach ($form?->schema['steps'] ?? [] as $step) {
+            foreach ($step['fields'] ?? [] as $field) {
+                $out[] = ['key' => $field['key'], 'label' => $field['label'] ?? $field['key']];
+            }
+        }
+
+        return $out;
+    }
+
+    /** @param list<string> $fields @param list<int> $documentIds */
+    public static function open(Application $application, array $fields, array $documentIds, string $note, ?int $userId): CorrectionRequest
+    {
+        $answers = $application->answers ?? [];
+        $known = array_unique(array_merge(array_column(self::fieldsFor($application), 'key'), array_keys($answers)));
+        $fields = array_values(array_unique(array_intersect($fields, $known)));
+        $documentIds = array_values(array_unique(array_map('intval', $documentIds)));
+        if (! $fields && ! $documentIds) {
+            throw ValidationException::withMessages(['fields' => 'Pick at least one field or document.']);
+        }
+
+        $docs = Document::where('application_id', $application->id)->whereIn('id', $documentIds)->get();
+        if ($docs->count() !== count($documentIds)) {
+            throw ValidationException::withMessages(['documents' => 'A document does not belong to this application.']);
+        }
+
+        return DB::transaction(function () use ($application, $fields, $docs, $note, $userId, $answers) {
+            $request = CorrectionRequest::create([
+                'application_id' => $application->id, 'requested_by' => $userId, 'note' => $note, 'fields' => $fields,
+                'documents' => $docs->mapWithKeys(fn (Document $d) => [$d->id => $d->version])->all(),
+                'previous_answers' => array_intersect_key($answers, array_flip($fields)),
+            ]);
+
+            // A move the rules do not allow throws here, which also undoes the request row.
+            Pipeline::move($application, self::STAGE, $userId, 'Correction requested: '.$note);
+            Activities::log($application, 'system', 'Correction requested. '.$note, $userId);
+
+            $body = "Please review and correct the details on application {$application->ref_no}: {$note}. Open the parent portal to send the corrections.";
+            Messaging::send('whatsapp', $application, null, 'Corrections needed', $body, 'correction:'.$request->id.':wa', $userId);
+            Messaging::send('email', $application, $application->family?->primary_email, 'Corrections needed', $body, 'correction:'.$request->id.':email', $userId);
+
+            return $request;
+        });
+    }
+
+    public static function openFor(Application $application): ?CorrectionRequest
+    {
+        return CorrectionRequest::where('application_id', $application->id)->where('status', 'Open')->latest('id')->first();
+    }
+
+    /**
+     * The parent sends the requested fields. Allowed only when every asked field has an answer and
+     * every asked document has a new version since the request.
+     */
+    public static function resubmit(CorrectionRequest $request, array $newAnswers): CorrectionRequest
+    {
+        $application = $request->application;
+        $missing = [];
+        foreach ($request->fields as $key) {
+            if (! isset($newAnswers[$key]) || trim((string) $newAnswers[$key]) === '') {
+                $missing[] = $key;
+            }
+        }
+        if ($missing) {
+            throw ValidationException::withMessages(['answers' => 'Please answer: '.implode(', ', $missing)]);
+        }
+
+        $stale = [];
+        foreach ($request->documents as $docId => $version) {
+            $doc = Document::find($docId);
+            if (! $doc || $doc->version <= $version) {
+                $stale[] = (string) $docId;
+            }
+        }
+        if ($stale) {
+            throw ValidationException::withMessages(['documents' => 'Please upload every document that was asked for.']);
+        }
+
+        $sent = array_intersect_key($newAnswers, array_flip($request->fields));
+
+        return DB::transaction(function () use ($request, $application, $sent) {
+            $application->update(['answers' => array_merge($application->answers ?? [], $sent)]);
+            $request->update(['status' => 'Resubmitted', 'new_answers' => $sent, 'resolved_at' => now()]);
+
+            Pipeline::move($application, 'Application Submitted', null, 'Parent sent the corrections');
+            Activities::log($application, 'system', 'Parent sent the requested corrections.');
+
+            return $request;
+        });
+    }
+}

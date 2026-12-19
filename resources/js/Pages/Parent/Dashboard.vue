@@ -21,6 +21,16 @@ function upload(doc, e) {
     if (!file) return;
     router.post(`/parent/documents/${doc.id}/upload`, { file }, { forceFormData: true, preserveScroll: true });
 }
+const correctionForms = {};
+function formFor(c) {
+    if (!correctionForms[c.id]) {
+        correctionForms[c.id] = useForm({ answers: Object.fromEntries(c.fields.map((f) => [f.key, f.value])) });
+    }
+    return correctionForms[c.id];
+}
+function sendCorrection(c) {
+    formFor(c).post(`/parent/corrections/${c.id}`, { preserveScroll: true });
+}
 function respond(offer, decision) {
     router.post(`/parent/offers/${offer.id}/respond`, { decision }, { preserveScroll: true });
 }
@@ -76,6 +86,20 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
 
                         <div v-if="app.stage === 'Application Started'" class="flex flex-wrap gap-2">
                             <Link :href="`/parent/children/${child.id}/apply`" class="btn-primary">{{ $t('parentPortal.dashboard.continueApplication') }}</Link>
+                        </div>
+
+                        <div v-if="app.correction" class="space-y-3 rounded-lg border border-brand-accent p-3 text-sm">
+                            <div class="font-semibold">Corrections requested</div>
+                            <p class="whitespace-pre-line text-xs">{{ app.correction.note }}</p>
+                            <form class="space-y-3" @submit.prevent="sendCorrection(app.correction)">
+                                <div v-for="f in app.correction.fields" :key="f.key">
+                                    <label class="label" :for="`corr-${app.correction.id}-${f.key}`">{{ f.label }}</label>
+                                    <input :id="`corr-${app.correction.id}-${f.key}`" v-model="formFor(app.correction).answers[f.key]" class="input" required />
+                                </div>
+                                <div v-for="d in app.correction.documents" :key="d.id" class="text-xs text-muted">{{ d.type }}: {{ d.uploaded ? 'uploaded, thank you' : 'please upload a new copy below' }}</div>
+                                <div v-if="formFor(app.correction).errors.answers || formFor(app.correction).errors.documents" class="text-brand-danger">{{ formFor(app.correction).errors.answers ?? formFor(app.correction).errors.documents }}</div>
+                                <button class="btn-primary" :disabled="formFor(app.correction).processing">Send corrections</button>
+                            </form>
                         </div>
 
                         <div v-if="app.documents.length" class="space-y-2">

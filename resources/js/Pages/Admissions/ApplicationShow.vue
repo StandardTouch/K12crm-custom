@@ -21,12 +21,20 @@ async function reveal(key) {
 }
 const props = defineProps({
     app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
-    histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, transitions: Array,
+    histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, corrections: Array, requestable: Object, transitions: Array,
     canApprove: Boolean, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
 });
 
 const reject = ref({});
 const decisionReason = ref('');
+const correctionForm = useForm({ fields: [], documents: [], note: '' });
+const canEditApplication = computed(() => !!page.props.auth?.can?.['applications.edit']);
+function requestCorrection() {
+    correctionForm.post(`/applications/${props.app.id}/corrections`, {
+        preserveScroll: true,
+        onSuccess: () => correctionForm.reset(),
+    });
+}
 const reviewForm = useForm({ academic: 7, readiness: 7, fit: 7, recommendation: 'Accept', comment: '' });
 const reviewerIds = ref([]);
 const summary = ref(props.aiSummary);
@@ -121,6 +129,36 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                         </dl>
                     </div>
                     <div v-if="!form" class="text-sm text-muted">{{ $t('admissions.show.publishHint') }}</div>
+                </div>
+
+                <!-- Corrections -->
+                <div class="card space-y-3">
+                    <h2 class="font-semibold">Corrections</h2>
+                    <div v-for="c in corrections" :key="c.id" class="rounded-lg border border-line p-3 text-sm">
+                        <div class="flex flex-wrap justify-between gap-2"><span class="font-semibold">{{ c.status === 'Open' ? 'Open' : 'Resubmitted' }}</span><span class="text-xs text-muted">{{ c.at }}<span v-if="c.resolved"> · resolved {{ c.resolved }}</span></span></div>
+                        <div class="mt-1">{{ c.note }}</div>
+                        <div v-if="c.fields.length" class="mt-1 text-xs text-muted">Fields: {{ c.fields.join(', ') }}</div>
+                        <div v-if="c.documents" class="text-xs text-muted">Documents asked again: {{ c.documents }}</div>
+                    </div>
+                    <div v-if="!corrections.length" class="text-sm text-muted">No correction requests.</div>
+
+                    <form v-if="canEditApplication && (requestable.fields.length || requestable.documents.length)" class="space-y-3 border-t border-line pt-3" @submit.prevent="requestCorrection">
+                        <div v-if="requestable.fields.length">
+                            <div class="label">Fields the family should correct</div>
+                            <div class="grid gap-1 md:grid-cols-2">
+                                <label v-for="f in requestable.fields" :key="f.key" class="flex items-center gap-2 text-sm"><input v-model="correctionForm.fields" type="checkbox" :value="f.key" /> {{ f.label }}</label>
+                            </div>
+                        </div>
+                        <div v-if="requestable.documents.length">
+                            <div class="label">Documents to upload again</div>
+                            <div class="grid gap-1 md:grid-cols-2">
+                                <label v-for="d in requestable.documents" :key="d.id" class="flex items-center gap-2 text-sm"><input v-model="correctionForm.documents" type="checkbox" :value="d.id" /> {{ d.type }}</label>
+                            </div>
+                        </div>
+                        <div><label class="label" for="cnote">What needs to change</label><textarea id="cnote" v-model="correctionForm.note" class="input" rows="2" required /></div>
+                        <div v-if="correctionForm.errors.fields || correctionForm.errors.documents" class="text-sm text-brand-danger">{{ correctionForm.errors.fields ?? correctionForm.errors.documents }}</div>
+                        <button class="btn-primary" :disabled="correctionForm.processing || !correctionForm.note">Request correction</button>
+                    </form>
                 </div>
 
                 <!-- Documents -->
