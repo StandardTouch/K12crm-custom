@@ -50,8 +50,10 @@ use App\Http\Controllers\ReenrolmentController;
 use App\Http\Controllers\ReenrolmentParentController;
 use App\Http\Controllers\ParentPagesController;
 use App\Http\Controllers\AlumniController;
+use App\Http\Controllers\ForecastAccuracyController;
 use App\Http\Controllers\CalendarConnectionController;
 use App\Http\Controllers\CalendarWebhookController;
+use App\Http\Controllers\VoiceAgentController;
 use App\Http\Controllers\AlumniEventController;
 use App\Http\Controllers\PublicAlumniRsvpController;
 use App\Http\Controllers\SavedReplyController;
@@ -106,6 +108,7 @@ Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function 
     Route::post('/hooks/meta-whatsapp', [WebhookController::class, 'whatsapp']);
     Route::post('/hooks/google-calendar', [CalendarWebhookController::class, 'google']);
     Route::post('/hooks/microsoft-calendar', [CalendarWebhookController::class, 'microsoft']);
+    Route::post('/hooks/voice-agent', [VoiceAgentController::class, 'webhook']);
 });
 
 // Parent portal login. Guard: parent.
@@ -289,6 +292,7 @@ $staffApp = function () {
     Route::post('/inbox/send', [InboxController::class, 'send']);
     Route::post('/inbox/messages/{message}/tick', [InboxController::class, 'tick']);
     Route::post('/inbox/messages/{message}/ticket', [InboxController::class, 'makeTicket']);
+    Route::post('/inbox/ai-replies', [InboxController::class, 'aiReplies']);
     Route::post('/dev/whatsapp', [InboxController::class, 'simulateWhatsapp']);
     Route::post('/dev/call', [InboxController::class, 'simulateCall']);
     Route::post('/dev/lead', [InboxController::class, 'simulateLead']);
@@ -329,6 +333,7 @@ $staffApp = function () {
     Route::post('/tag-suggestions/{suggestion}', [AiSalesController::class, 'suggestionDecide']);
     Route::post('/ai/role-play', [AiSalesController::class, 'rolePlay']);
     Route::get('/ai/manager-review', [AiSalesController::class, 'managerReview']);
+    Route::get('/ai/forecast-accuracy', [ForecastAccuracyController::class, 'show']);
     Route::post('/inquiries/{inquiry}/autopilot', [AiSalesController::class, 'autopilotEnable']);
     Route::post('/autopilot/{channel}/stop', [AiSalesController::class, 'autopilotStop']);
     Route::post('/playbooks', [AiSalesController::class, 'playbookStore']);
@@ -353,6 +358,8 @@ $staffApp = function () {
     Route::get('/group', [GroupController::class, 'index']);
     Route::post('/alumni', [AlumniController::class, 'store']);
     Route::post('/alumni/from-leaver/{record}', [AlumniController::class, 'fromLeaver']);
+    Route::get('/voice-agent', [VoiceAgentController::class, 'index']);
+    Route::post('/voice-agent', [VoiceAgentController::class, 'save']);
     Route::get('/calendar/connections', [CalendarConnectionController::class, 'index']);
     Route::post('/calendar/connections/settings', [CalendarConnectionController::class, 'saveSettings']);
     Route::get('/calendar/connect/{provider}', [CalendarConnectionController::class, 'connect']);

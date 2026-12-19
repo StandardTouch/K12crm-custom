@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import ReplyPicker from '../../Components/ReplyPicker.vue';
 
 const { t } = useI18n();
-const props = defineProps({ channel: String, messages: Array, counts: Object, calls: Array, canSend: Boolean, canTicket: Boolean });
+const props = defineProps({ channel: String, messages: Array, counts: Object, calls: Array, canSend: Boolean, canTicket: Boolean, aiReplies: Object });
 const form = useForm({ channel: props.channel, body: '', to: '' });
 
 function tab(c) {
@@ -14,6 +14,9 @@ function tab(c) {
 function send() {
     form.channel = props.channel;
     form.post('/inbox/send', { preserveScroll: true, onSuccess: () => form.reset('body') });
+}
+function toggleAiReplies() {
+    router.post('/inbox/ai-replies', { enabled: !props.aiReplies.enabled }, { preserveScroll: true });
 }
 function makeTicket(m) {
     router.post(`/inbox/messages/${m.id}/ticket`, {}, { preserveScroll: true });
@@ -45,6 +48,7 @@ const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ ' + t
                         <div class="max-w-[75%] rounded-xl p-3 text-sm" :class="m.direction === 'out' ? 'bg-brand-primary/10' : 'bg-canvas'">
                             <div v-if="m.subject" class="text-xs font-semibold">{{ m.subject }}</div>
                             <div class="whitespace-pre-line">{{ m.body }}</div>
+                            <span v-if="m.aiGenerated" class="mt-1 inline-block rounded bg-brand-accent/30 px-1.5 text-[10px] font-bold">{{ $t('replies.aiLabel') }}</span>
                             <div class="mt-1 flex items-center justify-end gap-2 text-[11px] text-muted">
                                 <span>{{ m.at }}</span>
                                 <span v-if="m.direction === 'out'">{{ tickMark(m.status) }}</span>
@@ -61,6 +65,15 @@ const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ ' + t
                     <div class="flex-1"><ReplyPicker v-model="form.body" :rows="1" required /></div>
                     <button class="btn-primary">{{ $t('inbox.send') }}</button>
                 </form>
+            </div>
+
+            <div class="card space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="font-semibold">{{ $t('replies.aiToggle') }}</div>
+                    <span class="text-xs font-semibold" :class="aiReplies.enabled ? 'text-brand-primary' : 'text-muted'">{{ aiReplies.enabled ? $t('replies.aiOn') : $t('replies.aiOff') }}</span>
+                </div>
+                <p class="text-xs text-muted">{{ $t('replies.aiToggleHelp') }}</p>
+                <button v-if="aiReplies.canToggle" class="btn" @click="toggleAiReplies">{{ aiReplies.enabled ? $t('replies.aiOff') : $t('replies.aiOn') }}</button>
             </div>
 
             <div class="card space-y-2">

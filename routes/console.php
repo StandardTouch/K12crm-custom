@@ -50,3 +50,5 @@ Schedule::command('inquiries:overdue')->everyFifteenMinutes()->name('check-overd
 
 Schedule::command('reports:send')->everyFifteenMinutes()->name('report-schedules');
 Schedule::command('calendar:sync')->everyFifteenMinutes()->name('calendar-sync');
+Schedule::command('forecast:snapshot')->dailyAt('01:30')->name('forecast-snapshot');
+Schedule::command('forecast:backtest')->dailyAt('02:00')->name('forecast-backtest');

@@ -19,6 +19,11 @@
         "mergeHint": "Fills in automatically: family name and school name.",
         "save": "Save reply",
         "remove": "Remove",
-        "empty": "No saved replies yet."
+        "empty": "No saved replies yet.",
+        "aiLabel": "AI",
+        "aiToggle": "AI replies after hours",
+        "aiToggleHelp": "When the school is closed, the AI answers families who already have a lead, using the knowledge base. Handover words and questions it cannot answer go to staff. Every AI reply is labelled AI.",
+        "aiOn": "On",
+        "aiOff": "Off"
     }
 }

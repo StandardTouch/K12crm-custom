@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Inquiry;
+use App\Services\AiWhatsAppReplies;
 use App\Models\Message;
 use App\Models\School;
 use App\Models\WebhookEvent;
@@ -67,6 +68,7 @@ class ProcessWhatsAppEvent implements ShouldQueue
             ? Inquiry::where('phone', $e164)->orWhere('phone', ltrim($e164, '+'))->latest('id')->first()
             : null;
 
+        $known = (bool) $inquiry;
         if (!$inquiry) {
             // A stranger who writes in becomes a silent lead. No reply is sent automatically.
             $result = LeadIntake::create([
@@ -79,7 +81,11 @@ class ProcessWhatsAppEvent implements ShouldQueue
         }
 
         if ($inquiry) {
-            Messaging::receive('whatsapp', $inquiry, $from, (string) ($event->payload['body'] ?? ''));
+            $message = Messaging::receive('whatsapp', $inquiry, $from, (string) ($event->payload['body'] ?? ''));
+            // Only families who were already known get an after-hours AI answer (strangers stay silent).
+            if ($known) {
+                AiWhatsAppReplies::maybeReply($message, $inquiry);
+            }
         }
     }
 }

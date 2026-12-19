@@ -80,7 +80,7 @@ it('forecast backtest runs and says probabilities stay hidden on a small sample'
     inquiryIn($school);
     Tenant::clear();
 
-    $this->artisan('forecast:backtest', ['--school' => $school->id, '--days' => 0])
+    $this->artisan('forecast:backtest', ['--school' => $school->id])
         ->expectsOutputToContain('Sample too small')
         ->assertExitCode(0);
 });
