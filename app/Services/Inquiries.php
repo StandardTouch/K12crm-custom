@@ -51,7 +51,7 @@ class Inquiries
             'score' => self::score($data, $source),
         ]);
 
-        $inquiry->update(['assignee_id' => Assignment::next($schoolId, $inquiry->campus_id)]);
+        $inquiry->update(['assignee_id' => Assignment::forLead($inquiry)]);
         Attribution::record($inquiry, $source, $data['utm_campaign'] ?? null);
 
         Activities::log($inquiry, 'system', $silent
