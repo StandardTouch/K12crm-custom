@@ -86,7 +86,7 @@ it('embeds image documents, lists PDFs, and leaves out confidential ones without
 
     expect($officer['documents'])->toHaveCount(1)
         ->and($officer['documents'][0]['src'])->toStartWith('data:image/png;base64,')
-        ->and(collect($officer['listed'])->pluck('note')->all())->toContain('PDF in the application ZIP: birth.pdf', 'Not included: confidential')
+        ->and(collect($officer['listed'])->pluck('note')->all())->toContain('Added after this page: birth.pdf', 'Not included: confidential')
         ->and($manager['documents'])->toHaveCount(2);
 });
 
