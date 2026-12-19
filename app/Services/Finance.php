@@ -34,6 +34,7 @@ class Finance
                 'total_minor' => $subtotal + $vat,
                 'status' => 'Unpaid',
                 'issued_at' => now(),
+                'due_on' => now()->addDays(PaymentReminders::TERM_DAYS)->toDateString(),
             ]);
 
             foreach ($items as $item) {
@@ -79,6 +80,14 @@ class Finance
 
             return $payment;
         });
+    }
+
+    /** Sets the date a single invoice is due. Instalment plans keep their own dates. */
+    public static function setDueDate(Invoice $invoice, string $date): Invoice
+    {
+        $invoice->update(['due_on' => $date]);
+
+        return $invoice;
     }
 
     public static function refund(Payment $payment): Payment

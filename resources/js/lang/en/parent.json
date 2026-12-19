@@ -22,6 +22,7 @@
       "continueApplication": "Continue application",
       "documents": "Documents",
       "upload": "Upload",
+      "expiry": "Expiry date",
       "admissionOffer": "Admission offer · {status}",
       "acceptOffer": "Accept offer",
       "decline": "Decline",

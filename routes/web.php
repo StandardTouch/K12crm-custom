@@ -276,6 +276,7 @@ $staffApp = function () {
     Route::post('/finance/rules', [FeeRulesController::class, 'store']);
     Route::post('/invoices/{invoice}/plan', [FeeRulesController::class, 'plan']);
     Route::post('/invoices/{invoice}/pay', [FinanceController::class, 'manualPayment']);
+    Route::post('/invoices/{invoice}/due-date', [FinanceController::class, 'setDueDate']);
     Route::post('/payments/{payment}/refund', [FinanceController::class, 'refund']);
     Route::get('/finance/reconciliation', [BankReconciliationController::class, 'index']);
     Route::post('/finance/reconciliation/import', [BankReconciliationController::class, 'import']);

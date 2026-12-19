@@ -19,6 +19,10 @@ function credit(inv) {
     if (!amount) return;
     router.post(`/invoices/${inv.id}/credit-notes`, { reason, lines: [{ description: reason, amount }] }, { preserveScroll: true });
 }
+function setDue(inv, due) {
+    if (!due) return;
+    router.post(`/invoices/${inv.id}/due-date`, { due_on: due }, { preserveScroll: true });
+}
 function markPaid(inv) {
     router.post(`/invoices/${inv.id}/pay`, { method: pay.method, reference: pay.reference || 'MAN-' + inv.number }, { preserveScroll: true });
 }
@@ -61,11 +65,12 @@ function refund(p) {
                     <tbody>
                         <tr v-for="i in invoices" :key="i.id" class="border-t border-line">
                             <td class="td font-mono text-xs">{{ i.number }}</td><td class="td">{{ i.student }}</td><td class="td">{{ i.total }}<div class="text-xs text-muted">{{ $t('finance.vat', { vat: i.vat }) }}</div></td>
-                            <td class="td">{{ i.status }}<div class="text-xs text-muted">Balance {{ i.balance }} · <a :href="`/families/${i.family_id}/statement.pdf`" class="text-brand-primary underline">Family statement</a></div>
+                            <td class="td">{{ i.status }}<div class="text-xs text-muted">Due {{ i.due_on || 'not set' }} · Balance {{ i.balance }} · <a :href="`/families/${i.family_id}/statement.pdf`" class="text-brand-primary underline">Family statement</a></div>
                                 <div v-for="c in i.credit_notes" :key="c.id" class="text-xs"><a :href="`/credit-notes/${c.id}/pdf`" class="text-brand-primary underline">{{ c.number }}</a> · {{ c.total }}</div>
                             </td>
                             <td class="td text-end">
                                 <button v-if="i.status === 'Unpaid'" class="btn-ghost text-xs" @click="markPaid(i)">{{ $t('finance.recordManual') }}</button>
+                                <input type="date" class="input py-1 text-xs" :value="i.due_on" :aria-label="'Due date for ' + i.number" @change="setDue(i, $event.target.value)" />
                                 <button class="btn-ghost text-xs" @click="credit(i)">Credit note</button>
                             </td>
                         </tr>
