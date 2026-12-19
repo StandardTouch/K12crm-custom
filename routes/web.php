@@ -20,6 +20,7 @@ use App\Http\Controllers\ApplicationExportController;
 use App\Http\Controllers\AppointmentCalendarController;
 use App\Http\Controllers\OfferConditionController;
 use App\Http\Controllers\ParentRecoveryController;
+use App\Http\Controllers\CreditNoteController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\ParentCorrectionController;
 use App\Http\Controllers\PublicReferenceController;
@@ -245,6 +246,8 @@ $staffApp = function () {
     Route::post('/invoices/{invoice}/plan', [FeeRulesController::class, 'plan']);
     Route::post('/invoices/{invoice}/pay', [FinanceController::class, 'manualPayment']);
     Route::post('/payments/{payment}/refund', [FinanceController::class, 'refund']);
+    Route::post('/invoices/{invoice}/credit-notes', [CreditNoteController::class, 'store']);
+    Route::get('/credit-notes/{creditNote}/pdf', [CreditNoteController::class, 'pdf']);
 
     Route::get('/inbox', [InboxController::class, 'index']);
     Route::post('/inbox/send', [InboxController::class, 'send']);
