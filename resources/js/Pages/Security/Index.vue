@@ -2,7 +2,9 @@
 import AppLayout from '../../Components/AppLayout.vue';
 import axios from 'axios';
 import { ref, computed } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
+
+const canAudit = computed(() => !!usePage().props.auth?.can?.['security.audit']);
 
 const props = defineProps({ twoFactorEnabled: Boolean, sessionIdleMinutes: Number });
 
@@ -94,6 +96,7 @@ async function changePassword() {
         <div>
             <h1 class="text-2xl font-bold">{{ $t('security.title') }}</h1>
             <p class="text-sm text-muted">{{ $t('security.subtitle') }}</p>
+            <Link v-if="canAudit" href="/security/access-log" class="btn-ghost mt-2 inline-block">{{ $t('accessLog.title') }}</Link>
         </div>
 
         <p v-if="notice" class="rounded-lg bg-brand-info/20 p-3 text-sm">{{ notice }}</p>

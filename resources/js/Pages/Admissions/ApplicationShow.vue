@@ -1,7 +1,7 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import StageBadge from '../../Components/StageBadge.vue';
-import { Link, router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import axios from 'axios';
@@ -10,6 +10,14 @@ const { t, te } = useI18n();
 const slug = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const tr = (group, v) => (v && te(`admissions.${group}.${slug(v)}`) ? t(`admissions.${group}.${slug(v)}`) : v);
 
+const page = usePage();
+const canViewSensitive = computed(() => !!page.props.auth?.can?.['students.view_sensitive']);
+const revealed = ref({});
+async function reveal(key) {
+    // The server logs every reveal; the value stays on this page only.
+    const { data } = await axios.post(`/applications/${props.app.id}/sensitive/${key}`);
+    revealed.value = { ...revealed.value, [key]: data.value };
+}
 const props = defineProps({
     app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
     histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, transitions: Array,
@@ -100,7 +108,14 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                         <dl class="grid gap-2 md:grid-cols-2">
                             <div v-for="f in step.fields" :key="f.key" class="rounded-lg bg-canvas p-2">
                                 <dt class="text-xs text-muted">{{ f.label }}<span v-if="f.sensitive"> · {{ $t('admissions.show.private') }}</span></dt>
-                                <dd class="text-sm">{{ f.sensitive ? '•••• ' + $t('admissions.show.hidden') : (answers[f.key] ?? '—') }}</dd>
+                                <dd class="text-sm">
+                                    <template v-if="f.sensitive">
+                                        <span v-if="revealed[f.key] !== undefined">{{ revealed[f.key] ?? '—' }}</span>
+                                        <span v-else>•••• {{ $t('admissions.show.hidden') }}</span>
+                                        <button v-if="canViewSensitive && revealed[f.key] === undefined" type="button" class="btn-ghost ms-2 text-xs" @click="reveal(f.key)">{{ $t('admissions.show.reveal') }}</button>
+                                    </template>
+                                    <template v-else>{{ answers[f.key] ?? '—' }}</template>
+                                </dd>
                             </div>
                         </dl>
                     </div>
