@@ -1,6 +1,6 @@
 # Phase 4 implementation plan
 
-Status: approved by Hamzah 19 Dec 2026 10:58 UTC with all defaults, except iSAMS and PowerSchool are dropped. Planned on Opus, coded on Haiku (claude-haiku-5-5).
+Status: approved by Hamzah 19 Dec 2026 10:58 UTC with all defaults, except iSAMS, PowerSchool and giving records are dropped (Hamzah, 19 Dec 10:59 UTC). Planned on Opus, coded on Haiku (claude-haiku-5-5).
 Scope: the 48 items tagged "Coming" in the Alpheya client feature list (client-feature-list/Standard-Touch-School-CRM-Feature-List-Alpheya.pdf).
 Base: main at 9b0479c (Phase 2 and 3 partly merged). This plan sits on top of docs/phase2-3-plan.md and follows its ground rules (section 1 there): school_id + BelongsToSchool on every table, permissions checked on the server, drivers with Fake and Null, Arabic keys and 390 px check on every screen, a DemoData section per feature, Pest tests with an isolation check in every file.
 
@@ -89,15 +89,14 @@ Split agreed with the "Plan and build Phase 2 and Phase 3" thread on 19 Dec:
 1. **Scheduled reports.** On a saved report: daily, weekly (day), monthly (date), time, recipients (staff in the school), format Excel (.xlsx via `openspout/openspout`) or PDF. Scheduled `reports:send`; runs as the report owner so scope and permissions apply. Sent through the system mailer **[assumed]**.
 2. **Group-wide reports.** Report builder gets a "All schools in group" scope for users with `group.view`, running per school with the tenant scope and merging, with a school column. Campus restrictions still apply.
 
-### P4.9 Support and alumni
+### P4.9 Support and alumni (giving records dropped)
 1. **Message to ticket.** "Make ticket" on an inbox message: creates a ticket with the message as the first entry, links the family, keeps the conversation linked.
 2. **Saved replies.** `saved_replies` (title, body_en, body_ar, shortcut, shared or personal, category). Picker in the inbox and ticket composer, typing "/" searches; merge fields filled.
 3. **Alumni events and invitations.** `alumni_events` and `alumni_event_invites` (invited, opened, registered, attended). Invite by audience (year, tag), RSVP link, check-in list at the event.
-4. **Giving records.** `pledges` and `gifts` (alumnus or family, campaign, amount, currency, date, method, note). Gift campaigns with goal and progress. No online giving and no tax receipts **[assumed]**.
 
 ### P4.10 Integrations
 1. **Google Calendar and Outlook.** Each staff member connects their own calendar by OAuth (Google, Microsoft Graph). Tours and interviews are pushed as events; changes and deletes in the external calendar flow back by webhook (Google push channels, Graph subscriptions) and a 15-minute catch-up sync. Busy times block booking slots. Needs a Google Cloud OAuth client and an Azure app registration, entered in Settings; blank until then.
-2. ~~iSAMS and PowerSchool~~: dropped by Hamzah (19 Dec). The generic SIS CSV and webhook drivers stay.
+2. ~~iSAMS and PowerSchool~~: dropped by Hamzah (19 Dec). Not built, no code or screens. The generic SIS CSV and webhook drivers stay (Phase 2/3).
 
 ### P4.11 AI
 1. **Unifonic and Twilio WhatsApp**. Replace `BspStub` with real drivers behind the same channel interface.
@@ -111,9 +110,13 @@ Split agreed with the "Plan and build Phase 2 and Phase 3" thread on 19 Dec:
 Foundations → P4.1 → P4.2 → P4.3 → P4.5 → P4.4 → P4.6 → P4.9 → P4.7 → P4.8 → P4.11 → P4.10.
 Features that need no outside account go first so each merge is usable on the live site at once. One PR per section, merged into main after tests pass (deploys live over SSH), each pushed with a clear name. Coding on claude-haiku-5-5, no stopping until done, questions kept for the end.
 
-## 4. New permissions
+## 4. Dropped
 
-`roles.manage`, `security.audit`, `inquiries.merge`, `documents.bulk_download`, `references.request`, `sections.edit`, `calls.dial`, `calls.listen` (if missing), `telephony.manage`, `audiences.manage`, `reports.schedule`, `reports.group`, `alumni.events`, `giving.view|edit`, `calendar.sync`.
+Giving records (pledges, gifts, gift campaigns) and iSAMS/PowerSchool connectors. Not built, no code, screens, tables or permissions.
+
+## 4a. New permissions
+
+`roles.manage`, `security.audit`, `inquiries.merge`, `documents.bulk_download`, `references.request`, `sections.edit`, `calls.dial`, `calls.listen` (if missing), `telephony.manage`, `audiences.manage`, `reports.schedule`, `reports.group`, `alumni.events`, `calendar.sync`.
 
 ## 5. New scheduled commands
 
