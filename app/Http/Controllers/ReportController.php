@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\XlsxWriter;
 use App\Models\Application;
 use App\Services\AdmissionStages;
 use App\Models\Campus;
@@ -51,6 +52,12 @@ class ReportController extends Controller
         $this->must('reports.export');
         abort_unless(isset(self::REPORTS[$report]), 404);
         [$headers, $rows] = $this->build($report);
+
+        if ($request->query('format') === 'xlsx') {
+            return response()->streamDownload(function () use ($headers, $rows) {
+                echo XlsxWriter::make($headers, $rows, $report);
+            }, $report.'-'.now()->format('Ymd').'.xlsx', ['Content-Type' => XlsxWriter::MIME]);
+        }
 
         return response()->streamDownload(function () use ($headers, $rows) {
             $out = fopen('php://output', 'w');

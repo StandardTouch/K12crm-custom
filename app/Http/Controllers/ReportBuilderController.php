@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\XlsxWriter;
 use App\Models\SavedReport;
 use App\Services\AiReport;
 use App\Services\GovExport;
@@ -89,6 +90,12 @@ class ReportBuilderController extends Controller
             $result = ReportBuilder::runForGroup($definition);
         } else {
             $result = ReportBuilder::run($definition);
+        }
+
+        if ($request->query('format') === 'xlsx') {
+            return response()->streamDownload(function () use ($result) {
+                echo XlsxWriter::make($result['headers'], $result['rows'], 'Report');
+            }, 'report.xlsx', ['Content-Type' => XlsxWriter::MIME]);
         }
 
         return response()->streamDownload(function () use ($result) {

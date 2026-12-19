@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\XlsxWriter;
 use App\Models\ReportSchedule;
 use App\Models\ReportScheduleRun;
 use App\Models\SavedReport;
@@ -101,7 +102,11 @@ class ReportScheduleController extends Controller
 
         return response()->streamDownload(function () use ($run) {
             echo Storage::disk('local')->get($run->path);
-        }, $name, ['Content-Type' => $run->format === 'pdf' ? 'application/pdf' : 'text/csv; charset=UTF-8']);
+        }, $name, ['Content-Type' => match ($run->format) {
+            'pdf' => 'application/pdf',
+            'xlsx' => XlsxWriter::MIME,
+            default => 'text/csv; charset=UTF-8',
+        }]);
     }
 
     /** Staff in this school who can view reports (recipients must be able to open the file). */
