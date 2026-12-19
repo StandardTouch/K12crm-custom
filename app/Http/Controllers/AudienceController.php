@@ -13,13 +13,16 @@ class AudienceController extends Controller
         $this->must('marketing.edit');
         $data = $request->validate([
             'name' => 'required|string|max:120',
+            'entity' => 'nullable|in:'.implode(',', Audiences::ENTITIES),
             'source' => 'nullable|string|max:40',
             'status' => 'nullable|string|max:40',
+            'stage' => 'nullable|string|max:40',
+            'outstanding' => 'nullable|boolean',
         ]);
 
         Audience::create([
             'name' => $data['name'],
-            'entity' => 'inquiries',
+            'entity' => $data['entity'] ?? 'inquiries',
             'filters' => Audiences::clean($data),
             'created_by' => $request->user()?->id,
         ]);

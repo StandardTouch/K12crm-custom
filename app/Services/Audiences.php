@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Audience;
 use App\Models\ContactPreference;
+use App\Models\Family;
 use App\Models\Inquiry;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -15,11 +16,26 @@ use Illuminate\Database\Eloquent\Builder;
 class Audiences
 {
     public const FILTERS = ['source', 'status'];
+    /** Family audiences filter on the stage of an application, and on whether an invoice is unpaid. */
+    public const FAMILY_FILTERS = ['stage', 'outstanding'];
+    public const ENTITIES = ['inquiries', 'families'];
     public const CLOSED = ['Enrolled', 'Lost'];
 
-    /** The leads an audience matches, before opt-outs. */
-    public static function query(array $filters): Builder
+    /** The leads (or families) an audience matches, before opt-outs. */
+    public static function query(array $filters, string $entity = 'inquiries'): Builder
     {
+        if ($entity === 'families') {
+            $query = Family::query();
+            if (! empty($filters['stage'])) {
+                $query->whereHas('applications', fn ($q) => $q->where('stage', $filters['stage']));
+            }
+            if (! empty($filters['outstanding'])) {
+                $query->whereHas('applications.invoices', fn ($q) => $q->where('status', 'Unpaid'));
+            }
+
+            return $query;
+        }
+
         $query = Inquiry::query()->whereNotIn('status', self::CLOSED);
 
         foreach (self::FILTERS as $field) {
@@ -32,27 +48,28 @@ class Audiences
     }
 
     /** @return array{matching: int, with_phone: int, with_email: int, opted_out: int} */
-    public static function preview(array $filters): array
+    public static function preview(array $filters, string $entity = 'inquiries'): array
     {
-        $leads = self::query($filters)->get(['phone', 'email']);
+        [$phone, $email] = $entity === 'families' ? ['primary_phone', 'primary_email'] : ['phone', 'email'];
+        $rows = self::query($filters, $entity)->get([$phone, $email]);
         $optedOut = ContactPreference::pluck('contact')->flip();
 
         return [
-            'matching' => $leads->count(),
-            'with_phone' => $leads->whereNotNull('phone')->count(),
-            'with_email' => $leads->whereNotNull('email')->count(),
-            'opted_out' => $leads->filter(fn ($l) => $optedOut->has($l->phone) || $optedOut->has($l->email))->count(),
+            'matching' => $rows->count(),
+            'with_phone' => $rows->whereNotNull($phone)->count(),
+            'with_email' => $rows->whereNotNull($email)->count(),
+            'opted_out' => $rows->filter(fn ($r) => $optedOut->has($r->{$phone}) || $optedOut->has($r->{$email}))->count(),
         ];
     }
 
     public static function clean(array $input): array
     {
-        return collect(self::FILTERS)->mapWithKeys(fn ($f) => [$f => trim((string) ($input[$f] ?? '')) ?: null])
+        return collect(array_merge(self::FILTERS, self::FAMILY_FILTERS))->mapWithKeys(fn ($f) => [$f => trim((string) ($input[$f] ?? '')) ?: null])
             ->filter()->all();
     }
 
     public static function forBroadcast(Audience $audience): Builder
     {
-        return self::query($audience->filters ?? []);
+        return self::query($audience->filters ?? [], $audience->entity ?? 'inquiries');
     }
 }

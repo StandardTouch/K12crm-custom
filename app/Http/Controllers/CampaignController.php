@@ -23,7 +23,8 @@ class CampaignController extends Controller
             ]),
             'audiences' => \App\Models\Audience::orderBy('name')->get()->map(fn ($a) => [
                 'id' => $a->id, 'name' => $a->name, 'filters' => $a->filters ?? [],
-                'preview' => \App\Services\Audiences::preview($a->filters ?? []),
+                'entity' => $a->entity ?? 'inquiries',
+                'preview' => \App\Services\Audiences::preview($a->filters ?? [], $a->entity ?? 'inquiries'),
             ]),
             'canEdit' => (bool) auth('web')->user()?->can('marketing.edit'),
         ]);
