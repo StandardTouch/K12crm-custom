@@ -49,3 +49,4 @@ Schedule::command('documents:expiry')->dailyAt('07:00')->name('document-expiry')
 Schedule::command('inquiries:overdue')->everyFifteenMinutes()->name('check-overdue-inquiries');
 
 Schedule::command('reports:send')->everyFifteenMinutes()->name('report-schedules');
+Schedule::command('calendar:sync')->everyFifteenMinutes()->name('calendar-sync');
