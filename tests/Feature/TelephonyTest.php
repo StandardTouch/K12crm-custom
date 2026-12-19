@@ -28,3 +28,18 @@ it('turns one missed call from a stranger into one silent lead and one callback 
         ->and(Inquiry::where('source', 'phone-call')->count())->toBe(1)
         ->and(Task::where('title', 'Call back missed call')->count())->toBe(1);
 });
+
+it('writes a short summary when an answered call ends on a known lead', function () {
+    $school = makeSchool('tel-sum');
+    Tenant::set($school);
+    IntegrationSetting::create(['service' => 'telephony', 'driver' => 'ziwo', 'config' => ['secret' => 'tel-3']]);
+    $inquiry = inquiryIn($school, ['phone' => '+966501000077', 'parent_name' => 'Huda']);
+    $headers = ['X-Telephony-Secret' => 'tel-3'];
+
+    $this->post('/s/tel-sum/hooks/telephony', ['call_id' => 'c20', 'from' => '+966501000077', 'event' => 'answered'], $headers)->assertOk();
+    $this->post('/s/tel-sum/hooks/telephony', ['call_id' => 'c20', 'from' => '+966501000077', 'event' => 'ended', 'duration_s' => 125], $headers)->assertOk();
+
+    $call = Call::where('provider_call_id', 'c20')->first();
+    expect($call->subject_id)->toBe($inquiry->id)
+        ->and($call->summary)->toContain('Huda')->toContain('2 min 5 s')->toContain('follow-up');
+});
