@@ -209,6 +209,7 @@ $staffApp = function () {
     Route::post('/inquiries/{inquiry}/autopilot', [AiSalesController::class, 'autopilotEnable']);
     Route::post('/autopilot/{channel}/stop', [AiSalesController::class, 'autopilotStop']);
     Route::post('/playbooks', [AiSalesController::class, 'playbookStore']);
+    Route::put('/playbooks/{playbook}', [AiSalesController::class, 'playbookUpdate']);
     Route::post('/playbooks/{playbook}/approve', [AiSalesController::class, 'playbookApprove']);
     Route::post('/ai/ask', [AiController::class, 'ask']);
     Route::post('/ai/summary', [AiController::class, 'summarise']);

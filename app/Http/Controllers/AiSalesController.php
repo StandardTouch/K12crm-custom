@@ -257,6 +257,15 @@ class AiSalesController extends Controller
         return $this->ok(__('aiSales.saved'));
     }
 
+    public function playbookUpdate(Request $request, Playbook $playbook)
+    {
+        $this->must('settings.edit');
+        $d = $request->validate(['stage' => 'required|in:qualification,pre_tour,post_tour,fee_objection,offer_acceptance', 'title_en' => 'required|string|max:200', 'body_en' => 'required|string|max:3000', 'title_ar' => 'nullable|string|max:200', 'body_ar' => 'nullable|string|max:3000']);
+        $playbook->update($d + ['status' => 'draft', 'approved_by' => null]);
+
+        return $this->ok(__('aiSales.saved'));
+    }
+
     public function playbookApprove(Playbook $playbook)
     {
         $this->must('ai.playbooks.approve');
