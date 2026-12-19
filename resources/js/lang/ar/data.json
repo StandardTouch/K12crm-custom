@@ -1,0 +1,21 @@
+{
+  "data": {
+    "statuses": {
+      "New": "جديد", "Contacted": "تم التواصل", "Follow-up": "متابعة", "Tour Booked": "جولة مجدولة",
+      "Application Started": "بدأ الطلب", "Waitlisted": "قائمة انتظار", "Lost": "مفقود", "Enrolled": "مسجّل"
+    },
+    "sources": {
+      "website": "الموقع الإلكتروني", "whatsapp": "واتساب", "google": "جوجل", "meta": "ميتا",
+      "referral": "إحالة", "walk-in": "زيارة مباشرة", "open day": "يوم الأبواب المفتوحة", "call": "مكالمة"
+    },
+    "stages": {
+      "New Inquiry": "استفسار جديد", "Contacted": "تم التواصل", "Follow-up": "متابعة",
+      "School Visit Booked": "زيارة مدرسية مجدولة", "Application Started": "بدأ الطلب",
+      "Application Submitted": "تم تقديم الطلب", "Documents Pending": "المستندات معلقة",
+      "Assessment Scheduled": "تقييم مجدول", "Under Review": "قيد المراجعة",
+      "Admission Approved": "تم قبول الطلب", "Offer Sent": "تم إرسال العرض",
+      "Offer Accepted": "تم قبول العرض", "Payment Pending": "الدفع معلق",
+      "Registration Pending": "التسجيل معلق", "Enrolled": "مسجّل"
+    }
+  }
+}

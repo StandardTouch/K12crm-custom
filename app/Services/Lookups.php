@@ -25,7 +25,7 @@ class Lookups
         ],
     ];
 
-    /** @return array<int, array{key: string, label: string, label_en: string, label_ar: string|null}> */
+    /** @return array<int, array{key: string, label: string, label_en: string, label_ar: string|null, is_active: bool}> */
     public static function options(string $list, bool $onlyActive = true): array
     {
         $rows = self::rows($list)->when($onlyActive, fn (Collection $c) => $c->where('is_active', true))->values();
@@ -35,6 +35,7 @@ class Lookups
             'label' => app()->getLocale() === 'ar' && $r->label_ar ? $r->label_ar : $r->label_en,
             'label_en' => $r->label_en,
             'label_ar' => $r->label_ar,
+            'is_active' => (bool) $r->is_active,
         ])->all();
     }
 
