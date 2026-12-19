@@ -4,7 +4,7 @@ import { router, useForm } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 
 const props = defineProps({ campaigns: Array, audiences: Array, canEdit: Boolean });
-const audienceForm = useForm({ name: '', source: '', status: '' });
+const audienceForm = useForm({ name: '', entity: 'inquiries', source: '', status: '', stage: '', outstanding: false });
 function saveAudience() {
     audienceForm.post('/marketing/audiences', { preserveScroll: true, onSuccess: () => audienceForm.reset() });
 }
@@ -57,7 +57,7 @@ function broadcast(c) {
             <div class="font-semibold">Broadcast: {{ c.name }}</div>
             <select v-model="sends[c.id].audience_id" class="input">
                 <option value="">Or send by lead source below</option>
-                <option v-for="a in audiences" :key="a.id" :value="a.id">{{ a.name }} · {{ a.preview.matching }} leads, {{ a.preview.opted_out }} opted out</option>
+                <option v-for="a in audiences" :key="a.id" :value="a.id">{{ a.name }} · {{ a.preview.matching }} {{ a.entity === 'families' ? 'families' : 'leads' }}, {{ a.preview.opted_out }} opted out</option>
             </select>
             <input v-model="sends[c.id].source" class="input" placeholder="Lead source, for example meta-lead-ad" />
             <textarea v-model="sends[c.id].body" class="input" rows="2"></textarea>
@@ -68,7 +68,7 @@ function broadcast(c) {
                 <div class="font-semibold">Saved audiences</div>
                 <p class="text-xs text-muted">Leads that have enrolled or been lost are never included. Opted-out leads are skipped when a message is sent.</p>
                 <div v-for="a in audiences" :key="a.id" class="flex items-center justify-between text-sm">
-                    <span><strong>{{ a.name }}</strong> · {{ a.preview.matching }} leads · {{ a.preview.with_phone }} with phone · {{ a.preview.with_email }} with email · {{ a.preview.opted_out }} opted out</span>
+                    <span><strong>{{ a.name }}</strong> · {{ a.preview.matching }} {{ a.entity === 'families' ? 'families' : 'leads' }} · {{ a.preview.with_phone }} with phone · {{ a.preview.with_email }} with email · {{ a.preview.opted_out }} opted out</span>
                     <button v-if="canEdit" class="btn-ghost text-xs" @click="removeAudience(a)">Remove</button>
                 </div>
                 <div v-if="!audiences.length" class="text-sm text-muted">No audiences yet.</div>
@@ -76,8 +76,18 @@ function broadcast(c) {
             <form v-if="canEdit" class="card grid gap-2 md:grid-cols-2" @submit.prevent="saveAudience">
                 <div class="font-semibold md:col-span-2">New audience</div>
                 <input v-model="audienceForm.name" class="input md:col-span-2" placeholder="Name, for example Instagram leads still open" required />
-                <input v-model="audienceForm.source" class="input" placeholder="Lead source (optional)" />
-                <input v-model="audienceForm.status" class="input" placeholder="Lead status (optional)" />
+                <select v-model="audienceForm.entity" class="input md:col-span-2">
+                    <option value="inquiries">Leads</option>
+                    <option value="families">Families</option>
+                </select>
+                <template v-if="audienceForm.entity === 'inquiries'">
+                    <input v-model="audienceForm.source" class="input" placeholder="Lead source (optional)" />
+                    <input v-model="audienceForm.status" class="input" placeholder="Lead status (optional)" />
+                </template>
+                <template v-else>
+                    <input v-model="audienceForm.stage" class="input" placeholder="Application stage (optional)" />
+                    <label class="flex items-center gap-2 text-sm"><input v-model="audienceForm.outstanding" type="checkbox" /> Has an unpaid invoice</label>
+                </template>
                 <button class="btn-primary md:col-span-2" :disabled="audienceForm.processing">Save audience</button>
             </form>
         </div>

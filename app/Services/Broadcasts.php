@@ -28,7 +28,13 @@ class Broadcasts
         $out = ['sent' => 0, 'skipped_opt_out' => 0, 'skipped_no_contact' => 0];
 
         foreach ($leads as $lead) {
-            $to = $campaign->channel === 'email' ? $lead->email : $lead->phone;
+            // Families carry their contact on primary_phone / primary_email and their name on name.
+            $isFamily = $lead instanceof \App\Models\Family;
+            $phone = $isFamily ? $lead->primary_phone : $lead->phone;
+            $email = $isFamily ? $lead->primary_email : $lead->email;
+            $name = $isFamily ? $lead->name : $lead->parent_name;
+            $key = 'campaign:'.$campaign->id.':'.($isFamily ? 'family:' : '').$lead->id;
+            $to = $campaign->channel === 'email' ? $email : $phone;
             if (!$to) {
                 $out['skipped_no_contact']++;
                 continue;
@@ -38,7 +44,7 @@ class Broadcasts
                 continue;
             }
             $message = Messaging::send($campaign->channel, $lead, $to, $campaign->name,
-                str_replace('{parent}', $lead->parent_name, $body), 'campaign:'.$campaign->id.':'.$lead->id, $userId);
+                str_replace('{parent}', (string) $name, $body), $key, $userId);
             $out['sent'] += $message ? 1 : 0;
         }
 
