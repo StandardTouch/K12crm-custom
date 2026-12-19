@@ -88,6 +88,7 @@
       "open day": "Open day",
       "call": "Call"
     },
+    "importNoteXlsx": "Excel (.xlsx) files work directly. Only the first sheet is read.",
     "chooseReason": "Choose a reason",
     "lostNote": "Tell us more",
     "saveLost": "Save as lost"

@@ -47,3 +47,14 @@ it('serves the government export as a BOM CSV named format to confirm', function
     expect($response->headers->get('content-disposition'))->toContain('format-to-confirm');
     expect(substr($response->streamedContent(), 0, 3))->toBe("\xEF\xBB\xBF");
 });
+
+it('opens the mapped report on the builder from a plain question', function () {
+    $school = makeSchool('ask-a');
+    $admin = staffIn($school, 'School administrator');
+    Tenant::set($school);
+
+    $response = $this->actingAs($admin, 'web')->get('/report-builder/ask?question='.urlencode('how many open tickets'));
+
+    $response->assertRedirect();
+    expect($response->headers->get('Location'))->toContain('dataset=tickets')->toContain('status=Open');
+});

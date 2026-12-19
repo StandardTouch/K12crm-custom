@@ -88,6 +88,7 @@
       "open day": "يوم مفتوح",
       "call": "مكالمة هاتفية"
     },
+    "importNoteXlsx": "ملفات Excel (.xlsx) تُرفع مباشرة، ويُقرأ الورقة الأولى فقط.",
     "chooseReason": "اختر سببًا",
     "lostNote": "وضّح أكثر",
     "saveLost": "حفظ كفاقد"

@@ -28,6 +28,7 @@ class ReportBuilderController extends Controller
             'definition' => $definition,
             'result' => $definition ? ReportBuilder::run($definition) : null,
             'saved' => SavedReport::orderBy('name')->get(['id', 'name', 'dataset']),
+            'note' => $request->query('note'),
         ]);
     }
 
@@ -49,10 +50,10 @@ class ReportBuilderController extends Controller
         $request->validate(['question' => 'required|string|max:200']);
         $found = AiReport::fromQuestion($request->string('question')->toString());
         if (!$found) {
-            return back()->with('error', 'I could not map that question to a report yet. Try asking about leads, applications, payments or tickets.');
+            return redirect('/report-builder?'.http_build_query(['note' => 'I could not map that question to a report yet. Try asking about leads, applications, payments or tickets.']));
         }
 
-        return redirect('/report-builder?'.http_build_query(AiReport::query($found)))->with('success', $found['explanation']);
+        return redirect('/report-builder?'.http_build_query(AiReport::query($found) + ['note' => $found['explanation']]));
     }
 
     /** Enrolled students for government upload. Layout is pending confirmation. */

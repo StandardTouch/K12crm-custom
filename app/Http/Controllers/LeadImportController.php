@@ -28,8 +28,9 @@ class LeadImportController extends Controller
     public function upload(Request $request)
     {
         $this->must('inquiries.create');
-        $request->validate(['file' => 'required|file|mimes:csv,txt|max:5120']);
-        $id = LeadImport::store($request->file('file')->getRealPath(), Tenant::id());
+        $request->validate(['file' => 'required|file|mimes:csv,txt,xlsx|max:5120']);
+        $file = $request->file('file');
+        $id = LeadImport::store($file->getRealPath(), Tenant::id(), $file->getClientOriginalExtension());
 
         return redirect('/inquiries/import/'.$id);
     }
