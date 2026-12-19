@@ -21,9 +21,19 @@ beforeEach(function () {
         'ref_no' => 'APP-V-1', 'student_id' => $this->student->id, 'family_id' => $this->family->id,
         'campus_id' => Campus::first()->id, 'grade_id' => Grade::first()->id, 'academic_year' => '2027', 'stage' => 'School Visit Booked',
     ]);
+    // WhatsApp is only used for a template once Meta has approved it.
+    \App\Services\MessageTemplates::ensureDefaults();
+    \App\Models\MessageTemplate::where('key', 'appointment.reminder')->update(['wa_status' => 'Approved']);
     Tenant::clear();
     app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId(null);
     $this->now = Carbon::parse('2027-01-10 09:00:00', 'UTC');
+});
+
+it('falls back to SMS while the WhatsApp template is not approved', function () {
+    inSchool($this->school, fn () => \App\Models\MessageTemplate::where('key', 'appointment.reminder')->update(['wa_status' => 'Pending']));
+    bookVisit($this, $this->now->copy()->addHours(24)->addMinutes(5));
+    inSchool($this->school, fn () => AppointmentReminders::run($this->now));
+    expect(Message::withoutGlobalScopes()->where('idempotency_key', 'like', 'appt:%:24h:%')->value('channel'))->toBe('sms');
 });
 
 function bookVisit($test, Carbon $startsAt, string $status = 'Booked'): Appointment
