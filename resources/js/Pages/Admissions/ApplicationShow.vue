@@ -21,7 +21,7 @@ async function reveal(key) {
 }
 const props = defineProps({
     app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
-    histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, corrections: Array, requestable: Object, transitions: Array,
+    histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, corrections: Array, requestable: Object, references: Array, transitions: Array,
     canApprove: Boolean, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
 });
 
@@ -34,6 +34,10 @@ function requestCorrection() {
         preserveScroll: true,
         onSuccess: () => correctionForm.reset(),
     });
+}
+const referenceForm = useForm({ referee_name: '', referee_email: '' });
+function sendReference() {
+    referenceForm.post(`/applications/${props.app.id}/references`, { preserveScroll: true, onSuccess: () => referenceForm.reset() });
 }
 const reviewForm = useForm({ academic: 7, readiness: 7, fit: 7, recommendation: 'Accept', comment: '' });
 const reviewerIds = ref([]);
@@ -158,6 +162,25 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                         <div><label class="label" for="cnote">What needs to change</label><textarea id="cnote" v-model="correctionForm.note" class="input" rows="2" required /></div>
                         <div v-if="correctionForm.errors.fields || correctionForm.errors.documents" class="text-sm text-brand-danger">{{ correctionForm.errors.fields ?? correctionForm.errors.documents }}</div>
                         <button class="btn-primary" :disabled="correctionForm.processing || !correctionForm.note">Request correction</button>
+                    </form>
+                </div>
+
+                <!-- References -->
+                <div class="card space-y-3">
+                    <h2 class="font-semibold">Confidential references</h2>
+                    <div v-for="r in references" :key="r.id" class="rounded-lg border border-line p-3 text-sm">
+                        <div class="flex flex-wrap justify-between gap-2"><span class="font-semibold">{{ r.name }}</span><span class="badge">{{ r.status === 'Submitted' ? 'Received' : 'Waiting' }}</span></div>
+                        <div class="text-xs text-muted">Sent {{ r.sent }}<span v-if="r.submitted"> · received {{ r.submitted }}</span><span v-else> · link open until {{ r.expires }}</span></div>
+                        <div v-if="r.answers" class="mt-2 space-y-1">
+                            <div v-for="(a, k) in r.answers" :key="k" class="whitespace-pre-line text-xs"><span class="font-semibold">{{ k }}:</span> {{ a }}</div>
+                        </div>
+                        <div v-else-if="r.status === 'Submitted'" class="mt-1 text-xs text-muted">Answers are visible to users with confidential document access.</div>
+                    </div>
+                    <div v-if="!references.length" class="text-sm text-muted">No references requested.</div>
+                    <form v-if="canEditApplication" class="grid gap-2 border-t border-line pt-3 md:grid-cols-3" @submit.prevent="sendReference">
+                        <input v-model="referenceForm.referee_name" class="input" placeholder="Referee name" required />
+                        <input v-model="referenceForm.referee_email" type="email" class="input" placeholder="Referee email" required />
+                        <button class="btn-primary" :disabled="referenceForm.processing">Ask for a reference</button>
                     </form>
                 </div>
 

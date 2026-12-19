@@ -17,6 +17,8 @@ use App\Http\Controllers\AdmissionStageController;
 use App\Http\Controllers\ApplicationExportController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\ParentCorrectionController;
+use App\Http\Controllers\PublicReferenceController;
+use App\Http\Controllers\ReferenceController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventKioskController;
@@ -63,6 +65,8 @@ Route::post('/locale/{locale}', [AuthController::class, 'setLocale']);
 Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function () {
     Route::get('/apply', [PublicInquiryController::class, 'show']);
     Route::post('/apply', [PublicInquiryController::class, 'store']);
+    Route::get('/references/{token}', [PublicReferenceController::class, 'show']);
+    Route::post('/references/{token}', [PublicReferenceController::class, 'submit']);
     Route::get('/event/{code}', [EventKioskController::class, 'show']);
     Route::post('/event/{code}', [EventKioskController::class, 'store']);
     Route::post('/event/{code}/leave', [EventKioskController::class, 'leave']);
@@ -181,6 +185,7 @@ $staffApp = function () {
     Route::get('/applications/{application}/documents.zip', [DocumentFileController::class, 'zip']);
     Route::get('/applications/{application}/export.pdf', [ApplicationExportController::class, 'pdf']);
     Route::post('/applications/{application}/corrections', [CorrectionRequestController::class, 'store']);
+    Route::post('/applications/{application}/references', [ReferenceController::class, 'send']);
     Route::post('/documents/{document}/expiry', [DocumentExpiryController::class, 'setExpiry']);
     Route::get('/offers/{offer}/letter', [PipelineController::class, 'offerLetter']);
     Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);
