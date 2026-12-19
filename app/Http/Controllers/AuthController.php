@@ -39,28 +39,55 @@ class AuthController extends Controller
             'demoParents' => Guardian::withoutGlobalScopes()->where('is_demo', true)->where('is_primary', true)->orderBy('id')->limit(3)->get(['email', 'name'])
                 ->map(fn ($g) => ['email' => $g->email, 'name' => $g->name]),
             'status' => $request?->session()?->get('status'),
+            'schoolChoices' => $request?->session()?->get('schoolChoices'),
         ]);
     }
 
     public function parentLogin(Request $request)
     {
-        $data = $request->validate(['email' => 'required|email', 'password' => 'required']);
+        $data = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+            'school' => 'nullable|string|max:100',
+        ]);
         $key = 'parent-login|'.Str::lower($data['email']).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return back()->withErrors(['email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)])])->onlyInput('email');
         }
 
-        $guardian = Guardian::withoutGlobalScopes()->where('email', $data['email'])->first();
-        if (!$guardian || !Hash::check($data['password'], $guardian->password ?? '')) {
+        // The same email can exist in several schools. Only guardians whose password matches
+        // count, so a reused password never opens a school the parent was not asked about.
+        $matches = Guardian::withoutGlobalScopes()
+            ->with('school:id,name,slug')
+            ->where('email', $data['email'])
+            ->get()
+            ->filter(fn ($g) => $g->password && Hash::check($data['password'], $g->password))
+            ->values();
+
+        if ($data['school'] ?? null) {
+            $matches = $matches->filter(fn ($g) => optional($g->school)->slug === $data['school'])->values();
+        }
+
+        if ($matches->isEmpty()) {
             RateLimiter::hit($key, 60);
 
             return back()->withErrors(['email' => __('auth.failed')])->onlyInput('email');
         }
 
+        if ($matches->count() > 1) {
+            // Ask the parent which school to open. Nothing is signed in yet.
+            return back()->with('schoolChoices', $matches->map(fn ($g) => [
+                'slug' => optional($g->school)->slug,
+                'name' => optional($g->school)->name,
+            ])->values())->onlyInput('email');
+        }
+
+        $guardian = $matches->first();
         RateLimiter::clear($key);
         Auth::guard('parent')->login($guardian, true);
         $request->session()->regenerate();
+        $request->session()->put('school_id', $guardian->school_id);
         $request->session()->put('last_active_at', now()->timestamp);
 
         return redirect('/parent');

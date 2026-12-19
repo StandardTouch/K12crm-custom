@@ -5,6 +5,9 @@
       "email": "Email",
       "password": "Password",
       "signIn": "Sign in",
+      "chooseSchool": "This login is used at more than one school. Choose the school to open.",
+      "school": "School",
+      "openSchool": "Open this school",
       "demoParents": "Demo parents"
     },
     "dashboard": {
