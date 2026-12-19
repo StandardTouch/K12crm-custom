@@ -12,6 +12,13 @@ const pay = useForm({ method: 'bank_transfer', reference: '' });
 function addFee() {
     fee.post('/finance/fees', { preserveScroll: true, onSuccess: () => fee.reset() });
 }
+function credit(inv) {
+    const reason = window.prompt('Reason for the credit note (at least 3 characters)');
+    if (!reason || reason.length < 3) return;
+    const amount = window.prompt(`Amount to credit on ${inv.number}, before VAT`);
+    if (!amount) return;
+    router.post(`/invoices/${inv.id}/credit-notes`, { reason, lines: [{ description: reason, amount }] }, { preserveScroll: true });
+}
 function markPaid(inv) {
     router.post(`/invoices/${inv.id}/pay`, { method: pay.method, reference: pay.reference || 'MAN-' + inv.number }, { preserveScroll: true });
 }
@@ -53,9 +60,12 @@ function refund(p) {
                     <tbody>
                         <tr v-for="i in invoices" :key="i.id" class="border-t border-line">
                             <td class="td font-mono text-xs">{{ i.number }}</td><td class="td">{{ i.student }}</td><td class="td">{{ i.total }}<div class="text-xs text-muted">{{ $t('finance.vat', { vat: i.vat }) }}</div></td>
-                            <td class="td">{{ i.status }}</td>
+                            <td class="td">{{ i.status }}<div class="text-xs text-muted">Balance {{ i.balance }}</div>
+                                <div v-for="c in i.credit_notes" :key="c.id" class="text-xs"><a :href="`/credit-notes/${c.id}/pdf`" class="text-brand-primary underline">{{ c.number }}</a> · {{ c.total }}</div>
+                            </td>
                             <td class="td text-end">
                                 <button v-if="i.status === 'Unpaid'" class="btn-ghost text-xs" @click="markPaid(i)">{{ $t('finance.recordManual') }}</button>
+                                <button class="btn-ghost text-xs" @click="credit(i)">Credit note</button>
                             </td>
                         </tr>
                         <tr v-if="!invoices.length"><td class="td text-muted" colspan="5">{{ $t('finance.noInvoices') }}</td></tr>
