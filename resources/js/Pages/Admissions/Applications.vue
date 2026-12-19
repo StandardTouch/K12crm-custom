@@ -20,6 +20,7 @@ const rows = computed(() => props.applications.filter((a) =>
 <template>
     <AppLayout>
         <h1 class="text-2xl font-bold">{{ $t('nav.applications') }}</h1>
+        <a href="/documents/expiry" class="text-sm font-medium text-brand-primary underline">Document expiry</a>
         <div class="card grid gap-3 md:grid-cols-3">
             <input v-model="search" class="input" :placeholder="$t('admissions.list.search')" />
             <select v-model="stage" class="input"><option value="">{{ $t('admissions.list.allStages') }}</option><option v-for="s in [...new Set(applications.map(a => a.stage))]" :key="s" :value="s">{{ tr('stages', s) }}</option></select>
