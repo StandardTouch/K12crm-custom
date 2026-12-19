@@ -8,7 +8,8 @@ const { t, te } = useI18n();
 const slug = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const tr = (group, v) => (v && te(`admissions.${group}.${slug(v)}`) ? t(`admissions.${group}.${slug(v)}`) : v);
 
-const props = defineProps({ columns: Array, ended: Array, canApprove: Boolean, stages: Array });
+const props = defineProps({ columns: Array, ended: Array, canApprove: Boolean, stages: Array, stageLabels: Object });
+const stageName = (v) => { const custom = props.stageLabels?.[v]; return custom && custom !== v ? custom : tr('stages', v); };
 const dragging = ref(null);
 const overStage = ref(null);
 const error = ref('');
@@ -57,7 +58,7 @@ function onDrop(stage) {
                 @drop.prevent="onDrop(col.stage)"
             >
                 <div class="mb-2 flex items-center justify-between px-1">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-muted">{{ tr('stages', col.stage) }}</div>
+                    <div class="text-xs font-semibold uppercase tracking-wide text-muted">{{ stageName(col.stage) }}</div>
                     <span class="badge bg-canvas">{{ col.cards.length }}</span>
                 </div>
                 <div class="space-y-2">
@@ -79,7 +80,7 @@ function onDrop(stage) {
         <div v-if="ended.length" class="card">
             <h2 class="mb-2 font-semibold">{{ $t('admissions.pipeline.ended') }}</h2>
             <div class="flex flex-wrap gap-2">
-                <Link v-for="c in ended" :key="c.id" :href="`/applications/${c.id}`" class="badge bg-canvas px-3 py-1">{{ c.student }} · {{ tr('stages', c.stage) }}</Link>
+                <Link v-for="c in ended" :key="c.id" :href="`/applications/${c.id}`" class="badge bg-canvas px-3 py-1">{{ c.student }} · {{ stageName(c.stage) }}</Link>
             </div>
         </div>
     </AppLayout>

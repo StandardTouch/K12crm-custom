@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Services\AdmissionStages;
 use App\Models\Campus;
 use App\Models\Inquiry;
 use App\Models\Invoice;
@@ -29,7 +30,7 @@ class DashboardController extends Controller
             'conversion' => Application::count() ? round(Application::where('stage', 'Enrolled')->count() / Application::count() * 100) : 0,
         ];
 
-        $funnel = collect(Application::STAGES)->map(fn ($s) => [
+        $funnel = collect(AdmissionStages::columnKeys())->map(fn ($s) => [
             'stage' => $s,
             'count' => Application::where('stage', $s)->count(),
         ])->values();

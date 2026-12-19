@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Services\AdmissionStages;
 use App\Models\Campus;
 use App\Models\Inquiry;
 use App\Models\Invoice;
@@ -95,7 +96,7 @@ class ReportController extends Controller
             ],
             'funnel' => [
                 ['Stage', 'Applications'],
-                collect(Application::STAGES)->map(fn ($s) => [$s, Application::where('stage', $s)->count()])->all(),
+                collect(AdmissionStages::columnKeys())->map(fn ($s) => [$s, Application::where('stage', $s)->count()])->all(),
             ],
             'enrolment_by_grade' => [
                 ['Campus', 'Grade', 'Enrolled'],

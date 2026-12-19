@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToSchool;
+use App\Services\AdmissionStages;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -111,6 +112,6 @@ class Application extends Model
 
     public function canMoveTo(string $stage): bool
     {
-        return in_array($stage, self::TRANSITIONS[$this->stage] ?? [], true);
+        return AdmissionStages::allowed($this->stage, $stage);
     }
 }

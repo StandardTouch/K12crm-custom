@@ -13,6 +13,7 @@ use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\ParentController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\DocumentExpiryController;
+use App\Http\Controllers\AdmissionStageController;
 use App\Http\Controllers\ApplicationExportController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\EventController;
@@ -116,6 +117,8 @@ $staffApp = function () {
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::get('/settings/lists', [LookupController::class, 'index']);
     Route::get('/settings/curricula', [CurriculumController::class, 'index']);
+    Route::get('/settings/stages', [AdmissionStageController::class, 'index']);
+    Route::post('/settings/stages', [AdmissionStageController::class, 'save']);
     Route::get('/settings/roles', [RoleController::class, 'index']);
     Route::get('/settings/response', [ResponseRulesController::class, 'index']);
     Route::get('/settings/distribution', [AssignmentRuleController::class, 'index']);
