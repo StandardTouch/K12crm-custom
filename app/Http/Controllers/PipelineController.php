@@ -113,6 +113,16 @@ class PipelineController extends Controller
             'seat' => $this->seatInfo($application),
             'aiSummary' => Ai::summarise($application),
             'aiNext' => Ai::nextSteps($application),
+            'corrections' => \App\Models\CorrectionRequest::where('application_id', $application->id)->latest('id')->get()->map(fn ($c) => [
+                'id' => $c->id, 'note' => $c->note, 'status' => $c->status,
+                'fields' => collect($c->fields)->map(fn ($k) => collect(\App\Services\CorrectionRequests::fieldsFor($application))->firstWhere('key', $k)['label'] ?? $k)->values(),
+                'documents' => count($c->documents ?? []),
+                'at' => $c->created_at->format('d M Y H:i'), 'resolved' => $c->resolved_at?->format('d M Y H:i'),
+            ]),
+            'requestable' => [
+                'fields' => \App\Services\CorrectionRequests::fieldsFor($application),
+                'documents' => $application->documents->map(fn ($d) => ['id' => $d->id, 'type' => $d->documentType->name])->values(),
+            ],
             'officers' => User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get(['id', 'name']),
         ]);
     }
