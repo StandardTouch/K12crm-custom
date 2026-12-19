@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, reactive, ref } from 'vue';
-import { usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 
 const props = defineProps({ slug: String, schoolName: String, eventName: String, eventDate: String, code: String, campuses: Array, grades: Array, themeColors: Object });
 const page = usePage();
@@ -99,6 +99,8 @@ function online() {
     flush();
 }
 onMounted(() => {
+    // Lets the tablet install to the home screen and keep the kiosk page when the connection drops.
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     window.addEventListener('online', online);
     flush();
 });
@@ -107,6 +109,10 @@ onBeforeUnmount(() => window.removeEventListener('online', online));
 
 <template>
     <div class="min-h-screen bg-canvas" :style="style" :dir="page.props.dir">
+        <Head>
+            <link rel="manifest" :href="`/s/${slug}/event/${code}/manifest.webmanifest`" />
+            <meta name="theme-color" content="#8E3A9D" />
+        </Head>
         <header class="bg-white px-4 py-4 shadow-sm">
             <div class="mx-auto flex max-w-2xl items-center justify-between">
                 <div>
