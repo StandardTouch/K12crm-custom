@@ -137,6 +137,8 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::post('/messages', [ParentController::class, 'message']);
     Route::get('/reenrolment', [ParentPagesController::class, 'reenrolment']);
     Route::get('/fees', [ParentPagesController::class, 'fees']);
+    Route::get('/preferences', [ParentPagesController::class, 'preferences']);
+    Route::post('/preferences', [ParentPagesController::class, 'savePreferences']);
     Route::get('/support', [ParentPagesController::class, 'tickets']);
     Route::post('/reenrolment/{record}/confirm', [ReenrolmentParentController::class, 'confirm']);
     Route::post('/reenrolment/{record}/not-returning', [ReenrolmentParentController::class, 'notReturning']);

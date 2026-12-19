@@ -64,6 +64,7 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
                 <Link href="/parent/reenrolment" class="rounded-full bg-canvas px-3 py-1">{{ $t('parentPages.navReenrol') }}</Link>
                 <Link href="/parent/fees" class="rounded-full bg-canvas px-3 py-1">{{ $t('parentPages.navFees') }}</Link>
                 <Link href="/parent/support" class="rounded-full bg-canvas px-3 py-1">{{ $t('parentPages.navSupport') }}</Link>
+                <Link href="/parent/preferences" class="rounded-full bg-canvas px-3 py-1">{{ $t('parentPages.navPreferences') }}</Link>
             </nav>
         </header>
 

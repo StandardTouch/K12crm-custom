@@ -49,6 +49,36 @@ class ParentPagesController extends Controller
         ]);
     }
 
+    /** How the school should reach the family. Only channels with a contact detail can be chosen. */
+    public function preferences(Request $request)
+    {
+        $family = $request->user('parent')->family;
+
+        return Inertia::render('Parent/Preferences', [
+            'schoolName' => Tenant::school()->name,
+            'channel' => $family->preferred_channel,
+            'hasPhone' => (bool) $family->primary_phone,
+            'hasEmail' => (bool) $family->primary_email,
+        ]);
+    }
+
+    public function savePreferences(Request $request)
+    {
+        $family = $request->user('parent')->family;
+        $data = $request->validate(['preferred_channel' => 'required|in:whatsapp,sms,email']);
+        $needsPhone = in_array($data['preferred_channel'], ['whatsapp', 'sms'], true);
+        if ($needsPhone && ! $family->primary_phone) {
+            return back()->withErrors(['preferred_channel' => 'Add a phone number at the school first.']);
+        }
+        if (! $needsPhone && ! $family->primary_email) {
+            return back()->withErrors(['preferred_channel' => 'Add an email address at the school first.']);
+        }
+
+        $family->update(['preferred_channel' => $data['preferred_channel']]);
+
+        return back()->with('success', 'Saved. We will use this from now on.');
+    }
+
     public function tickets(Request $request)
     {
         $family = $request->user('parent')->family_id;
