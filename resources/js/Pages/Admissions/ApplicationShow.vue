@@ -9,6 +9,7 @@ import axios from 'axios';
 const { t, te } = useI18n();
 const slug = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const tr = (group, v) => (v && te(`admissions.${group}.${slug(v)}`) ? t(`admissions.${group}.${slug(v)}`) : v);
+const stageName = (v) => { const custom = props.stageLabels?.[v]; return custom && custom !== v ? custom : tr('stages', v); };
 
 const page = usePage();
 const canViewSensitive = computed(() => !!page.props.auth?.can?.['students.view_sensitive']);
@@ -20,7 +21,7 @@ async function reveal(key) {
 }
 const props = defineProps({
     app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
-    histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, transitions: Array,
+    histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, transitions: Array,
     canApprove: Boolean, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
 });
 
@@ -86,11 +87,11 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                 <div class="card space-y-3">
                     <h2 class="font-semibold">{{ $t('admissions.show.moveStage') }}</h2>
                     <div class="flex flex-wrap gap-2">
-                        <button v-for="s in transitions" :key="s" class="btn-ghost" @click="moveTo = s">{{ tr('stages', s) }}</button>
-                        <span v-if="!transitions.length" class="text-sm text-muted">{{ $t('admissions.show.noMoves', { stage: tr('stages', app.stage) }) }}</span>
+                        <button v-for="s in transitions" :key="s" class="btn-ghost" @click="moveTo = s">{{ stageName(s) }}</button>
+                        <span v-if="!transitions.length" class="text-sm text-muted">{{ $t('admissions.show.noMoves', { stage: stageName(app.stage) }) }}</span>
                     </div>
                     <div v-if="moveTo" class="flex flex-wrap items-center gap-2">
-                        <span class="text-sm">{{ $t('admissions.show.moveTo') }} <strong>{{ tr('stages', moveTo) }}</strong>{{ $t('admissions.show.questionMark') }}</span>
+                        <span class="text-sm">{{ $t('admissions.show.moveTo') }} <strong>{{ stageName(moveTo) }}</strong>{{ $t('admissions.show.questionMark') }}</span>
                         <input v-model="moveReason" class="input max-w-xs" :placeholder="$t('admissions.show.reasonOptional')" />
                         <button class="btn-primary" @click="move">{{ $t('admissions.show.confirmMove') }}</button>
                         <button class="btn-ghost" @click="moveTo = ''">{{ $t('common.cancel') }}</button>
@@ -226,7 +227,7 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                 <div class="card space-y-2">
                     <h2 class="font-semibold">{{ $t('admissions.show.history') }}</h2>
                     <ul class="space-y-2 text-xs">
-                        <li v-for="h in histories" :key="h.at + h.to"><strong>{{ h.from ? tr('stages', h.from) : $t('admissions.show.start') }} <span class="inline-block rtl:rotate-180">→</span> {{ tr('stages', h.to) }}</strong><div class="text-muted">{{ h.user }} · {{ h.at }}<span v-if="h.reason"> · {{ h.reason }}</span></div></li>
+                        <li v-for="h in histories" :key="h.at + h.to"><strong>{{ h.from ? stageName(h.from) : $t('admissions.show.start') }} <span class="inline-block rtl:rotate-180">→</span> {{ stageName(h.to) }}</strong><div class="text-muted">{{ h.user }} · {{ h.at }}<span v-if="h.reason"> · {{ h.reason }}</span></div></li>
                     </ul>
                 </div>
 

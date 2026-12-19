@@ -43,7 +43,7 @@ class CapacityForecast
 
             $pipeline = Application::where('school_id', $schoolId)->where('campus_id', $cap->campus_id)->where('grade_id', $grade->id)
                 ->where('academic_year', $year)->whereNotIn('stage', ['Enrolled'])
-                ->whereNotIn('stage', Application::END_STATUSES)->get(['stage']);
+                ->whereNotIn('stage', AdmissionStages::endKeys())->get(['stage']);
             $weighted = round($pipeline->sum(fn ($a) => self::STAGE_WEIGHT[$a->stage] ?? 0.1), 1);
 
             $forecast = (int) round($retained + $weighted);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Services\AdmissionStages;
 use App\Models\ApplicationForm;
 use App\Models\Campus;
 use App\Models\Document;
@@ -31,18 +32,19 @@ class PipelineController extends Controller
         $this->must('applications.view');
 
         $apps = Application::with(['student', 'campus', 'grade', 'assignee'])->get();
-        $columns = collect(Application::STAGES)->map(fn ($stage) => [
+        $columns = collect(AdmissionStages::columnKeys())->map(fn ($stage) => [
             'stage' => $stage,
             'cards' => $apps->where('stage', $stage)->values()->map(fn ($a) => $this->card($a)),
         ])->values();
 
-        $ended = $apps->whereIn('stage', Application::END_STATUSES)->values()->map(fn ($a) => $this->card($a));
+        $ended = $apps->whereIn('stage', AdmissionStages::endKeys())->values()->map(fn ($a) => $this->card($a));
 
         return Inertia::render('Admissions/Pipeline', [
             'columns' => $columns,
             'ended' => $ended,
             'canApprove' => (bool) $request->user()?->can('applications.approve'),
-            'stages' => Application::STAGES,
+            'stages' => AdmissionStages::columnKeys(),
+            'stageLabels' => AdmissionStages::labels(),
         ]);
     }
 
@@ -104,8 +106,9 @@ class PipelineController extends Controller
             ]),
             'documentTypes' => DocumentType::orderBy('name')->get(['id', 'name']),
             'reviewers' => User::role('Academic reviewer')->orderBy('name')->get(['id', 'name']),
-            'stages' => Application::STAGES,
-            'transitions' => Application::TRANSITIONS[$application->stage] ?? [],
+            'stages' => AdmissionStages::columnKeys(),
+            'stageLabels' => AdmissionStages::labels(),
+            'transitions' => AdmissionStages::transitions()[$application->stage] ?? [],
             'canApprove' => (bool) auth()->user()?->can('applications.approve'),
             'seat' => $this->seatInfo($application),
             'aiSummary' => Ai::summarise($application),
