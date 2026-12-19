@@ -13,6 +13,7 @@ use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\ParentController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\DocumentExpiryController;
+use App\Http\Controllers\ApplicationExportController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventKioskController;
@@ -172,6 +173,7 @@ $staffApp = function () {
     Route::get('/documents/expiry', [DocumentExpiryController::class, 'index']);
     Route::get('/documents/{document}/file', [DocumentFileController::class, 'preview']);
     Route::get('/applications/{application}/documents.zip', [DocumentFileController::class, 'zip']);
+    Route::get('/applications/{application}/export.pdf', [ApplicationExportController::class, 'pdf']);
     Route::post('/documents/{document}/expiry', [DocumentExpiryController::class, 'setExpiry']);
     Route::get('/offers/{offer}/letter', [PipelineController::class, 'offerLetter']);
     Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);
