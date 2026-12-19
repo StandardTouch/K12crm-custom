@@ -45,7 +45,7 @@ class ParentController extends Controller
                 'applications' => $s->applications->map(fn ($a) => [
                     'id' => $a->id, 'ref' => $a->ref_no, 'stage' => $a->stage, 'grade' => $a->grade->name, 'campus' => $a->campus->name,
                     'checklist' => $this->checklist($a),
-                    'documents' => $a->documents->reject(fn ($d) => $d->documentType?->is_confidential)->map(fn ($d) => ['id' => $d->id, 'type' => $d->documentType->name, 'status' => $d->status, 'reason' => $d->reason]),
+                    'documents' => $a->documents->reject(fn ($d) => $d->documentType?->is_confidential)->map(fn ($d) => ['id' => $d->id, 'type' => $d->documentType->name, 'status' => $d->status, 'reason' => $d->reason, 'requires_expiry' => (bool) $d->documentType->requires_expiry, 'expires_at' => $d->expires_at?->toDateString()]),
                     'offers' => $a->offers->map(fn ($o) => ['id' => $o->id, 'status' => $o->status, 'body' => $o->body_en, 'conditions' => $o->conditions->map(fn ($c) => $c->text_en.($c->due_on ? ' (by '.$c->due_on->format('d M Y').')' : ''))->values()]),
                     'invoices' => $a->invoices->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status, 'receipts' => $i->payments()->where('status', 'Succeeded')->get()->map(fn ($p) => ['id' => $p->id, 'amount' => Tenant::school()->formatMoney($p->amount_minor), 'paid_at' => $p->paid_at?->format('d M Y')])->values()]),
                     'nextStep' => $this->nextStep($a),
@@ -129,6 +129,9 @@ class ParentController extends Controller
     {
         abort_unless($document->application->family_id === $request->user('parent')->family_id, 404);
         $data = $request->validate(['file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png', 'expires_at' => 'nullable|date|after:today']);
+        if ($document->documentType?->requires_expiry && empty($data['expires_at'])) {
+            return back()->withErrors(['expires_at' => 'Please add the expiry date of this document.']);
+        }
         $file = $request->file('file');
         $path = $file->store('documents/'.Tenant::id(), 'local');
 

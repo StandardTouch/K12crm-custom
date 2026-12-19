@@ -12,7 +12,7 @@ class Invoice extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['issued_at' => 'datetime'];
+    protected $casts = ['issued_at' => 'datetime', 'due_on' => 'date'];
 
     public function lines(): HasMany
     {

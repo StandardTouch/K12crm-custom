@@ -61,6 +61,10 @@ class PaymentReminders
             return $open->map(fn ($i) => [$i->sequence, Carbon::parse($i->due_on->toDateString(), $tz)->startOfDay()])->values()->all();
         }
 
+        if ($invoice->due_on) {
+            return [[0, Carbon::parse($invoice->due_on->toDateString(), $tz)->startOfDay()]];
+        }
+
         return [[0, $invoice->issued_at->copy()->setTimezone($tz)->startOfDay()->addDays(self::TERM_DAYS)]];
     }
 

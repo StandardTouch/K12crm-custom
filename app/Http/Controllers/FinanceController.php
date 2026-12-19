@@ -30,6 +30,7 @@ class FinanceController extends Controller
                 'ref' => $i->application->ref_no, 'total' => $school->formatMoney($i->total_minor), 'status' => $i->status,
                 'vat' => $school->formatMoney($i->vat_minor), 'app_id' => $i->application_id, 'family_id' => $i->application->family_id,
                 'balance' => $school->formatMoney(\App\Services\CreditNotes::balance($i)),
+                'due_on' => $i->due_on?->toDateString(),
                 'credit_notes' => $i->creditNotes()->get()->map(fn ($c) => ['id' => $c->id, 'number' => $c->number, 'total' => $school->formatMoney($c->total_minor)])->values(),
             ]),
             'payments' => Payment::with('invoice')->latest()->limit(50)->get()->map(fn ($p) => [
@@ -58,6 +59,15 @@ class FinanceController extends Controller
         Finance::invoiceFor($application);
 
         return $this->ok('Invoice created.');
+    }
+
+    public function setDueDate(Request $request, Invoice $invoice)
+    {
+        $this->must('invoices.edit');
+        $data = $request->validate(['due_on' => 'required|date']);
+        Finance::setDueDate($invoice, $data['due_on']);
+
+        return back();
     }
 
     public function manualPayment(Request $request, Invoice $invoice)

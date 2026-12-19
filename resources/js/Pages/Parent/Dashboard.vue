@@ -1,6 +1,6 @@
 <script setup>
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({ guardian: String, schoolName: String, children: Array, slots: Array, applicationsForBooking: Array });
@@ -16,10 +16,13 @@ function bookVisit(slot) {
     if (!bookingApp.value) return;
     router.post(`/parent/applications/${bookingApp.value}/book`, { appointment_id: slot.id }, { preserveScroll: true });
 }
+const expiryDates = reactive({});
 function upload(doc, e) {
     const file = e.target.files[0];
     if (!file) return;
-    router.post(`/parent/documents/${doc.id}/upload`, { file }, { forceFormData: true, preserveScroll: true });
+    const data = { file };
+    if (expiryDates[doc.id]) data.expires_at = expiryDates[doc.id];
+    router.post(`/parent/documents/${doc.id}/upload`, data, { forceFormData: true, preserveScroll: true });
 }
 const correctionForms = {};
 function formFor(c) {
@@ -111,6 +114,10 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <span class="badge" :class="d.status === 'Verified' ? 'bg-brand-primary text-white' : d.status === 'Rejected' ? 'bg-brand-danger/15 text-brand-danger' : 'bg-canvas'">{{ d.status }}</span>
+                                    <label v-if="d.requires_expiry" class="text-xs">
+                                        <span class="sr-only">{{ $t('parentPortal.dashboard.expiry') }}</span>
+                                        <input v-model="expiryDates[d.id]" type="date" class="input py-1 text-xs" :title="$t('parentPortal.dashboard.expiry')" />
+                                    </label>
                                     <label class="btn-ghost cursor-pointer text-xs">
                                         {{ $t('parentPortal.dashboard.upload') }}
                                         <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png" @change="upload(d, $event)" />
