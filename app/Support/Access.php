@@ -40,7 +40,7 @@ class Access
             'inbox' => ['view', 'create'],
             'automation' => ['view', 'edit'],
             'marketing' => ['view', 'edit', 'send'],
-            'reports' => ['view', 'export'],
+            'reports' => ['view', 'export', 'schedule'],
             'forms' => ['view', 'edit', 'publish'],
             'settings' => ['view', 'edit'],
             'users' => ['view', 'edit'],

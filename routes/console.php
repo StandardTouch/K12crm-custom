@@ -47,3 +47,5 @@ Schedule::command('payments:remind')->dailyAt('08:00')->name('payment-reminders'
 Schedule::command('payments:reconcile')->dailyAt('07:30')->name('payment-reconciliation');
 Schedule::command('documents:expiry')->dailyAt('07:00')->name('document-expiry');
 Schedule::command('inquiries:overdue')->everyFifteenMinutes()->name('check-overdue-inquiries');
+
+Schedule::command('reports:send')->everyFifteenMinutes()->name('report-schedules');
