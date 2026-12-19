@@ -19,6 +19,7 @@ use App\Http\Controllers\SectionController;
 use App\Http\Controllers\ApplicationExportController;
 use App\Http\Controllers\AppointmentCalendarController;
 use App\Http\Controllers\OfferConditionController;
+use App\Http\Controllers\ParentRecoveryController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\ParentCorrectionController;
 use App\Http\Controllers\PublicReferenceController;
@@ -92,6 +93,10 @@ Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function 
 Route::get('/parent/login', [AuthController::class, 'showParentLogin'])->name('parent.login');
 Route::post('/parent/login', [AuthController::class, 'parentLogin']);
 Route::post('/parent/logout', [AuthController::class, 'parentLogout']);
+Route::get('/parent/forgot', [ParentRecoveryController::class, 'showForgot']);
+Route::post('/parent/forgot', [ParentRecoveryController::class, 'forgot']);
+Route::get('/parent/reset/{token}', [ParentRecoveryController::class, 'showReset']);
+Route::post('/parent/reset', [ParentRecoveryController::class, 'reset']);
 
 Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::get('/', [ParentController::class, 'dashboard']);
