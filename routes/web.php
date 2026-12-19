@@ -12,6 +12,8 @@ use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\ParentController;
 use App\Http\Controllers\PipelineController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\EventKioskController;
 use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SeatController;
@@ -55,6 +57,9 @@ Route::post('/locale/{locale}', [AuthController::class, 'setLocale']);
 Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function () {
     Route::get('/apply', [PublicInquiryController::class, 'show']);
     Route::post('/apply', [PublicInquiryController::class, 'store']);
+    Route::get('/event/{code}', [EventKioskController::class, 'show']);
+    Route::post('/event/{code}', [EventKioskController::class, 'store']);
+    Route::post('/event/{code}/leave', [EventKioskController::class, 'leave']);
     Route::post('/assistant', [AiController::class, 'publicAsk']);
     // Provider webhooks. Verified by signature or handshake, not by login.
     Route::get('/hooks/meta-leads', [WebhookController::class, 'metaLeadsVerify']);
@@ -179,6 +184,10 @@ $staffApp = function () {
     Route::get('/marketing', [CampaignController::class, 'index']);
     Route::post('/marketing', [CampaignController::class, 'store']);
     Route::post('/marketing/{campaign}/broadcast', [CampaignController::class, 'broadcast']);
+    Route::get('/marketing/events', [EventController::class, 'index']);
+    Route::post('/marketing/events', [EventController::class, 'store']);
+    Route::post('/marketing/events/{campaign}/pin', [EventController::class, 'pin']);
+    Route::post('/marketing/events/{campaign}/close', [EventController::class, 'close']);
     Route::get('/rubrics', [RubricController::class, 'index']);
     Route::post('/rubrics', [RubricController::class, 'store']);
     Route::post('/seats/capacity', [SeatController::class, 'setCapacity']);

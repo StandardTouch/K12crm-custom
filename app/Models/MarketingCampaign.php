@@ -10,4 +10,6 @@ class MarketingCampaign extends Model
     use BelongsToSchool;
 
     protected $guarded = [];
+
+    protected $casts = ['event_date' => 'date', 'closed_at' => 'datetime'];
 }

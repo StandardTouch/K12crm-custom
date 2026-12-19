@@ -1,0 +1,23 @@
+{
+  "kiosk": {
+    "title": "Tell us about your child",
+    "intro": "Leave your details and we will call you about places and the next steps.",
+    "yourName": "Your name",
+    "phone": "Mobile number",
+    "email": "Email",
+    "childName": "Child's name",
+    "grade": "Grade of interest",
+    "notSure": "Not sure yet",
+    "campus": "Campus",
+    "any": "Any campus",
+    "language": "Preferred language",
+    "message": "Anything else we should know?",
+    "consent": "I agree that the school may contact me about admissions.",
+    "send": "Send",
+    "unsent": "{count} not sent yet",
+    "staffArea": "Staff",
+    "pin": "Event PIN",
+    "leave": "Leave this tablet",
+    "wrongPin": "That PIN is not right."
+  }
+}
