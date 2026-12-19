@@ -187,9 +187,56 @@ class ParentController extends Controller
             return redirect('/parent')->with('success', 'This invoice is already paid.');
         }
 
+        $hyper = $this->hyperPayCheckout($invoice);
+        if ($hyper) {
+            return $hyper;
+        }
+
         return Inertia::render('Parent/FakeCheckout', [
             'invoice' => ['id' => $invoice->id, 'number' => $invoice->number, 'total' => Tenant::school()->formatMoney($invoice->total_minor)],
         ]);
+    }
+
+    /**
+     * Real card page when the school has saved HyperPay keys: creates a checkout and shows the
+     * HyperPay widget. Returns null when the driver is not set up, so the fake page is used.
+     */
+    private function hyperPayCheckout(Invoice $invoice)
+    {
+        $setting = \App\Models\IntegrationSetting::where('service', 'payments')->first();
+        if (($setting?->driver ?? 'fake') !== 'hyperpay') {
+            return null;
+        }
+        $hp = \App\Services\Payments\HyperPay::fromConfig($setting->config ?? []);
+        $currency = $invoice->currency;
+        $res = $hp->createCheckout($invoice->total_minor, $currency, $invoice->number, \App\Support\Money::decimals($currency));
+        if (!$res['ok']) {
+            return redirect('/parent')->withErrors(['payment' => 'Card payment is unavailable right now. Please try again later.']);
+        }
+
+        return Inertia::render('Parent/HyperPayCheckout', [
+            'invoice' => ['id' => $invoice->id, 'number' => $invoice->number, 'total' => Tenant::school()->formatMoney($invoice->total_minor)],
+            'checkoutId' => $res['checkout_id'],
+            'widgetUrl' => $hp->baseUrl().'/v1/paymentWidgets.js?checkoutId='.$res['checkout_id'],
+            'returnUrl' => '/parent/invoices/'.$invoice->id.'/hyperpay-return',
+        ]);
+    }
+
+    /** HyperPay sends the parent back here. The payment is confirmed on the server before it is recorded. */
+    public function hyperPayReturn(Request $request, Invoice $invoice)
+    {
+        $this->ensureOwnsInvoice($invoice);
+        $checkoutId = (string) $request->query('id', '');
+        abort_if($checkoutId === '', 404);
+        $setting = \App\Models\IntegrationSetting::where('service', 'payments')->first();
+        $status = \App\Services\Payments\HyperPay::fromConfig($setting?->config ?? [])->paymentStatus($checkoutId);
+
+        if (!$status['paid']) {
+            return redirect('/parent')->withErrors(['payment' => 'Payment was not completed. Please try again.']);
+        }
+        Finance::recordPayment($invoice, $invoice->total_minor, 'card', $checkoutId);
+
+        return redirect('/parent')->with('success', 'Payment received. Receipt sent by email.');
     }
 
     /** Fake gateway return. The reference is the idempotency key, so a repeat records one payment. */

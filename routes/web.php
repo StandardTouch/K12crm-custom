@@ -73,6 +73,7 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::post('/offers/{offer}/respond', [ParentController::class, 'acceptOffer']);
     Route::get('/invoices/{invoice}/pay', [ParentController::class, 'checkout']);
     Route::post('/invoices/{invoice}/pay', [ParentController::class, 'pay']);
+    Route::get('/invoices/{invoice}/hyperpay-return', [ParentController::class, 'hyperPayReturn']);
     Route::post('/messages', [ParentController::class, 'message']);
     Route::get('/reenrolment', [ParentPagesController::class, 'reenrolment']);
     Route::get('/fees', [ParentPagesController::class, 'fees']);
