@@ -132,7 +132,10 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
                         </div>
 
                         <div v-for="i in app.invoices" :key="i.id" class="flex items-center justify-between rounded-lg bg-white p-3 text-sm shadow-sm">
-                            <div><div class="font-semibold">{{ i.number }}</div><div class="text-xs text-muted">{{ i.status }}</div></div>
+                            <div>
+                                <div class="font-semibold">{{ i.number }}</div><div class="text-xs text-muted">{{ i.status }}</div>
+                                <div v-for="r in i.receipts" :key="r.id" class="text-xs"><a :href="`/parent/payments/${r.id}/receipt.pdf`" class="text-brand-primary underline">{{ $t('parentPortal.dashboard.receipt') }}</a> · {{ r.amount }} · {{ r.paid_at }}</div>
+                            </div>
                             <div class="flex items-center gap-2"><span class="font-semibold">{{ i.total }}</span><Link v-if="i.status === 'Unpaid'" :href="`/parent/invoices/${i.id}/pay`" class="btn-accent text-xs">{{ $t('parentPortal.dashboard.payNow') }}</Link></div>
                         </div>
                     </div>
@@ -155,6 +158,7 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
 
             <template v-else-if="tab === 'payments'">
                 <div class="card text-sm text-muted">{{ $t('parentPortal.dashboard.paymentsNote') }}</div>
+                <a href="/parent/statement.pdf" class="btn-primary text-sm">{{ $t('parentPortal.dashboard.statement') }}</a>
             </template>
 
             <template v-else>

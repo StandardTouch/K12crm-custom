@@ -30,7 +30,9 @@
       "paymentsNote": "Invoices and receipts appear under each child on the Home tab.",
       "messageTeam": "Message the admissions team",
       "messagePlaceholder": "Write your message",
-      "send": "Send"
+      "send": "Send",
+      "receipt": "Receipt",
+      "statement": "Download statement (PDF)"
     },
     "wizard": {
       "applicationFor": "Application for",

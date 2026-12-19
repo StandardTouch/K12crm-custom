@@ -21,6 +21,8 @@ use App\Http\Controllers\AppointmentCalendarController;
 use App\Http\Controllers\OfferConditionController;
 use App\Http\Controllers\ParentRecoveryController;
 use App\Http\Controllers\CreditNoteController;
+use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\StatementController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\ParentCorrectionController;
 use App\Http\Controllers\PublicReferenceController;
@@ -106,6 +108,8 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::post('/children/{student}/submit', [ParentController::class, 'submit']);
     Route::post('/documents/{document}/upload', [ParentController::class, 'upload']);
     Route::post('/corrections/{correction}', [ParentCorrectionController::class, 'resubmit']);
+    Route::get('/payments/{payment}/receipt.pdf', [ReceiptController::class, 'parent']);
+    Route::get('/statement.pdf', [StatementController::class, 'parent']);
     Route::post('/applications/{application}/book', [ParentController::class, 'book']);
     Route::post('/offers/{offer}/respond', [ParentController::class, 'acceptOffer']);
     Route::get('/invoices/{invoice}/pay', [ParentController::class, 'checkout']);
@@ -248,6 +252,8 @@ $staffApp = function () {
     Route::post('/payments/{payment}/refund', [FinanceController::class, 'refund']);
     Route::post('/invoices/{invoice}/credit-notes', [CreditNoteController::class, 'store']);
     Route::get('/credit-notes/{creditNote}/pdf', [CreditNoteController::class, 'pdf']);
+    Route::get('/payments/{payment}/receipt.pdf', [ReceiptController::class, 'show']);
+    Route::get('/families/{family}/statement.pdf', [StatementController::class, 'show']);
 
     Route::get('/inbox', [InboxController::class, 'index']);
     Route::post('/inbox/send', [InboxController::class, 'send']);

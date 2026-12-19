@@ -28,13 +28,13 @@ class FinanceController extends Controller
             'invoices' => Invoice::with('application.student')->latest()->get()->map(fn ($i) => [
                 'id' => $i->id, 'number' => $i->number, 'student' => $i->application->student->fullName(),
                 'ref' => $i->application->ref_no, 'total' => $school->formatMoney($i->total_minor), 'status' => $i->status,
-                'vat' => $school->formatMoney($i->vat_minor), 'app_id' => $i->application_id,
+                'vat' => $school->formatMoney($i->vat_minor), 'app_id' => $i->application_id, 'family_id' => $i->application->family_id,
                 'balance' => $school->formatMoney(\App\Services\CreditNotes::balance($i)),
                 'credit_notes' => $i->creditNotes()->get()->map(fn ($c) => ['id' => $c->id, 'number' => $c->number, 'total' => $school->formatMoney($c->total_minor)])->values(),
             ]),
             'payments' => Payment::with('invoice')->latest()->limit(50)->get()->map(fn ($p) => [
                 'id' => $p->id, 'invoice' => $p->invoice->number, 'amount' => $school->formatMoney($p->amount_minor),
-                'method' => $p->method, 'status' => $p->status, 'reference' => $p->reference,
+                'method' => $p->method, 'status' => $p->status, 'reference' => $p->reference, 'receipt' => $p->status === 'Succeeded',
             ]),
             'totals' => [
                 'collected' => $school->formatMoney((int) Payment::where('status', 'Succeeded')->sum('amount_minor')),
