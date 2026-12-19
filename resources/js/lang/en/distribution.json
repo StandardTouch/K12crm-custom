@@ -1,0 +1,20 @@
+{
+  "distribution": {
+    "title": "Lead distribution",
+    "intro": "Sends each new lead to an officer. Rules are checked in order; the first one that fits the lead wins.",
+    "rules": "Rules",
+    "order": "Lower numbers are checked first. A rule with no officer who is available is skipped.",
+    "ruleName": "Rule name",
+    "priority": "Priority",
+    "anyCampus": "Any campus",
+    "anyLanguage": "Any language",
+    "anySource": "Any source",
+    "anyGrade": "Any grade",
+    "active": "On",
+    "remove": "Remove",
+    "add": "Add rule",
+    "away": "Officers who are away",
+    "awayNote": "Away officers get no new leads until you untick them.",
+    "save": "Save distribution"
+  }
+}

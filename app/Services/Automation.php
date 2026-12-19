@@ -130,7 +130,7 @@ class Automation
     private static function assign(Model $subject): string
     {
         if ($subject instanceof Inquiry && !$subject->assignee_id) {
-            $subject->update(['assignee_id' => Assignment::next(Tenant::id(), $subject->campus_id)]);
+            $subject->update(['assignee_id' => Assignment::forLead($subject)]);
 
             return 'Assigned to '.optional($subject->assignee)->name;
         }
