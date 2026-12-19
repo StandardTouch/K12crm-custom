@@ -16,10 +16,11 @@ class LeadImport
     public const REQUIRED = ['parent_name', 'child_name'];
 
     /** Saves the file and returns its import id. */
-    public static function store(string $path, int $schoolId): string
+    public static function store(string $path, int $schoolId, string $extension = 'csv'): string
     {
         $id = Str::uuid()->toString();
-        Storage::disk('local')->put("imports/{$schoolId}/{$id}.csv", file_get_contents($path));
+        $csv = strtolower($extension) === 'xlsx' ? XlsxReader::toCsv($path) : file_get_contents($path);
+        Storage::disk('local')->put("imports/{$schoolId}/{$id}.csv", $csv);
 
         return $id;
     }
