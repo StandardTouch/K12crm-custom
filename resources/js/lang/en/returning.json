@@ -1,0 +1,8 @@
+{
+  "returning": {
+    "title": "Returning family",
+    "children": "{n} child(ren) at the school before",
+    "alumni": "{n} alumni match",
+    "note": "Matched by phone or email. Check before you treat this as a new family."
+  }
+}

@@ -89,6 +89,7 @@ class InquiryController extends Controller
         $this->must('inquiries.view');
 
         $siblings = Inquiry::where('family_id', $inquiry->family_id)->where('id', '!=', $inquiry->id)->get(['id', 'ref_no', 'child_name', 'status']);
+        $returning = \App\Services\ReturningFamily::for($inquiry);
         $application = Application::where('student_id', Student::where('family_id', $inquiry->family_id)->value('id'))->first();
 
         return Inertia::render('Inquiries/Show', [
@@ -101,6 +102,7 @@ class InquiryController extends Controller
                 'id' => $t->id, 'title' => $t->title, 'due' => $t->due_at?->format('d M H:i'), 'done' => (bool) $t->done_at,
             ]),
             'siblings' => $siblings,
+            'returning' => $returning,
             'application' => $application ? ['id' => $application->id, 'ref' => $application->ref_no, 'stage' => $application->stage] : null,
             'officers' => User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get(['id', 'name']),
             'aiNext' => Ai::nextSteps($inquiry),
