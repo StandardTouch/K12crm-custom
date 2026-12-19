@@ -8,6 +8,7 @@ use App\Services\EventCapture;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 /**
@@ -30,6 +31,28 @@ class EventKioskController extends Controller
             'campuses' => Campus::orderBy('name')->get(['id', 'name']),
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
         ]);
+    }
+
+    /**
+     * Home-screen install for the tablet: opens the kiosk full screen, with the school's name and the event.
+     * The kiosk itself is the start page, so the tablet goes straight to capture.
+     */
+    public function manifest(string $school, string $code): JsonResponse
+    {
+        $event = EventCapture::openEvent($code) ?? abort(404);
+        $start = '/s/'.$school.'/event/'.$code;
+
+        return response()->json([
+            'name' => Tenant::school()->name.' · '.$event->name,
+            'short_name' => Str::limit($event->name, 12, ''),
+            'start_url' => $start,
+            'scope' => '/s/'.$school.'/event/'.$code,
+            'display' => 'fullscreen',
+            'orientation' => 'any',
+            'background_color' => '#ffffff',
+            'theme_color' => '#8E3A9D',
+            'icons' => [],
+        ], 200, ['Content-Type' => 'application/manifest+json']);
     }
 
     public function store(Request $request, string $school, string $code): JsonResponse

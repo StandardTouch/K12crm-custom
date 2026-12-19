@@ -91,6 +91,7 @@ Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function 
     Route::get('/references/{token}', [PublicReferenceController::class, 'show']);
     Route::post('/references/{token}', [PublicReferenceController::class, 'submit']);
     Route::get('/event/{code}', [EventKioskController::class, 'show']);
+    Route::get('/event/{code}/manifest.webmanifest', [EventKioskController::class, 'manifest']);
     Route::post('/event/{code}', [EventKioskController::class, 'store']);
     Route::post('/event/{code}/leave', [EventKioskController::class, 'leave']);
     Route::get('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'show']);
