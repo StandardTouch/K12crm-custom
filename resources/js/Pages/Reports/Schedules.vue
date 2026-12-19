@@ -86,6 +86,7 @@ function remove(s) {
                 <label class="label" for="sx">Format</label>
                 <select id="sx" v-model="form.format" class="input">
                     <option value="csv">CSV (opens in Excel)</option>
+                    <option value="xlsx">Excel (.xlsx)</option>
                     <option value="pdf">PDF</option>
                 </select>
             </div>

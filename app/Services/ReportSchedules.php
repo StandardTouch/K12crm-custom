@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\XlsxWriter;
 use App\Models\ReportSchedule;
 use App\Models\ReportScheduleRun;
 use App\Models\SavedReport;
@@ -20,7 +21,7 @@ use Spatie\Permission\PermissionRegistrar;
 class ReportSchedules
 {
     public const FREQUENCIES = ['daily', 'weekly', 'monthly'];
-    public const FORMATS = ['csv', 'pdf'];
+    public const FORMATS = ['csv', 'xlsx', 'pdf'];
 
     /**
      * The next time a schedule should run after $from, in the school's time zone (returned in UTC).
@@ -90,7 +91,11 @@ class ReportSchedules
         }
 
         $result = ReportBuilder::run($saved->definition);
-        $contents = $schedule->format === 'pdf' ? self::pdf($saved->name, $result) : self::csv($result);
+        $contents = match ($schedule->format) {
+            'pdf' => self::pdf($saved->name, $result),
+            'xlsx' => XlsxWriter::make($result['headers'], $result['rows'], $saved->name),
+            default => self::csv($result),
+        };
         $path = 'reports/'.$school->id.'/'.$schedule->id.'-'.$now->format('YmdHis').'.'.$schedule->format;
         Storage::disk('local')->put($path, $contents);
 
