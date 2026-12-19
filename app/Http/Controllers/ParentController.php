@@ -289,8 +289,10 @@ class ParentController extends Controller
         if (!$student->date_of_birth) {
             return null;
         }
-        $age = $student->date_of_birth->diffInYears(now()->addYear()->startOfYear()->setMonth(9)->setDay(1));
-        $grade = \App\Models\Grade::where('min_age', '<=', $age)->where('max_age', '>=', $age)->orderByDesc('sort_order')->first();
+        // Age on the next 1 September by default; a grade's curriculum can move the cut-off.
+        $year = (int) now()->addYear()->format('Y');
+        $grades = \App\Models\Grade::with('curriculum')->orderByDesc('sort_order')->get();
+        $grade = $grades->first(fn ($g) => \App\Services\Curricula::fitsGrade($student->date_of_birth, $g, $year));
 
         return $grade?->name;
     }

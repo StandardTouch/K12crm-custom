@@ -28,6 +28,7 @@ use App\Http\Controllers\AlumniController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\LeadImportController;
 use App\Http\Controllers\LookupController;
+use App\Http\Controllers\CurriculumController;
 use App\Http\Controllers\FeeRulesController;
 use App\Http\Controllers\RubricController;
 use App\Http\Controllers\CapacityController;
@@ -100,6 +101,8 @@ $staffApp = function () {
     Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::get('/settings/lists', [LookupController::class, 'index']);
+    Route::get('/settings/curricula', [CurriculumController::class, 'index']);
+    Route::post('/settings/curricula', [CurriculumController::class, 'save']);
     Route::post('/settings/lists/{list}', [LookupController::class, 'save']);
     Route::post('/settings/theme', [SettingsController::class, 'theme']);
     Route::post('/settings/integration', [SettingsController::class, 'integration']);

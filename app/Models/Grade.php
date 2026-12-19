@@ -10,4 +10,9 @@ class Grade extends Model
     use BelongsToSchool;
 
     protected $guarded = [];
+
+    public function curriculum()
+    {
+        return $this->belongsTo(Curriculum::class);
+    }
 }

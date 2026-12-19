@@ -136,6 +136,7 @@ function loadDemo() {
             <h1 class="text-2xl font-bold">{{ $t('settings.title') }}</h1>
             <p class="text-sm text-muted">{{ $t('settings.intro') }}</p>
             <Link href="/settings/lists" class="btn-ghost mt-2 inline-block">{{ $t('lists.title') }}</Link>
+            <Link href="/settings/curricula" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('curricula.title') }}</Link>
         </div>
 
         <Wizard :steps="steps" :finish-label="$t('settings.doneForNow')" class="max-w-4xl" @finish="router.visit('/')">
