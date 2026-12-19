@@ -21,4 +21,9 @@ class Offer extends Model
     {
         return $this->belongsTo(Application::class);
     }
+
+    public function conditions()
+    {
+        return $this->hasMany(OfferCondition::class);
+    }
 }

@@ -41,6 +41,7 @@ Schedule::call(function () {
     });
 })->everyFiveMinutes()->name('resume-workflow-waits');
 
+Schedule::command('appointments:remind')->everyFifteenMinutes()->name('appointment-reminders');
 Schedule::command('references:remind')->dailyAt('08:00')->name('reference-reminders');
 Schedule::command('documents:expiry')->dailyAt('07:00')->name('document-expiry');
 Schedule::command('inquiries:overdue')->everyFifteenMinutes()->name('check-overdue-inquiries');

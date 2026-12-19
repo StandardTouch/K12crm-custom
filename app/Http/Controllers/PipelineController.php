@@ -93,6 +93,10 @@ class PipelineController extends Controller
             ]),
             'offers' => $application->offers->map(fn ($o) => [
                 'id' => $o->id, 'status' => $o->status, 'expires' => $o->expires_on?->format('d M Y'), 'body_en' => $o->body_en,
+                'conditions' => $o->conditions->map(fn ($c) => [
+                    'id' => $c->id, 'text' => $c->text_en, 'due' => $c->due_on?->format('d M Y'), 'met' => $c->met_at !== null,
+                    'waived' => filled($c->override_reason), 'satisfied' => $c->isSatisfied(),
+                ])->values(),
             ]),
             'invoices' => $application->invoices->map(fn ($i) => [
                 'id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status,
@@ -194,7 +198,7 @@ class PipelineController extends Controller
     public function offerLetter(Offer $offer)
     {
         $this->must('applications.view');
-        $offer->loadMissing('application.student', 'application.grade', 'application.campus');
+        $offer->loadMissing('application.student', 'application.grade', 'application.campus', 'conditions');
         $app = $offer->application;
 
         return response()->view('letters.offer', [
@@ -206,6 +210,8 @@ class PipelineController extends Controller
             'expires' => $offer->expires_on?->format('d M Y'),
             'bodyEn' => $offer->body_en,
             'bodyAr' => $offer->body_ar,
+            'conditionsEn' => $offer->conditions->map(fn ($c) => $c->text_en.($c->due_on ? ' (by '.$c->due_on->format('d M Y').')' : ''))->all(),
+            'conditionsAr' => $offer->conditions->map(fn ($c) => ($c->text_ar ?: $c->text_en).($c->due_on ? ' ('.$c->due_on->format('d M Y').')' : ''))->all(),
         ]);
     }
 

@@ -36,6 +36,15 @@ function requestCorrection() {
     });
 }
 const referenceForm = useForm({ referee_name: '', referee_email: '' });
+const conditionForm = useForm({ text_en: '', due_on: '' });
+const canWaive = computed(() => !!page.props.auth?.can?.['offers.approve']);
+function addCondition(o) {
+    conditionForm.post(`/offers/${o.id}/conditions`, { preserveScroll: true, onSuccess: () => conditionForm.reset() });
+}
+function waiveCondition(c) {
+    const reason = window.prompt('Why is this condition waived? (at least 5 characters)');
+    if (reason && reason.length >= 5) router.post(`/offer-conditions/${c.id}/waive`, { reason }, { preserveScroll: true });
+}
 function sendReference() {
     referenceForm.post(`/applications/${props.app.id}/references`, { preserveScroll: true, onSuccess: () => referenceForm.reset() });
 }
@@ -242,6 +251,22 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                         <div class="mt-2 flex flex-wrap gap-2">
                             <button v-if="o.status === 'Pending approval' && canApprove" class="btn-accent text-xs" @click="post(`/offers/${o.id}/approve`)">{{ $t('admissions.show.approvePrincipal') }}</button>
                             <button v-if="o.status === 'Draft'" class="btn-primary text-xs" @click="post(`/offers/${o.id}/send`)">{{ $t('admissions.show.sendToParent') }}</button>
+                        </div>
+                        <div v-if="o.conditions.length || canEditApplication" class="mt-3 space-y-2 border-t border-line pt-2">
+                            <div class="text-xs font-semibold uppercase text-muted">Conditions</div>
+                            <div v-for="c in o.conditions" :key="c.id" class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span>{{ c.text }}<span v-if="c.due" class="text-muted"> · by {{ c.due }}</span></span>
+                                <span class="flex items-center gap-2">
+                                    <span class="badge">{{ c.met ? 'Met' : c.waived ? 'Waived' : 'Open' }}</span>
+                                    <button v-if="!c.satisfied && canEditApplication" class="btn-ghost text-xs" @click="post(`/offer-conditions/${c.id}/met`)">Mark met</button>
+                                    <button v-if="!c.satisfied && canWaive" class="btn-ghost text-xs" @click="waiveCondition(c)">Waive</button>
+                                </span>
+                            </div>
+                            <form v-if="canEditApplication" class="grid gap-2 md:grid-cols-4" @submit.prevent="addCondition(o)">
+                                <input v-model="conditionForm.text_en" class="input md:col-span-2" placeholder="New condition (English)" required />
+                                <input v-model="conditionForm.due_on" type="date" class="input" />
+                                <button class="btn-ghost text-xs">Add condition</button>
+                            </form>
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-2">

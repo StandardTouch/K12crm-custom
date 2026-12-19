@@ -122,6 +122,9 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
                         <div v-for="o in app.offers" :key="o.id" class="rounded-lg border border-brand-accent p-3 text-sm">
                             <div class="font-semibold">{{ $t('parentPortal.dashboard.admissionOffer', { status: o.status }) }}</div>
                             <p class="mt-1 whitespace-pre-line text-xs">{{ o.body }}</p>
+                            <ul v-if="o.conditions && o.conditions.length" class="mt-2 list-disc ps-5 text-xs">
+                                <li v-for="(c, i) in o.conditions" :key="i">{{ c }}</li>
+                            </ul>
                             <div v-if="o.status === 'Sent'" class="mt-2 flex gap-2">
                                 <button class="btn-primary" @click="respond(o, 'accept')">{{ $t('parentPortal.dashboard.acceptOffer') }}</button>
                                 <button class="btn-ghost" @click="respond(o, 'decline')">{{ $t('parentPortal.dashboard.decline') }}</button>

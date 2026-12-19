@@ -27,6 +27,10 @@ class Pipeline
             ]);
         }
 
+        if ($to === 'Enrolled') {
+            OfferConditions::guardEnrolment($app);
+        }
+
         $needsApproval = in_array($to, ['Admission Approved', 'Rejected', 'Waitlisted'], true);
         if ($needsApproval && !$system && !auth('web')->user()?->can('applications.approve')) {
             throw new AuthorizationException('You need the approve permission for this decision.');
