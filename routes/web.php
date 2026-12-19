@@ -21,6 +21,7 @@ use App\Http\Controllers\AppointmentCalendarController;
 use App\Http\Controllers\OfferConditionController;
 use App\Http\Controllers\ParentRecoveryController;
 use App\Http\Controllers\BankReconciliationController;
+use App\Http\Controllers\AttributionController;
 use App\Http\Controllers\AudienceController;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\CreditNoteController;
@@ -236,6 +237,7 @@ $staffApp = function () {
     Route::post('/seats/sections', [SectionController::class, 'store']);
     Route::patch('/seats/sections/{section}', [SectionController::class, 'update']);
     Route::delete('/seats/sections/{section}', [SectionController::class, 'destroy']);
+    Route::get('/reports/attribution', [AttributionController::class, 'index']);
     Route::get('/marketing', [CampaignController::class, 'index']);
     Route::post('/marketing', [CampaignController::class, 'store']);
     Route::post('/marketing/{campaign}/broadcast', [CampaignController::class, 'broadcast']);
