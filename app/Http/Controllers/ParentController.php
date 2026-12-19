@@ -132,6 +132,7 @@ class ParentController extends Controller
 
         $document->update([
             'file_name' => $file->getClientOriginalName(),
+            'storage_path' => $path,
             'version' => $document->version + 1,
             'status' => 'Pending',
             'reason' => null,
