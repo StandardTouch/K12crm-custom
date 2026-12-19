@@ -24,7 +24,7 @@ import ClickToCall from '../../Components/ClickToCall.vue';
 const props = defineProps({
     app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
     histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, corrections: Array, requestable: Object, references: Array, transitions: Array,
-    canApprove: Boolean, canDial: Boolean, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
+    canApprove: Boolean, canDial: Boolean, rubric: Object, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
 });
 
 const reject = ref({});
@@ -51,6 +51,14 @@ function sendReference() {
     referenceForm.post(`/applications/${props.app.id}/references`, { preserveScroll: true, onSuccess: () => referenceForm.reset() });
 }
 const reviewForm = useForm({ academic: 7, readiness: 7, fit: 7, recommendation: 'Accept', comment: '' });
+// When a rubric applies to this grade, the reviewer scores each criterion of it.
+const rubricForm = useForm({ answers: {}, recommendation: 'Accept', comment: '' });
+if (props.rubric) {
+    for (const c of props.rubric.criteria) rubricForm.answers[c.key] = Math.floor(c.max * 0.7);
+}
+function submitRubricReview() {
+    rubricForm.post(`/applications/${props.app.id}/review`, { preserveScroll: true });
+}
 const reviewerIds = ref([]);
 const summary = ref(props.aiSummary);
 const draft = ref('');
@@ -229,7 +237,19 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                         </div>
                     </div>
                     <div v-if="!reviews.length" class="text-sm text-muted">{{ $t('admissions.show.noReviewers') }}</div>
-                    <form class="grid gap-2 md:grid-cols-4" @submit.prevent="submitReview">
+                    <form v-if="rubric" class="grid gap-2 md:grid-cols-4" @submit.prevent="submitRubricReview">
+                        <div class="md:col-span-4 text-xs text-muted">{{ rubric.name }} · pass mark {{ rubric.pass }}%</div>
+                        <label v-for="c in rubric.criteria" :key="c.key" class="text-xs">{{ c.label }} (0 to {{ c.max }}, weight {{ c.weight }})
+                            <input v-model.number="rubricForm.answers[c.key]" type="number" min="0" :max="c.max" step="0.5" class="input" />
+                            <span v-if="rubricForm.errors.answers" class="text-brand-danger">{{ rubricForm.errors.answers }}</span>
+                        </label>
+                        <label class="text-xs">{{ $t('admissions.show.recommendation') }}
+                            <select v-model="rubricForm.recommendation" class="input"><option value="Accept">{{ $t('admissions.recommendation.accept') }}</option><option value="Waitlist">{{ $t('admissions.recommendation.waitlist') }}</option><option value="Reject">{{ $t('admissions.recommendation.reject') }}</option></select>
+                        </label>
+                        <textarea v-model="rubricForm.comment" class="input md:col-span-4" rows="2" :placeholder="$t('admissions.show.comment')" />
+                        <button class="btn-primary md:col-span-4">{{ $t('admissions.show.saveReview') }}</button>
+                    </form>
+                    <form v-else class="grid gap-2 md:grid-cols-4" @submit.prevent="submitReview">
                         <label class="text-xs">{{ $t('admissions.show.academic') }}<input v-model.number="reviewForm.academic" type="number" min="0" max="10" class="input" /></label>
                         <label class="text-xs">{{ $t('admissions.show.readiness') }}<input v-model.number="reviewForm.readiness" type="number" min="0" max="10" class="input" /></label>
                         <label class="text-xs">{{ $t('admissions.show.fit') }}<input v-model.number="reviewForm.fit" type="number" min="0" max="10" class="input" /></label>

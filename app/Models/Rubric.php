@@ -12,4 +12,9 @@ class Rubric extends Model
     protected $guarded = [];
 
     protected $casts = ['criteria' => 'array', 'is_active' => 'boolean'];
+
+    public function grade()
+    {
+        return $this->belongsTo(Grade::class);
+    }
 }
