@@ -6,6 +6,8 @@ use App\Models\Application;
 use App\Models\Inquiry;
 use App\Models\Payment;
 use App\Models\Ticket;
+use App\Models\School;
+use App\Support\Tenant;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -50,6 +52,36 @@ class ReportBuilder
         return [
             'headers' => $columns,
             'rows' => $query->get()->map(fn ($r) => array_map(fn ($c) => self::cell($r->{$c}), $columns))->values()->all(),
+        ];
+    }
+
+    /**
+     * The same report across every school in the group, one row per record with a school column.
+     * Each school runs in its own tenant scope, so no school's data leaks into another's rows.
+     * The caller must hold group.view.
+     */
+    public static function runForGroup(array $definition): array
+    {
+        $original = Tenant::school();
+        $headers = null;
+        $rows = [];
+
+        try {
+            foreach (School::withoutGlobalScopes()->orderBy('name')->get() as $school) {
+                Tenant::set($school);
+                $result = self::run($definition);
+                $headers ??= $result['headers'];
+                foreach ($result['rows'] as $row) {
+                    $rows[] = array_merge([$school->name], $row);
+                }
+            }
+        } finally {
+            Tenant::set($original);
+        }
+
+        return [
+            'headers' => array_merge(['School'], $headers ?? ($definition['columns'] ?? [])),
+            'rows' => $rows,
         ];
     }
 

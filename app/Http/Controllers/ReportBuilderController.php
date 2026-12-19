@@ -26,7 +26,11 @@ class ReportBuilderController extends Controller
         return Inertia::render('Reports/Builder', [
             'datasets' => collect(ReportBuilder::DATASETS)->map(fn ($d, $k) => ['key' => $k, 'columns' => $d[1], 'filters' => $d[2]])->values(),
             'definition' => $definition,
-            'result' => $definition ? ReportBuilder::run($definition) : null,
+            'result' => $definition ? (($request->query('scope') === 'group' && $request->user()?->can('group.view'))
+                ? ReportBuilder::runForGroup($definition)
+                : ReportBuilder::run($definition)) : null,
+            'canGroup' => (bool) $request->user()?->can('group.view'),
+            'scope' => $request->query('scope') === 'group' && $request->user()?->can('group.view') ? 'group' : 'school',
             'saved' => SavedReport::orderBy('name')->get(['id', 'name', 'dataset']),
             'note' => $request->query('note'),
         ]);
@@ -80,7 +84,12 @@ class ReportBuilderController extends Controller
             'dataset' => (string) $request->query('dataset'),
             'columns' => array_filter(explode(',', (string) $request->query('columns'))),
         ];
-        $result = ReportBuilder::run($definition);
+        if ($request->query('scope') === 'group') {
+            abort_unless($request->user()?->can('group.view'), 403);
+            $result = ReportBuilder::runForGroup($definition);
+        } else {
+            $result = ReportBuilder::run($definition);
+        }
 
         return response()->streamDownload(function () use ($result) {
             $out = fopen('php://output', 'w');
