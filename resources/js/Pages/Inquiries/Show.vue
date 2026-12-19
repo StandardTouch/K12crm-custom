@@ -6,7 +6,7 @@ import { ref } from 'vue';
 import axios from 'axios';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ inquiry: Object, timeline: Array, tasks: Array, siblings: Array, application: Object, officers: Array, aiNext: Array, statuses: Array, lostReasons: Array, campuses: Array, grades: Array });
+const props = defineProps({ inquiry: Object, timeline: Array, tasks: Array, siblings: Array, returning: Object, application: Object, officers: Array, aiNext: Array, statuses: Array, lostReasons: Array, campuses: Array, grades: Array });
 
 const { t, te } = useI18n();
 const lbl = (group, v) => (te(`inquiries.${group}.${v}`) ? t(`inquiries.${group}.${v}`) : v);
@@ -53,6 +53,16 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
     <AppLayout>
         <div class="grid gap-4 lg:grid-cols-3">
             <div class="space-y-4 lg:col-span-2">
+                <div v-if="returning" class="card border-s-4 border-brand-primary space-y-1">
+                    <div class="font-semibold">{{ $t('returning.title') }}</div>
+                    <div class="text-sm">
+                        <span v-if="returning.family.name">{{ returning.family.name }} · </span>
+                        {{ $t('returning.children', { n: returning.enrolled_children }) }}
+                        <span v-if="returning.children.length"> ({{ returning.children.join(', ') }})</span>
+                        <span v-if="returning.alumni.length"> · {{ $t('returning.alumni', { n: returning.alumni.length }) }}</span>
+                    </div>
+                    <div class="text-xs text-muted">{{ $t('returning.note') }}</div>
+                </div>
                 <div class="card">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div>
