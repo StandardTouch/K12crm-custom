@@ -149,6 +149,11 @@ class SettingsController extends Controller
             'encryption' => 'nullable|in:tls,ssl,none',
             'username' => 'nullable|string|max:200',
             'password' => 'nullable|string|max:300',
+            'app_sid' => 'nullable|string|max:300',
+            'sender' => 'nullable|string|max:40',
+            'account_sid' => 'nullable|string|max:100',
+            'auth_token' => 'nullable|string|max:300',
+            'endpoint' => 'nullable|url|max:300',
         ]);
         $allowed = match ($data['service']) {
             'whatsapp' => ['null', 'meta_cloud', 'unifonic', 'twilio'],
@@ -164,7 +169,7 @@ class SettingsController extends Controller
 
         $setting = IntegrationSetting::firstOrNew(['service' => $data['service']]);
         $current = $setting->exists ? ($setting->config ?? []) : [];
-        $keys = ['phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token', 'url', 'secret', 'api_key', 'api_secret', 'google_key', 'secret', 'sender_id', 'entity_id', 'mode', 'snapchat_secret', 'tiktok_secret'];
+        $keys = ['app_sid', 'sender', 'account_sid', 'auth_token', 'endpoint', 'phone_number_id', 'token', 'access_token', 'from', 'host', 'port', 'encryption', 'username', 'password', 'app_secret', 'verify_token', 'url', 'secret', 'api_key', 'api_secret', 'google_key', 'secret', 'sender_id', 'entity_id', 'mode', 'snapchat_secret', 'tiktok_secret'];
         $config = $current;
         foreach ($keys as $k) {
             if (array_key_exists($k, $data) && filled($data[$k])) {
