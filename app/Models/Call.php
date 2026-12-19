@@ -10,4 +10,6 @@ class Call extends Model
     use BelongsToSchool;
 
     protected $guarded = [];
+
+    protected $casts = ['handled_by_ai' => 'boolean'];
 }

@@ -6,6 +6,7 @@ use App\Models\Call;
 use App\Models\Message;
 use App\Models\Ticket;
 use App\Services\Activities;
+use App\Services\AiWhatsAppReplies;
 use App\Services\Inquiries;
 use App\Services\Messaging;
 use App\Services\Tickets;
@@ -27,9 +28,10 @@ class InboxController extends Controller
             'messages' => $messages->map(fn ($m) => [
                 'id' => $m->id, 'direction' => $m->direction, 'body' => $m->body, 'status' => $m->status,
                 'to' => $m->to_address, 'subject' => $m->subject, 'at' => $m->created_at->format('d M H:i'),
-                'ticketId' => $tickets[$m->id] ?? null,
+                'ticketId' => $tickets[$m->id] ?? null, 'aiGenerated' => (bool) $m->ai_generated,
             ]),
             'canTicket' => (bool) $request->user()?->can('tickets.create'),
+            'aiReplies' => ['enabled' => AiWhatsAppReplies::enabled(), 'canToggle' => (bool) $request->user()?->can('settings.edit')],
             'counts' => ['whatsapp' => Message::where('channel', 'whatsapp')->count(), 'email' => Message::where('channel', 'email')->count(), 'sms' => Message::where('channel', 'sms')->count()],
             'calls' => Call::latest()->limit(30)->get()->map(fn ($c) => [
                 'id' => $c->id, 'from' => $c->from_number, 'outcome' => $c->outcome, 'language' => $c->language,
@@ -59,6 +61,17 @@ class InboxController extends Controller
         }
 
         return $this->ok('Status: '.$message->fresh()->status);
+    }
+
+    /** Admins switch after-hours AI replies on or off. Off by default. */
+    public function aiReplies(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate(['enabled' => 'required|boolean']);
+        $school = \App\Support\Tenant::school();
+        $school->update(['settings' => array_replace($school->settings ?? [], ['ai_whatsapp' => ['enabled' => $data['enabled']]])]);
+
+        return $this->ok($data['enabled'] ? 'After-hours AI replies are on.' : 'After-hours AI replies are off.');
     }
 
     /** Turns an inbound message into a support ticket and opens it. */

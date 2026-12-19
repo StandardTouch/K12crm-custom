@@ -34,7 +34,8 @@ class Channels
 
         return match ($driver) {
             'meta_cloud' => new MetaCloudWhatsApp($cfg['phone_number_id'] ?? '', $cfg['token'] ?? ''),
-            'unifonic', 'twilio' => new BspStub($driver),
+            'unifonic' => new UnifonicWhatsApp($cfg['app_sid'] ?? '', $cfg['sender'] ?? '', $cfg['endpoint'] ?? null),
+            'twilio' => new TwilioWhatsApp($cfg['account_sid'] ?? '', $cfg['auth_token'] ?? '', $cfg['from'] ?? '', $cfg['endpoint'] ?? null),
             default => new FakeChannel,
         };
     }

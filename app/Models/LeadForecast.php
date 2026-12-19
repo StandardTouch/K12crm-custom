@@ -12,4 +12,9 @@ class LeadForecast extends Model
     protected $guarded = [];
 
     protected $casts = ['positives' => 'array', 'blockers' => 'array', 'unknowns' => 'array', 'computed_at' => 'datetime'];
+
+    public function inquiry()
+    {
+        return $this->belongsTo(Inquiry::class);
+    }
 }
