@@ -38,6 +38,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventKioskController;
 use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportScheduleController;
 use App\Http\Controllers\SeatController;
 use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\SecurityController;
@@ -294,6 +295,11 @@ $staffApp = function () {
     Route::get('/report-builder/ask', [ReportBuilderController::class, 'ask']);
     Route::get('/reports/gov-export.csv', [ReportBuilderController::class, 'govExport']);
     Route::get('/reports/{report}/export', [ReportController::class, 'export']);
+    Route::get('/reports/schedules', [ReportScheduleController::class, 'index']);
+    Route::post('/reports/schedules', [ReportScheduleController::class, 'store']);
+    Route::post('/reports/schedules/{schedule}/toggle', [ReportScheduleController::class, 'toggle']);
+    Route::delete('/reports/schedules/{schedule}', [ReportScheduleController::class, 'destroy']);
+    Route::get('/reports/runs/{run}/download', [ReportScheduleController::class, 'download'])->middleware('signed')->name('reports.runs.download');
 
     Route::get('/leads', [AiSalesController::class, 'leads']);
     Route::get('/queue', [AiSalesController::class, 'queue']);

@@ -60,6 +60,7 @@ function saveReport() {
             </table>
         </div>
         <div v-if="result" class="flex gap-2">
+            <a class="btn" href="/reports/schedules">Scheduled reports</a>
             <a class="btn" :href="`/report-builder/csv?dataset=${dataset}&columns=${chosen.join(',')}${group ? '&scope=group' : ''}`">Export CSV</a>
             <form class="flex flex-1 gap-2" @submit.prevent="saveReport">
                 <input v-model="save.name" class="input" placeholder="Save as" required />
