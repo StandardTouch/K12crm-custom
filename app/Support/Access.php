@@ -28,7 +28,7 @@ class Access
     public static function allPermissions(): array
     {
         $names = [
-            'inquiries' => ['view', 'create', 'edit', 'delete', 'export', 'assign'],
+            'inquiries' => ['view', 'create', 'edit', 'delete', 'export', 'assign', 'merge'],
             'applications' => ['view', 'create', 'edit', 'delete', 'export', 'approve', 'assign'],
             'documents' => ['view', 'edit', 'view_confidential'],
             'seats' => ['view', 'edit', 'approve'],

@@ -1,0 +1,13 @@
+{
+  "duplicates": {
+    "title": "Duplicate leads",
+    "intro": "Leads that share a phone number or an email. Merging keeps the lead you choose and moves the other one's history across.",
+    "back": "Back to inquiries",
+    "keep": "Keep {ref}",
+    "none": "No duplicates waiting.",
+    "recent": "Recent merges",
+    "undo": "Undo",
+    "undone": "undone",
+    "noneRecent": "No merges yet."
+  }
+}
