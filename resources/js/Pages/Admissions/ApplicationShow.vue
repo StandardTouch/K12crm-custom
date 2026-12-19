@@ -125,10 +125,12 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                 <!-- Documents -->
                 <div class="card space-y-3">
                     <h2 class="font-semibold">{{ $t('admissions.show.documents') }}</h2>
+                    <a :href="`/applications/${app.id}/documents.zip`" class="text-xs font-medium text-brand-primary underline">Download all files (ZIP)</a>
                     <div v-for="d in documents" :key="d.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3">
                         <div>
                             <div class="text-sm font-semibold">{{ d.type }} <span class="text-xs text-muted">v{{ d.version }}</span> <span v-if="d.confidential" class="badge bg-canvas text-xs">{{ $t('admissions.show.confidential') }}</span></div>
                             <div class="text-xs text-muted">{{ d.file }}</div>
+                            <a v-if="d.preview" :href="d.preview" target="_blank" rel="noopener" class="text-xs font-medium text-brand-primary underline">Open file</a>
                             <div v-if="d.reason" class="text-xs text-brand-danger">{{ d.reason }}</div>
                         </div>
                         <div class="flex items-center gap-2">

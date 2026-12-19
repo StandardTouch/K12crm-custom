@@ -83,6 +83,7 @@ class PipelineController extends Controller
             'documents' => $application->documents->map(fn ($d) => [
                 'id' => $d->id, 'type' => $d->documentType->name, 'file' => $d->file_name, 'status' => $d->status,
                 'reason' => $d->reason, 'version' => $d->version, 'confidential' => $d->documentType->is_confidential,
+                'preview' => $d->storage_path && \App\Services\DocumentFiles::visibleTo(auth('web')->user(), $d) ? "/documents/{$d->id}/file" : null,
             ]),
             'reviews' => $application->reviews->map(fn ($r) => [
                 'id' => $r->id, 'reviewer' => $r->reviewer->name, 'total' => $r->total, 'scores' => $r->scores,
