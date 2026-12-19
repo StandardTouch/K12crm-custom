@@ -17,8 +17,14 @@ class Broadcasts
     /** @return array{sent: int, skipped_opt_out: int, skipped_no_contact: int} */
     public static function send(MarketingCampaign $campaign, string $source, string $body, int $userId): array
     {
+        return self::sendTo($campaign, Audiences::query(['source' => $source]), $body, $userId);
+    }
+
+    /** Sends to every lead an audience query matches. Opted-out and contactless leads are skipped. */
+    public static function sendTo(MarketingCampaign $campaign, \Illuminate\Database\Eloquent\Builder $query, string $body, int $userId): array
+    {
         $optedOut = ContactPreference::whereIn('channel', ['all', $campaign->channel])->pluck('contact')->all();
-        $leads = Inquiry::where('source', $source)->whereNotIn('status', ['Enrolled', 'Lost'])->get();
+        $leads = $query->get();
         $out = ['sent' => 0, 'skipped_opt_out' => 0, 'skipped_no_contact' => 0];
 
         foreach ($leads as $lead) {

@@ -21,6 +21,10 @@ class CampaignController extends Controller
                 'spend' => Money::format((int) $c->spend_minor, Tenant::school()->currency),
                 'results' => Broadcasts::results($c),
             ]),
+            'audiences' => \App\Models\Audience::orderBy('name')->get()->map(fn ($a) => [
+                'id' => $a->id, 'name' => $a->name, 'filters' => $a->filters ?? [],
+                'preview' => \App\Services\Audiences::preview($a->filters ?? []),
+            ]),
             'canEdit' => (bool) auth('web')->user()?->can('marketing.edit'),
         ]);
     }
@@ -44,8 +48,17 @@ class CampaignController extends Controller
     public function broadcast(Request $request, MarketingCampaign $campaign)
     {
         $this->must('marketing.send');
-        $data = $request->validate(['source' => 'required|string|max:40', 'body' => 'required|string|max:1000']);
-        $res = Broadcasts::send($campaign, $data['source'], $data['body'], auth('web')->id());
+        $data = $request->validate([
+            'source' => 'required_without:audience_id|nullable|string|max:40',
+            'audience_id' => 'required_without:source|nullable|integer|exists:audiences,id',
+            'body' => 'required|string|max:1000',
+        ]);
+        if (! empty($data['audience_id'])) {
+            $audience = \App\Models\Audience::findOrFail($data['audience_id']);
+            $res = Broadcasts::sendTo($campaign, \App\Services\Audiences::forBroadcast($audience), $data['body'], auth('web')->id());
+        } else {
+            $res = Broadcasts::send($campaign, $data['source'], $data['body'], auth('web')->id());
+        }
 
         return $this->ok('Sent '.$res['sent'].', skipped '.$res['skipped_opt_out'].' opted out and '.$res['skipped_no_contact'].' without a contact.');
     }
