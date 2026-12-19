@@ -11,7 +11,7 @@ class WorkflowRun extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['log' => 'array'];
+    protected $casts = ['log' => 'array', 'plan' => 'array'];
 
     public function workflow()
     {
