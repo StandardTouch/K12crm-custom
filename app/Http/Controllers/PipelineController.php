@@ -90,7 +90,7 @@ class PipelineController extends Controller
                 'preview' => $d->storage_path && \App\Services\DocumentFiles::visibleTo(auth('web')->user(), $d) ? "/documents/{$d->id}/file" : null,
             ]),
             'reviews' => $application->reviews->map(fn ($r) => [
-                'id' => $r->id, 'reviewer' => $r->reviewer->name, 'total' => $r->total, 'scores' => $r->scores,
+                'id' => $r->id, 'reviewer' => $r->reviewer->name, 'total' => $r->total, 'percent' => $r->percent, 'scores' => $r->scores,
                 'recommendation' => $r->recommendation, 'comment' => $r->comment,
             ]),
             'offers' => $application->offers->map(fn ($o) => [
@@ -116,6 +116,9 @@ class PipelineController extends Controller
             'stageLabels' => AdmissionStages::labels(),
             'transitions' => AdmissionStages::transitions()[$application->stage] ?? [],
             'canDial' => (bool) auth('web')->user()?->can('calls.dial'),
+            'rubric' => ($rubric = \App\Services\Assessments::rubricFor($application)) ? [
+                'id' => $rubric->id, 'name' => $rubric->name, 'pass' => $rubric->pass_percent, 'criteria' => $rubric->criteria,
+            ] : null,
             'canApprove' => (bool) auth()->user()?->can('applications.approve'),
             'seat' => $this->seatInfo($application),
             'aiSummary' => Ai::summarise($application),
@@ -180,6 +183,30 @@ class PipelineController extends Controller
     public function review(Request $request, Application $application)
     {
         $this->must('reviews.create');
+
+        if ($rubric = \App\Services\Assessments::rubricFor($application)) {
+            $data = $request->validate([
+                'answers' => 'required|array',
+                'recommendation' => 'required|in:Accept,Waitlist,Reject',
+                'comment' => 'nullable|string|max:900',
+            ]);
+            try {
+                $result = \App\Services\Assessments::score($rubric, $data['answers']);
+            } catch (\InvalidArgumentException $e) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['answers' => $e->getMessage()]);
+            }
+            Review::updateOrCreate(
+                ['application_id' => $application->id, 'reviewer_id' => $request->user()->id],
+                [
+                    'rubric_id' => $rubric->id, 'scores' => $data['answers'], 'total' => (int) round($result['percent']),
+                    'percent' => $result['percent'], 'recommendation' => $data['recommendation'], 'comment' => $data['comment'] ?? null,
+                ],
+            );
+            Activities::log($application, 'note', 'Review submitted: '.$data['recommendation'].' ('.$result['percent'].'% on '.$rubric->name.')');
+
+            return $this->ok('Review saved.');
+        }
+
         $data = $request->validate([
             'academic' => 'required|integer|min:0|max:10',
             'readiness' => 'required|integer|min:0|max:10',

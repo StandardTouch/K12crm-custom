@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Application;
 use App\Models\Rubric;
 use Illuminate\Support\Collection;
 
@@ -12,6 +13,13 @@ use Illuminate\Support\Collection;
  */
 class Assessments
 {
+    /** The active rubric for the application's grade, else the school default (no grade). Null if none. */
+    public static function rubricFor(Application $application): ?Rubric
+    {
+        return Rubric::where('is_active', true)->where('grade_id', $application->grade_id)->latest('id')->first()
+            ?? Rubric::where('is_active', true)->whereNull('grade_id')->latest('id')->first();
+    }
+
     /** @return array{percent: float, recommendation: string} */
     public static function score(Rubric $rubric, array $scores): array
     {

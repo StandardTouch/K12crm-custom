@@ -16,9 +16,10 @@ class RubricController extends Controller
 
         return Inertia::render('Admissions/Rubrics', [
             'rubrics' => Rubric::orderBy('id')->get()->map(fn (Rubric $r) => [
-                'id' => $r->id, 'name' => $r->name, 'pass' => $r->pass_percent,
+                'id' => $r->id, 'name' => $r->name, 'pass' => $r->pass_percent, 'grade' => $r->grade?->name ?? 'All grades',
                 'criteria' => collect($r->criteria)->map(fn ($c) => $c['label'].' (max '.$c['max'].', weight '.$c['weight'].')')->implode(' · '),
             ]),
+            'grades' => \App\Models\Grade::orderBy('sort_order')->get(['id', 'name']),
             'canEdit' => (bool) auth('web')->user()?->can('reviews.edit'),
         ]);
     }
@@ -30,6 +31,7 @@ class RubricController extends Controller
             'name' => 'required|string|max:120',
             'pass_percent' => 'required|integer|between:1,100',
             'criteria' => 'required|string|max:1000', // "Academic:10:2, Social:5:1"
+            'grade_id' => 'nullable|exists:grades,id',
         ]);
         $criteria = [];
         foreach (array_filter(array_map('trim', explode(',', $data['criteria']))) as $i => $part) {
@@ -38,7 +40,7 @@ class RubricController extends Controller
             $criteria[] = ['key' => 'c'.($i + 1), 'label' => $bits[0], 'max' => (float) $bits[1], 'weight' => (float) $bits[2]];
         }
         abort_unless($criteria, 422, 'Add at least one criterion.');
-        Rubric::create(['name' => $data['name'], 'pass_percent' => $data['pass_percent'], 'criteria' => $criteria, 'is_active' => true]);
+        Rubric::create(['name' => $data['name'], 'grade_id' => $data['grade_id'] ?? null, 'pass_percent' => $data['pass_percent'], 'criteria' => $criteria, 'is_active' => true]);
 
         return $this->ok('Rubric saved.');
     }
