@@ -50,6 +50,9 @@ class Telephony
             $call->subject_type = $inquiry->getMorphClass();
             $call->subject_id = $inquiry->id;
         }
+        if ($event === 'ended') {
+            $call->summary = CallSummary::for($call);
+        }
         $call->save();
 
         if ($inquiry && $call->outcome === 'Missed') {

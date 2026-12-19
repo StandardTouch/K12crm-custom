@@ -24,9 +24,9 @@ function confirm() {
         </div>
 
         <form v-if="!preview" class="card space-y-2" @submit.prevent="submit">
-            <input type="file" accept=".csv,text/csv" @change="send" required />
+            <input type="file" accept=".csv,.xlsx,text/csv" @change="send" required />
             <button class="btn-primary" :disabled="upload.processing">Preview</button>
-            <p class="text-xs text-muted">Excel files: save the sheet as CSV first.</p>
+            <p class="text-xs text-muted">{{ $t("inquiries.importNoteXlsx") }}</p>
         </form>
 
         <template v-else>

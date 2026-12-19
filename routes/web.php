@@ -53,6 +53,7 @@ Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function 
     Route::get('/hooks/meta-leads', [WebhookController::class, 'metaLeadsVerify']);
     Route::post('/hooks/meta-leads', [WebhookController::class, 'metaLeads']);
     Route::post('/hooks/google-leads', [WebhookController::class, 'googleLeads']);
+    Route::post('/hooks/social-leads/{provider}', [WebhookController::class, 'socialLeads']);
     Route::post('/hooks/telephony', [WebhookController::class, 'telephony']);
     Route::get('/hooks/meta-whatsapp', [WebhookController::class, 'whatsappVerify']);
     Route::post('/hooks/meta-whatsapp', [WebhookController::class, 'whatsapp']);
@@ -73,6 +74,7 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::post('/offers/{offer}/respond', [ParentController::class, 'acceptOffer']);
     Route::get('/invoices/{invoice}/pay', [ParentController::class, 'checkout']);
     Route::post('/invoices/{invoice}/pay', [ParentController::class, 'pay']);
+    Route::get('/invoices/{invoice}/hyperpay-return', [ParentController::class, 'hyperPayReturn']);
     Route::post('/messages', [ParentController::class, 'message']);
     Route::get('/reenrolment', [ParentPagesController::class, 'reenrolment']);
     Route::get('/fees', [ParentPagesController::class, 'fees']);
@@ -209,6 +211,7 @@ $staffApp = function () {
     Route::post('/inquiries/{inquiry}/autopilot', [AiSalesController::class, 'autopilotEnable']);
     Route::post('/autopilot/{channel}/stop', [AiSalesController::class, 'autopilotStop']);
     Route::post('/playbooks', [AiSalesController::class, 'playbookStore']);
+    Route::put('/playbooks/{playbook}', [AiSalesController::class, 'playbookUpdate']);
     Route::post('/playbooks/{playbook}/approve', [AiSalesController::class, 'playbookApprove']);
     Route::post('/ai/ask', [AiController::class, 'ask']);
     Route::post('/ai/summary', [AiController::class, 'summarise']);

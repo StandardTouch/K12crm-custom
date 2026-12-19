@@ -87,7 +87,8 @@
       "walk-in": "Walk-in",
       "open day": "Open day",
       "call": "Call"
-    }
+    },
+    "importNoteXlsx": "Excel (.xlsx) files work directly. Only the first sheet is read."
   },
   "dashboard": {
     "overview": "Admissions overview, this year",

@@ -3,7 +3,11 @@ import AppLayout from '../../Components/AppLayout.vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 
-const props = defineProps({ datasets: Array, definition: Object, result: Object, saved: Array });
+const props = defineProps({ datasets: Array, definition: Object, result: Object, saved: Array, note: String });
+const question = ref('');
+function ask() {
+    router.get('/report-builder/ask', { question: question.value }, { preserveState: false });
+}
 const dataset = ref(props.definition?.dataset ?? props.datasets[0].key);
 const chosen = ref(props.definition?.columns ?? []);
 const current = computed(() => props.datasets.find((d) => d.key === dataset.value));
@@ -25,6 +29,15 @@ function saveReport() {
             <h1 class="text-2xl font-bold">Report builder</h1>
             <p class="text-sm text-muted">Choose a dataset and columns. Only the fields listed here can be reported on.</p>
         </div>
+
+        <form class="card space-y-2" @submit.prevent="ask">
+            <label class="text-sm font-semibold" for="ai-question">Ask a question</label>
+            <div class="flex flex-wrap gap-2">
+                <input id="ai-question" v-model="question" class="input flex-1" maxlength="200" placeholder="e.g. how many enrolled in 2027, open tickets, leads from WhatsApp" required />
+                <button class="btn-primary" type="submit">Build report</button>
+            </div>
+            <p v-if="note" class="text-sm text-muted">{{ note }}</p>
+        </form>
 
         <div class="card space-y-3">
             <select v-model="dataset" class="input" @change="chosen = []">
