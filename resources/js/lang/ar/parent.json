@@ -30,7 +30,9 @@
       "paymentsNote": "تجد الفواتير والإيصالات تحت كل ابن أو ابنة في تبويب الرئيسية.",
       "messageTeam": "راسل فريق القبول",
       "messagePlaceholder": "اكتب رسالتك",
-      "send": "إرسال"
+      "send": "إرسال",
+      "receipt": "إيصال",
+      "statement": "تحميل كشف الحساب (PDF)"
     },
     "wizard": {
       "applicationFor": "طلب التحاق لـ",

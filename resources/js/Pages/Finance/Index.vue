@@ -60,7 +60,7 @@ function refund(p) {
                     <tbody>
                         <tr v-for="i in invoices" :key="i.id" class="border-t border-line">
                             <td class="td font-mono text-xs">{{ i.number }}</td><td class="td">{{ i.student }}</td><td class="td">{{ i.total }}<div class="text-xs text-muted">{{ $t('finance.vat', { vat: i.vat }) }}</div></td>
-                            <td class="td">{{ i.status }}<div class="text-xs text-muted">Balance {{ i.balance }}</div>
+                            <td class="td">{{ i.status }}<div class="text-xs text-muted">Balance {{ i.balance }} · <a :href="`/families/${i.family_id}/statement.pdf`" class="text-brand-primary underline">Family statement</a></div>
                                 <div v-for="c in i.credit_notes" :key="c.id" class="text-xs"><a :href="`/credit-notes/${c.id}/pdf`" class="text-brand-primary underline">{{ c.number }}</a> · {{ c.total }}</div>
                             </td>
                             <td class="td text-end">
@@ -86,7 +86,7 @@ function refund(p) {
                     <tr v-for="p in payments" :key="p.id" class="border-t border-line">
                         <td class="td">{{ p.invoice }}</td><td class="td">{{ p.amount }}</td><td class="td">{{ p.method }}</td>
                         <td class="td font-mono text-xs">{{ p.reference }}</td><td class="td">{{ p.status }}</td>
-                        <td class="td text-end"><button v-if="p.status === 'Succeeded'" class="text-xs font-semibold text-brand-danger" @click="refund(p)">{{ $t('finance.refund') }}</button></td>
+                        <td class="td text-end"><a v-if="p.receipt" :href="`/payments/${p.id}/receipt.pdf`" class="text-xs font-semibold text-brand-primary underline">Receipt</a> <button v-if="p.status === 'Succeeded'" class="text-xs font-semibold text-brand-danger" @click="refund(p)">{{ $t('finance.refund') }}</button></td>
                     </tr>
                 </tbody>
             </table>
