@@ -2,7 +2,9 @@
 
 namespace App\Jobs;
 
+use App\Models\Inquiry;
 use App\Models\WebhookEvent;
+use App\Services\Activities;
 use App\Services\Connectors\MetaLeadAds;
 use App\Services\LeadIntake;
 use App\Support\Tenant;
@@ -42,6 +44,7 @@ class ProcessWebhook implements ShouldQueue
         try {
             match ($event->provider) {
                 'meta-leads' => $this->metaLead($event),
+                'messenger' => $this->messenger($event),
                 default => throw new \RuntimeException('No handler for '.$event->provider),
             };
             $event->update(['status' => 'Done', 'processed_at' => now(), 'error' => null]);
@@ -49,6 +52,32 @@ class ProcessWebhook implements ShouldQueue
             $event->update(['status' => 'Failed', 'error' => mb_substr($e->getMessage(), 0, 900)]);
             throw $e;
         }
+    }
+
+    /** One lead per Messenger sender. Later messages from the same sender are added to that lead. */
+    private function messenger(WebhookEvent $event): void
+    {
+        $psid = (string) ($event->payload['psid'] ?? '');
+        $text = (string) ($event->payload['text'] ?? '');
+        $existing = $psid === '' ? null : Inquiry::where('external_contact_id', $psid)->whereNull('merged_into_id')->latest('id')->first();
+
+        if ($existing) {
+            Activities::log($existing, 'note', 'Messenger: '.$text);
+            $event->payload = array_merge($event->payload ?? [], ['result' => 'added_to_lead']);
+            $event->save();
+
+            return;
+        }
+
+        $result = LeadIntake::create([
+            'parent_name' => 'Messenger contact', 'child_name' => 'Messenger contact',
+            'message' => $text, 'language' => 'en',
+        ], 'messenger');
+        if ($result['inquiry'] && $psid !== '') {
+            $result['inquiry']->update(['external_contact_id' => $psid]);
+        }
+        $event->payload = array_merge($event->payload ?? [], ['result' => $result['skipped'] ?? 'created']);
+        $event->save();
     }
 
     private function metaLead(WebhookEvent $event): void

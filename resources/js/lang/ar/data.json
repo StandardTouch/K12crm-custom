@@ -5,7 +5,7 @@
       "Application Started": "بدأ الطلب", "Waitlisted": "قائمة انتظار", "Lost": "مفقود", "Enrolled": "مسجّل"
     },
     "sources": {
-      "website": "الموقع الإلكتروني", "whatsapp": "واتساب", "google": "جوجل", "meta": "ميتا",
+      "website": "الموقع الإلكتروني", "whatsapp": "واتساب", "google": "جوجل", "meta": "ميتا", "messenger": "ماسنجر",
       "referral": "إحالة", "walk-in": "زيارة مباشرة", "open day": "يوم الأبواب المفتوحة", "call": "مكالمة"
     },
     "stages": {

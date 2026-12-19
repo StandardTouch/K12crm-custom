@@ -6,6 +6,7 @@ use App\Jobs\ProcessWebhook;
 use App\Models\WebhookEvent;
 use App\Jobs\ProcessWhatsAppEvent;
 use App\Services\Connectors\MetaLeadAds;
+use App\Services\Connectors\MetaMessenger;
 use App\Services\Connectors\MetaWhatsApp;
 use App\Services\Connectors\GoogleLeadForm;
 use App\Services\Connectors\SocialLeadAds;
@@ -88,12 +89,42 @@ class WebhookController extends Controller
             ['payload' => $payload, 'status' => 'Received'],
         );
         if ($event->wasRecentlyCreated || $event->status === 'Failed') {
-            ProcessWhatsAppEvent::dispatch($event->id);
+            if ($provider === 'messenger') {
+                ProcessWebhook::dispatch($event->id);
+            } else {
+                ProcessWhatsAppEvent::dispatch($event->id);
+            }
 
             return 1;
         }
 
         return 0;
+    }
+
+    /** Messenger handshake. Same Meta app as Lead Ads, so the same verify token. */
+    public function messengerVerify(Request $request, string $school)
+    {
+        $challenge = MetaLeadAds::verifyChallenge($request->query());
+
+        return $challenge === null ? response('Forbidden', 403) : response($challenge, 200)->header('Content-Type', 'text/plain');
+    }
+
+    /** Messenger text messages. Each message id is stored once; a sender's messages join one lead. */
+    public function messenger(Request $request, string $school)
+    {
+        $raw = $request->getContent();
+        if (MetaLeadAds::driver() === 'off' || ! MetaLeadAds::signatureValid($raw, $request->header('X-Hub-Signature-256'))) {
+            Log::warning('messenger: signature refused', ['school' => Tenant::id()]);
+
+            return response('Invalid signature', 403);
+        }
+
+        $queued = 0;
+        foreach (MetaMessenger::parse($request->json()->all()) as $m) {
+            $queued += $this->store('messenger', $m['id'], ['psid' => $m['psid'], 'text' => $m['text']]);
+        }
+
+        return response()->json(['queued' => $queued]);
     }
 
     /** Google Ads lead form. The key in the body must match the school's saved key. Creates a silent lead. */
