@@ -17,6 +17,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SeatController;
 use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\SecurityController;
+use App\Http\Controllers\SensitiveAccessController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\SupportTicketParentController;
@@ -94,6 +95,8 @@ $staffApp = function () {
 
     Route::get('/setup', fn () => redirect('/settings'));
     Route::get('/security', [SecurityController::class, 'index']);
+    Route::get('/security/access-log', [SensitiveAccessController::class, 'index']);
+    Route::post('/applications/{application}/sensitive/{field}', [SensitiveAccessController::class, 'reveal']);
     Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::get('/settings/lists', [LookupController::class, 'index']);

@@ -122,7 +122,8 @@
       "history": "Seat and status history",
       "start": "Start",
       "timeline": "Timeline",
-      "backToPipeline": "Back to pipeline"
+      "backToPipeline": "Back to pipeline",
+      "reveal": "Show"
     }
   },
   "wizard": {},

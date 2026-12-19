@@ -1,0 +1,13 @@
+{
+  "accessLog": {
+    "title": "Sensitive field access log",
+    "intro": "Every time someone opens an ID number, passport number or health note, it is logged here.",
+    "back": "Back to security",
+    "colAt": "When",
+    "colUser": "Who",
+    "colApplication": "Application",
+    "colField": "Field",
+    "colIp": "IP address",
+    "empty": "Nothing has been opened yet."
+  }
+}

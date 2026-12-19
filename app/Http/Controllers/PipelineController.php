@@ -79,7 +79,7 @@ class PipelineController extends Controller
                 'checklist' => $this->checklistItems($application),
             ],
             'form' => $form ? ['name' => $form->name, 'version' => $form->version, 'steps' => $form->schema['steps'] ?? []] : null,
-            'answers' => $application->answers ?? [],
+            'answers' => collect($application->answers ?? [])->except(array_keys(\App\Services\SensitiveAccess::fields($application)))->all(),
             'documents' => $application->documents->map(fn ($d) => [
                 'id' => $d->id, 'type' => $d->documentType->name, 'file' => $d->file_name, 'status' => $d->status,
                 'reason' => $d->reason, 'version' => $d->version, 'confidential' => $d->documentType->is_confidential,

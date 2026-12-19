@@ -53,6 +53,7 @@ class Access
             'reenrolment' => ['view', 'edit'],
             'alumni' => ['view', 'edit'],
             'group' => ['view'],
+            'security' => ['audit'],
         ];
 
         $out = [];
