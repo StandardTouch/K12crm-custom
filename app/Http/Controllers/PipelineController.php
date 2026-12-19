@@ -82,7 +82,7 @@ class PipelineController extends Controller
             ],
             'form' => $form ? ['name' => $form->name, 'version' => $form->version, 'steps' => $form->schema['steps'] ?? []] : null,
             'answers' => collect($application->answers ?? [])->except(array_keys(\App\Services\SensitiveAccess::fields($application)))->all(),
-            'documents' => $application->documents->map(fn ($d) => [
+            'documents' => $application->documents->filter(fn ($d) => ! $d->documentType?->is_confidential || auth('web')->user()?->can('documents.view_confidential'))->map(fn ($d) => [
                 'id' => $d->id, 'type' => $d->documentType->name, 'file' => $d->file_name, 'status' => $d->status,
                 'reason' => $d->reason, 'version' => $d->version, 'confidential' => $d->documentType->is_confidential,
                 'preview' => $d->storage_path && \App\Services\DocumentFiles::visibleTo(auth('web')->user(), $d) ? "/documents/{$d->id}/file" : null,
@@ -118,6 +118,11 @@ class PipelineController extends Controller
                 'fields' => collect($c->fields)->map(fn ($k) => collect(\App\Services\CorrectionRequests::fieldsFor($application))->firstWhere('key', $k)['label'] ?? $k)->values(),
                 'documents' => count($c->documents ?? []),
                 'at' => $c->created_at->format('d M Y H:i'), 'resolved' => $c->resolved_at?->format('d M Y H:i'),
+            ]),
+            'references' => \App\Models\ReferenceRequest::where('application_id', $application->id)->latest('id')->get()->map(fn ($r) => [
+                'id' => $r->id, 'name' => $r->referee_name, 'status' => $r->status, 'sent' => $r->sent_at?->format('d M Y'),
+                'submitted' => $r->submitted_at?->format('d M Y'), 'expires' => $r->expires_at?->format('d M Y'),
+                'answers' => auth('web')->user()?->can('documents.view_confidential') ? $r->answers : null,
             ]),
             'requestable' => [
                 'fields' => \App\Services\CorrectionRequests::fieldsFor($application),

@@ -1,0 +1,46 @@
+<script setup>
+import { computed } from 'vue';
+import { useForm, usePage } from '@inertiajs/vue3';
+
+const props = defineProps({ slug: String, token: String, schoolName: String, refereeName: String, studentName: String, questions: Array, expires: String, themeColors: Object });
+const page = usePage();
+const ok = computed(() => page.props.flash?.success);
+const style = computed(() => ({
+    '--brand-primary': props.themeColors?.['brand-primary'] ?? '#8E3A9D',
+    '--brand-accent': props.themeColors?.['brand-accent'] ?? '#FDB913',
+}));
+const form = useForm({ answers: Object.fromEntries(props.questions.map((q) => [q.key, ''])), letter: null });
+function submit() {
+    form.post(`/s/${props.slug}/references/${props.token}`, { forceFormData: true });
+}
+</script>
+
+<template>
+    <div class="min-h-screen bg-canvas" :style="style" :dir="page.props.dir">
+        <header class="bg-white px-4 py-4 shadow-sm">
+            <div class="mx-auto max-w-2xl font-bold">{{ schoolName }}</div>
+        </header>
+        <main class="mx-auto max-w-2xl space-y-4 p-4">
+            <div v-if="ok" class="rounded-xl bg-white p-4 text-sm font-medium text-brand-primary shadow-sm">{{ ok }}</div>
+            <div class="card space-y-4">
+                <div>
+                    <h1 class="text-xl font-bold">Reference for {{ studentName }}</h1>
+                    <p class="text-sm text-muted">Dear {{ refereeName }}, thank you for taking the time. Your answers are confidential: the family does not see them. The link works until {{ expires }}.</p>
+                </div>
+                <form class="space-y-4" @submit.prevent="submit">
+                    <div v-for="q in questions" :key="q.key">
+                        <label class="label" :for="`ref-${q.key}`">{{ q.en }}</label>
+                        <div class="mb-1 text-sm text-muted" dir="rtl">{{ q.ar }}</div>
+                        <textarea :id="`ref-${q.key}`" v-model="form.answers[q.key]" class="input" rows="3" required />
+                    </div>
+                    <div>
+                        <label class="label" for="ref-letter">Letter (optional, PDF, JPG or PNG, up to 10 MB)</label>
+                        <input id="ref-letter" type="file" accept=".pdf,.jpg,.jpeg,.png" @change="form.letter = $event.target.files[0]" />
+                    </div>
+                    <div v-if="Object.keys(form.errors).length" class="text-sm text-brand-danger">{{ Object.values(form.errors)[0] }}</div>
+                    <button class="btn-primary" :disabled="form.processing">Send reference</button>
+                </form>
+            </div>
+        </main>
+    </div>
+</template>
