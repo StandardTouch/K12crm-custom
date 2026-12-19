@@ -1,0 +1,24 @@
+{
+    "replies": {
+        "language": "Language",
+        "hint": "Type / for a saved reply",
+        "personal": "personal",
+        "makeTicket": "Make ticket",
+        "savedReplies": "Saved replies",
+        "title": "Saved replies",
+        "intro": "Short replies for the inbox and tickets. Type / in a composer to find one.",
+        "newReply": "New saved reply",
+        "scope": "Who can use it",
+        "shared": "Everyone in the school",
+        "onlyMe": "Only me",
+        "name": "Title",
+        "shortcut": "Shortcut (letters, numbers, dashes)",
+        "category": "Category",
+        "bodyEn": "Text in English",
+        "bodyAr": "Text in Arabic (optional)",
+        "mergeHint": "Fills in automatically: family name and school name.",
+        "save": "Save reply",
+        "remove": "Remove",
+        "empty": "No saved replies yet."
+    }
+}

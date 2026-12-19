@@ -19,6 +19,7 @@ function add() {
         <div>
             <h1 class="text-2xl font-bold">Alumni</h1>
             <p class="text-sm text-muted">Former students and families. Only people who said yes are contacted.</p>
+            <a href="/alumni/events" class="text-sm font-semibold text-brand-primary">Alumni events</a>
         </div>
 
         <form class="flex gap-2" @submit.prevent="doSearch">

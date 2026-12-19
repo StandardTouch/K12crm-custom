@@ -1,6 +1,7 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import { Link, useForm, router } from '@inertiajs/vue3';
+import ReplyPicker from '../../Components/ReplyPicker.vue';
 
 const props = defineProps({ ticket: Object, messages: Array, survey: Object, canEdit: Boolean });
 const form = useForm({ body: '' });
@@ -39,7 +40,7 @@ function resolve() {
 
         <form v-if="canEdit" class="card space-y-2" @submit.prevent="send">
             <label class="text-sm font-semibold">{{ $t('support.reply') }}</label>
-            <textarea v-model="form.body" class="input" rows="4" required></textarea>
+            <ReplyPicker v-model="form.body" :family-id="ticket.family_id" :rows="4" required />
             <div class="flex gap-2">
                 <button class="btn-primary" :disabled="form.processing">{{ $t('support.send') }}</button>
                 <button v-if="ticket.status !== 'Resolved'" type="button" class="btn" @click="resolve">{{ $t('support.resolve') }}</button>

@@ -2,9 +2,10 @@
 import AppLayout from '../../Components/AppLayout.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import ReplyPicker from '../../Components/ReplyPicker.vue';
 
 const { t } = useI18n();
-const props = defineProps({ channel: String, messages: Array, counts: Object, calls: Array, canSend: Boolean });
+const props = defineProps({ channel: String, messages: Array, counts: Object, calls: Array, canSend: Boolean, canTicket: Boolean });
 const form = useForm({ channel: props.channel, body: '', to: '' });
 
 function tab(c) {
@@ -13,6 +14,9 @@ function tab(c) {
 function send() {
     form.channel = props.channel;
     form.post('/inbox/send', { preserveScroll: true, onSuccess: () => form.reset('body') });
+}
+function makeTicket(m) {
+    router.post(`/inbox/messages/${m.id}/ticket`, {}, { preserveScroll: true });
 }
 function tick(m) {
     router.post(`/inbox/messages/${m.id}/tick`, {}, { preserveScroll: true });
@@ -25,6 +29,7 @@ const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ ' + t
         <div>
             <h1 class="text-2xl font-bold">{{ $t('inbox.title') }}</h1>
             <p class="text-sm text-muted">{{ $t('inbox.intro') }}</p>
+            <a href="/saved-replies" class="text-sm font-semibold text-brand-primary">{{ $t('replies.savedReplies') }}</a>
         </div>
 
         <div class="flex gap-2">
@@ -44,6 +49,8 @@ const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ ' + t
                                 <span>{{ m.at }}</span>
                                 <span v-if="m.direction === 'out'">{{ tickMark(m.status) }}</span>
                                 <button v-if="m.direction === 'out' && m.status !== 'Read'" class="font-semibold text-brand-primary" @click="tick(m)">{{ $t('inbox.tick') }}</button>
+                                <a v-if="m.ticketId" :href="`/support/${m.ticketId}`" class="font-semibold text-brand-primary">{{ $t('replies.makeTicket') }} ✓</a>
+                                <button v-else-if="m.direction === 'in' && canTicket" class="font-semibold text-brand-primary" @click="makeTicket(m)">{{ $t('replies.makeTicket') }}</button>
                             </div>
                         </div>
                     </div>
@@ -51,7 +58,7 @@ const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ ' + t
                 </div>
                 <form v-if="canSend" class="flex gap-2" @submit.prevent="send">
                     <input v-model="form.to" class="input w-48" :placeholder="$t('inbox.toPlaceholder')" />
-                    <input v-model="form.body" class="input" :placeholder="$t('inbox.replyPlaceholder')" required />
+                    <div class="flex-1"><ReplyPicker v-model="form.body" :rows="1" required /></div>
                     <button class="btn-primary">{{ $t('inbox.send') }}</button>
                 </form>
             </div>
