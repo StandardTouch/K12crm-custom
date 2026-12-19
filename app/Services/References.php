@@ -33,13 +33,40 @@ class References
         ['key' => 'recommend', 'en' => 'Would you recommend a place for this student? Please say why.', 'ar' => 'هل توصي بقبول هذا الطالب؟ يرجى ذكر السبب.'],
     ];
 
+    /** The questions this school asks referees: its own list from the form builder, or the defaults. */
+    public static function questions(): array
+    {
+        $own = Tenant::school()?->setting('reference_questions', []) ?? [];
+
+        return $own ? array_values($own) : self::QUESTIONS;
+    }
+
+    /**
+     * Saves the school's list. Each question keeps a stable key made from its English text, so answers
+     * already given still match. The list is copied onto each request when it is sent.
+     * @param  list<array{en: string, ar: ?string}>  $questions
+     */
+    public static function saveQuestions(array $questions): array
+    {
+        $clean = collect($questions)->map(fn ($q) => [
+            'key' => 'q_'.substr(md5(trim((string) $q['en'])), 0, 8),
+            'en' => trim((string) $q['en']),
+            'ar' => trim((string) ($q['ar'] ?? '')),
+        ])->unique('key')->values()->all();
+
+        $school = Tenant::school();
+        $school->update(['settings' => array_replace($school->settings ?? [], ['reference_questions' => $clean])]);
+
+        return $clean;
+    }
+
     /** @return array{request: ReferenceRequest, link: string} the link is for the email only */
     public static function send(Application $application, string $name, string $email, ?int $userId): array
     {
         $token = Str::random(48);
         $request = ReferenceRequest::create([
             'application_id' => $application->id, 'requested_by' => $userId, 'referee_name' => $name, 'referee_email' => $email,
-            'token_hash' => hash('sha256', $token), 'questions' => self::QUESTIONS,
+            'token_hash' => hash('sha256', $token), 'questions' => self::questions(),
             'sent_at' => now(), 'expires_at' => now()->addDays(self::LINK_DAYS),
         ]);
 

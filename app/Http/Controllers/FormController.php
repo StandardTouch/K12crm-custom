@@ -25,6 +25,20 @@ class FormController extends Controller
 
     public const FIELD_TYPES = ['text', 'textarea', 'number', 'date', 'select', 'phone', 'email', 'file', 'checkbox', 'radio'];
 
+    /** The questions every referee is asked, for this school. Editing needs forms.edit. */
+    public function saveReferenceQuestions(Request $request)
+    {
+        $this->must('forms.edit');
+        $data = $request->validate([
+            'questions' => 'required|array|min:1|max:10',
+            'questions.*.en' => 'required|string|max:300',
+            'questions.*.ar' => 'nullable|string|max:300',
+        ]);
+        \App\Services\References::saveQuestions($data['questions']);
+
+        return back()->with('success', 'Reference questions saved. New reference requests will use them.');
+    }
+
     public function index()
     {
         $this->must('forms.view');
@@ -37,6 +51,7 @@ class FormController extends Controller
             ]),
             'audiences' => self::AUDIENCES,
             'canEdit' => (bool) auth()->user()?->can('forms.edit'),
+            'referenceQuestions' => \App\Services\References::questions(),
         ]);
     }
 

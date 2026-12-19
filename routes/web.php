@@ -240,6 +240,7 @@ $staffApp = function () {
 
     Route::get('/forms', [FormController::class, 'index']);
     Route::post('/forms', [FormController::class, 'store']);
+    Route::post('/forms/reference-questions', [FormController::class, 'saveReferenceQuestions']);
     Route::get('/forms/{form}', [FormController::class, 'show']);
     Route::put('/forms/{form}', [FormController::class, 'update']);
     Route::post('/forms/{form}/publish', [FormController::class, 'publish']);
