@@ -14,6 +14,7 @@ use App\Http\Controllers\ParentController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\DocumentExpiryController;
 use App\Http\Controllers\AdmissionStageController;
+use App\Http\Controllers\DepositRuleController;
 use App\Http\Controllers\ApplicationExportController;
 use App\Http\Controllers\AppointmentCalendarController;
 use App\Http\Controllers\OfferConditionController;
@@ -128,6 +129,9 @@ $staffApp = function () {
     Route::get('/settings/lists', [LookupController::class, 'index']);
     Route::get('/settings/curricula', [CurriculumController::class, 'index']);
     Route::get('/settings/stages', [AdmissionStageController::class, 'index']);
+    Route::get('/settings/deposits', [DepositRuleController::class, 'index']);
+    Route::post('/settings/deposits', [DepositRuleController::class, 'store']);
+    Route::delete('/settings/deposits/{rule}', [DepositRuleController::class, 'destroy']);
     Route::post('/settings/stages', [AdmissionStageController::class, 'save']);
     Route::get('/settings/roles', [RoleController::class, 'index']);
     Route::get('/settings/response', [ResponseRulesController::class, 'index']);
