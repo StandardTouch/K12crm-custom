@@ -56,6 +56,7 @@ class Access
             'security' => ['audit'],
             'roles' => ['manage'],
             'calls' => ['view', 'dial', 'listen'],
+            'telephony' => ['manage'],
         ];
 
         $out = [];

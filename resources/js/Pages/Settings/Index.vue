@@ -140,6 +140,7 @@ function loadDemo() {
             <Link href="/settings/stages" class="btn-ghost mt-2 ms-2 inline-block">Admission stages</Link>
             <Link href="/settings/deposits" class="btn-ghost mt-2 ms-2 inline-block">Deposits</Link>
             <Link href="/settings/templates" class="btn-ghost mt-2 ms-2 inline-block">Message templates</Link>
+            <Link href="/settings/telephony/phone-menu" class="btn-ghost mt-2 ms-2 inline-block">Phone menu</Link>
             <Link href="/settings/roles" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('roles.title') }}</Link>
             <Link href="/settings/response" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('responseRules.title') }}</Link>
             <Link href="/settings/distribution" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('distribution.title') }}</Link>
