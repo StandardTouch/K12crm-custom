@@ -51,7 +51,7 @@
     "actions": "الإجراءات",
     "assignedOfficer": "المسؤول المعيَّن",
     "unassigned": "غير معيَّن",
-    "lostReason": "سبب الفقدان (اختياري)",
+    "lostReason": "سبب الفقدان",
     "tasks": "المهام",
     "taskPlaceholder": "مثال: معاودة الاتصال يوم الخميس",
     "addTask": "إضافة مهمة",
@@ -87,7 +87,10 @@
       "walk-in": "زيارة مباشرة",
       "open day": "يوم مفتوح",
       "call": "مكالمة هاتفية"
-    }
+    },
+    "chooseReason": "اختر سببًا",
+    "lostNote": "وضّح أكثر",
+    "saveLost": "حفظ كفاقد"
   },
   "dashboard": {
     "overview": "نظرة عامة على القبول لهذا العام",

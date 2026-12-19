@@ -51,7 +51,7 @@
     "actions": "Actions",
     "assignedOfficer": "Assigned officer",
     "unassigned": "Unassigned",
-    "lostReason": "Reason if lost (optional)",
+    "lostReason": "Reason lost",
     "tasks": "Tasks",
     "taskPlaceholder": "e.g. Call back on Thursday",
     "addTask": "Add task",
@@ -87,7 +87,10 @@
       "walk-in": "Walk-in",
       "open day": "Open day",
       "call": "Call"
-    }
+    },
+    "chooseReason": "Choose a reason",
+    "lostNote": "Tell us more",
+    "saveLost": "Save as lost"
   },
   "dashboard": {
     "overview": "Admissions overview, this year",

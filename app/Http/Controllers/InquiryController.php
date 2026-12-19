@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Ai;
 use App\Services\Activities;
 use App\Services\Automation;
+use App\Services\Lookups;
 use App\Services\Inquiries as InquiryService;
 use App\Services\Sequences;
 use Illuminate\Http\Request;
@@ -104,6 +105,7 @@ class InquiryController extends Controller
             'officers' => User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get(['id', 'name']),
             'aiNext' => Ai::nextSteps($inquiry),
             'statuses' => ['New', 'Contacted', 'Follow-up', 'Tour Booked', 'Application Started', 'Waitlisted', 'Lost', 'Enrolled'],
+            'lostReasons' => Lookups::options('lost_reason'),
             'campuses' => Campus::orderBy('name')->get(['id', 'name']),
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
         ]);
@@ -149,10 +151,26 @@ class InquiryController extends Controller
     public function status(Request $request, Inquiry $inquiry)
     {
         $this->must('inquiries.edit');
-        $data = $request->validate(['status' => 'required|string', 'lost_reason' => 'nullable|string|max:160']);
+        $data = $request->validate([
+            'status' => 'required|string',
+            'lost_reason' => 'nullable|string|max:60',
+            'lost_note' => 'nullable|string|max:255',
+        ]);
+        $lost = $data['status'] === 'Lost';
+        // A lead closed as Lost must say why, from the school's list. "Other" needs a note.
+        if ($lost) {
+            $request->validate(['lost_reason' => 'required']);
+            abort_unless(Lookups::allows('lost_reason', $data['lost_reason']), 422, 'Choose a reason from the list.');
+            if ($data['lost_reason'] === 'other') {
+                $request->validate(['lost_note' => 'required|string|max:255']);
+            }
+        }
         $from = $inquiry->status;
-        $inquiry->update(['status' => $data['status'], 'lost_reason' => $data['lost_reason'] ?? null]);
-        Activities::log($inquiry, 'system', "Status changed from {$from} to {$data['status']}".(!empty($data['lost_reason']) ? ': '.$data['lost_reason'] : ''));
+        $reason = $lost ? $data['lost_reason'] : null;
+        $note = $lost && $reason === 'other' ? $data['lost_note'] : null;
+        $inquiry->update(['status' => $data['status'], 'lost_reason' => $reason, 'lost_note' => $note]);
+        $label = $reason ? collect(Lookups::options('lost_reason'))->firstWhere('key', $reason)['label_en'] ?? $reason : null;
+        Activities::log($inquiry, 'system', "Status changed from {$from} to {$data['status']}".($label ? ': '.$label.($note ? ' ('.$note.')' : '') : ''));
 
         return $this->ok('Status updated.');
     }

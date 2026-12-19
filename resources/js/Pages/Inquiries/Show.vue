@@ -6,7 +6,7 @@ import { ref } from 'vue';
 import axios from 'axios';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ inquiry: Object, timeline: Array, tasks: Array, siblings: Array, application: Object, officers: Array, aiNext: Array, statuses: Array, campuses: Array, grades: Array });
+const props = defineProps({ inquiry: Object, timeline: Array, tasks: Array, siblings: Array, application: Object, officers: Array, aiNext: Array, statuses: Array, lostReasons: Array, campuses: Array, grades: Array });
 
 const { t, te } = useI18n();
 const lbl = (group, v) => (te(`inquiries.${group}.${v}`) ? t(`inquiries.${group}.${v}`) : v);
@@ -16,6 +16,8 @@ const convert = useForm({ grade_id: '', campus_id: '' });
 const summary = ref('');
 const draft = ref('');
 const lostReason = ref('');
+const lostNote = ref('');
+const chooseLost = ref(false);
 const tab = ref('timeline');
 
 function submitLog() { log.post(`/inquiries/${props.inquiry.id}/activity`, { preserveScroll: true, onSuccess: () => log.reset('body', 'outcome') }); }
@@ -23,7 +25,14 @@ function submitTask() { task.post(`/inquiries/${props.inquiry.id}/task`, { prese
 function done(t) { router.post(`/tasks/${t.id}/done`, {}, { preserveScroll: true }); }
 function assign(e) { router.post(`/inquiries/${props.inquiry.id}/assign`, { assignee_id: e.target.value || null }, { preserveScroll: true }); }
 function setStatus(e) {
-    router.post(`/inquiries/${props.inquiry.id}/status`, { status: e.target.value, lost_reason: lostReason.value }, { preserveScroll: true });
+    // Lost needs a reason from the school's list first, so the status is only sent with the reason.
+    if (e.target.value === 'Lost') { chooseLost.value = true; return; }
+    router.post(`/inquiries/${props.inquiry.id}/status`, { status: e.target.value }, { preserveScroll: true });
+}
+function markLost() {
+    router.post(`/inquiries/${props.inquiry.id}/status`, { status: 'Lost', lost_reason: lostReason.value, lost_note: lostNote.value || null }, {
+        preserveScroll: true, onSuccess: () => { chooseLost.value = false; lostReason.value = ''; lostNote.value = ''; },
+    });
 }
 async function summarise() {
     const { data } = await axios.post('/ai/summary', { type: 'inquiry', id: props.inquiry.id });
@@ -108,7 +117,16 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                     <select id="status" class="input" :value="inquiry.status" @change="setStatus">
                         <option v-for="s in statuses" :key="s" :value="s">{{ lbl('statuses', s) }}</option>
                     </select>
-                    <input v-model="lostReason" class="input" :placeholder="$t('inquiries.lostReason')" />
+                    <div v-if="chooseLost || inquiry.status === 'Lost'" class="space-y-2">
+                        <label class="label" for="lost-reason">{{ $t('inquiries.lostReason') }}</label>
+                        <select id="lost-reason" v-model="lostReason" class="input" required>
+                            <option value="" disabled>{{ $t('inquiries.chooseReason') }}</option>
+                            <option v-for="r in lostReasons" :key="r.key" :value="r.key">{{ r.label }}</option>
+                        </select>
+                        <input v-if="lostReason === 'other'" v-model="lostNote" class="input" maxlength="255" :placeholder="$t('inquiries.lostNote')" />
+                        <button v-if="chooseLost" type="button" class="btn w-full" :disabled="!lostReason || (lostReason === 'other' && !lostNote)" @click="markLost">{{ $t('inquiries.saveLost') }}</button>
+                        <p v-if="inquiry.lost_reason && !chooseLost" class="text-sm text-slate-600">{{ lostReasons.find((r) => r.key === inquiry.lost_reason)?.label ?? inquiry.lost_reason }}<span v-if="inquiry.lost_note"> · {{ inquiry.lost_note }}</span></p>
+                    </div>
                 </div>
 
                 <div class="card space-y-3">
