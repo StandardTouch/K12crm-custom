@@ -12,6 +12,7 @@ use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\ParentController;
 use App\Http\Controllers\PipelineController;
+use App\Http\Controllers\DocumentExpiryController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventKioskController;
 use App\Http\Controllers\PublicInquiryController;
@@ -167,6 +168,8 @@ $staffApp = function () {
     Route::post('/applications/{application}/waitlist', [PipelineController::class, 'waitlist']);
     Route::post('/applications/{application}/invoice', [FinanceController::class, 'invoice']);
     Route::post('/documents/{document}/review', [PipelineController::class, 'documentReview']);
+    Route::get('/documents/expiry', [DocumentExpiryController::class, 'index']);
+    Route::post('/documents/{document}/expiry', [DocumentExpiryController::class, 'setExpiry']);
     Route::get('/offers/{offer}/letter', [PipelineController::class, 'offerLetter']);
     Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);
     Route::post('/offers/{offer}/send', [PipelineController::class, 'offerSend']);

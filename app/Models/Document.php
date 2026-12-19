@@ -13,6 +13,11 @@ class Document extends Model
 
     protected $casts = ['expires_at' => 'date'];
 
+    public function application()
+    {
+        return $this->belongsTo(Application::class);
+    }
+
     public function documentType()
     {
         return $this->belongsTo(DocumentType::class);

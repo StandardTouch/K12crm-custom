@@ -41,4 +41,5 @@ Schedule::call(function () {
     });
 })->everyFiveMinutes()->name('resume-workflow-waits');
 
+Schedule::command('documents:expiry')->dailyAt('07:00')->name('document-expiry');
 Schedule::command('inquiries:overdue')->everyFifteenMinutes()->name('check-overdue-inquiries');

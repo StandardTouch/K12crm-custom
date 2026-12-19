@@ -126,7 +126,7 @@ class ParentController extends Controller
     public function upload(Request $request, Document $document)
     {
         abort_unless($document->application->family_id === $request->user('parent')->family_id, 404);
-        $request->validate(['file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png']);
+        $data = $request->validate(['file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png', 'expires_at' => 'nullable|date|after:today']);
         $file = $request->file('file');
         $path = $file->store('documents/'.Tenant::id(), 'local');
 
@@ -135,7 +135,7 @@ class ParentController extends Controller
             'version' => $document->version + 1,
             'status' => 'Pending',
             'reason' => null,
-            'expires_at' => null,
+            'expires_at' => $data['expires_at'] ?? null,
         ]);
         Activities::log($document->application, 'system', 'Parent uploaded '.$document->documentType->name.' (v'.$document->version.')', null);
 
