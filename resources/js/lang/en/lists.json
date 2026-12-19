@@ -1,0 +1,14 @@
+{
+  "lists": {
+    "title": "Lists",
+    "intro": "Choices your staff pick from. Labels show in English and Arabic. Turn off a choice to hide it without losing old records.",
+    "back": "Back to settings",
+    "colKey": "Code",
+    "colEn": "English",
+    "colAr": "Arabic",
+    "colActive": "On",
+    "remove": "Remove",
+    "add": "Add choice",
+    "save": "Save list"
+  }
+}
