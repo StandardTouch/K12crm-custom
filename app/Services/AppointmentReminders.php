@@ -52,18 +52,25 @@ class AppointmentReminders
         $ics = URL::temporarySignedRoute('appointments.calendar', now()->addDays(7), [
             'school' => Tenant::school()->slug, 'appointment' => $appointment->id,
         ]);
-        $body = "Reminder: {$appointment->title} for {$application->student->fullName()} is on {$when}.\n\n"
-            ."Add it to your calendar: {$ics}\n\n"
-            .'To move it, reply to this message and we will find another time.';
-        $subject = 'Reminder: '.$appointment->title;
-        $key = "appt:{$appointment->id}:{$label}";
 
-        $channel = self::channelFor($family);
+        $preferred = self::channelFor($family);
+        $channel = MessageTemplates::channelFor('appointment.reminder', $preferred, $family);
         $to = $channel === 'email' ? $family->primary_email : $family->primary_phone;
         if (! $to) {
             return 0;
         }
-        $message = Messaging::send($channel, $application, $to, $subject, $body, $key.':'.$channel);
+
+        $message = MessageTemplates::render('appointment.reminder', [
+            'appointment.title' => $appointment->title,
+            'appointment.when' => $when,
+            'appointment.calendar_link' => $ics,
+            'student.name' => $application->student->fullName(),
+            'family.name' => $family->name,
+            'school.name' => Tenant::school()->name,
+        ]);
+
+        $key = "appt:{$appointment->id}:{$label}";
+        $message = Messaging::send($channel, $application, $to, $message['subject'], $message['body'], $key.':'.$channel);
 
         return $message ? 1 : 0;
     }

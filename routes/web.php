@@ -22,6 +22,7 @@ use App\Http\Controllers\OfferConditionController;
 use App\Http\Controllers\ParentRecoveryController;
 use App\Http\Controllers\BankReconciliationController;
 use App\Http\Controllers\CreditNoteController;
+use App\Http\Controllers\MessageTemplateController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\StatementController;
 use App\Http\Controllers\CorrectionRequestController;
@@ -141,6 +142,9 @@ $staffApp = function () {
     Route::get('/settings/lists', [LookupController::class, 'index']);
     Route::get('/settings/curricula', [CurriculumController::class, 'index']);
     Route::get('/settings/stages', [AdmissionStageController::class, 'index']);
+    Route::get('/settings/templates', [MessageTemplateController::class, 'index']);
+    Route::post('/settings/templates/{key}', [MessageTemplateController::class, 'save'])->where('key', '[a-z0-9.]+');
+    Route::post('/settings/templates/{key}/whatsapp', [MessageTemplateController::class, 'whatsapp'])->where('key', '[a-z0-9.]+');
     Route::get('/settings/deposits', [DepositRuleController::class, 'index']);
     Route::post('/settings/deposits', [DepositRuleController::class, 'store']);
     Route::delete('/settings/deposits/{rule}', [DepositRuleController::class, 'destroy']);

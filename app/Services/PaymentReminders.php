@@ -71,33 +71,25 @@ class PaymentReminders
             return 0;
         }
 
-        $channel = AppointmentReminders::channelFor($family);
+        $preferred = AppointmentReminders::channelFor($family);
+        $key = $label === 'due+7' ? 'payment.reminder.overdue' : 'payment.reminder.due';
+        $channel = MessageTemplates::channelFor($key, $preferred, $family);
         $to = $channel === 'email' ? $family->primary_email : $family->primary_phone;
         if (! $to) {
             return 0;
         }
 
-        $amount = Tenant::school()->formatMoney($balance);
-        $student = $application->student->fullName();
-        $date = $due->format('d M Y');
-        $late = $label === 'due+7';
+        $message = MessageTemplates::render($key, [
+            'family.name' => $family->name,
+            'student.name' => $application->student->fullName(),
+            'school.name' => Tenant::school()->name,
+            'invoice.number' => $invoice->number,
+            'invoice.balance' => Tenant::school()->formatMoney($balance),
+            'invoice.due_date' => $due->format('d M Y'),
+        ], ['en', 'ar']);
 
-        if ($late) {
-            $subject = 'Overdue invoice '.$invoice->number;
-            $body = "Hello, invoice {$invoice->number} for {$student} was due on {$date}, and {$amount} is still outstanding. "
-                ."Please pay from the parent portal, or reply to this message and we will help.\n\n"
-                ."مرحبًا، الفاتورة {$invoice->number} الخاصة بـ {$student} كان موعد استحقاقها {$date}، ولا يزال مبلغ {$amount} غير مسدد. "
-                .'يرجى السداد من بوابة ولي الأمر، أو الرد على هذه الرسالة لنساعدكم.';
-        } else {
-            $subject = 'Payment reminder '.$invoice->number;
-            $body = "Hello, a reminder that {$amount} is due for {$student} on {$date} (invoice {$invoice->number}). "
-                ."You can pay from the parent portal, or reply to this message if you need help.\n\n"
-                ."مرحبًا، تذكير بأن مبلغ {$amount} مستحق عن {$student} بتاريخ {$date} (الفاتورة {$invoice->number}). "
-                .'يمكنكم الدفع من بوابة ولي الأمر، أو الرد على هذه الرسالة إن احتجتم إلى مساعدة.';
-        }
+        $idemKey = "pay-reminder:{$invoice->id}:{$sequence}:{$label}:{$channel}";
 
-        $key = "pay-reminder:{$invoice->id}:{$sequence}:{$label}:{$channel}";
-
-        return Messaging::send($channel, $application, $to, $subject, $body, $key) ? 1 : 0;
+        return Messaging::send($channel, $application, $to, $message['subject'], $message['body'], $idemKey) ? 1 : 0;
     }
 }
