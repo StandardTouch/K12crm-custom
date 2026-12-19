@@ -2,8 +2,19 @@
 import AppLayout from '../../Components/AppLayout.vue';
 import { Link, useForm } from '@inertiajs/vue3';
 
-const props = defineProps({ forms: Array, audiences: Object, canEdit: Boolean });
+const props = defineProps({ forms: Array, audiences: Object, canEdit: Boolean, referenceQuestions: Array });
 const form = useForm({ audience: 'parent', name: '', from: 'template', request: '' });
+const refForm = useForm({ questions: props.referenceQuestions.map((q) => ({ en: q.en, ar: q.ar || '' })) });
+function addReferenceQuestion() {
+    refForm.questions.push({ en: '', ar: '' });
+}
+function removeReferenceQuestion(i) {
+    refForm.questions.splice(i, 1);
+}
+function saveReferenceQuestions() {
+    refForm.questions = refForm.questions.filter((q) => q.en.trim() !== '');
+    refForm.post('/forms/reference-questions', { preserveScroll: true });
+}
 
 function create() {
     form.post('/forms');
@@ -44,6 +55,20 @@ function create() {
                     </tr>
                 </tbody>
             </table>
-        </div>
+        
+            <div class="card mt-4 space-y-2">
+                <div class="font-semibold">Reference questions</div>
+                <p class="text-sm text-muted">The questions a referee answers. Each one has an English line and an optional Arabic line. Up to 10.</p>
+                <div v-for="(q, i) in refForm.questions" :key="i" class="grid gap-2 md:grid-cols-[1fr_1fr_auto]">
+                    <input v-model="q.en" class="input" placeholder="Question in English" :disabled="!canEdit" />
+                    <input v-model="q.ar" class="input" placeholder="Question in Arabic (optional)" :disabled="!canEdit" />
+                    <button v-if="canEdit" class="btn-ghost text-xs" @click="removeReferenceQuestion(i)">Remove</button>
+                </div>
+                <div v-if="canEdit" class="flex gap-2">
+                    <button class="btn-ghost" :disabled="refForm.questions.length >= 10" @click="addReferenceQuestion">Add question</button>
+                    <button class="btn-primary" :disabled="refForm.processing" @click="saveReferenceQuestions">Save reference questions</button>
+                </div>
+            </div>
+</div>
     </AppLayout>
 </template>
