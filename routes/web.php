@@ -32,6 +32,7 @@ use App\Http\Controllers\CurriculumController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ResponseRulesController;
 use App\Http\Controllers\AssignmentRuleController;
+use App\Http\Controllers\DuplicateController;
 use App\Http\Controllers\FeeRulesController;
 use App\Http\Controllers\RubricController;
 use App\Http\Controllers\CapacityController;
@@ -128,6 +129,9 @@ $staffApp = function () {
     Route::post('/settings/hermes/provision', [SettingsController::class, 'provisionHermes']);
 
     Route::get('/inquiries', [InquiryController::class, 'index']);
+    Route::get('/inquiries/duplicates', [DuplicateController::class, 'index']);
+    Route::post('/inquiries/merge', [DuplicateController::class, 'merge']);
+    Route::post('/inquiries/merges/{merge}/undo', [DuplicateController::class, 'undo']);
     Route::get('/inquiries/new', [InquiryController::class, 'create']);
     Route::get('/inquiries/import/{import?}', [LeadImportController::class, 'show']);
     Route::post('/inquiries/import', [LeadImportController::class, 'upload']);

@@ -26,7 +26,7 @@ class InquiryController extends Controller
     {
         $this->must('inquiries.view');
 
-        $q = Inquiry::with(['campus', 'assignee'])->latest();
+        $q = Inquiry::with(['campus', 'assignee'])->whereNull('merged_into_id')->latest();
         if ($s = $request->string('status')->toString()) {
             $q->where('status', $s);
         }
