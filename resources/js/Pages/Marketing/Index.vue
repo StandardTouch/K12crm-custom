@@ -1,12 +1,19 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
-import { useForm } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 
-const props = defineProps({ campaigns: Array, canEdit: Boolean });
+const props = defineProps({ campaigns: Array, audiences: Array, canEdit: Boolean });
+const audienceForm = useForm({ name: '', source: '', status: '' });
+function saveAudience() {
+    audienceForm.post('/marketing/audiences', { preserveScroll: true, onSuccess: () => audienceForm.reset() });
+}
+function removeAudience(a) {
+    if (confirm('Remove this audience?')) router.delete(`/marketing/audiences/${a.id}`, { preserveScroll: true });
+}
 const form = useForm({ name: '', channel: 'whatsapp', spend: 0 });
 const sends = reactive({});
-props.campaigns.forEach((c) => { sends[c.id] = useForm({ source: 'website', body: 'Hello {parent}, a place is still open. Reply to find out more.' }); });
+props.campaigns.forEach((c) => { sends[c.id] = useForm({ audience_id: '', source: 'website', body: 'Hello {parent}, a place is still open. Reply to find out more.' }); });
 
 function save() {
     form.post('/marketing', { preserveScroll: true, onSuccess: () => form.reset('name') });
@@ -47,9 +54,31 @@ function broadcast(c) {
 
         <div v-for="c in campaigns" :key="'b' + c.id" class="card space-y-2">
             <div class="font-semibold">Broadcast: {{ c.name }}</div>
+            <select v-model="sends[c.id].audience_id" class="input">
+                <option value="">Or send by lead source below</option>
+                <option v-for="a in audiences" :key="a.id" :value="a.id">{{ a.name }} · {{ a.preview.matching }} leads, {{ a.preview.opted_out }} opted out</option>
+            </select>
             <input v-model="sends[c.id].source" class="input" placeholder="Lead source, for example meta-lead-ad" />
             <textarea v-model="sends[c.id].body" class="input" rows="2"></textarea>
-            <button class="btn" :disabled="sends[c.id].processing" @click="broadcast(c)">Send to this source</button>
+            <button class="btn" :disabled="sends[c.id].processing" @click="broadcast(c)">Send</button>
+        </div>
+        <div class="grid gap-4 lg:grid-cols-2">
+            <div class="card space-y-2">
+                <div class="font-semibold">Saved audiences</div>
+                <p class="text-xs text-muted">Leads that have enrolled or been lost are never included. Opted-out leads are skipped when a message is sent.</p>
+                <div v-for="a in audiences" :key="a.id" class="flex items-center justify-between text-sm">
+                    <span><strong>{{ a.name }}</strong> · {{ a.preview.matching }} leads · {{ a.preview.with_phone }} with phone · {{ a.preview.with_email }} with email · {{ a.preview.opted_out }} opted out</span>
+                    <button v-if="canEdit" class="btn-ghost text-xs" @click="removeAudience(a)">Remove</button>
+                </div>
+                <div v-if="!audiences.length" class="text-sm text-muted">No audiences yet.</div>
+            </div>
+            <form v-if="canEdit" class="card grid gap-2 md:grid-cols-2" @submit.prevent="saveAudience">
+                <div class="font-semibold md:col-span-2">New audience</div>
+                <input v-model="audienceForm.name" class="input md:col-span-2" placeholder="Name, for example Instagram leads still open" required />
+                <input v-model="audienceForm.source" class="input" placeholder="Lead source (optional)" />
+                <input v-model="audienceForm.status" class="input" placeholder="Lead status (optional)" />
+                <button class="btn-primary md:col-span-2" :disabled="audienceForm.processing">Save audience</button>
+            </form>
         </div>
     </AppLayout>
 </template>

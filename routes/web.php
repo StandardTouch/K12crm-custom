@@ -21,6 +21,7 @@ use App\Http\Controllers\AppointmentCalendarController;
 use App\Http\Controllers\OfferConditionController;
 use App\Http\Controllers\ParentRecoveryController;
 use App\Http\Controllers\BankReconciliationController;
+use App\Http\Controllers\AudienceController;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\CreditNoteController;
 use App\Http\Controllers\MessageTemplateController;
@@ -238,6 +239,8 @@ $staffApp = function () {
     Route::get('/marketing', [CampaignController::class, 'index']);
     Route::post('/marketing', [CampaignController::class, 'store']);
     Route::post('/marketing/{campaign}/broadcast', [CampaignController::class, 'broadcast']);
+    Route::post('/marketing/audiences', [AudienceController::class, 'store']);
+    Route::delete('/marketing/audiences/{audience}', [AudienceController::class, 'destroy']);
     Route::get('/marketing/events', [EventController::class, 'index']);
     Route::post('/marketing/events', [EventController::class, 'store']);
     Route::post('/marketing/events/{campaign}/pin', [EventController::class, 'pin']);
