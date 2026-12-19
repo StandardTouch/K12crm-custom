@@ -31,7 +31,9 @@ afterEach(function () {
 function switchAiReplies(bool $on): void
 {
     Tenant::set(test()->school);
-    test()->school->update(['settings' => ['ai_whatsapp' => ['enabled' => $on]]]);
+    // Turning replies on also approves them for the whole account, which is the usual admin choice.
+    $approvals = $on ? [['id' => 'all1', 'scope' => 'all', 'after' => null, 'sources' => [], 'lead_ids' => [], 'approved_by' => null, 'approved_at' => now()->toIso8601String()]] : [];
+    test()->school->update(['settings' => ['ai_whatsapp' => ['enabled' => $on, 'approvals' => $approvals]]]);
     Tenant::clear();
 }
 

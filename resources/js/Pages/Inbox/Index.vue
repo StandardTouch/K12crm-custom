@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import { reactive } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import ReplyPicker from '../../Components/ReplyPicker.vue';
@@ -17,6 +18,17 @@ function send() {
 }
 function toggleAiReplies() {
     router.post('/inbox/ai-replies', { enabled: !props.aiReplies.enabled }, { preserveScroll: true });
+}
+const approval = reactive({ scope: 'all', after: '', sources: '', lead_ids: '', new_contacts: props.aiReplies.newContacts });
+function approve() {
+    const data = { scope: approval.scope, new_contacts: approval.new_contacts };
+    if (approval.scope === 'after') data.after = approval.after;
+    if (approval.scope === 'source') data.sources = approval.sources.split(',').map((s) => s.trim()).filter(Boolean);
+    if (approval.scope === 'lead') data.lead_ids = approval.lead_ids.split(',').map((s) => s.trim()).filter(Boolean);
+    router.post('/inbox/ai-approvals', data, { preserveScroll: true });
+}
+function revokeApproval(a) {
+    router.delete(`/inbox/ai-approvals/${a.id}`, { preserveScroll: true });
 }
 function makeTicket(m) {
     router.post(`/inbox/messages/${m.id}/ticket`, {}, { preserveScroll: true });
@@ -74,6 +86,29 @@ const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ ' + t
                 </div>
                 <p class="text-xs text-muted">{{ $t('replies.aiToggleHelp') }}</p>
                 <button v-if="aiReplies.canToggle" class="btn" @click="toggleAiReplies">{{ aiReplies.enabled ? $t('replies.aiOff') : $t('replies.aiOn') }}</button>
+
+                <div class="border-t border-line pt-2 text-sm">
+                    <div class="font-semibold">Autopilot approval</div>
+                    <p class="text-xs text-muted">AI only answers the contacts an approval covers. Nothing is answered without one.</p>
+                    <div v-for="a in aiReplies.approvals" :key="a.id" class="flex items-center justify-between gap-2 text-xs">
+                        <span>{{ a.label }} · approved {{ a.approved_at.slice(0, 10) }}</span>
+                        <button v-if="aiReplies.canToggle" class="btn-ghost text-xs" @click="revokeApproval(a)">Remove</button>
+                    </div>
+                    <div v-if="!aiReplies.approvals.length" class="text-xs text-muted">No approvals yet.</div>
+                    <form v-if="aiReplies.canToggle" class="mt-2 space-y-2" @submit.prevent="approve">
+                        <select v-model="approval.scope" class="input">
+                            <option value="all">Every conversation</option>
+                            <option value="after">Leads created since a date</option>
+                            <option value="source">Leads from chosen sources</option>
+                            <option value="lead">Individual leads (IDs)</option>
+                        </select>
+                        <input v-if="approval.scope === 'after'" v-model="approval.after" type="date" class="input" required />
+                        <input v-if="approval.scope === 'source'" v-model="approval.sources" class="input" placeholder="instagram, facebook, tiktok, snapchat, website, whatsapp" required />
+                        <input v-if="approval.scope === 'lead'" v-model="approval.lead_ids" class="input" placeholder="12, 40, 77" required />
+                        <label class="flex items-center gap-2 text-xs"><input v-model="approval.new_contacts" type="checkbox" /> Also reply to brand new contacts</label>
+                        <button class="btn-primary w-full">Approve</button>
+                    </form>
+                </div>
             </div>
 
             <div class="card space-y-2">

@@ -22,10 +22,13 @@ class AiWhatsAppReplies
         return (bool) (Tenant::school()?->setting('ai_whatsapp.enabled', false) ?? false);
     }
 
-    /** Sends an answer when the school is closed, the feature is on, and the contact is an existing lead. */
-    public static function maybeReply(Message $inbound, Inquiry $lead): ?Message
+    /** Sends an answer when the school is closed, the feature is on, and an approval covers this contact. */
+    public static function maybeReply(Message $inbound, Inquiry $lead, bool $known = true): ?Message
     {
         if (!self::enabled() || PhoneMenu::inHours(PhoneMenu::current())) {
+            return null;
+        }
+        if (!AiWhatsAppApprovals::allows($lead, $known)) {
             return null;
         }
 
