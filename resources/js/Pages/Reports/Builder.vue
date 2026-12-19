@@ -3,7 +3,8 @@ import AppLayout from '../../Components/AppLayout.vue';
 import { useForm, router } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 
-const props = defineProps({ datasets: Array, definition: Object, result: Object, saved: Array, note: String });
+const props = defineProps({ datasets: Array, definition: Object, result: Object, saved: Array, note: String, canGroup: Boolean, scope: String });
+const group = ref(props.scope === 'group');
 const question = ref('');
 function ask() {
     router.get('/report-builder/ask', { question: question.value }, { preserveState: false });
@@ -14,7 +15,7 @@ const current = computed(() => props.datasets.find((d) => d.key === dataset.valu
 const save = useForm({ name: '', dataset: dataset.value, columns: '' });
 
 function run() {
-    router.get('/report-builder', { dataset: dataset.value, columns: chosen.value.join(',') }, { preserveState: false });
+    router.get('/report-builder', { dataset: dataset.value, columns: chosen.value.join(','), scope: group.value ? 'group' : undefined }, { preserveState: false });
 }
 function saveReport() {
     save.dataset = dataset.value;
@@ -46,6 +47,7 @@ function saveReport() {
             <div class="grid grid-cols-2 gap-1 text-sm">
                 <label v-for="c in current.columns" :key="c" class="flex items-center gap-2"><input v-model="chosen" type="checkbox" :value="c" /> {{ c }}</label>
             </div>
+            <label v-if="canGroup" class="flex items-center gap-1 text-sm"><input v-model="group" type="checkbox" /> All schools in the group</label>
             <button class="btn-primary" :disabled="!chosen.length" @click="run">Run</button>
         </div>
 
@@ -58,7 +60,7 @@ function saveReport() {
             </table>
         </div>
         <div v-if="result" class="flex gap-2">
-            <a class="btn" :href="`/report-builder/csv?dataset=${dataset}&columns=${chosen.join(',')}`">Export CSV</a>
+            <a class="btn" :href="`/report-builder/csv?dataset=${dataset}&columns=${chosen.join(',')}${group ? '&scope=group' : ''}`">Export CSV</a>
             <form class="flex flex-1 gap-2" @submit.prevent="saveReport">
                 <input v-model="save.name" class="input" placeholder="Save as" required />
                 <button class="btn">Save</button>
