@@ -1,6 +1,6 @@
 # Phase 4 implementation plan
 
-Status: draft, 19 Dec 2026. Planned on Opus, coded on Haiku (claude-haiku-5-5).
+Status: approved by Hamzah 19 Dec 2026 10:58 UTC with all defaults, except iSAMS and PowerSchool are dropped. Planned on Opus, coded on Haiku (claude-haiku-5-5).
 Scope: the 48 items tagged "Coming" in the Alpheya client feature list (client-feature-list/Standard-Touch-School-CRM-Feature-List-Alpheya.pdf).
 Base: main at 9b0479c (Phase 2 and 3 partly merged). This plan sits on top of docs/phase2-3-plan.md and follows its ground rules (section 1 there): school_id + BelongsToSchool on every table, permissions checked on the server, drivers with Fake and Null, Arabic keys and 390 px check on every screen, a DemoData section per feature, Pest tests with an isolation check in every file.
 
@@ -97,7 +97,7 @@ Split agreed with the "Plan and build Phase 2 and Phase 3" thread on 19 Dec:
 
 ### P4.10 Integrations
 1. **Google Calendar and Outlook.** Each staff member connects their own calendar by OAuth (Google, Microsoft Graph). Tours and interviews are pushed as events; changes and deletes in the external calendar flow back by webhook (Google push channels, Graph subscriptions) and a 15-minute catch-up sync. Busy times block booking slots. Needs a Google Cloud OAuth client and an Azure app registration, entered in Settings; blank until then.
-2. **iSAMS and PowerSchool.** Named drivers on the existing `SisDriver`: push enrolled students and families, pull student IDs back. Built from the public API docs; Fake until credentials exist. Same sync log and retry.
+2. ~~iSAMS and PowerSchool~~: dropped by Hamzah (19 Dec). The generic SIS CSV and webhook drivers stay.
 
 ### P4.11 AI
 1. **Unifonic and Twilio WhatsApp**. Replace `BspStub` with real drivers behind the same channel interface.
@@ -121,7 +121,7 @@ Features that need no outside account go first so each merge is usable on the li
 
 ## 6. Outside accounts needed (blank settings until supplied)
 
-Google Cloud OAuth client, Azure app registration, iSAMS and PowerSchool API access, ZIWO click-to-call and IVR API access, Vapi account and number, Unifonic or Twilio WhatsApp sender.
+Google Cloud OAuth client, Azure app registration, ZIWO click-to-call and IVR API access, Vapi account and number, Unifonic or Twilio WhatsApp sender.
 
 ## 7. Done means
 
