@@ -119,3 +119,27 @@ it('keeps the application of one school separate from another', function () {
     openCorrection($this)->assertRedirect();
     expect(inSchool($this->other, fn () => CorrectionRequest::count()))->toBe(0);
 });
+
+it('asks for a correction from Under Review and returns the application there after the family resubmits', function () {
+    inSchool($this->school, fn () => Application::find($this->application->id)->update(['stage' => 'Under Review']));
+
+    openCorrection($this)->assertRedirect();
+    $request = inSchool($this->school, fn () => CorrectionRequest::first());
+    expect(inSchool($this->school, fn () => Application::find($this->application->id)->stage))->toBe('Correction requested')
+        ->and($request->stage_before)->toBe('Under Review');
+
+    inSchool($this->school, fn () => Document::find($this->doc->id)->update(['version' => 2]));
+    $this->actingAs($this->guardian, 'parent')->withSession($this->session)
+        ->post('/parent/corrections/'.$request->id, ['answers' => ['address' => 'New Street 9']])
+        ->assertRedirect('/parent');
+
+    expect(inSchool($this->school, fn () => Application::find($this->application->id)->stage))->toBe('Under Review');
+});
+
+it('asks for a correction from an offer stage too', function () {
+    inSchool($this->school, fn () => Application::find($this->application->id)->update(['stage' => 'Offer Accepted']));
+
+    openCorrection($this)->assertRedirect();
+
+    expect(inSchool($this->school, fn () => Application::find($this->application->id)->stage))->toBe('Correction requested');
+});

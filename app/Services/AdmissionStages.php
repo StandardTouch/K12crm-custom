@@ -31,9 +31,11 @@ class AdmissionStages
         }
 
         $transitions = array_merge(Application::TRANSITIONS, [
-            'Application Submitted' => array_merge(Application::TRANSITIONS['Application Submitted'], ['Correction requested']),
-            'Correction requested' => ['Application Submitted', 'Withdrawn'],
+            'Correction requested' => array_merge(['Withdrawn'], CorrectionRequests::FROM_STAGES),
         ]);
+        foreach (CorrectionRequests::FROM_STAGES as $from) {
+            $transitions[$from] = array_merge($transitions[$from] ?? [], ['Correction requested']);
+        }
 
         DB::transaction(function () use ($schoolId, $transitions) {
             $sort = 10;
