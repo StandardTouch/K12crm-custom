@@ -29,18 +29,28 @@ class Pdf
     /** @param array<string, mixed> $data */
     public static function render(string $view, array $data, string $filename): Response
     {
+        return self::make($view, $data)->download($filename);
+    }
+
+    /** The PDF as bytes, for files that are joined with other PDFs before they are sent. */
+    public static function bytes(string $view, array $data): string
+    {
+        return self::make($view, $data)->output();
+    }
+
+    /** @param array<string, mixed> $data */
+    private static function make(string $view, array $data)
+    {
         $school = Tenant::school();
         // dompdf caches font metrics here; the folder may not exist on a fresh server.
         if (! is_dir(storage_path('fonts'))) {
             @mkdir(storage_path('fonts'), 0775, true);
         }
-        $pdf = DomPdf::loadView($view, $data + [
+        return DomPdf::loadView($view, $data + [
             'school' => $school,
             'lang' => app()->getLocale(),
             'dir' => app()->getLocale() === 'ar' ? 'rtl' : 'ltr',
             'fontPath' => resource_path('fonts/NotoNaskhArabic-Regular.ttf'),
         ])->setPaper('a4');
-
-        return $pdf->download($filename);
     }
 }

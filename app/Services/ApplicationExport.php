@@ -58,6 +58,7 @@ class ApplicationExport
         }
 
         $documents = [];
+        $pdfs = [];
         $listed = [];
         foreach ($application->documents()->with('documentType')->get() as $doc) {
             if ($doc->documentType?->is_confidential && ! $user?->can('documents.view_confidential')) {
@@ -76,7 +77,9 @@ class ApplicationExport
                     'src' => 'data:'.$mime.';base64,'.base64_encode($bytes),
                 ];
             } else {
-                $listed[] = ['name' => $doc->documentType->name, 'note' => 'PDF in the application ZIP: '.$doc->file_name];
+                // PDFs are joined after the cover page (see ApplicationPdfMerger), so the cover says where they are.
+                $pdfs[] = ['name' => $doc->documentType->name, 'file' => $doc->file_name, 'path' => Storage::disk('local')->path($doc->storage_path)];
+                $listed[] = ['name' => $doc->documentType->name, 'note' => 'Added after this page: '.$doc->file_name];
             }
         }
 
@@ -84,6 +87,7 @@ class ApplicationExport
             'application' => $application->load('student', 'family', 'campus', 'grade'),
             'steps' => $steps,
             'documents' => $documents,
+            'pdfs' => $pdfs,
             'listed' => $listed,
             'generated' => now()->format('d M Y H:i'),
         ];
