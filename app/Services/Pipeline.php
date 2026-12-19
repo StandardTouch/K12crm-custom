@@ -29,6 +29,7 @@ class Pipeline
 
         if ($to === 'Enrolled') {
             OfferConditions::guardEnrolment($app);
+            Sections::place($app);
         }
 
         $needsApproval = in_array($to, ['Admission Approved', 'Rejected', 'Waitlisted'], true);

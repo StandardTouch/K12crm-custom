@@ -15,6 +15,7 @@ use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\DocumentExpiryController;
 use App\Http\Controllers\AdmissionStageController;
 use App\Http\Controllers\DepositRuleController;
+use App\Http\Controllers\SectionController;
 use App\Http\Controllers\ApplicationExportController;
 use App\Http\Controllers\AppointmentCalendarController;
 use App\Http\Controllers\OfferConditionController;
@@ -211,6 +212,10 @@ $staffApp = function () {
 
     Route::get('/seats', [SeatController::class, 'index']);
     Route::get('/seats/forecast', [CapacityController::class, 'index']);
+    Route::get('/seats/sections', [SectionController::class, 'index']);
+    Route::post('/seats/sections', [SectionController::class, 'store']);
+    Route::patch('/seats/sections/{section}', [SectionController::class, 'update']);
+    Route::delete('/seats/sections/{section}', [SectionController::class, 'destroy']);
     Route::get('/marketing', [CampaignController::class, 'index']);
     Route::post('/marketing', [CampaignController::class, 'store']);
     Route::post('/marketing/{campaign}/broadcast', [CampaignController::class, 'broadcast']);
