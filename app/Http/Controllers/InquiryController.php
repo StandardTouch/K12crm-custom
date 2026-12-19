@@ -224,6 +224,7 @@ class InquiryController extends Controller
             'score' => $i->score, 'campus' => $i->campus?->name, 'assignee' => $i->assignee?->name,
             'assignee_id' => $i->assignee_id, 'created' => $i->created_at->format('d M Y'), 'dob' => $i->child_dob?->format('Y-m-d'),
             'message' => $i->message, 'language' => $i->language, 'campus_id' => $i->campus_id, 'grade_id' => $i->grade_id,
+            'overdue' => $i->overdue_level,
         ];
 
         return $base;

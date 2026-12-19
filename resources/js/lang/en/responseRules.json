@@ -1,0 +1,13 @@
+{
+  "responseRules": {
+    "title": "Response times",
+    "intro": "How fast a reply is due, when a follow-up is due, and when a lead escalates to the admissions manager.",
+    "firstReply": "First reply due (working hours)",
+    "followUp": "Follow-up due (days after last contact)",
+    "escalate": "Escalate after (working hours overdue)",
+    "weekend": "Weekend days (not working time)",
+    "days": { "sun": "Sun", "mon": "Mon", "tue": "Tue", "wed": "Wed", "thu": "Thu", "fri": "Fri", "sat": "Sat" },
+    "note": "Working hours skip the weekend days you pick. Follow-up days are calendar days.",
+    "save": "Save response times"
+  }
+}

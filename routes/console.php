@@ -40,3 +40,5 @@ Schedule::call(function () {
         Tenant::set(null);
     });
 })->everyFiveMinutes()->name('resume-workflow-waits');
+
+Schedule::command('inquiries:overdue')->everyFifteenMinutes()->name('check-overdue-inquiries');

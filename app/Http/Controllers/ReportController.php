@@ -25,6 +25,7 @@ class ReportController extends Controller
         'payments' => 'Payments collected',
         'applications' => 'All applications',
         'cost_per_enrolment' => 'Marketing cost per enrolment',
+        'response_time' => 'Response time (working hours)',
     ];
 
     public function index(Request $request)
@@ -61,6 +62,26 @@ class ReportController extends Controller
         }, $report.'-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /** One row per officer. Times are working hours from the inquiry to its first reply. */
+    private static function responseTimeRows(): array
+    {
+        $weekend = \App\Services\ResponseTime::rules()['weekend'];
+        $byOfficer = Inquiry::with('assignee:id,name')->get()->groupBy(fn ($i) => $i->assignee?->name ?? '—');
+
+        return $byOfficer->map(function ($inquiries, $name) use ($weekend) {
+            $times = $inquiries->whereNotNull('first_response_at')->map(fn ($i) => intdiv(
+                \App\Services\ResponseTime::workingMinutes($i->created_at, $i->first_response_at, $weekend), 60))->sort()->values();
+            $p90 = $times->isEmpty() ? '—' : $times[min($times->count() - 1, (int) ceil($times->count() * 0.9) - 1)];
+            $median = $times->isEmpty() ? '—' : $times[intdiv($times->count(), 2)];
+
+            return [
+                $name, $times->count(), $median, $p90,
+                $inquiries->whereNull('first_response_at')->count(),
+                $inquiries->whereNotNull('overdue_level')->count(),
+            ];
+        })->values()->all();
+    }
+
     private function build(string $report): array
     {
         $school = Tenant::school();
@@ -87,6 +108,10 @@ class ReportController extends Controller
                     $c->campus->name, $c->grade->name, $c->max_seats, $c->availableSeats(),
                     $c->max_seats ? round(($c->max_seats - $c->availableSeats()) / $c->max_seats * 100) : 0,
                 ])->all(),
+            ],
+            'response_time' => [
+                ['Officer', 'Inquiries answered', 'Median (working hours)', '90th percentile', 'Still waiting', 'Overdue now'],
+                self::responseTimeRows(),
             ],
             'staff_performance' => [
                 ['Officer', 'Inquiries', 'Enrolled'],
