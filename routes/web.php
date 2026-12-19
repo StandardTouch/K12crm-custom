@@ -241,6 +241,11 @@ $staffApp = function () {
     Route::get('/forms', [FormController::class, 'index']);
     Route::post('/forms', [FormController::class, 'store']);
     Route::post('/forms/reference-questions', [FormController::class, 'saveReferenceQuestions']);
+    Route::get('/questionnaires', [\App\Http\Controllers\QuestionnaireController::class, 'index']);
+    Route::post('/questionnaires', [\App\Http\Controllers\QuestionnaireController::class, 'store']);
+    Route::post('/questionnaires/{questionnaire}/publish', [\App\Http\Controllers\QuestionnaireController::class, 'publish']);
+    Route::get('/questionnaires/{questionnaire}/applications/{application}', [\App\Http\Controllers\QuestionnaireController::class, 'fill']);
+    Route::post('/questionnaires/{questionnaire}/applications/{application}', [\App\Http\Controllers\QuestionnaireController::class, 'record']);
     Route::get('/forms/{form}', [FormController::class, 'show']);
     Route::put('/forms/{form}', [FormController::class, 'update']);
     Route::post('/forms/{form}/publish', [FormController::class, 'publish']);
