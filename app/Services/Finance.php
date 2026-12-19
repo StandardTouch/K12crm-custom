@@ -40,7 +40,10 @@ class Finance
                 InvoiceLine::create(['invoice_id' => $invoice->id, 'description' => $item->name, 'amount_minor' => $item->amount_minor]);
             }
 
-            return $invoice;
+            // A paid deposit is credited to the first fee invoice issued after it.
+            Deposits::creditTo($invoice, $app);
+
+            return $invoice->refresh();
         });
     }
 
@@ -68,6 +71,7 @@ class Finance
             $paid = $invoice->payments()->where('status', 'Succeeded')->sum('amount_minor');
             if ($paid >= $invoice->total_minor) {
                 $invoice->update(['status' => 'Paid']);
+                Deposits::markPaid($invoice);
                 Automation::fire('payment.received', $invoice, ['event' => $reference]);
             }
 
@@ -77,6 +81,7 @@ class Finance
 
     public static function refund(Payment $payment): Payment
     {
+        Deposits::guardRefund($payment);
         $payment->update(['status' => 'Refunded']);
         $payment->invoice->update(['status' => 'Refunded']);
 

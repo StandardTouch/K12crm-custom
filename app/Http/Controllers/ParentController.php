@@ -14,6 +14,7 @@ use App\Models\Student;
 use App\Models\Application as ApplicationModel;
 use App\Services\Activities;
 use App\Services\Automation;
+use App\Services\Deposits;
 use App\Services\Finance;
 use App\Services\Messaging;
 use App\Services\Pipeline;
@@ -174,6 +175,7 @@ class ParentController extends Controller
             Pipeline::move($offer->application, 'Offer Accepted', null, 'Parent accepted the offer');
             Pipeline::move($offer->application, 'Payment Pending', null, 'Waiting for registration fee');
             Finance::invoiceFor($offer->application);
+            Deposits::invoiceOnAcceptance($offer->application);
         } else {
             $offer->update(['status' => 'Declined', 'responded_at' => now()]);
             Pipeline::move($offer->application, 'Withdrawn', null, 'Parent declined the offer');
