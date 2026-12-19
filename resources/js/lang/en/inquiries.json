@@ -51,7 +51,7 @@
     "actions": "Actions",
     "assignedOfficer": "Assigned officer",
     "unassigned": "Unassigned",
-    "lostReason": "Reason if lost (optional)",
+    "lostReason": "Reason lost",
     "tasks": "Tasks",
     "taskPlaceholder": "e.g. Call back on Thursday",
     "addTask": "Add task",
@@ -88,7 +88,10 @@
       "open day": "Open day",
       "call": "Call"
     },
-    "importNoteXlsx": "Excel (.xlsx) files work directly. Only the first sheet is read."
+    "importNoteXlsx": "Excel (.xlsx) files work directly. Only the first sheet is read.",
+    "chooseReason": "Choose a reason",
+    "lostNote": "Tell us more",
+    "saveLost": "Save as lost"
   },
   "dashboard": {
     "overview": "Admissions overview, this year",
