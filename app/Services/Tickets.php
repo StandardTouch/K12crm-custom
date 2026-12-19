@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\School;
+use App\Models\Ticket;
+use App\Models\TicketMessage;
+use App\Support\Tenant;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Support tickets with SLA timers. SLA hours count only working hours:
+ * 08:00 to 16:00 school time, on working days (Friday and Saturday in Saudi Arabia,
+ * Saturday and Sunday elsewhere). Targets are configurable per school in settings.
+ */
+class Tickets
+{
+    /** Working hours per priority. Urgent 4, normal 24, low 72. */
+    public const SLA_HOURS = ['urgent' => 4, 'normal' => 24, 'low' => 72];
+
+    public const WINDOW_START = 8;
+    public const WINDOW_END = 16;
+
+    public static function open(array $data, string $channel, ?int $familyId, ?int $staffId = null): Ticket
+    {
+        $school = Tenant::school();
+        $priority = $data['priority'] ?? 'normal';
+        $priority = in_array($priority, Ticket::PRIORITIES, true) ? $priority : 'normal';
+        $now = now();
+        $category = $data['category'] ?? 'general';
+
+        return DB::transaction(function () use ($data, $channel, $familyId, $staffId, $priority, $school, $now, $category) {
+            $ticket = Ticket::create([
+                'ref_no' => Sequences::next('TKT'),
+                'family_id' => $familyId,
+                'subject' => mb_substr($data['subject'], 0, 160),
+                'category' => in_array($category, Ticket::CATEGORIES, true) ? $category : 'general',
+                'priority' => $priority,
+                'channel' => $channel,
+                'status' => 'Open',
+                'sla_due_at' => self::dueAt($now, self::SLA_HOURS[$priority], $school),
+            ]);
+
+            TicketMessage::create([
+                'ticket_id' => $ticket->id,
+                'author_type' => $staffId ? 'staff' : 'parent',
+                'author_id' => $staffId,
+                'body' => $data['body'],
+            ]);
+
+            Activities::log($ticket, 'system', 'Ticket opened ('.$priority.', SLA '.self::SLA_HOURS[$priority].' working hours).', $staffId);
+
+            return $ticket;
+        });
+    }
+
+    /** Parent message on an open ticket. Moves it back to Open. */
+    public static function parentReply(Ticket $ticket, string $body): TicketMessage
+    {
+        $message = TicketMessage::create(['ticket_id' => $ticket->id, 'author_type' => 'parent', 'body' => $body]);
+        if ($ticket->status === 'Waiting on parent') {
+            $ticket->update(['status' => 'Open']);
+        }
+
+        return $message;
+    }
+
+    /** Staff reply. The first one stops the first-response clock, and the ticket waits on the parent. */
+    public static function staffReply(Ticket $ticket, string $body, int $userId): TicketMessage
+    {
+        $message = TicketMessage::create(['ticket_id' => $ticket->id, 'author_type' => 'staff', 'author_id' => $userId, 'body' => $body]);
+        $updates = ['status' => 'Waiting on parent'];
+        if (!$ticket->first_response_at) {
+            $updates['first_response_at'] = now();
+        }
+        $ticket->update($updates);
+
+        return $message;
+    }
+
+    public static function resolve(Ticket $ticket): void
+    {
+        $ticket->update(['status' => 'Resolved', 'resolved_at' => now()]);
+        Activities::log($ticket, 'system', 'Ticket resolved.', auth('web')->id());
+    }
+
+    /**
+     * Marks tickets past their SLA. Returns the tickets newly breached, so each breach fires once.
+     * Run every 15 minutes by the scheduler.
+     */
+    public static function checkBreaches(): array
+    {
+        $newly = [];
+        Ticket::withoutGlobalScopes()->whereIn('status', ['Open', 'Waiting on parent'])
+            ->whereNull('first_response_at')->where('sla_breached', false)
+            ->whereNotNull('sla_due_at')->where('sla_due_at', '<=', now())
+            ->get()->each(function (Ticket $t) use (&$newly) {
+                $t->update(['sla_breached' => true]);
+                $newly[] = $t;
+                Automation::fire('ticket.sla_breached', $t, ['event' => 'sla']);
+            });
+
+        return $newly;
+    }
+
+    /** Adds working hours to a start time, skipping non-working time. */
+    public static function dueAt(\DateTimeInterface $start, int $hours, ?School $school): \DateTimeImmutable
+    {
+        $tz = $school?->timezone ?? 'UTC';
+        $weekend = self::weekendDays($school?->country);
+        $cursor = CarbonImmutable::instance($start)->setTimezone($tz);
+        $remaining = $hours * 60;
+
+        $guard = 0;
+        while ($remaining > 0 && $guard++ < 10000) {
+            if (in_array($cursor->dayOfWeek, $weekend, true) || $cursor->hour < self::WINDOW_START) {
+                $cursor = $cursor->hour < self::WINDOW_START && !in_array($cursor->dayOfWeek, $weekend, true)
+                    ? $cursor->setTime(self::WINDOW_START, 0)
+                    : $cursor->addDay()->setTime(self::WINDOW_START, 0);
+                continue;
+            }
+            if ($cursor->hour >= self::WINDOW_END) {
+                $cursor = $cursor->addDay()->setTime(self::WINDOW_START, 0);
+                continue;
+            }
+            $windowEnd = $cursor->setTime(self::WINDOW_END, 0);
+            $available = intdiv($windowEnd->getTimestamp() - $cursor->getTimestamp(), 60);
+            $take = min($remaining, $available);
+            $cursor = $cursor->addMinutes($take);
+            $remaining -= $take;
+        }
+
+        return $cursor->setTimezone(config('app.timezone'))->toDateTimeImmutable();
+    }
+
+    /** Carbon weekday numbers (0 = Sunday) that are not working days for a country. */
+    public static function weekendDays(?string $country): array
+    {
+        return $country === 'SA' ? [5, 6] : [0, 6];
+    }
+}

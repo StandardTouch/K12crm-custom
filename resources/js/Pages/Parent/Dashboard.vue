@@ -48,6 +48,9 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
             </div>
             <nav class="mx-auto flex max-w-xl gap-1 overflow-x-auto px-4 pb-2 text-sm">
                 <button v-for="[k, label] in tabs" :key="k" class="rounded-full px-3 py-1" :class="tab === k ? 'bg-brand-primary text-white' : 'bg-canvas'" @click="tab = k">{{ label }}</button>
+                <Link href="/parent/reenrolment" class="rounded-full bg-canvas px-3 py-1">{{ $t('parentPages.navReenrol') }}</Link>
+                <Link href="/parent/fees" class="rounded-full bg-canvas px-3 py-1">{{ $t('parentPages.navFees') }}</Link>
+                <Link href="/parent/support" class="rounded-full bg-canvas px-3 py-1">{{ $t('parentPages.navSupport') }}</Link>
             </nav>
         </header>
 

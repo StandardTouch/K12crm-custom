@@ -9,6 +9,16 @@ class Channels
 {
     public static function for(string $channel): ChannelDriver
     {
+        if ($channel === 'sms') {
+            $sms = IntegrationSetting::where('service', 'sms')->first();
+            $cfg = $sms?->config ?? [];
+
+            return match ($sms?->driver ?? 'fake') {
+                'unifonic' => new UnifonicSms($cfg['api_key'] ?? '', $cfg['sender_id'] ?? ''),
+                default => new FakeChannel,
+            };
+        }
+
         $setting = IntegrationSetting::where('service', $channel === 'whatsapp' ? 'whatsapp' : 'email')->first();
         $driver = $setting?->driver ?? 'null';
         $cfg = $setting?->config ?? [];

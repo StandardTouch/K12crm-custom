@@ -32,7 +32,7 @@ class Automation
         self::run($trigger, $subject, $context);
     }
 
-    /** Runs the workflows now. Called inline or from the queue job. */
+    /** Runs the workflows now. Called inline or from the queue job. A "wait" step parks the run until its time. */
     public static function run(string $trigger, Model $subject, array $context = []): void
     {
         $workflows = Workflow::where('trigger', $trigger)->where('is_active', true)->get();
@@ -44,22 +44,73 @@ class Automation
                 continue;
             }
 
-            $log = [];
-            foreach ($workflow->actions as $action) {
-                $log[] = self::runAction($action, $subject, $context);
-            }
-
-            WorkflowRun::create([
+            $run = WorkflowRun::create([
                 'workflow_id' => $workflow->id,
                 'subject_type' => $subject->getMorphClass(),
                 'subject_id' => $subject->getKey(),
                 'idempotency_key' => $key,
-                'status' => 'Done',
-                'log' => $log,
+                'status' => 'Running',
+                'log' => [],
+                'step_index' => 0,
             ]);
 
-            $workflow->increment('runs_count');
+            self::advance($run, $workflow, $subject, $context, 0);
         }
+    }
+
+    /** Continues a parked run after its wait. Called by the scheduler. */
+    public static function resume(WorkflowRun $run): void
+    {
+        if ($run->status !== 'Waiting') {
+            return; // stopped, done or already running: nothing to resume
+        }
+        $run->loadMissing('workflow');
+        $subject = $run->subject_type && class_exists($run->subject_type)
+            ? $run->subject_type::withoutGlobalScopes()->find($run->subject_id) : null;
+        if (!$subject || !$run->workflow) {
+            $run->update(['status' => 'Stopped', 'resume_at' => null]);
+
+            return;
+        }
+        $run->update(['status' => 'Running', 'resume_at' => null]);
+        self::advance($run, $run->workflow, $subject, [], $run->step_index + 1);
+    }
+
+    /** A parent replied: every run waiting on that subject stops, so no more automatic messages go out. */
+    public static function stopWaiting(Model $subject, string $reason): int
+    {
+        $stopped = 0;
+        WorkflowRun::where('subject_type', $subject->getMorphClass())->where('subject_id', $subject->getKey())
+            ->where('status', 'Waiting')->get()->each(function (WorkflowRun $run) use ($reason, &$stopped) {
+                $log = $run->log ?? [];
+                $log[] = 'Stopped: '.$reason;
+                $run->update(['status' => 'Stopped', 'resume_at' => null, 'log' => $log]);
+                $stopped++;
+            });
+
+        return $stopped;
+    }
+
+    /** Runs actions from $from. Stops at a wait step (parks the run) or at the end (marks it Done). */
+    private static function advance(WorkflowRun $run, Workflow $workflow, Model $subject, array $context, int $from): void
+    {
+        $log = $run->log ?? [];
+        $actions = array_values($workflow->actions ?? []);
+
+        for ($i = $from; $i < count($actions); $i++) {
+            $action = $actions[$i];
+            if (($action['type'] ?? null) === 'wait') {
+                $hours = max(1, min(24 * 90, (int) ($action['hours'] ?? 24)));
+                $log[] = 'Waiting '.$hours.' hour(s)';
+                $run->update(['status' => 'Waiting', 'step_index' => $i, 'resume_at' => now()->addHours($hours), 'log' => $log]);
+
+                return;
+            }
+            $log[] = self::runAction($action, $subject, $context);
+        }
+
+        $run->update(['status' => 'Done', 'step_index' => max(0, count($actions) - 1), 'resume_at' => null, 'log' => $log]);
+        $workflow->increment('runs_count');
     }
 
     private static function runAction(array $action, Model $subject, array $context): string
@@ -71,6 +122,7 @@ class Automation
             'create_task' => self::task($subject, $action['title'] ?? 'Follow up', (int) ($action['due_hours'] ?? 24)),
             'send_email', 'send_whatsapp', 'send_sms' => self::message($type, $subject, $action),
             'notify_manager' => 'Manager notified',
+            'wait' => 'Waited',
             default => 'Skipped: unknown action '.$type,
         };
     }

@@ -15,9 +15,12 @@ class AutomationController extends Controller
         'document.rejected' => 'Document rejected',
         'payment.received' => 'Invoice paid',
         'application.created' => 'Application started',
+        'ticket.sla_breached' => 'Support ticket past its SLA',
+        'offer.expiring' => 'Offer expires soon',
+        'invoice.overdue' => 'Instalment overdue',
     ];
 
-    public const ACTIONS = ['assign' => 'Assign to officer', 'create_task' => 'Create task', 'send_email' => 'Send email', 'send_whatsapp' => 'Send WhatsApp', 'send_sms' => 'Send SMS', 'notify_manager' => 'Notify manager'];
+    public const ACTIONS = ['assign' => 'Assign to officer', 'create_task' => 'Create task', 'send_email' => 'Send email', 'send_whatsapp' => 'Send WhatsApp', 'send_sms' => 'Send SMS', 'notify_manager' => 'Notify manager', 'wait' => 'Wait (hours)'];
 
     public function index()
     {

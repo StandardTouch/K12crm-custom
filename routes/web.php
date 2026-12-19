@@ -18,6 +18,19 @@ use App\Http\Controllers\SeatController;
 use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SupportController;
+use App\Http\Controllers\SupportTicketParentController;
+use App\Http\Controllers\ReenrolmentController;
+use App\Http\Controllers\ReenrolmentParentController;
+use App\Http\Controllers\ParentPagesController;
+use App\Http\Controllers\AlumniController;
+use App\Http\Controllers\GroupController;
+use App\Http\Controllers\LeadImportController;
+use App\Http\Controllers\FeeRulesController;
+use App\Http\Controllers\RubricController;
+use App\Http\Controllers\CapacityController;
+use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\ReportBuilderController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
 use App\Http\Middleware\SetPublicSchool;
@@ -39,6 +52,10 @@ Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function 
     // Provider webhooks. Verified by signature or handshake, not by login.
     Route::get('/hooks/meta-leads', [WebhookController::class, 'metaLeadsVerify']);
     Route::post('/hooks/meta-leads', [WebhookController::class, 'metaLeads']);
+    Route::post('/hooks/google-leads', [WebhookController::class, 'googleLeads']);
+    Route::post('/hooks/telephony', [WebhookController::class, 'telephony']);
+    Route::get('/hooks/meta-whatsapp', [WebhookController::class, 'whatsappVerify']);
+    Route::post('/hooks/meta-whatsapp', [WebhookController::class, 'whatsapp']);
 });
 
 // Parent portal login. Guard: parent.
@@ -57,6 +74,14 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::get('/invoices/{invoice}/pay', [ParentController::class, 'checkout']);
     Route::post('/invoices/{invoice}/pay', [ParentController::class, 'pay']);
     Route::post('/messages', [ParentController::class, 'message']);
+    Route::get('/reenrolment', [ParentPagesController::class, 'reenrolment']);
+    Route::get('/fees', [ParentPagesController::class, 'fees']);
+    Route::get('/support', [ParentPagesController::class, 'tickets']);
+    Route::post('/reenrolment/{record}/confirm', [ReenrolmentParentController::class, 'confirm']);
+    Route::post('/reenrolment/{record}/not-returning', [ReenrolmentParentController::class, 'notReturning']);
+    Route::post('/tickets', [SupportTicketParentController::class, 'store']);
+    Route::post('/tickets/{ticket}/reply', [SupportTicketParentController::class, 'reply']);
+    Route::post('/tickets/{ticket}/survey', [SupportTicketParentController::class, 'survey']);
 });
 
 // Staff app. Each page is served twice: at the root (school from the session, used by the
@@ -82,6 +107,9 @@ $staffApp = function () {
 
     Route::get('/inquiries', [InquiryController::class, 'index']);
     Route::get('/inquiries/new', [InquiryController::class, 'create']);
+    Route::get('/inquiries/import/{import?}', [LeadImportController::class, 'show']);
+    Route::post('/inquiries/import', [LeadImportController::class, 'upload']);
+    Route::post('/inquiries/import/{import}/confirm', [LeadImportController::class, 'confirm']);
     Route::post('/inquiries', [InquiryController::class, 'store']);
     Route::get('/inquiries/{inquiry}', [InquiryController::class, 'show']);
     Route::post('/inquiries/{inquiry}/activity', [InquiryController::class, 'activity']);
@@ -106,6 +134,7 @@ $staffApp = function () {
     Route::post('/applications/{application}/waitlist', [PipelineController::class, 'waitlist']);
     Route::post('/applications/{application}/invoice', [FinanceController::class, 'invoice']);
     Route::post('/documents/{document}/review', [PipelineController::class, 'documentReview']);
+    Route::get('/offers/{offer}/letter', [PipelineController::class, 'offerLetter']);
     Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);
     Route::post('/offers/{offer}/send', [PipelineController::class, 'offerSend']);
 
@@ -118,6 +147,12 @@ $staffApp = function () {
     Route::post('/forms/preview-check', [FormController::class, 'previewCheck']);
 
     Route::get('/seats', [SeatController::class, 'index']);
+    Route::get('/seats/forecast', [CapacityController::class, 'index']);
+    Route::get('/marketing', [CampaignController::class, 'index']);
+    Route::post('/marketing', [CampaignController::class, 'store']);
+    Route::post('/marketing/{campaign}/broadcast', [CampaignController::class, 'broadcast']);
+    Route::get('/rubrics', [RubricController::class, 'index']);
+    Route::post('/rubrics', [RubricController::class, 'store']);
     Route::post('/seats/capacity', [SeatController::class, 'setCapacity']);
     Route::post('/seats/release', [SeatController::class, 'release']);
 
@@ -128,6 +163,9 @@ $staffApp = function () {
 
     Route::get('/finance', [FinanceController::class, 'index']);
     Route::post('/finance/fees', [FinanceController::class, 'feeStore']);
+    Route::get('/finance/rules', [FeeRulesController::class, 'index']);
+    Route::post('/finance/rules', [FeeRulesController::class, 'store']);
+    Route::post('/invoices/{invoice}/plan', [FeeRulesController::class, 'plan']);
     Route::post('/invoices/{invoice}/pay', [FinanceController::class, 'manualPayment']);
     Route::post('/payments/{payment}/refund', [FinanceController::class, 'refund']);
 
@@ -143,6 +181,11 @@ $staffApp = function () {
     Route::post('/automation/{workflow}/toggle', [AutomationController::class, 'toggle']);
 
     Route::get('/reports', [ReportController::class, 'index']);
+    Route::get('/report-builder', [ReportBuilderController::class, 'index']);
+    Route::post('/report-builder/save', [ReportBuilderController::class, 'save']);
+    Route::get('/report-builder/csv', [ReportBuilderController::class, 'csv']);
+    Route::get('/report-builder/ask', [ReportBuilderController::class, 'ask']);
+    Route::get('/reports/gov-export.csv', [ReportBuilderController::class, 'govExport']);
     Route::get('/reports/{report}/export', [ReportController::class, 'export']);
 
     Route::get('/leads', [AiSalesController::class, 'leads']);
@@ -173,9 +216,19 @@ $staffApp = function () {
     Route::post('/ai/translate', [AiController::class, 'translate']);
     Route::post('/ai/draft-form', [AiController::class, 'draftForm']);
 
-    Route::get('/reenrolment', [ShellController::class, 'reenrolment']);
-    Route::get('/support', [ShellController::class, 'support']);
-    Route::get('/alumni', [ShellController::class, 'alumni']);
+    Route::get('/reenrolment', [ReenrolmentController::class, 'index']);
+    Route::post('/reenrolment/open', [ReenrolmentController::class, 'open']);
+    Route::post('/reenrolment/records/{record}/send', [ReenrolmentController::class, 'send']);
+    Route::post('/reenrolment/cycles/{cycle}/send-all', [ReenrolmentController::class, 'sendAll']);
+    Route::get('/support', [SupportController::class, 'index']);
+    Route::get('/support/{ticket}', [SupportController::class, 'show']);
+    Route::post('/support/{ticket}/reply', [SupportController::class, 'reply']);
+    Route::post('/support/{ticket}/assign', [SupportController::class, 'assign']);
+    Route::post('/support/{ticket}/resolve', [SupportController::class, 'resolve']);
+    Route::get('/alumni', [AlumniController::class, 'index']);
+    Route::get('/group', [GroupController::class, 'index']);
+    Route::post('/alumni', [AlumniController::class, 'store']);
+    Route::post('/alumni/from-leaver/{record}', [AlumniController::class, 'fromLeaver']);
     Route::get('/voice-ai', [ShellController::class, 'voiceAi']);
 };
 

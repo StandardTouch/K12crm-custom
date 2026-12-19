@@ -39,6 +39,15 @@ function submitStep(step, skip = false) {
     const payload = step === 'profile' ? profile.data() : step === 'campuses' ? { campus_names: campusNames.value } : {};
     router.post(`/settings/setup/${step}`, { ...payload, skip }, { preserveScroll: true });
 }
+// Blank fields keep what is already saved on the server.
+const creds = reactive({
+    sms: { api_key: '', sender_id: '' },
+    payments: { entity_id: '', access_token: '', mode: 'test' },
+    telephony: { secret: '' },
+});
+function saveCreds(service, driver, fields) {
+    router.post('/settings/channel', { service, driver, ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== '')) }, { preserveScroll: true });
+}
 function setDriver(service, driver) {
     router.post('/settings/integration', { service, driver }, { preserveScroll: true });
 }
@@ -181,6 +190,26 @@ function loadDemo() {
                         </div>
                     </div>
                     <button class="btn-ghost" @click="submitStep('integrations', true)">{{ $t('settings.skip') }}</button>
+                    <div class="space-y-3 rounded-lg border border-line p-3 text-sm">
+                        <p class="text-muted">{{ $t('integrations.intro') }}</p>
+                        <div class="grid gap-2 md:grid-cols-2">
+                            <label class="text-sm">{{ $t('integrations.smsKey') }}<input v-model="creds.sms.api_key" class="input" type="password" autocomplete="off" :disabled="!canEdit"></label>
+                            <label class="text-sm">{{ $t('integrations.smsSender') }}<input v-model="creds.sms.sender_id" class="input" maxlength="11" :disabled="!canEdit"></label>
+                        </div>
+                        <button class="btn-ghost" :disabled="!canEdit" @click="saveCreds('sms', 'unifonic', creds.sms)">{{ $t('integrations.sms') }} · {{ $t('integrations.save') }}</button>
+                        <div class="grid gap-2 md:grid-cols-2">
+                            <label class="text-sm">{{ $t('integrations.paymentsEntity') }}<input v-model="creds.payments.entity_id" class="input" :disabled="!canEdit"></label>
+                            <label class="text-sm">{{ $t('integrations.paymentsToken') }}<input v-model="creds.payments.access_token" class="input" type="password" autocomplete="off" :disabled="!canEdit"></label>
+                            <label class="text-sm">{{ $t('integrations.paymentsMode') }}
+                                <select v-model="creds.payments.mode" class="input" :disabled="!canEdit"><option value="test">{{ $t('integrations.modeTest') }}</option><option value="live">{{ $t('integrations.modeLive') }}</option></select>
+                            </label>
+                        </div>
+                        <button class="btn-ghost" :disabled="!canEdit" @click="saveCreds('payments', 'hyperpay', creds.payments)">{{ $t('integrations.payments') }} · {{ $t('integrations.save') }}</button>
+                        <div class="grid gap-2 md:grid-cols-2">
+                            <label class="text-sm">{{ $t('integrations.telephonySecret') }}<input v-model="creds.telephony.secret" class="input" type="password" autocomplete="off" :disabled="!canEdit"></label>
+                        </div>
+                        <button class="btn-ghost" :disabled="!canEdit" @click="saveCreds('telephony', 'ziwo', creds.telephony)">{{ $t('integrations.telephony') }} · {{ $t('integrations.save') }}</button>
+                    </div>
                 </div>
 
                 <div v-else class="space-y-3 text-sm">

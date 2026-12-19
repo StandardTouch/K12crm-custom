@@ -1,0 +1,19 @@
+{
+  "reenrolment": {
+    "title": "Re-enrolment",
+    "intro": "Invite families to confirm next year's place. A parent confirms once in the portal.",
+    "noCycle": "No cycle yet. Open one for next year.",
+    "year": "Academic year",
+    "opens": "Opens",
+    "closes": "Closes",
+    "deposit": "Confirmation deposit",
+    "open": "Open window",
+    "sendAll": "Send all pending invitations",
+    "send": "Send",
+    "colStudent": "Student",
+    "colFamily": "Family",
+    "colStatus": "Status",
+    "colReason": "Reason",
+    "transport": "Needs transport"
+  }
+}
