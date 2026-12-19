@@ -17,7 +17,7 @@ use Throwable;
 /**
  * Two-way sync between the CRM and staff calendars.
  *
- * Tours and interviews booked with a staff member are pushed to that person's calendar. Changes made in
+ * Tours, interviews, assessments and open days booked with a staff member are pushed to that person's calendar. Changes made in
  * the calendar come back: a deleted event cancels the booking, a moved event moves it, and other events
  * become busy blocks that stop the same time being booked. Push notifications trigger a sync at once,
  * and a 15-minute run catches anything missed.
@@ -27,7 +27,7 @@ class CalendarSync
     /** Set while applying changes from a calendar, so they do not bounce back out. */
     public static bool $suppressed = false;
 
-    public const PUSHED_TYPES = ['tour', 'interview'];
+    public const PUSHED_TYPES = ['tour', 'interview', 'assessment', 'open_day'];
 
     public static function push(Appointment $appointment): void
     {

@@ -2,7 +2,10 @@
 import AppLayout from '../../Components/AppLayout.vue';
 import { router, useForm } from '@inertiajs/vue3';
 
-const props = defineProps({ providers: Array, canConfigure: Boolean, config: Object, redirects: Object });
+const props = defineProps({ providers: Array, canConfigure: Boolean, config: Object, redirects: Object, crmTasks: Boolean, canSetCrmTasks: Boolean });
+function setCrmTasks(on) {
+    router.post('/calendar/crm-tasks', { enabled: on }, { preserveScroll: true });
+}
 const form = useForm({
     google_client_id: props.config.google_client_id,
     google_client_secret: '',
@@ -26,7 +29,17 @@ function disconnect(p) {
     <AppLayout>
         <div>
             <h1 class="text-2xl font-bold">Calendar connections</h1>
-            <p class="text-sm text-muted">Tours and interviews booked with you appear in your own calendar. Changes you make there come back to the CRM, and times you are busy are not offered for booking.</p>
+            <p class="text-sm text-muted">Tours, interviews, assessments and open days booked with you appear in your own calendar. Changes you make there come back to the CRM, and times you are busy are not offered for booking.</p>
+        </div>
+
+        <div class="card space-y-2 text-sm">
+            <div class="font-semibold">Open CRM tasks on staff calendars</div>
+            <p class="text-muted">When this is on, each open task with a due time (for example a reply to a family) shows on the assignee's calendar as a 30-minute block. Tasks stay in the CRM as pending until they are done, and done tasks come off the calendar. Turn it off to keep tasks in the CRM only.</p>
+            <div class="flex items-center gap-2">
+                <span class="badge" :class="crmTasks ? 'bg-brand-primary text-white' : 'bg-canvas'">{{ crmTasks ? 'On' : 'Off' }}</span>
+                <button v-if="canSetCrmTasks" class="btn" @click="setCrmTasks(!crmTasks)">{{ crmTasks ? 'Turn off' : 'Turn on' }}</button>
+                <span v-else class="text-xs text-muted">Only a settings editor can change this.</span>
+            </div>
         </div>
 
         <div class="grid gap-4 md:grid-cols-2">

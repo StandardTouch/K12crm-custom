@@ -16,6 +16,12 @@ class Task extends Model
         'done_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(fn (Task $task) => \App\Services\CalendarTasks::push($task));
+        static::deleting(fn (Task $task) => \App\Services\CalendarTasks::remove($task));
+    }
+
     public function assignee()
     {
         return $this->belongsTo(User::class, 'assignee_id');

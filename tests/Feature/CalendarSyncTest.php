@@ -132,9 +132,13 @@ it('pushes a tour to the assignee calendar, updates it, and removes it when canc
     Tenant::clear();
 });
 
-it('does not push interviews of other types, or anything for someone without a connection', function () {
+it('pushes assessments and open days too, but nothing for someone without a connection', function () {
     fakeGoogleCalendar();
     tourFor(['type' => 'open_day']);
+    tourFor(['type' => 'assessment']);
+    Http::assertSentCount(2);
+
+    Http::fake();
     tourFor(['assignee_id' => $this->admin->id]);
     Http::assertNothingSent();
 });
