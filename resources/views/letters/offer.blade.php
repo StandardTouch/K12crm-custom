@@ -19,7 +19,13 @@
 @if($expires)<div class="muted">Valid until {{ $expires }}</div>@endif
 
 <div class="block">{!! nl2br(e($bodyEn)) !!}</div>
+@if(!empty($conditionsEn))
+<div class="block"><strong>Conditions of this offer</strong><ul>@foreach($conditionsEn as $c)<li>{{ $c }}</li>@endforeach</ul></div>
+@endif
 
 <div class="block ar">{!! nl2br(e($bodyAr)) !!}</div>
+@if(!empty($conditionsAr))
+<div class="block ar"><strong>شروط هذا العرض</strong><ul>@foreach($conditionsAr as $c)<li>{{ $c }}</li>@endforeach</ul></div>
+@endif
 </body>
 </html>

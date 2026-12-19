@@ -15,6 +15,8 @@ use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\DocumentExpiryController;
 use App\Http\Controllers\AdmissionStageController;
 use App\Http\Controllers\ApplicationExportController;
+use App\Http\Controllers\AppointmentCalendarController;
+use App\Http\Controllers\OfferConditionController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\ParentCorrectionController;
 use App\Http\Controllers\PublicReferenceController;
@@ -65,6 +67,7 @@ Route::post('/locale/{locale}', [AuthController::class, 'setLocale']);
 Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function () {
     Route::get('/apply', [PublicInquiryController::class, 'show']);
     Route::post('/apply', [PublicInquiryController::class, 'store']);
+    Route::get('/appointments/{appointment}/calendar.ics', [AppointmentCalendarController::class, 'show'])->middleware('signed')->name('appointments.calendar');
     Route::get('/references/{token}', [PublicReferenceController::class, 'show']);
     Route::post('/references/{token}', [PublicReferenceController::class, 'submit']);
     Route::get('/event/{code}', [EventKioskController::class, 'show']);
@@ -190,6 +193,9 @@ $staffApp = function () {
     Route::get('/offers/{offer}/letter', [PipelineController::class, 'offerLetter']);
     Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);
     Route::post('/offers/{offer}/send', [PipelineController::class, 'offerSend']);
+    Route::post('/offers/{offer}/conditions', [OfferConditionController::class, 'store']);
+    Route::post('/offer-conditions/{condition}/met', [OfferConditionController::class, 'met']);
+    Route::post('/offer-conditions/{condition}/waive', [OfferConditionController::class, 'waive']);
 
     Route::get('/forms', [FormController::class, 'index']);
     Route::post('/forms', [FormController::class, 'store']);
