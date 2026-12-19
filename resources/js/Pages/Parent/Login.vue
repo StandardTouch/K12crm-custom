@@ -26,6 +26,7 @@ function signIn(email) {
                     <input id="ppass" v-model="form.password" type="password" class="input" />
                 </div>
                 <button class="btn-primary w-full">{{ $t('parentPortal.login.signIn') }}</button>
+                <div class="text-center text-sm"><a href="/parent/forgot" class="text-brand-primary underline">{{ $t('recovery.forgotLink') }}</a></div>
             </form>
             <div class="border-t border-line pt-3">
                 <div class="mb-2 text-xs text-muted">{{ $t('parentPortal.login.demoParents') }}</div>

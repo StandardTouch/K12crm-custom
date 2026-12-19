@@ -1,0 +1,15 @@
+{
+  "recovery": {
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "Reset your password",
+    "forgotIntro": "Enter the email you use for the parent portal. If it is registered, we will send a link that works for one hour.",
+    "email": "Email",
+    "sendLink": "Send the link",
+    "backToLogin": "Back to sign in",
+    "resetTitle": "Choose a new password",
+    "resetIntro": "Pick a password of at least 8 characters.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm the password",
+    "savePassword": "Save the password"
+  }
+}
