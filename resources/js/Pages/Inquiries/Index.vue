@@ -43,7 +43,10 @@ function apply() {
                         <td class="td capitalize">{{ lbl('sources', i.source) }}</td>
                         <td class="td"><span class="badge bg-brand-primary/10 text-brand-primary">{{ i.score }}</span></td>
                         <td class="td">{{ i.assignee ?? '—' }}</td>
-                        <td class="td">{{ lbl('statuses', i.status) }}</td>
+                        <td class="td">
+                            {{ lbl('statuses', i.status) }}
+                            <span v-if="i.overdue" class="badge ms-1 bg-red-100 text-red-700">{{ $t('overdue.' + i.overdue) }}</span>
+                        </td>
                     </tr>
                     <tr v-if="!inquiries.length"><td class="td text-muted" colspan="8">{{ $t('inquiries.empty') }}</td></tr>
                 </tbody>

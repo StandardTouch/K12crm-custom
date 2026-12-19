@@ -162,5 +162,10 @@
     "message": "Anything we should know?",
     "consent": "I agree that the school may contact me about admissions. See the privacy notice.",
     "send": "Send my inquiry"
+  },
+  "overdue": {
+    "first_reply": "Reply overdue",
+    "follow_up": "Follow-up overdue",
+    "escalated": "Escalated"
   }
 }

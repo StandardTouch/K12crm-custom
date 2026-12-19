@@ -30,6 +30,7 @@ use App\Http\Controllers\LeadImportController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\CurriculumController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\ResponseRulesController;
 use App\Http\Controllers\FeeRulesController;
 use App\Http\Controllers\RubricController;
 use App\Http\Controllers\CapacityController;
@@ -104,6 +105,8 @@ $staffApp = function () {
     Route::get('/settings/lists', [LookupController::class, 'index']);
     Route::get('/settings/curricula', [CurriculumController::class, 'index']);
     Route::get('/settings/roles', [RoleController::class, 'index']);
+    Route::get('/settings/response', [ResponseRulesController::class, 'index']);
+    Route::post('/settings/response', [ResponseRulesController::class, 'save']);
     Route::post('/settings/roles', [RoleController::class, 'store']);
     Route::post('/settings/roles/{role}', [RoleController::class, 'update']);
     Route::post('/settings/roles/{role}/delete', [RoleController::class, 'destroy']);
