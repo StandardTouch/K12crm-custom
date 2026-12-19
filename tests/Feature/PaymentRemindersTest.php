@@ -24,7 +24,7 @@ beforeEach(function () {
     ]);
     $this->invoice = Finance::invoiceFor($this->application);
     // Issued on 1 Dec, so the due date is 15 Dec (14 days later).
-    $this->invoice->update(['issued_at' => Carbon::parse('2026-12-01 09:00', $this->school->timezone)]);
+    $this->invoice->update(['issued_at' => Carbon::parse('2026-12-01 09:00', $this->school->timezone), 'due_on' => '2026-12-15']);
     $this->invoice->refresh();
 });
 

@@ -367,6 +367,7 @@ $staffApp = function () {
     Route::post('/voice-agent', [VoiceAgentController::class, 'save']);
     Route::get('/calendar/connections', [CalendarConnectionController::class, 'index']);
     Route::post('/calendar/connections/settings', [CalendarConnectionController::class, 'saveSettings']);
+    Route::post('/calendar/crm-tasks', [CalendarConnectionController::class, 'setCrmTasks']);
     Route::get('/calendar/connect/{provider}', [CalendarConnectionController::class, 'connect']);
     Route::get('/calendar/callback/{provider}', [CalendarConnectionController::class, 'callback']);
     Route::post('/calendar/connections/{provider}/disconnect', [CalendarConnectionController::class, 'disconnect']);

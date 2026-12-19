@@ -4747,3 +4747,8 @@
 #103 {main}
 "} 
 [2026-12-20 00:11:24] testing.WARNING: whatsapp: signature refused {"school":12} 
+[2026-12-20 00:15:10] testing.WARNING: messenger: signature refused {"school":362} 
+[2026-12-20 00:15:10] testing.WARNING: messenger: signature refused {"school":363} 
+[2026-12-20 00:15:12] testing.WARNING: meta-leads: signature refused {"school":370} 
+[2026-12-20 00:15:12] testing.WARNING: meta-leads: signature refused {"school":372} 
+[2026-12-20 00:15:12] testing.WARNING: whatsapp: signature refused {"school":374} 

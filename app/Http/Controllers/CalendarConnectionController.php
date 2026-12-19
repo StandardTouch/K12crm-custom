@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CalendarTasks;
 use App\Models\CalendarBusyBlock;
 use App\Models\CalendarConnection;
 use App\Models\CalendarEventLink;
@@ -45,7 +46,19 @@ class CalendarConnectionController extends Controller
                 'google' => CalendarApi::redirectUri('google'),
                 'microsoft' => CalendarApi::redirectUri('microsoft'),
             ],
+            'crmTasks' => CalendarTasks::enabled(),
+            'canSetCrmTasks' => (bool) $user->can('settings.edit'),
         ]);
+    }
+
+    /** Whether open CRM tasks also appear on staff calendars. A school setting, so only settings editors change it. */
+    public function setCrmTasks(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate(['enabled' => 'required|boolean']);
+        CalendarTasks::setEnabled((bool) $data['enabled']);
+
+        return $this->ok($data['enabled'] ? 'CRM tasks now show on staff calendars.' : 'CRM tasks are no longer on staff calendars.');
     }
 
     /** Admins only. Blank secrets keep the saved ones. */
