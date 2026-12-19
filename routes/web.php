@@ -280,6 +280,7 @@ $staffApp = function () {
     Route::get('/automation', [AutomationController::class, 'index']);
     Route::post('/automation', [AutomationController::class, 'store']);
     Route::post('/automation/{workflow}/toggle', [AutomationController::class, 'toggle']);
+    Route::post('/automation/{workflow}/dry-run', [AutomationController::class, 'dryRun']);
 
     Route::get('/reports', [ReportController::class, 'index']);
     Route::get('/report-builder', [ReportBuilderController::class, 'index']);
