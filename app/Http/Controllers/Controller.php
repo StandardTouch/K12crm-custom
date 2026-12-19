@@ -18,6 +18,14 @@ abstract class Controller extends BaseController
         }
     }
 
+    /** Passes when the signed-in user has any one of these permissions. */
+    protected function mustAny(array $permissions): void
+    {
+        if (! collect($permissions)->contains(fn (string $p) => auth('web')->user()?->can($p))) {
+            throw new \App\Exceptions\NoAccess(implode(' or ', $permissions));
+        }
+    }
+
     protected function ok(string $message): \Illuminate\Http\RedirectResponse
     {
         return back()->with('success', $message);

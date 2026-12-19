@@ -83,7 +83,7 @@ class SupportController extends Controller
         return [
             'id' => $t->id, 'ref' => $t->ref_no, 'subject' => $t->subject, 'category' => $t->category,
             'priority' => $t->priority, 'channel' => $t->channel, 'status' => $t->status,
-            'family' => $t->family?->name, 'assignee' => $t->assignee?->name,
+            'family_id' => $t->family_id, 'family' => $t->family?->name, 'assignee' => $t->assignee?->name,
             'sla_due' => $t->sla_due_at?->format('d M H:i'), 'sla_breached' => (bool) $t->sla_breached,
             'sla_note' => $t->resolved_at ? 'Resolved' : ($t->first_response_at ? 'Responded' : $dueIn),
             'created' => $t->created_at->format('d M H:i'),

@@ -50,6 +50,9 @@ use App\Http\Controllers\ReenrolmentController;
 use App\Http\Controllers\ReenrolmentParentController;
 use App\Http\Controllers\ParentPagesController;
 use App\Http\Controllers\AlumniController;
+use App\Http\Controllers\AlumniEventController;
+use App\Http\Controllers\PublicAlumniRsvpController;
+use App\Http\Controllers\SavedReplyController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\LeadImportController;
 use App\Http\Controllers\LookupController;
@@ -86,6 +89,8 @@ Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function 
     Route::get('/event/{code}', [EventKioskController::class, 'show']);
     Route::post('/event/{code}', [EventKioskController::class, 'store']);
     Route::post('/event/{code}/leave', [EventKioskController::class, 'leave']);
+    Route::get('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'show']);
+    Route::post('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'submit']);
     Route::post('/assistant', [AiController::class, 'publicAsk']);
     // Provider webhooks. Verified by signature or handshake, not by login.
     Route::get('/hooks/meta-leads', [WebhookController::class, 'metaLeadsVerify']);
@@ -279,6 +284,7 @@ $staffApp = function () {
     Route::get('/inbox', [InboxController::class, 'index']);
     Route::post('/inbox/send', [InboxController::class, 'send']);
     Route::post('/inbox/messages/{message}/tick', [InboxController::class, 'tick']);
+    Route::post('/inbox/messages/{message}/ticket', [InboxController::class, 'makeTicket']);
     Route::post('/dev/whatsapp', [InboxController::class, 'simulateWhatsapp']);
     Route::post('/dev/call', [InboxController::class, 'simulateCall']);
     Route::post('/dev/lead', [InboxController::class, 'simulateLead']);
@@ -343,6 +349,15 @@ $staffApp = function () {
     Route::get('/group', [GroupController::class, 'index']);
     Route::post('/alumni', [AlumniController::class, 'store']);
     Route::post('/alumni/from-leaver/{record}', [AlumniController::class, 'fromLeaver']);
+    Route::get('/alumni/events', [AlumniEventController::class, 'index']);
+    Route::post('/alumni/events', [AlumniEventController::class, 'store']);
+    Route::get('/alumni/events/{event}', [AlumniEventController::class, 'show']);
+    Route::post('/alumni/events/{event}/invite', [AlumniEventController::class, 'invite']);
+    Route::post('/alumni/events/{event}/check-in/{invite}', [AlumniEventController::class, 'checkIn']);
+    Route::get('/saved-replies', [SavedReplyController::class, 'index']);
+    Route::get('/saved-replies/search', [SavedReplyController::class, 'search']);
+    Route::post('/saved-replies', [SavedReplyController::class, 'store']);
+    Route::delete('/saved-replies/{reply}', [SavedReplyController::class, 'destroy']);
     Route::get('/voice-ai', [ShellController::class, 'voiceAi']);
 };
 

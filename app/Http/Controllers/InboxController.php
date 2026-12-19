@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Call;
 use App\Models\Message;
+use App\Models\Ticket;
 use App\Services\Activities;
 use App\Services\Inquiries;
 use App\Services\Messaging;
+use App\Services\Tickets;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -17,12 +19,17 @@ class InboxController extends Controller
         $this->must('inbox.view');
         $channel = $request->string('channel', 'whatsapp')->toString();
 
+        $messages = Message::where('channel', $channel)->latest()->limit(80)->get()->reverse()->values();
+        $tickets = Ticket::whereIn('source_message_id', $messages->pluck('id'))->pluck('id', 'source_message_id');
+
         return Inertia::render('Inbox/Index', [
             'channel' => $channel,
-            'messages' => Message::where('channel', $channel)->latest()->limit(80)->get()->reverse()->values()->map(fn ($m) => [
+            'messages' => $messages->map(fn ($m) => [
                 'id' => $m->id, 'direction' => $m->direction, 'body' => $m->body, 'status' => $m->status,
                 'to' => $m->to_address, 'subject' => $m->subject, 'at' => $m->created_at->format('d M H:i'),
+                'ticketId' => $tickets[$m->id] ?? null,
             ]),
+            'canTicket' => (bool) $request->user()?->can('tickets.create'),
             'counts' => ['whatsapp' => Message::where('channel', 'whatsapp')->count(), 'email' => Message::where('channel', 'email')->count(), 'sms' => Message::where('channel', 'sms')->count()],
             'calls' => Call::latest()->limit(30)->get()->map(fn ($c) => [
                 'id' => $c->id, 'from' => $c->from_number, 'outcome' => $c->outcome, 'language' => $c->language,
@@ -52,6 +59,16 @@ class InboxController extends Controller
         }
 
         return $this->ok('Status: '.$message->fresh()->status);
+    }
+
+    /** Turns an inbound message into a support ticket and opens it. */
+    public function makeTicket(Message $message)
+    {
+        $this->must('tickets.create');
+        abort_unless($message->direction === 'in', 422);
+        $ticket = Tickets::fromMessage($message, auth('web')->id());
+
+        return redirect('/support/'.$ticket->id)->with('success', 'Ticket '.$ticket->ref_no.' opened from this message.');
     }
 
     /** Dev panel: simulate an incoming WhatsApp message. Creates or matches an inquiry. */

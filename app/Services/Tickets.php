@@ -55,6 +55,32 @@ class Tickets
         });
     }
 
+    /**
+     * A ticket from an inbound inbox message. The message becomes the first entry (from the parent),
+     * the family is linked when the conversation is with a family, and the ticket keeps the message id.
+     * Making a second ticket from the same message returns the first one.
+     */
+    public static function fromMessage(\App\Models\Message $message, int $userId): Ticket
+    {
+        if ($existing = Ticket::where('source_message_id', $message->id)->first()) {
+            return $existing;
+        }
+
+        $family = $message->regarding instanceof \App\Models\Family ? $message->regarding : null;
+        $ticket = self::open([
+            'subject' => mb_substr(trim(preg_replace('/\s+/', ' ', $message->body)), 0, 80),
+            'body' => $message->body,
+        ], $message->channel, $family?->id);
+        $ticket->update(['source_message_id' => $message->id]);
+
+        Activities::log($ticket, 'system', 'Made from an inbox message.', $userId);
+        if ($family) {
+            Activities::log($family, 'ticket', 'Support ticket '.$ticket->ref_no.' opened from an inbox message.', $userId);
+        }
+
+        return $ticket;
+    }
+
     /** Parent message on an open ticket. Moves it back to Open. */
     public static function parentReply(Ticket $ticket, string $body): TicketMessage
     {
