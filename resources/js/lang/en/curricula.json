@@ -1,0 +1,14 @@
+{
+  "curricula": {
+    "title": "Curricula",
+    "intro": "Each curriculum has its own age cut-off date. A child's age is counted on that date, which decides the grade.",
+    "cutoffs": "Age cut-off by curriculum",
+    "colName": "Curriculum",
+    "colNameAr": "Arabic name",
+    "colMonth": "Cut-off month",
+    "colDay": "Cut-off day",
+    "gradesTitle": "Grades and their curriculum",
+    "none": "No curriculum (use 1 September)",
+    "save": "Save curricula"
+  }
+}
