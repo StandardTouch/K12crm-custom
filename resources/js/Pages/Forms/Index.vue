@@ -25,7 +25,7 @@ function create() {
     <AppLayout>
         <div>
             <h1 class="text-2xl font-bold">{{ $t('forms.title') }}</h1>
-            <p class="text-sm text-muted">{{ $t('forms.intro') }}</p>
+            <p class="text-sm text-muted">{{ $t('forms.intro') }} <Link href="/questionnaires" class="text-brand-primary underline">Assessment questionnaires</Link></p>
         </div>
 
         <div class="card grid gap-3 md:grid-cols-5">
