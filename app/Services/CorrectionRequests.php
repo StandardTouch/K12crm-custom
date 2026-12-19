@@ -16,6 +16,12 @@ class CorrectionRequests
 {
     public const STAGE = 'Correction requested';
 
+    /** Stages a correction can be asked from. The family's resubmission returns to the stage it came from. */
+    public const FROM_STAGES = [
+        'Application Submitted', 'Documents Pending', 'Assessment Scheduled', 'Under Review',
+        'Admission Approved', 'Offer Sent', 'Offer Accepted', 'Payment Pending', 'Registration Pending',
+    ];
+
     /** Form field keys and labels for the application, in form order. @return list<array{key: string, label: string}> */
     public static function fieldsFor(Application $application): array
     {
@@ -48,7 +54,7 @@ class CorrectionRequests
 
         return DB::transaction(function () use ($application, $fields, $docs, $note, $userId, $answers) {
             $request = CorrectionRequest::create([
-                'application_id' => $application->id, 'requested_by' => $userId, 'note' => $note, 'fields' => $fields,
+                'application_id' => $application->id, 'requested_by' => $userId, 'note' => $note, 'fields' => $fields, 'stage_before' => $application->stage,
                 'documents' => $docs->mapWithKeys(fn (Document $d) => [$d->id => $d->version])->all(),
                 'previous_answers' => array_intersect_key($answers, array_flip($fields)),
             ]);
@@ -104,7 +110,7 @@ class CorrectionRequests
             $application->update(['answers' => array_merge($application->answers ?? [], $sent)]);
             $request->update(['status' => 'Resubmitted', 'new_answers' => $sent, 'resolved_at' => now()]);
 
-            Pipeline::move($application, 'Application Submitted', null, 'Parent sent the corrections');
+            Pipeline::move($application, $request->stage_before ?: 'Application Submitted', null, 'Parent sent the corrections');
             Activities::log($application, 'system', 'Parent sent the requested corrections.');
 
             return $request;
