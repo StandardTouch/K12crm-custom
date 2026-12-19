@@ -15,6 +15,15 @@ use App\Support\Tenant;
  */
 class Telephony
 {
+    /** The provider has a recording ready. The link is kept server side and streamed by the app. */
+    public static function recording(string $callId, string $url): ?Call
+    {
+        $call = Call::where('provider_call_id', $callId)->first();
+        $call?->update(['recording_path' => $url]);
+
+        return $call;
+    }
+
     public static function event(string $callId, string $from, string $event, ?int $durationS = null): ?Call
     {
         $e164 = LeadIntake::normalisePhone($from);

@@ -183,7 +183,16 @@ class WebhookController extends Controller
         if (!$secret || !Telephony::verifySecret($request->header('X-Telephony-Secret'), $secret)) {
             return response('Forbidden', 403);
         }
-        $data = $request->validate(['call_id' => 'required|string|max:120', 'from' => 'required|string|max:30', 'event' => 'required|in:answered,missed,ended', 'duration_s' => 'nullable|integer|min:0']);
+        $data = $request->validate([
+            'call_id' => 'required|string|max:120', 'from' => 'required|string|max:30',
+            'event' => 'required|in:answered,missed,ended,recording', 'duration_s' => 'nullable|integer|min:0',
+            'recording_url' => 'nullable|url|starts_with:https://|max:500',
+        ]);
+        if ($data['event'] === 'recording') {
+            $call = Telephony::recording($data['call_id'], (string) ($data['recording_url'] ?? ''));
+
+            return response()->json(['call' => $call?->id]);
+        }
         $call = Telephony::event($data['call_id'], $data['from'], $data['event'], $data['duration_s'] ?? null);
 
         return response()->json(['call' => $call?->id]);

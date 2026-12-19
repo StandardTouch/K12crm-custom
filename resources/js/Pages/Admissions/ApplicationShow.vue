@@ -19,10 +19,12 @@ async function reveal(key) {
     const { data } = await axios.post(`/applications/${props.app.id}/sensitive/${key}`);
     revealed.value = { ...revealed.value, [key]: data.value };
 }
+import ClickToCall from '../../Components/ClickToCall.vue';
+
 const props = defineProps({
     app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
     histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, corrections: Array, requestable: Object, references: Array, transitions: Array,
-    canApprove: Boolean, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
+    canApprove: Boolean, canDial: Boolean, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
 });
 
 const reject = ref({});
@@ -95,6 +97,7 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                 <div class="font-mono text-xs text-muted">{{ app.ref }} · {{ app.year }}</div>
                 <h1 class="text-2xl font-bold">{{ app.student }}</h1>
                 <div class="text-sm text-muted">{{ app.family }} · {{ app.grade }} · {{ app.campus }} · {{ $t('admissions.show.dob') }} {{ app.dob ?? $t('admissions.show.notGiven') }}</div>
+                <ClickToCall class="mt-2" subject-type="application" :subject-id="app.id" :phone="app.family_phone" :can-dial="canDial" />
             </div>
             <div class="flex items-center gap-2">
                 <StageBadge :stage="app.stage" />

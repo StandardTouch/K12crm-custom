@@ -27,6 +27,7 @@ class InboxController extends Controller
             'calls' => Call::latest()->limit(30)->get()->map(fn ($c) => [
                 'id' => $c->id, 'from' => $c->from_number, 'outcome' => $c->outcome, 'language' => $c->language,
                 'department' => $c->department, 'at' => $c->created_at->format('d M H:i'),
+                'direction' => $c->direction, 'recording' => (bool) $c->recording_path && str_starts_with((string) $c->recording_path, 'https://') && (bool) $request->user()?->can('calls.listen'),
             ]),
             'canSend' => (bool) $request->user()?->can('inbox.create'),
         ]);
