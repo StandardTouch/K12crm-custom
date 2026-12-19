@@ -26,6 +26,7 @@ function release() {
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
                 <h1 class="text-2xl font-bold">{{ $t('seats.title', { year }) }}</h1>
+                <a href="/seats/sections" class="text-sm font-medium text-brand-primary underline">Sections</a>
                 <p class="text-sm text-muted">{{ $t('seats.intro') }}</p>
             </div>
             <button class="btn-ghost" :disabled="!canEdit" @click="release">{{ $t('seats.release') }}</button>
