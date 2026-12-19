@@ -29,6 +29,7 @@ function broadcast(c) {
             <h1 class="text-2xl font-bold">Marketing campaigns</h1>
             <p class="text-sm text-muted">Spend, leads and cost per enrolment. Broadcasts skip opted-out contacts and leads without a contact.</p>
             <a href="/marketing/events" class="mt-2 inline-block text-sm font-medium text-brand-primary underline">Exhibitions and open days</a>
+            <a href="/reports/attribution" class="mt-2 ms-4 inline-block text-sm font-medium text-brand-primary underline">Attribution report</a>
         </div>
 
         <div class="card overflow-x-auto p-0">
