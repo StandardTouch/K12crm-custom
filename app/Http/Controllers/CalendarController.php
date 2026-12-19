@@ -7,6 +7,7 @@ use App\Models\Application;
 use App\Models\Campus;
 use App\Models\User;
 use App\Services\Activities;
+use App\Services\CalendarSync;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -55,6 +56,10 @@ class CalendarController extends Controller
         if ($conflict) {
             return back()->withErrors(['starts_at' => 'That slot clashes with another booking. Pick another time.'])->withInput();
         }
+        $assigneeId = $data['assignee_id'] ?? $request->user()->id;
+        if (CalendarSync::busy($assigneeId, $start, $start->copy()->addMinutes($data['duration_minutes']))) {
+            return back()->withErrors(['starts_at' => 'That person is busy in their own calendar at this time.'])->withInput();
+        }
 
         $app = !empty($data['application_id']) ? Application::find($data['application_id']) : null;
         $appt = Appointment::create([
@@ -62,7 +67,7 @@ class CalendarController extends Controller
             'campus_id' => $data['campus_id'],
             'subject_type' => $app?->getMorphClass(),
             'subject_id' => $app?->id,
-            'title' => $data['title'] ?: ucfirst(str_replace('_', ' ', $data['type'])).($app ? ' · '.$app->student->fullName() : ''),
+            'title' => ($data['title'] ?? null) ?: ucfirst(str_replace('_', ' ', $data['type'])).($app ? ' · '.$app->student->fullName() : ''),
             'starts_at' => $start,
             'ends_at' => $start->copy()->addMinutes($data['duration_minutes']),
             'assignee_id' => $data['assignee_id'] ?? $request->user()->id,
@@ -101,7 +106,7 @@ class CalendarController extends Controller
             ->where('ends_at', '>', $start)
             ->when($appointment->assignee_id, fn ($q, $id) => $q->where('assignee_id', $id))
             ->exists();
-        if ($clash) {
+        if ($clash || CalendarSync::busy($appointment->assignee_id, $start, $end)) {
             return response()->json(['message' => __('calendar.clash')], 422);
         }
 

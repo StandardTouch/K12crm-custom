@@ -16,6 +16,13 @@ class Appointment extends Model
         'ends_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // Keeps staff calendars in step with the booking. Changes that came from a calendar are not sent back.
+        static::saved(fn (self $appointment) => \App\Services\CalendarSync::push($appointment));
+        static::deleted(fn (self $appointment) => \App\Services\CalendarSync::remove($appointment));
+    }
+
     public function campus()
     {
         return $this->belongsTo(Campus::class);

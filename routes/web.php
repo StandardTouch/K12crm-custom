@@ -50,6 +50,8 @@ use App\Http\Controllers\ReenrolmentController;
 use App\Http\Controllers\ReenrolmentParentController;
 use App\Http\Controllers\ParentPagesController;
 use App\Http\Controllers\AlumniController;
+use App\Http\Controllers\CalendarConnectionController;
+use App\Http\Controllers\CalendarWebhookController;
 use App\Http\Controllers\AlumniEventController;
 use App\Http\Controllers\PublicAlumniRsvpController;
 use App\Http\Controllers\SavedReplyController;
@@ -102,6 +104,8 @@ Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function 
     Route::post('/hooks/messenger', [WebhookController::class, 'messenger']);
     Route::get('/hooks/meta-whatsapp', [WebhookController::class, 'whatsappVerify']);
     Route::post('/hooks/meta-whatsapp', [WebhookController::class, 'whatsapp']);
+    Route::post('/hooks/google-calendar', [CalendarWebhookController::class, 'google']);
+    Route::post('/hooks/microsoft-calendar', [CalendarWebhookController::class, 'microsoft']);
 });
 
 // Parent portal login. Guard: parent.
@@ -349,6 +353,11 @@ $staffApp = function () {
     Route::get('/group', [GroupController::class, 'index']);
     Route::post('/alumni', [AlumniController::class, 'store']);
     Route::post('/alumni/from-leaver/{record}', [AlumniController::class, 'fromLeaver']);
+    Route::get('/calendar/connections', [CalendarConnectionController::class, 'index']);
+    Route::post('/calendar/connections/settings', [CalendarConnectionController::class, 'saveSettings']);
+    Route::get('/calendar/connect/{provider}', [CalendarConnectionController::class, 'connect']);
+    Route::get('/calendar/callback/{provider}', [CalendarConnectionController::class, 'callback']);
+    Route::post('/calendar/connections/{provider}/disconnect', [CalendarConnectionController::class, 'disconnect']);
     Route::get('/alumni/events', [AlumniEventController::class, 'index']);
     Route::post('/alumni/events', [AlumniEventController::class, 'store']);
     Route::get('/alumni/events/{event}', [AlumniEventController::class, 'show']);
