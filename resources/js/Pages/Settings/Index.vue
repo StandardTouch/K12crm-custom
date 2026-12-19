@@ -44,7 +44,19 @@ const creds = reactive({
     sms: { api_key: '', sender_id: '' },
     payments: { entity_id: '', access_token: '', mode: 'test' },
     telephony: { secret: '' },
+    wa: { provider: 'meta_cloud', phone_number_id: '', token: '', app_sid: '', sender: '', account_sid: '', auth_token: '', endpoint: '' },
 });
+// Each WhatsApp provider takes its own fields. Blank fields keep what is saved for the school.
+const waFields = {
+    meta_cloud: ['phone_number_id', 'token'],
+    unifonic: ['app_sid', 'sender', 'endpoint'],
+    twilio: ['account_sid', 'auth_token', 'sender', 'endpoint'],
+};
+function saveWhatsApp() {
+    const provider = creds.wa.provider;
+    const fields = Object.fromEntries(waFields[provider].map((k) => [k, creds.wa[k]]));
+    saveCreds('whatsapp', provider, fields);
+}
 function saveCreds(service, driver, fields) {
     router.post('/settings/channel', { service, driver, ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== '')) }, { preserveScroll: true });
 }
@@ -232,6 +244,22 @@ function loadDemo() {
                             <label class="text-sm">{{ $t('integrations.telephonySecret') }}<input v-model="creds.telephony.secret" class="input" type="password" autocomplete="off" :disabled="!canEdit"></label>
                         </div>
                         <button class="btn-ghost" :disabled="!canEdit" @click="saveCreds('telephony', 'ziwo', creds.telephony)">{{ $t('integrations.telephony') }} · {{ $t('integrations.save') }}</button>
+                        <div class="space-y-2 border-t border-line pt-3">
+                            <div class="font-semibold">{{ $t('integrations.waTitle') }}</div>
+                            <label class="text-sm">{{ $t('integrations.waProvider') }}
+                                <select v-model="creds.wa.provider" class="input" :disabled="!canEdit"><option value="meta_cloud">Meta Cloud API</option><option value="unifonic">Unifonic</option><option value="twilio">Twilio</option></select>
+                            </label>
+                            <div class="grid gap-2 md:grid-cols-2">
+                                <label v-if="creds.wa.provider === 'meta_cloud'" class="text-sm">{{ $t('integrations.waPhoneId') }}<input v-model="creds.wa.phone_number_id" class="input" :disabled="!canEdit"></label>
+                                <label v-if="creds.wa.provider === 'meta_cloud'" class="text-sm">{{ $t('integrations.waToken') }}<input v-model="creds.wa.token" class="input" type="password" autocomplete="off" :disabled="!canEdit"></label>
+                                <label v-if="creds.wa.provider === 'unifonic'" class="text-sm">{{ $t('integrations.waAppSid') }}<input v-model="creds.wa.app_sid" class="input" type="password" autocomplete="off" :disabled="!canEdit"></label>
+                                <label v-if="creds.wa.provider === 'twilio'" class="text-sm">{{ $t('integrations.waAccountSid') }}<input v-model="creds.wa.account_sid" class="input" :disabled="!canEdit"></label>
+                                <label v-if="creds.wa.provider === 'twilio'" class="text-sm">{{ $t('integrations.waAuthToken') }}<input v-model="creds.wa.auth_token" class="input" type="password" autocomplete="off" :disabled="!canEdit"></label>
+                                <label v-if="waFields[creds.wa.provider].includes('sender')" class="text-sm">{{ $t('integrations.waSender') }}<input v-model="creds.wa.sender" class="input" :disabled="!canEdit"></label>
+                                <label v-if="waFields[creds.wa.provider].includes('endpoint')" class="text-sm">{{ $t('integrations.waEndpoint') }}<input v-model="creds.wa.endpoint" class="input" type="url" placeholder="https://" :disabled="!canEdit"></label>
+                            </div>
+                            <button class="btn-ghost" :disabled="!canEdit" @click="saveWhatsApp">{{ $t('integrations.waSave') }}</button>
+                        </div>
                     </div>
                 </div>
 
