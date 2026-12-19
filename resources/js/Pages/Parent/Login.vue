@@ -1,8 +1,13 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
 
-defineProps({ demoParents: Array });
-const form = useForm({ email: '', password: '' });
+const props = defineProps({ demoParents: Array, schoolChoices: { type: Array, default: null } });
+const form = useForm({ email: '', password: '', school: '' });
+
+function openSchool(slug) {
+    form.school = slug;
+    form.post('/parent/login');
+}
 
 function signIn(email) {
     form.email = email;
@@ -24,6 +29,10 @@ function signIn(email) {
                 <div>
                     <label class="label" for="ppass">{{ $t('parentPortal.login.password') }}</label>
                     <input id="ppass" v-model="form.password" type="password" class="input" />
+                </div>
+                <div v-if="props.schoolChoices" class="space-y-2 rounded border border-line p-3">
+                    <div class="text-sm">{{ $t('parentPortal.login.chooseSchool') }}</div>
+                    <button v-for="c in props.schoolChoices" :key="c.slug" type="button" class="btn-ghost w-full justify-start" @click="openSchool(c.slug)">{{ c.name }}</button>
                 </div>
                 <button class="btn-primary w-full">{{ $t('parentPortal.login.signIn') }}</button>
                 <div class="text-center text-sm"><a href="/parent/forgot" class="text-brand-primary underline">{{ $t('recovery.forgotLink') }}</a></div>
