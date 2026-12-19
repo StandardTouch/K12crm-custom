@@ -68,6 +68,8 @@ class Finance
                 'paid_at' => now(),
             ]);
 
+            InstalmentPayments::sync($invoice);
+
             $paid = $invoice->payments()->where('status', 'Succeeded')->sum('amount_minor');
             if ($paid >= $invoice->total_minor) {
                 $invoice->update(['status' => 'Paid']);
@@ -84,6 +86,7 @@ class Finance
         Deposits::guardRefund($payment);
         $payment->update(['status' => 'Refunded']);
         $payment->invoice->update(['status' => 'Refunded']);
+        InstalmentPayments::sync($payment->invoice);
 
         return $payment;
     }
