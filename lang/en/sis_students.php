@@ -19,4 +19,5 @@ return [
     'flash_document_saved' => 'Document uploaded and approved.',
     'audit_system' => 'System',
     'tab_family' => 'Family',
+    'tab_safety' => 'Safety',
 ];

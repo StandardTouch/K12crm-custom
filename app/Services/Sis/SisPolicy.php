@@ -95,12 +95,16 @@ class SisPolicy
         return $ids ?: null;
     }
 
-    /** Whole-school staff: registrars and admins (sis_students.edit), view-all attendance, sensitive view, principals. */
+    /**
+     * Whole-school staff: registrars and admins (sis_students.edit), view-all attendance, sensitive view, principals,
+     * and the nurse (sis_clinic.view), who needs every student's medical record.
+     */
     public static function seesWholeSchool(User $user): bool
     {
         return $user->can('sis_students.edit')
             || $user->can('sis_attendance.view_all')
             || $user->can('sis_students.view_sensitive')
+            || $user->can('sis_clinic.view')
             || $user->hasRole('Principal');
     }
 

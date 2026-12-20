@@ -27,6 +27,9 @@ const statusTone = { active: 'ok', pending: 'info', withdrawn: 'quiet', transfer
                 <div class="font-mono text-xs text-muted">{{ student.studentNo ?? $t('sis_students.no_number') }}</div>
                 <h1 class="text-2xl font-bold">{{ student.name }}</h1>
                 <div v-if="student.nameAr" dir="rtl" lang="ar" class="text-base text-muted">{{ student.nameAr }}</div>
+                <div v-if="student.alerts?.length" class="mt-1 flex flex-wrap gap-1">
+                    <StatusChip v-for="a in student.alerts" :key="a.id" :tone="a.severity === 'critical' || a.severity === 'high' ? 'bad' : 'warn'" :label="`${$t('sis_safety.severity.' + a.severity)}: ${a.condition}`" />
+                </div>
                 <div class="text-sm text-muted">
                     {{ student.grade ?? '-' }} · {{ student.section ?? $t('sis_students.not_placed') }} · {{ student.campus ?? '-' }} · {{ student.year ?? '-' }}
                 </div>

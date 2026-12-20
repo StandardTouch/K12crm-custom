@@ -19,4 +19,5 @@ return [
     'flash_document_saved' => 'تم رفع المستند واعتماده.',
     'audit_system' => 'النظام',
     'tab_family' => 'الأسرة',
+    'tab_safety' => 'السلامة',
 ];

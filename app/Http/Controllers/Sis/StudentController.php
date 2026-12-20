@@ -185,6 +185,7 @@ class StudentController extends Controller
                 'sectionId' => $placement?->section_id,
                 'homeroomTeacher' => $homeroom?->user?->name,
                 'photoUrl' => StudentProfile::photoUrl($student),
+                'alerts' => \App\Services\Sis\Safety::headerAlerts($user, $student),
             ],
             'tabs' => [
                 ['key' => 'overview', 'label' => __('sis_students.tab_overview')],
