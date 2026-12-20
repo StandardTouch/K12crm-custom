@@ -44,9 +44,9 @@ const nav = computed(() => [
     { href: base.value + '/finance', label: t('nav.finance'), show: can.value['invoices.view'] },
     { href: base.value + '/reports', label: t('nav.reports'), show: can.value['reports.view'] },
     { href: base.value + '/automation', label: t('nav.automation'), show: can.value['automation.view'] },
-    { href: base.value + '/reenrolment', label: t('nav.reenrolment'), show: true },
-    { href: base.value + '/support', label: t('nav.support'), show: true },
-    { href: base.value + '/alumni', label: t('nav.alumni'), show: true },
+    { href: base.value + '/reenrolment', label: t('nav.reenrolment'), show: can.value['reenrolment.view'] },
+    { href: base.value + '/support', label: t('nav.support'), show: can.value['tickets.view'] },
+    { href: base.value + '/alumni', label: t('nav.alumni'), show: can.value['alumni.view'] },
     { href: base.value + '/settings', label: t('nav.settings'), show: can.value['settings.view'] },
 ].filter((i) => i.show));
 
