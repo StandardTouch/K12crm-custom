@@ -11,6 +11,10 @@ class Section extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'is_homeroom' => 'boolean',
+    ];
+
     public function campus()
     {
         return $this->belongsTo(Campus::class);
@@ -24,6 +28,17 @@ class Section extends Model
     public function teacher()
     {
         return $this->belongsTo(User::class, 'teacher_id');
+    }
+
+    /** The SIS academic year this section belongs to (null for admissions-only sections). */
+    public function academicYear()
+    {
+        return $this->belongsTo(\App\Models\Sis\AcademicYear::class, 'academic_year_id');
+    }
+
+    public function room()
+    {
+        return $this->belongsTo(\App\Models\Sis\Room::class, 'room_id');
     }
 
     public function free(): int

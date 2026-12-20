@@ -29,6 +29,14 @@ class Guardian extends Authenticatable
         return $this->belongsTo(Family::class);
     }
 
+    /** Children linked to this guardian with per-child rights (table sis_student_guardian). */
+    public function students()
+    {
+        return $this->belongsToMany(Student::class, 'sis_student_guardian', 'guardian_id', 'student_id')
+            ->withPivot(['relationship', 'can_view', 'can_pickup', 'is_emergency', 'receives_reports', 'restricted', 'priority'])
+            ->withTimestamps();
+    }
+
     /** Students this guardian may see, in this school only. */
     public function visibleStudents()
     {

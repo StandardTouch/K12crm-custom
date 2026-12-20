@@ -16,6 +16,8 @@ class Student extends Model
         'national_id' => 'encrypted',
         'passport_no' => 'encrypted',
         'is_demo' => 'boolean',
+        'legacy_ids' => 'array',
+        'custom' => 'array',
     ];
 
     protected $hidden = ['national_id', 'passport_no'];
@@ -33,5 +35,23 @@ class Student extends Model
     public function applications()
     {
         return $this->hasMany(Application::class);
+    }
+
+    /** Guardians of this child, with per-child rights (table sis_student_guardian). */
+    public function guardians()
+    {
+        return $this->belongsToMany(Guardian::class, 'sis_student_guardian', 'student_id', 'guardian_id')
+            ->withPivot(['relationship', 'can_view', 'can_pickup', 'is_emergency', 'receives_reports', 'restricted', 'priority'])
+            ->withTimestamps();
+    }
+
+    public function enrollments()
+    {
+        return $this->hasMany(\App\Models\Sis\Enrollment::class)->orderByDesc('starts_on');
+    }
+
+    public function placements()
+    {
+        return $this->hasMany(\App\Models\Sis\SectionPlacement::class)->orderByDesc('starts_on');
     }
 }
