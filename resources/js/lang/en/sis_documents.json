@@ -1,0 +1,32 @@
+{
+    "sis_documents": {
+        "title": "Document requests",
+        "subtitle": "Letters and certificates parents asked for.",
+        "tabs": {},
+        "status": {
+            "requested": "New",
+            "approved": "Approved",
+            "issued": "Issued",
+            "rejected": "Rejected",
+            "none": ""
+        },
+        "type": {
+            "enrollment_certificate": "Enrolment certificate",
+            "transfer_letter": "Transfer letter",
+            "letter": "Letter"
+        },
+        "reject_reason": "Reason for rejecting",
+        "approve": "Approve",
+        "reject": "Reject",
+        "issue": "Make the letter",
+        "file_note": "Letter ready. Download it from the registrar's export list.",
+        "empty": "Nothing here.",
+        "flash_decided": "Saved.",
+        "flash_issued": "Letter made.",
+        "ask_title": "Ask for a letter",
+        "note": "Anything the registrar should know (optional)",
+        "send_request": "Send request",
+        "none_yet": "No requests yet.",
+        "tab": "Documents"
+    }
+}
