@@ -36,6 +36,8 @@ class Messaging
             'user_id' => $userId ?? auth('web')->id(),
         ]);
 
+        ReplyTasks::close($subject);
+
         // WhatsApp and SMS go through the school's channel driver (fake until a real account is connected).
         if (in_array($channel, ['whatsapp', 'sms'], true) && $to) {
             $res = \App\Services\Channels\Channels::for($channel)->send($to, $body);
@@ -62,6 +64,7 @@ class Messaging
         if ($subject instanceof \App\Models\Inquiry) {
             \App\Services\AiSales\Autopilot::inbound($subject, $channel, $body);
         }
+        ReplyTasks::open($subject);
         if ($subject) {
             Automation::stopWaiting($subject, 'the parent replied');
         }
