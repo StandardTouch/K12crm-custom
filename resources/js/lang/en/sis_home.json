@@ -1,8 +1,10 @@
 {
-    "title": "Student information",
-    "greeting": "Hello, {name}.",
-    "year": "Academic year",
-    "no_year": "No academic year is active yet. A registrar or admin can set one up in Setup.",
-    "open": "Open",
-    "pages": "Pages"
+    "sis_home": {
+        "title": "Student information",
+        "greeting": "Hello, {name}.",
+        "year": "Academic year",
+        "no_year": "No academic year is active yet. A registrar or admin can set one up in Setup.",
+        "open": "Open",
+        "pages": "Pages"
+    }
 }
