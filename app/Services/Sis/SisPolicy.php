@@ -21,8 +21,8 @@ use Illuminate\Support\Carbon;
  *    or the Principal role) see every student. Everyone else sees students through an active staff assignment
  *    on today's date (section placements, or class group members).
  *  - Campus-bound staff (campus_user rows) see only students with an active enrollment at their campuses.
- *  - Guardians see a child only through sis_student_guardian.can_view and not restricted. A family with no
- *    link rows falls back to the same family_id.
+ *  - Guardians see a child only through sis_student_guardian.can_view and not restricted, once SIS is on. A child with
+ *    no link rows falls back to the same family_id. With SIS off, every child of the family.
  *  - Students (S7) see only their own published items: not built yet.
  */
 class SisPolicy
@@ -95,12 +95,19 @@ class SisPolicy
         return $ids ?: null;
     }
 
-    /** Whole-school staff: registrars and admins (sis_students.edit), view-all attendance, sensitive view, principals. */
+    /**
+     * Whole-school staff: registrars and admins (sis_students.edit), view-all attendance, sensitive view, principals,
+     * the nurse (sis_clinic.view), counsellors (sis_support.view) and safeguarding staff (sis_safeguarding.view). The last
+     * three need every student for referrals and cases. Teachers are not whole-school.
+     */
     public static function seesWholeSchool(User $user): bool
     {
         return $user->can('sis_students.edit')
             || $user->can('sis_attendance.view_all')
             || $user->can('sis_students.view_sensitive')
+            || $user->can('sis_clinic.view')
+            || $user->can('sis_support.view')
+            || $user->can('sis_safeguarding.view')
             || $user->hasRole('Principal');
     }
 
@@ -108,6 +115,11 @@ class SisPolicy
     {
         if ($guardian->family_id !== $student->family_id) {
             return false;
+        }
+
+        // With SIS off the parent portal behaves as before: every child of the family.
+        if (! Sis::enabled()) {
+            return true;
         }
 
         $links = StudentGuardian::where('student_id', $student->id);

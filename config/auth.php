@@ -37,6 +37,7 @@ return [
 
     'guards' => [
         'parent' => ['driver' => 'session', 'provider' => 'guardians'],
+        'student' => ['driver' => 'session', 'provider' => 'sis_students'],
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
@@ -62,6 +63,7 @@ return [
 
     'providers' => [
         'guardians' => ['driver' => 'eloquent', 'model' => App\Models\Guardian::class],
+        'sis_students' => ['driver' => 'eloquent', 'model' => App\Models\Sis\StudentAccount::class],
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', App\Models\User::class),

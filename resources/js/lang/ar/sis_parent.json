@@ -1,0 +1,17 @@
+{
+    "sis_parent": {
+        "siblings": "الأبناء",
+        "family": "الأسرة",
+        "preferred_channel": "وسيلة التواصل المفضلة",
+        "guardians": "أولياء الأمور",
+        "you": "أنت",
+        "pickup": "من يمكنه الاستلام",
+        "valid_today": "صالح اليوم",
+        "not_valid_today": "غير صالح اليوم",
+        "no_pickup": "لا يوجد أشخاص آخرون مدرجون.",
+        "alerts": "التنبيهات الطبية",
+        "no_alerts": "لا توجد تنبيهات طبية.",
+        "open_child": "فتح صفحة الطالب",
+        "section_profile": "الملف والتواصل"
+    }
+}

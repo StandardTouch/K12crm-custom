@@ -14,6 +14,7 @@ use App\Services\Sis\Sis;
 use App\Services\Sis\SisPolicy;
 use App\Services\Sis\SisRuleException;
 use App\Services\Sis\SisSections;
+use App\Services\Sis\StudentProfile;
 use App\Services\Sis\Students;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -183,6 +184,8 @@ class StudentController extends Controller
                 'section' => $placement?->section?->name,
                 'sectionId' => $placement?->section_id,
                 'homeroomTeacher' => $homeroom?->user?->name,
+                'photoUrl' => StudentProfile::photoUrl($student),
+                'alerts' => \App\Services\Sis\Safety::headerAlerts($user, $student),
             ],
             'tabs' => [
                 ['key' => 'overview', 'label' => __('sis_students.tab_overview')],

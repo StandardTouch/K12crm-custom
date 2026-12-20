@@ -37,9 +37,15 @@ class Guardian extends Authenticatable
             ->withTimestamps();
     }
 
-    /** Students this guardian may see, in this school only. */
+    /** Students this guardian may see, in this school only: per-child rights once SIS is on. */
     public function visibleStudents()
     {
-        return $this->family->students()->get();
+        return $this->family->students()->get()->filter(fn (Student $s) => \App\Services\Sis\SisPolicy::canSeeStudent($this, $s))->values();
+    }
+
+    /** Ids of the children this guardian may see (use in queries). */
+    public function visibleStudentIds(): array
+    {
+        return $this->visibleStudents()->pluck('id')->all();
     }
 }
