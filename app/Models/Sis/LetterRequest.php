@@ -6,11 +6,11 @@ use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 
 /** A parent's request for a letter or certificate. Approved and issued by the registrar. */
-class DocumentRequest extends Model
+class LetterRequest extends Model
 {
     use BelongsToSchool;
 
-    protected $table = 'sis_document_requests';
+    protected $table = 'sis_letter_requests';
 
     protected $guarded = [];
 

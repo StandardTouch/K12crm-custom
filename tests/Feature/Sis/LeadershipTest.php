@@ -6,11 +6,11 @@ use App\Models\Guardian;
 use App\Models\Sis\AttendanceCode;
 use App\Models\Sis\AttendanceMark;
 use App\Models\Sis\AttendanceRegister;
-use App\Models\Sis\DocumentRequest;
+use App\Models\Sis\LetterRequest;
 use App\Models\Sis\SavedView;
 use App\Models\Sis\StudentGuardian;
 use App\Models\Student;
-use App\Services\Sis\DocumentRequests;
+use App\Services\Sis\LetterRequests;
 use App\Services\Sis\Leadership;
 use App\Services\Sis\SavedViews;
 use App\Services\Sis\SisRuleException;
@@ -121,25 +121,25 @@ it('lets a parent request a letter for a child they may see, refuses another chi
         StudentGuardian::create(['school_id' => $f['school']->id, 'student_id' => $hidden->id, 'guardian_id' => $guardian->id, 'can_view' => false]);
         $guardian = Guardian::find($guardian->id);
 
-        expect(fn () => DocumentRequests::request($guardian, $hidden, 'letter', null))->toThrow(SisRuleException::class);
-        expect(fn () => DocumentRequests::request($guardian, $child, 'unknown', null))->toThrow(SisRuleException::class);
+        expect(fn () => LetterRequests::request($guardian, $hidden, 'letter', null))->toThrow(SisRuleException::class);
+        expect(fn () => LetterRequests::request($guardian, $child, 'unknown', null))->toThrow(SisRuleException::class);
 
-        $req = DocumentRequests::request($guardian, $child, 'enrollment_certificate', 'For the bank');
+        $req = LetterRequests::request($guardian, $child, 'enrollment_certificate', 'For the bank');
         expect($req->status)->toBe('requested');
 
-        expect(fn () => DocumentRequests::decide($req, false, '', $registrar))->toThrow(SisRuleException::class);
-        expect(fn () => DocumentRequests::issue($req, $registrar))->toThrow(SisRuleException::class);
+        expect(fn () => LetterRequests::decide($req, false, '', $registrar))->toThrow(SisRuleException::class);
+        expect(fn () => LetterRequests::issue($req, $registrar))->toThrow(SisRuleException::class);
 
-        $req = DocumentRequests::decide($req, true, null, $registrar);
+        $req = LetterRequests::decide($req, true, null, $registrar);
         expect($req->status)->toBe('approved');
-        expect(fn () => DocumentRequests::decide($req, false, 'late', $registrar))->toThrow(SisRuleException::class);
+        expect(fn () => LetterRequests::decide($req, false, 'late', $registrar))->toThrow(SisRuleException::class);
 
-        $req = DocumentRequests::issue($req, $registrar);
+        $req = LetterRequests::issue($req, $registrar);
         expect($req->status)->toBe('issued')->and($req->issued_path)->not->toBeNull();
         expect(file_get_contents($req->issued_path, false, null, 0, 4))->toBe('%PDF');
         // Issuing again returns the same document and does not write a second file.
-        expect(DocumentRequests::issue($req, $registrar)->issued_path)->toBe($req->issued_path);
-        expect(DocumentRequest::count())->toBe(1);
+        expect(LetterRequests::issue($req, $registrar)->issued_path)->toBe($req->issued_path);
+        expect(LetterRequest::count())->toBe(1);
     });
 
     $this->actingAs($teacher)->withSession(['school_id' => $f['school']->id])

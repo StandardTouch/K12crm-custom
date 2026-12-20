@@ -4,7 +4,7 @@ namespace App\Services\Sis;
 
 use App\Models\Guardian;
 use App\Models\School;
-use App\Models\Sis\DocumentRequest;
+use App\Models\Sis\LetterRequest;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Pdf;
@@ -16,11 +16,11 @@ use Illuminate\Support\Str;
  * approves or rejects; an approved request is issued as a PDF. The PDF is a plain letter built here. When the report
  * card and issued-documents work (lane C) lands, issue() can hand over to it instead.
  */
-class DocumentRequests
+class LetterRequests
 {
     public const TYPES = ['enrollment_certificate', 'transfer_letter', 'letter'];
 
-    public static function request(Guardian $guardian, Student $student, string $type, ?string $note): DocumentRequest
+    public static function request(Guardian $guardian, Student $student, string $type, ?string $note): LetterRequest
     {
         Sis::assertEnabled();
         if (! in_array($type, self::TYPES, true)) {
@@ -30,13 +30,13 @@ class DocumentRequests
             throw new SisRuleException(__('sis_documents.error_not_yours'));
         }
 
-        return DocumentRequest::create([
+        return LetterRequest::create([
             'student_id' => $student->id, 'guardian_id' => $guardian->id, 'type' => $type,
             'note' => $note ? Str::limit($note, 500, '') : null, 'status' => 'requested',
         ]);
     }
 
-    public static function decide(DocumentRequest $request, bool $approve, ?string $reason, User $by): DocumentRequest
+    public static function decide(LetterRequest $request, bool $approve, ?string $reason, User $by): LetterRequest
     {
         Sis::assertEnabled();
         if ($request->status !== 'requested') {
@@ -57,7 +57,7 @@ class DocumentRequests
     }
 
     /** Writes the PDF for an approved request and marks it issued. Issuing twice does nothing new. */
-    public static function issue(DocumentRequest $request, User $by): DocumentRequest
+    public static function issue(LetterRequest $request, User $by): LetterRequest
     {
         Sis::assertEnabled();
         if ($request->status === 'issued') {
@@ -70,7 +70,7 @@ class DocumentRequests
         $student = Student::with('enrollments.grade', 'enrollments.campus')->findOrFail($request->student_id);
         $school = School::findOrFail($request->school_id);
         $enrollment = $student->enrollments->firstWhere('status', 'active');
-        $bytes = Pdf::bytes('pdf.sis-letter', [
+        $bytes = Pdf::bytes('pdf.sis-letter-request', [
             'school' => $school->name,
             'title' => __('sis_documents.type.'.$request->type),
             'student' => $student->fullName(),

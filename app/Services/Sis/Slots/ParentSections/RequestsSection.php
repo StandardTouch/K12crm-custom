@@ -4,7 +4,7 @@ namespace App\Services\Sis\Slots\ParentSections;
 
 use App\Models\Guardian;
 use App\Models\Student;
-use App\Services\Sis\DocumentRequests;
+use App\Services\Sis\LetterRequests;
 use App\Services\Sis\Slots\Slot;
 use App\Services\Sis\SisPolicy;
 
@@ -36,8 +36,8 @@ class RequestsSection implements Slot
         /** @var Student $subject */
         return [
             'student' => ['id' => $subject->id, 'name' => $subject->fullName()],
-            'types' => collect(DocumentRequests::TYPES)->map(fn ($t) => ['key' => $t, 'label' => __('sis_documents.type.'.$t)])->values(),
-            'requests' => \App\Models\Sis\DocumentRequest::where('student_id', $subject->id)->orderByDesc('id')->limit(20)->get()
+            'types' => collect(LetterRequests::TYPES)->map(fn ($t) => ['key' => $t, 'label' => __('sis_documents.type.'.$t)])->values(),
+            'requests' => \App\Models\Sis\LetterRequest::where('student_id', $subject->id)->orderByDesc('id')->limit(20)->get()
                 ->map(fn ($r) => [
                     'id' => $r->id, 'type' => $r->type, 'status' => $r->status, 'reason' => $r->reject_reason,
                     'issued' => $r->status === 'issued', 'createdOn' => $r->created_at?->toDateString(),

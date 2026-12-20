@@ -50,7 +50,7 @@ return new class extends Migration
             $table->index(['school_id', 'scope']);
         });
 
-        Schema::create('sis_document_requests', function (Blueprint $table) {
+        Schema::create('sis_letter_requests', function (Blueprint $table) {
             $table->id();
             $table->foreignId('school_id')->constrained()->cascadeOnDelete();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
@@ -70,7 +70,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('sis_document_requests');
+        Schema::dropIfExists('sis_letter_requests');
         Schema::dropIfExists('sis_saved_views');
         Schema::dropIfExists('sis_evidence_items');
         Schema::dropIfExists('sis_leadership_snapshots');

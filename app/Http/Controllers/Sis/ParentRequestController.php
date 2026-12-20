@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Sis;
 
 use App\Http\Controllers\Controller;
 use App\Models\Student;
-use App\Services\Sis\DocumentRequests;
+use App\Services\Sis\LetterRequests;
 use App\Services\Sis\SisRuleException;
 use Illuminate\Http\Request;
 
@@ -17,7 +17,7 @@ class ParentRequestController extends Controller
         $student = Student::findOrFail($request->route('student'));
         $data = $request->validate(['type' => ['required', 'string'], 'note' => ['nullable', 'string', 'max:500']]);
         try {
-            DocumentRequests::request($guardian, $student, $data['type'], $data['note'] ?? null);
+            LetterRequests::request($guardian, $student, $data['type'], $data['note'] ?? null);
         } catch (SisRuleException $e) {
             return back()->withErrors(['request' => $e->getMessage()]);
         }
