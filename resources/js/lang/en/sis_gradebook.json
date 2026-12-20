@@ -30,6 +30,10 @@
         "new_value": "New score (blank for none)",
         "reason": "Reason for the change",
         "request_correction": "Send correction request",
-        "no_assessments": "No assessments yet. Add the first one below."
+        "no_assessments": "No assessments yet. Add the first one below.",
+        "tab_grades": "Grades",
+        "tab_grades_empty": "No marks yet.",
+        "no_mark": "No mark",
+        "parent_empty": "No published results yet."
     }
 }

@@ -20,4 +20,5 @@ return [
     'error_rubric_level' => 'Each rubric level must be from 0 to :top.',
     'error_rubric_empty' => 'Pick at least one rubric level.',
     'error_locked' => 'This period is locked. Request a correction instead.',
+    'tab_grades' => 'Grades',
 ];
