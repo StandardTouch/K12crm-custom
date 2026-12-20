@@ -12,6 +12,7 @@ const tr = (group, v) => (v && te(`admissions.${group}.${slug(v)}`) ? t(`admissi
 const stageName = (v) => { const custom = props.stageLabels?.[v]; return custom && custom !== v ? custom : tr('stages', v); };
 
 const page = usePage();
+const sisHref = (path) => (page.props.schoolBase || '') + '/sis' + path;
 const canViewSensitive = computed(() => !!page.props.auth?.can?.['students.view_sensitive']);
 const revealed = ref({});
 async function reveal(key) {
@@ -25,6 +26,7 @@ const props = defineProps({
     app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
     histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, corrections: Array, requestable: Object, references: Array, transitions: Array,
     canApprove: Boolean, canDial: Boolean, rubric: Object, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
+    sis: Object,
 });
 
 const reject = ref({});
@@ -111,6 +113,14 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                 <StageBadge :stage="app.stage" />
                 <span v-if="app.decision_reason" class="text-xs text-muted">{{ app.decision_reason }}</span>
             </div>
+        </div>
+        <div v-if="sis" class="card mt-3 flex flex-wrap items-center gap-2 text-sm" data-testid="sis-line">
+            <span class="font-semibold">{{ $t('sis_handoff.in_sis') }}</span>
+            <span class="badge">{{ $t('sis_handoff.status.' + (sis.status ?? 'none')) }}</span>
+            <span v-if="sis.student_no" class="font-mono text-xs">{{ sis.student_no }}</span>
+            <a v-if="sis.student_url" :href="sisHref(sis.student_url)" class="text-brand-primary underline">{{ $t('sis_handoff.open_student') }}</a>
+            <a v-else-if="sis.queue_url" :href="sisHref(sis.queue_url)" class="text-brand-primary underline">{{ $t('sis_handoff.open_queue') }}</a>
+            <span v-if="sis.error" class="text-brand-danger">{{ sis.error }}</span>
         </div>
 
         <div class="grid gap-4 lg:grid-cols-3">

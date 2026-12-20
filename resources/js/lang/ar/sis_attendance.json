@@ -1,0 +1,29 @@
+{
+    "index_title": "الحضور",
+    "index_all": "كل السجلات في المدرسة لهذا التاريخ.",
+    "index_mine": "سجلاتك لهذا التاريخ.",
+    "date": "التاريخ",
+    "show": "عرض",
+    "students_count": "{count} طالبا",
+    "status": {
+        "submitted": "تم الإرسال",
+        "open": "مفتوح",
+        "not_taken": "لم يُؤخذ"
+    },
+    "take": "أخذ الحضور",
+    "view": "عرض",
+    "nothing": "لا توجد سجلات لك في هذا التاريخ.",
+    "back": "رجوع",
+    "count_line": "{present} من {total} حاضر",
+    "read_only": "للعرض فقط. تم إرسال هذا السجل ولا يمكنك تغييره.",
+    "all_present": "الكل حاضر",
+    "code_aria": "{name}: {code}. اضغط للتغيير.",
+    "minutes": "دقائق التأخير",
+    "reason": "السبب",
+    "reason_placeholder": "السبب (اختياري)",
+    "roster_empty": "لا يوجد طلاب في هذه الشعبة بعد.",
+    "summary": "حاضر {present} · غائب {absent} · متأخر {late} · بعذر {excused}",
+    "save_draft": "حفظ",
+    "submit": "إرسال السجل",
+    "late_no_minutes": "{count} طالب متأخر بلا دقائق. هل تريد الإرسال؟"
+}

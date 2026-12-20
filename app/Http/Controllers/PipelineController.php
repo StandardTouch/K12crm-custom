@@ -58,6 +58,28 @@ class PipelineController extends Controller
         ]);
     }
 
+    /** Phase 5 (SIS): the handoff status line on the application, only for schools with SIS on. */
+    private function sisLine(Application $application): ?array
+    {
+        if (! \App\Services\Sis\Sis::enabled()) {
+            return null;
+        }
+
+        $handoff = \App\Models\Sis\Handoff::with('student:id,student_no,first_name,last_name')->where('application_id', $application->id)->first();
+        $user = auth('web')->user();
+        $canOpen = (bool) $user?->can('sis_handoff.view');
+
+        return [
+            'status' => $handoff?->status,
+            'student_no' => $handoff?->student?->student_no,
+            'student_name' => $handoff?->student?->fullName(),
+            // Paths below /sis. The page adds the school prefix (schoolBase).
+            'student_url' => $handoff?->student_id && $canOpen ? '/students/'.$handoff->student_id : null,
+            'queue_url' => $canOpen ? '/handoff' : null,
+            'error' => $handoff?->error,
+        ];
+    }
+
     public function show(Application $application)
     {
         $this->must('applications.view');
@@ -82,6 +104,7 @@ class PipelineController extends Controller
                 'year' => $application->academic_year,
                 'checklist' => $this->checklistItems($application),
             ],
+            'sis' => $this->sisLine($application),
             'form' => $form ? ['name' => $form->name, 'version' => $form->version, 'steps' => $form->schema['steps'] ?? []] : null,
             'answers' => collect($application->answers ?? [])->except(array_keys(\App\Services\SensitiveAccess::fields($application)))->all(),
             'documents' => $application->documents->filter(fn ($d) => ! $d->documentType?->is_confidential || auth('web')->user()?->can('documents.view_confidential'))->map(fn ($d) => [
