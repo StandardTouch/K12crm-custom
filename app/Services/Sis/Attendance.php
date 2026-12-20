@@ -4,9 +4,14 @@ namespace App\Services\Sis;
 
 use App\Exceptions\NoAccess;
 use App\Models\Section;
+use App\Models\Sis\AbsenceRequest;
 use App\Models\Sis\AttendanceCode;
 use App\Models\Sis\AttendanceMark;
+use App\Models\Sis\AttendanceMarkChange;
 use App\Models\Sis\AttendanceRegister;
+use App\Models\Sis\ClassGroup;
+use App\Models\Sis\ClassGroupMember;
+use App\Models\Sis\Period;
 use App\Models\Sis\SectionPlacement;
 use App\Models\Sis\StaffAssignment;
 use App\Models\Student;
@@ -16,8 +21,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Daily registers (minimal core; lane B adds per-period, amendments with history, alerts).
- * Every student starts Present. A submitted register can only change with sis_attendance.amend.
+ * Registers for a section (daily, AM or PM) or for a class group and period.
+ * Every student starts Present, or Excused when an approved absence request covers the day.
+ * A submitted register can only change with sis_attendance.amend, and each changed code is kept in
+ * sis_attendance_mark_changes with the reason (required on amend). Each save bumps the register version,
+ * which the offline sync uses to spot changes made by someone else.
  */
 class Attendance
 {
@@ -32,17 +40,32 @@ class Attendance
             && StaffAssignment::where('user_id', $user->id)->where('section_id', $section->id)->onDate($date->toDateString())->exists();
     }
 
-    /** Can this user change marks on this register? Open ones follow canTake; submitted ones need amend. */
+    /** Can this user take the register for a class group on that date? */
+    public static function canTakeGroup(User $user, ClassGroup $group, Carbon $date): bool
+    {
+        if ($user->can('sis_attendance.amend')) {
+            return true;
+        }
+
+        return $user->can('sis_attendance.take')
+            && StaffAssignment::where('user_id', $user->id)->where('class_group_id', $group->id)->onDate($date->toDateString())->exists();
+    }
+
+    /** Can this user change marks on this register? Open ones follow take rights; submitted ones need amend. */
     public static function canChange(User $user, AttendanceRegister $register): bool
     {
         if ($register->status === 'submitted') {
             return $user->can('sis_attendance.amend');
         }
 
+        if ($register->class_group_id) {
+            return self::canTakeGroup($user, $register->classGroup, $register->date);
+        }
+
         return self::canTake($user, $register->section, $register->date);
     }
 
-    /** Opens the register for a section and date, or returns the one already there. Seeds Present for the roster. */
+    /** Opens the register for a section and date, or returns the one already there. Seeds the roster. */
     public static function open(Section $section, Carbon $date, User $by, string $session = 'day'): AttendanceRegister
     {
         Sis::assertEnabled();
@@ -62,6 +85,26 @@ class Attendance
         return $register;
     }
 
+    /** Opens the register for a class group in one period of one day. */
+    public static function openPeriod(ClassGroup $group, Period $period, Carbon $date, User $by): AttendanceRegister
+    {
+        Sis::assertEnabled();
+
+        if (! self::canTakeGroup($by, $group, $date)) {
+            throw new NoAccess('sis_attendance.take');
+        }
+
+        AttendanceCodes::forSchool($group->school_id);
+
+        $register = AttendanceRegister::firstOrCreate(
+            ['section_id' => null, 'class_group_id' => $group->id, 'date' => $date->toDateString(), 'session' => AttendanceSchemes::periodSession($period)],
+            ['school_id' => $group->school_id, 'period_id' => $period->id, 'status' => 'open']
+        );
+        self::seedMarks($register, null, $date);
+
+        return $register;
+    }
+
     /** The students on a section's roster for a date. */
     public static function roster(Section $section, Carbon $date): Collection
     {
@@ -73,9 +116,25 @@ class Attendance
             ->values();
     }
 
+    /** The students a register covers: its class group members for a period register, else the section roster. */
+    public static function rosterFor(AttendanceRegister $register, Carbon $date): Collection
+    {
+        if ($register->class_group_id) {
+            return ClassGroupMember::with('student')->where('class_group_id', $register->class_group_id)->onDate($date->toDateString())
+                ->get()
+                ->map(fn (ClassGroupMember $m) => $m->student)
+                ->filter()
+                ->sortBy(fn (Student $s) => mb_strtolower($s->first_name.' '.$s->last_name))
+                ->values();
+        }
+
+        return self::roster($register->section, $date);
+    }
+
     /**
      * Saves marks: [['student_id' => int, 'code' => 'A', 'minutes' => ?int, 'reason' => ?string], ...].
-     * A submitted register needs sis_attendance.amend. Changes to a submitted register are audited.
+     * A submitted register needs sis_attendance.amend, and a changed code needs a reason. Each change to a
+     * submitted register is written to the mark history and the audit log.
      *
      * @param  list<array{student_id: int, code: string, minutes?: ?int, reason?: ?string}>  $changes
      */
@@ -88,7 +147,7 @@ class Attendance
         }
 
         $codes = AttendanceCode::all()->keyBy('code');
-        $rosterIds = self::roster($register->section, $register->date)->pluck('id')->all();
+        $rosterIds = self::rosterFor($register, $register->date)->pluck('id')->all();
         $before = [];
         $after = [];
 
@@ -104,10 +163,26 @@ class Attendance
                 }
 
                 $mark = AttendanceMark::firstOrNew(['register_id' => $register->id, 'student_id' => $studentId]);
-                if ($register->status === 'submitted' && $mark->exists) {
+                // An inactive code stays on marks that already have it, but cannot be newly chosen.
+                if (! $code->is_active && (int) $mark->code_id !== (int) $code->id) {
+                    throw new SisRuleException(__('sis_attendance.error_unknown_code'));
+                }
+                $oldCodeId = $mark->exists ? $mark->code_id : null;
+                $amending = $register->status === 'submitted' && $mark->exists;
+
+                if ($amending && (int) $oldCodeId !== (int) $code->id) {
+                    $reason = trim((string) ($change['reason'] ?? ''));
+                    if ($reason === '') {
+                        throw new SisRuleException(__('sis_attendance.error_reason_required'));
+                    }
+                    AttendanceMarkChange::create([
+                        'school_id' => $register->school_id, 'mark_id' => $mark->id, 'old_code_id' => $oldCodeId,
+                        'new_code_id' => $code->id, 'reason' => mb_substr($reason, 0, 255), 'user_id' => $by->id, 'created_at' => now(),
+                    ]);
                     $before[$studentId] = $mark->code?->code;
                     $after[$studentId] = $code->code;
                 }
+
                 $mark->fill([
                     'school_id' => $register->school_id,
                     'code_id' => $code->id,
@@ -115,6 +190,7 @@ class Attendance
                     'reason' => $change['reason'] ?? null,
                 ])->save();
             }
+            $register->increment('version');
         });
 
         if ($register->status === 'submitted' && $after !== []) {
@@ -122,7 +198,7 @@ class Attendance
         }
     }
 
-    /** Marks the register submitted. Students added since it opened get Present first. */
+    /** Marks the register submitted. Students added since it opened get their starting code first. */
     public static function submit(AttendanceRegister $register, User $by, array $changes = []): AttendanceRegister
     {
         Sis::assertEnabled();
@@ -136,26 +212,45 @@ class Attendance
 
         self::seedMarks($register, $register->section, $register->date);
         $register->update(['status' => 'submitted', 'submitted_at' => now(), 'taken_by' => $by->id]);
+        $register->increment('version');
 
         return $register->refresh();
     }
 
-    /** Gives each roster student without a mark the Present code. Existing marks are never changed. */
-    public static function seedMarks(AttendanceRegister $register, Section $section, Carbon $date): void
+    /**
+     * Gives each roster student without a mark a starting code: Excused when an approved absence request
+     * covers the date and session, else Present. Existing marks are never changed.
+     */
+    public static function seedMarks(AttendanceRegister $register, ?Section $section, Carbon $date): void
     {
         $present = AttendanceCode::where('code', 'P')->first();
+        $excused = AttendanceCode::where('category', 'excused')->orderBy('sort')->first();
         if (! $present) {
             return;
         }
 
         $marked = $register->marks()->pluck('student_id')->all();
-        foreach (self::roster($section, $date) as $student) {
-            if (! in_array($student->id, $marked, true)) {
-                AttendanceMark::create([
-                    'school_id' => $register->school_id, 'register_id' => $register->id,
-                    'student_id' => $student->id, 'code_id' => $present->id,
-                ]);
+        foreach (self::rosterFor($register, $date) as $student) {
+            if (in_array($student->id, $marked, true)) {
+                continue;
             }
+            $request = $excused ? self::approvedRequestFor($student, $date, $register->session) : null;
+            AttendanceMark::create([
+                'school_id' => $register->school_id, 'register_id' => $register->id,
+                'student_id' => $student->id, 'code_id' => $request ? $excused->id : $present->id,
+                'reason' => $request?->reason,
+            ]);
         }
+    }
+
+    /** An approved absence request that covers this student, date and session, or null. */
+    public static function approvedRequestFor(Student $student, Carbon $date, string $session): ?AbsenceRequest
+    {
+        $sessions = $session === 'day' || AttendanceSchemes::isPeriodSession($session) ? ['all'] : ['all', $session];
+
+        return AbsenceRequest::where('student_id', $student->id)->where('status', 'approved')
+            ->whereIn('sessions', $sessions)
+            ->whereDate('date_from', '<=', $date->toDateString())->whereDate('date_to', '>=', $date->toDateString())
+            ->first();
     }
 }
