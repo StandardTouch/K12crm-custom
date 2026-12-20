@@ -38,7 +38,7 @@ class ParentController extends Controller
             'applicationsForBooking' => $family->applications()->get(['id', 'ref_no', 'stage'])->map(fn ($a) => ['id' => $a->id, 'label' => $a->ref_no.' · '.$a->stage]),
             'guardian' => $guardian->name,
             'schoolName' => Tenant::school()->name,
-            'children' => $family->students()->with(['applications' => fn ($q) => $q->with(['grade', 'campus', 'offers', 'invoices', 'documents.documentType'])])->get()->map(fn ($s) => [
+            'children' => Student::whereIn('id', $guardian->visibleStudentIds())->with(['applications' => fn ($q) => $q->with(['grade', 'campus', 'offers', 'invoices', 'documents.documentType'])])->get()->map(fn ($s) => [
                 'id' => $s->id,
                 'name' => $s->fullName(),
                 'dob' => $s->date_of_birth?->format('d M Y'),
@@ -333,7 +333,7 @@ class ParentController extends Controller
 
     private function ensureOwnsStudent(Student $student): void
     {
-        abort_unless($student->family_id === request()->user('parent')->family_id, 404);
+        abort_unless(\App\Services\Sis\SisPolicy::canSeeStudent(request()->user('parent'), $student), 404);
     }
 
     private function ensureOwnsOffer(Offer $offer): void

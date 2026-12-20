@@ -18,4 +18,5 @@ return [
     'flash_photo_saved' => 'Photo saved.',
     'flash_document_saved' => 'Document uploaded and approved.',
     'audit_system' => 'System',
+    'tab_family' => 'Family',
 ];

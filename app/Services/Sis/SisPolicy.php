@@ -21,8 +21,8 @@ use Illuminate\Support\Carbon;
  *    or the Principal role) see every student. Everyone else sees students through an active staff assignment
  *    on today's date (section placements, or class group members).
  *  - Campus-bound staff (campus_user rows) see only students with an active enrollment at their campuses.
- *  - Guardians see a child only through sis_student_guardian.can_view and not restricted. A family with no
- *    link rows falls back to the same family_id.
+ *  - Guardians see a child only through sis_student_guardian.can_view and not restricted, once SIS is on. A child with
+ *    no link rows falls back to the same family_id. With SIS off, every child of the family.
  *  - Students (S7) see only their own published items: not built yet.
  */
 class SisPolicy
@@ -108,6 +108,11 @@ class SisPolicy
     {
         if ($guardian->family_id !== $student->family_id) {
             return false;
+        }
+
+        // With SIS off the parent portal behaves as before: every child of the family.
+        if (! Sis::enabled()) {
+            return true;
         }
 
         $links = StudentGuardian::where('student_id', $student->id);

@@ -18,4 +18,5 @@ return [
     'flash_photo_saved' => 'تم حفظ الصورة.',
     'flash_document_saved' => 'تم رفع المستند واعتماده.',
     'audit_system' => 'النظام',
+    'tab_family' => 'الأسرة',
 ];
