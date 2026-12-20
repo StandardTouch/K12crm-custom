@@ -181,6 +181,11 @@ class TimetableDemo implements SisDemoPart
                                 'day' => $day, 'period_id' => $period->id, 'class_group_id' => $group->id,
                                 'room_id' => $room->id, 'user_id' => $teacher->id,
                             ]);
+                            // The teacher of the lesson also teaches the class group, so SisPolicy and the gradebook see it.
+                            \App\Models\Sis\StaffAssignment::firstOrCreate(
+                                ['class_group_id' => $group->id, 'user_id' => $teacher->id, 'role' => 'teacher'],
+                                ['starts_on' => $version->academicYear->starts_on]
+                            );
 
                             return array_merge($candidate, ['id' => $slot->id]);
                         }

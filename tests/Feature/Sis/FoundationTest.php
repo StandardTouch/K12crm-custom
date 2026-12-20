@@ -84,7 +84,7 @@ it('registers the SIS route names once, and the school-prefixed mount under its 
     expect(Route::has('sis.home'))->toBeTrue()
         ->and(Route::has('sis.setup.years'))->toBeTrue()
         ->and(Route::has('scoped.sis.home'))->toBeTrue()
-        ->and(Route::has('sis.gradebook.index'))->toBeFalse();
+        ->and(Route::has('sis.no_such_page.index'))->toBeFalse();
 });
 
 it('stops a parent of a school with SIS off from SIS routes, and lets a parent of an SIS school through', function () {

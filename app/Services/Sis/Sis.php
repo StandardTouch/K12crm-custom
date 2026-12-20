@@ -34,7 +34,36 @@ class Sis
     {
         $before = ['sis_enabled' => (bool) $school->sis_enabled];
         $school->forceFill(['sis_enabled' => true, 'sis_enabled_at' => now(), 'sis_enabled_by' => $by?->id])->save();
+        self::ensureRoles($school);
         SisAudit::record('sis.enable', $school, $before, ['sis_enabled' => true], 'ui', $by);
+    }
+
+    /**
+     * Schools created before Phase 5 have no SIS permissions or roles. Adds them without touching anything else:
+     * SIS permissions are given to the built-in roles that should hold them, and the new SIS roles are created.
+     */
+    public static function ensureRoles(School $school): void
+    {
+        $sisPermissions = array_values(array_filter(\App\Support\Access::allPermissions(), fn ($p) => str_starts_with($p, 'sis')));
+        foreach ($sisPermissions as $name) {
+            \Spatie\Permission\Models\Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
+        }
+
+        $registrar = app(\Spatie\Permission\PermissionRegistrar::class);
+        $previousTeam = $registrar->getPermissionsTeamId();
+        $registrar->setPermissionsTeamId($school->id);
+        try {
+            foreach (\App\Support\Access::ROLES as $roleName => $abilities) {
+                $role = \Spatie\Permission\Models\Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web', 'school_id' => $school->id]);
+                $wanted = array_values(array_intersect(\App\Support\Access::expand($abilities), $sisPermissions));
+                if ($wanted) {
+                    $role->givePermissionTo($wanted);
+                }
+            }
+        } finally {
+            $registrar->setPermissionsTeamId($previousTeam);
+            $registrar->forgetCachedPermissions();
+        }
     }
 
     /** Turns SIS off. The enabled date and who turned it on stay, and no data is removed. */

@@ -27,11 +27,16 @@ it('shows a parent one child page with siblings, contacts, pickup people and med
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('student.name', 'Omar Ahmadi')
             ->where('siblings', fn ($s) => count($s) === 0)
-            ->where('sections', fn ($sec) => count($sec) === 1 && $sec[0]['key'] === 'profile'
-                && $sec[0]['data']['alerts'][0]['condition'] === 'Nut allergy'
-                && $sec[0]['data']['pickup'][0]['name'] === 'Grandpa Ali'
-                && ! array_key_exists('idMasked', $sec[0]['data']['pickup'][0])
-                && json_encode($sec[0]['data']) !== false && ! str_contains(json_encode($sec[0]['data']), '784111122223333')));
+            ->where('sections', function ($all) {
+                // Other areas add their own sections too; check the profile one.
+                $sec = array_values(array_filter(collect($all)->toArray(), fn ($s) => $s['key'] === 'profile'));
+
+                return count($sec) === 1
+                    && $sec[0]['data']['alerts'][0]['condition'] === 'Nut allergy'
+                    && $sec[0]['data']['pickup'][0]['name'] === 'Grandpa Ali'
+                    && ! array_key_exists('idMasked', $sec[0]['data']['pickup'][0])
+                    && ! str_contains(json_encode(collect($all)->toArray()), '784111122223333');
+            }));
 
     // Nour is restricted for this guardian: not on the child page, not on the dashboard.
     $this->actingAs($guardian, 'parent')->get('/parent/sis/children/'.$nour->id)->assertNotFound();
