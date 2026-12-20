@@ -1,0 +1,24 @@
+{
+    "sis_fees": {
+        "source": "المصدر: {source}، قُرئ في {time}",
+        "balance": "المبلغ المستحق {amount}",
+        "no_balance": "لا يوجد مبلغ مستحق",
+        "billed": "المفوتر",
+        "paid": "المدفوع",
+        "balance_label": "الرصيد",
+        "invoices": "الفواتير",
+        "none": "لا توجد فواتير بعد.",
+        "payment": "{method} في {date}",
+        "verified": "تم التحقق",
+        "verify": "تحقق",
+        "reference": "مرجع البنك أو الإيصال",
+        "note": "ملاحظة (اختياري)",
+        "save_verify": "حفظ التحقق",
+        "invoice_status": {
+            "Unpaid": "غير مدفوعة",
+            "Paid": "مدفوعة",
+            "Refunded": "مستردة"
+        },
+        "due": "الاستحقاق {date}"
+    }
+}
