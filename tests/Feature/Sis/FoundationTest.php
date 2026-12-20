@@ -84,7 +84,7 @@ it('registers the SIS route names once, and the school-prefixed mount under its 
     expect(Route::has('sis.home'))->toBeTrue()
         ->and(Route::has('sis.setup.years'))->toBeTrue()
         ->and(Route::has('scoped.sis.home'))->toBeTrue()
-        ->and(Route::has('sis.timetable.index'))->toBeFalse();
+        ->and(Route::has('sis.gradebook.index'))->toBeFalse();
 });
 
 it('stops a parent of a school with SIS off from SIS routes, and lets a parent of an SIS school through', function () {
@@ -227,12 +227,13 @@ it('sends a school-prefixed year update to the right school', function () {
 
 it('shows only the nav entries whose route exists and whose permission the user holds', function () {
     $a = sisSchool('alpha', true);
-    // Students and attendance routes exist from slice S1, and a Teacher holds both permissions. Timetable does not exist yet.
+    // Students and attendance routes exist from slice S1, and a Teacher holds both permissions. Lane A adds
+    // timetable, exams and bookings, which a Teacher may open too, so Teacher sees six entries. Gradebook does not exist yet.
     $teacher = staffIn($a, 'Teacher');
     $this->actingAs($teacher)->withSession(['school_id' => $a->id])->get('/sis')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sis.enabled', true)
-            ->has('sis.nav', 3)
+            ->has('sis.nav', 6)
             ->where('sis.nav.0.label', 'sis_nav.home')
             ->where('sis.nav.1.label', 'sis_nav.students')
             ->where('sis.nav.1.href', '/sis/students')
