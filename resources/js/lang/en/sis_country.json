@@ -1,0 +1,55 @@
+{
+    "sis_country": {
+        "title": "Country rules",
+        "subtitle": "Authority profiles, working week and ID types for this school.",
+        "back": "Back to setup",
+        "country": "Country",
+        "currency": "Currency",
+        "working_week": "Working week",
+        "id_types": "ID types that apply",
+        "id_types_help": "A student's ID must match one of these types and its format.",
+        "authorities": "Authorities",
+        "authorities_help": "Format not verified with the authority. Check the current format before you submit anything.",
+        "unverified": "Format not verified with the authority",
+        "profiles": "Authority profiles",
+        "school_wide": "All campuses",
+        "no_profiles": "No authority set for this campus.",
+        "add_title": "Add an authority profile",
+        "campus": "Campus",
+        "authority": "Authority",
+        "format_version": "Format version",
+        "effective_from": "Effective from",
+        "add": "Add profile",
+        "active": "Active",
+        "inactive": "Inactive",
+        "save": "Save",
+        "format_label": "Format",
+        "unknown_country": "No rules are set for this country yet. Ask the platform admin.",
+        "id_type": {
+            "national": "National ID",
+            "iqama": "Iqama",
+            "emirates_id": "Emirates ID",
+            "civil": "Civil number",
+            "qid": "Qatar ID (QID)",
+            "cpr": "CPR",
+            "passport": "Passport"
+        },
+        "days": {
+            "1": "Mon",
+            "2": "Tue",
+            "3": "Wed",
+            "4": "Thu",
+            "5": "Fri",
+            "6": "Sat",
+            "7": "Sun"
+        },
+        "authority_names": {
+            "noor": "Noor (Saudi Arabia)",
+            "madares": "Madares (Saudi Arabia)",
+            "khda": "KHDA (Dubai)",
+            "adek_esis": "ADEK eSIS (Abu Dhabi)",
+            "oman_portal": "Oman MoE Educational Portal",
+            "other": "Other"
+        }
+    }
+}
