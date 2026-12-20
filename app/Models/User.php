@@ -19,11 +19,18 @@ class User extends Authenticatable
     protected $casts = [
         'password' => 'hashed',
         'is_demo' => 'boolean',
+        'is_super_admin' => 'boolean',
         'two_factor_confirmed_at' => 'datetime',
     ];
 
     public function schools()
     {
         return $this->belongsToMany(School::class, 'school_user')->withTimestamps();
+    }
+
+    /** Campuses this staff user is bound to (SIS). Empty means all campuses. */
+    public function campuses()
+    {
+        return $this->belongsToMany(Campus::class, 'campus_user')->withPivot('school_id')->withTimestamps();
     }
 }
