@@ -82,6 +82,10 @@ return [
     // Token for the post-deploy migration call. Leave empty to switch that endpoint off.
     'deploy_secret' => env('DEPLOY_SECRET'),
 
+    // Optional. When set, deploys create or update the StandardTouch super admin with this password.
+    'super_admin_password' => env('SUPER_ADMIN_PASSWORD'),
+    'super_admin_email' => env('SUPER_ADMIN_EMAIL', 'super@standardtouch.demo'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
