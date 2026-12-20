@@ -137,6 +137,18 @@
         "note": "Note",
         "note_placeholder": "Anything the school should know (optional)",
         "send_request": "Send request",
-        "your_requests": "Your requests"
+        "your_requests": "Your requests",
+        "offline_banner": "Offline. Changes are kept on this device and sent when you are back online.",
+        "offline_pending": "{count} change(s) waiting to be sent.",
+        "offline_saved": "Saved on this device. It will be sent when you are back online.",
+        "offline_synced": "Saved to the register.",
+        "offline_rejected": "Not saved: {message}",
+        "offline_nothing": "No changes to save.",
+        "offline_conflict_title": "This register changed while you were offline",
+        "offline_conflict_hint": "Someone else changed these students. Choose which change to keep for each one.",
+        "offline_conflict_line": "{name}: you set {yours}, the register now shows {theirs}.",
+        "offline_keep_mine": "Keep mine ({code})",
+        "offline_keep_theirs": "Keep theirs ({code})",
+        "offline_apply": "Save my choices"
     }
 }

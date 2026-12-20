@@ -1,8 +1,9 @@
 <script setup>
 import AppLayout from '../../../Components/AppLayout.vue';
 import StatusChip from '../../../Components/Sis/StatusChip.vue';
+import { enqueue, flush, newClientId, pendingFor, readSnapshot, saveSnapshot, setResolution } from '../../../sisOffline.js';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
@@ -12,14 +13,34 @@ const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
 const readOnly = computed(() => !props.register.canChange);
 const submitted = computed(() => props.register.status === 'submitted');
+const syncUrl = computed(() => `${base.value}/attendance/registers/${props.register.id}/sync`);
+
+// If the page opens without its roster (an old cached copy), the copy saved on this device is used.
+const snap = props.students.length ? null : readSnapshot(props.register.id);
+const students = computed(() => (props.students.length || !snap ? props.students : snap.students));
+const codeList = computed(() => (props.codes.length || !snap ? props.codes : snap.codes));
 
 // Only active codes can be newly chosen. Taps cycle through the first four (P, A, L, E by default).
-const activeCodes = computed(() => props.codes.filter((c) => c.isActive !== false));
+const activeCodes = computed(() => codeList.value.filter((c) => c.isActive !== false));
 const quick = computed(() => activeCodes.value.slice(0, 4).map((c) => c.code));
-const byCode = computed(() => Object.fromEntries(props.codes.map((c) => [c.code, c])));
-const state = reactive(Object.fromEntries(props.students.map((s) => [s.id, { code: s.code, minutes: s.minutes ?? null, reason: s.reason ?? '' }])));
-const original = Object.fromEntries(props.students.map((s) => [s.id, s.code]));
+const byCode = computed(() => Object.fromEntries(codeList.value.map((c) => [c.code, c])));
+const state = reactive({});
+const original = reactive({});
+function loadRoster(list) {
+    list.forEach((s) => {
+        state[s.id] = { code: s.code, minutes: s.minutes ?? null, reason: s.reason ?? '' };
+        original[s.id] = { code: s.code, minutes: s.minutes ?? null, reason: s.reason ?? '' };
+    });
+}
+loadRoster(students.value);
+
 const busy = ref(false);
+const flushing = ref(false);
+const notice = ref('');
+const online = ref(navigator.onLine);
+const pending = ref(0);
+const conflict = ref(null);
+const baseVersion = ref(Number(props.register.version ?? 0));
 
 function label(code) {
     return byCode.value[code] ? byCode.value[code] : { labelEn: code, labelAr: code, category: 'present' };
@@ -38,15 +59,15 @@ function setCode(id, code) {
 }
 function allPresent() {
     if (readOnly.value) return;
-    props.students.forEach((s) => { state[s.id] = { code: 'P', minutes: null, reason: '' }; });
+    students.value.forEach((s) => { state[s.id] = { code: 'P', minutes: null, reason: state[s.id]?.reason ?? '' }; });
 }
 const needsReason = (code) => ['A', 'E', 'ED'].includes(code) || label(code).category === 'absent' || label(code).category === 'excused' || label(code).category === 'early_departure';
 // On a submitted register, a changed code needs a reason (the amendment history keeps it).
-const changedOnSubmitted = (id) => submitted.value && state[id].code !== original[id];
-const missingChangeReason = computed(() => props.students.filter((s) => changedOnSubmitted(s.id) && !(state[s.id].reason || '').trim()).length);
+const changedOnSubmitted = (id) => submitted.value && state[id].code !== original[id]?.code;
+const missingChangeReason = computed(() => students.value.filter((s) => changedOnSubmitted(s.id) && !(state[s.id].reason || '').trim()).length);
 const counts = computed(() => {
     const out = { present: 0, absent: 0, late: 0, excused: 0, other: 0 };
-    props.students.forEach((s) => {
+    students.value.forEach((s) => {
         const cat = label(state[s.id].code).category;
         if (cat === 'present') out.present++;
         else if (out[cat] !== undefined) out[cat]++;
@@ -54,33 +75,128 @@ const counts = computed(() => {
     });
     return out;
 });
-const lateWithoutMinutes = computed(() => props.students.filter((s) => state[s.id].code === 'L' && !state[s.id].minutes).length);
-const changes = () => props.students.map((s) => ({
-    student_id: s.id,
-    code: state[s.id].code,
-    minutes: state[s.id].code === 'L' ? state[s.id].minutes : null,
-    reason: (needsReason(state[s.id].code) || changedOnSubmitted(s.id)) && state[s.id].reason ? state[s.id].reason : null,
-}));
+const lateWithoutMinutes = computed(() => students.value.filter((s) => state[s.id].code === 'L' && !state[s.id].minutes).length);
 
-function submit() {
+// Only the students whose line changed since the page last loaded are sent. Untouched lines never conflict.
+function touched(id) {
+    const o = original[id];
+    const s = state[id];
+    return !o || s.code !== o.code || (s.minutes ?? null) !== (o.minutes ?? null) || (s.reason || '') !== (o.reason || '');
+}
+function changes() {
+    return students.value.filter((s) => touched(s.id)).map((s) => {
+        const mins = state[s.id].minutes;
+        return {
+            student_id: s.id,
+            code: state[s.id].code,
+            minutes: state[s.id].code === 'L' && mins !== '' && mins !== null && mins !== undefined ? Number(mins) : null,
+            reason: (needsReason(state[s.id].code) || changedOnSubmitted(s.id)) && state[s.id].reason ? state[s.id].reason : null,
+        };
+    });
+}
+
+function refreshPending() {
+    pending.value = pendingFor(props.register.id)?.changes.length ?? 0;
+}
+
+// Runs the queued batch. The register is reloaded from the server only when nothing is left to send.
+async function runFlush() {
+    if (flushing.value || !navigator.onLine) return;
+    flushing.value = true;
+    try {
+        const r = await flush(props.register.id);
+        refreshPending();
+        if (r.state === 'ok') {
+            baseVersion.value = Number(r.data.version ?? baseVersion.value);
+            conflict.value = null;
+            notice.value = t('sis_attendance.offline_synced');
+            if (!pendingFor(props.register.id)) router.reload({ only: ['register', 'students'], preserveScroll: true });
+        } else if (r.state === 'conflict') {
+            conflict.value = { conflicts: r.data.conflicts ?? [], resolve: {} };
+            notice.value = '';
+        } else if (r.state === 'rejected') {
+            notice.value = t('sis_attendance.offline_rejected', { message: r.message });
+        } else if (r.state === 'offline') {
+            notice.value = t('sis_attendance.offline_saved');
+        }
+    } finally {
+        flushing.value = false;
+    }
+}
+
+// Queues the batch on the device, then tries to send it. Offline, it waits for the connection.
+async function send(submitFlag) {
     if (readOnly.value || busy.value) return;
     if (missingChangeReason.value) {
         window.alert(t('sis_attendance.change_reason_missing', { count: missingChangeReason.value }));
         return;
     }
-    if (lateWithoutMinutes.value && !window.confirm(t('sis_attendance.late_no_minutes', { count: lateWithoutMinutes.value }))) return;
-    busy.value = true;
-    router.post(base.value + props.submitPath, { changes: changes() }, { preserveScroll: true, onFinish: () => (busy.value = false) });
-}
-function save() {
-    if (readOnly.value || busy.value) return;
-    if (missingChangeReason.value) {
-        window.alert(t('sis_attendance.change_reason_missing', { count: missingChangeReason.value }));
+    if (submitFlag && lateWithoutMinutes.value && !window.confirm(t('sis_attendance.late_no_minutes', { count: lateWithoutMinutes.value }))) return;
+    const batch = changes();
+    if (!batch.length && !submitFlag) {
+        notice.value = t('sis_attendance.offline_nothing');
         return;
     }
     busy.value = true;
-    router.put(`${base.value}${props.marksPath ?? '/attendance/registers/' + props.register.id + '/marks'}`, { changes: changes() }, { preserveScroll: true, onFinish: () => (busy.value = false) });
+    enqueue(props.register.id, syncUrl.value, {
+        client_id: newClientId(),
+        base_version: baseVersion.value,
+        loaded: Object.fromEntries(students.value.map((s) => [s.id, original[s.id]?.code ?? null])),
+        changes: batch,
+        submit: submitFlag,
+    });
+    refreshPending();
+    await runFlush();
+    busy.value = false;
 }
+const saveDraft = () => send(false);
+const submitRegister = () => send(true);
+
+const conflictRows = computed(() => (conflict.value?.conflicts ?? []).map((c) => ({
+    ...c,
+    name: students.value.find((s) => s.id === c.studentId)?.name ?? '#' + c.studentId,
+})));
+const conflictsResolved = computed(() => conflictRows.value.every((c) => conflict.value?.resolve[c.studentId]));
+function choose(id, side) {
+    conflict.value.resolve = { ...conflict.value.resolve, [id]: side };
+}
+async function applyChoices() {
+    if (!conflict.value || !conflictsResolved.value || busy.value) return;
+    busy.value = true;
+    setResolution(props.register.id, { ...conflict.value.resolve });
+    await runFlush();
+    busy.value = false;
+}
+
+// The office or another teacher changed the register: the server copy is shown again once it is saved.
+watch(() => props.students, (list) => {
+    if (!pendingFor(props.register.id)) loadRoster(list);
+});
+watch(() => props.register.version, (v) => {
+    if (!pendingFor(props.register.id)) baseVersion.value = Number(v ?? 0);
+});
+
+function onOnline() {
+    online.value = true;
+    runFlush();
+}
+function onOffline() {
+    online.value = false;
+}
+onMounted(() => {
+    if (props.students.length) {
+        saveSnapshot(props.register.id, { students: props.students, codes: props.codes, version: props.register.version });
+    }
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    refreshPending();
+    if (pendingFor(props.register.id)) runFlush();
+});
+onBeforeUnmount(() => {
+    window.removeEventListener('online', onOnline);
+    window.removeEventListener('offline', onOffline);
+});
 </script>
 
 <template>
@@ -101,6 +217,9 @@ function save() {
                 <span v-if="register.periodStart"> · <span dir="ltr">{{ register.periodStart }}–{{ register.periodEnd }}</span></span>
                 · {{ $t('sis_attendance.count_line', { total: students.length, present: counts.present }) }}
             </p>
+            <div v-if="!online" class="text-xs font-semibold text-brand-accent">{{ $t('sis_attendance.offline_banner') }}</div>
+            <div v-if="pending" class="text-xs text-brand-accent">{{ $t('sis_attendance.offline_pending', { count: pending }) }}</div>
+            <div v-if="notice" class="text-xs text-muted">{{ notice }}</div>
             <div v-if="readOnly" class="text-xs text-brand-accent">{{ $t('sis_attendance.read_only') }}</div>
             <div v-else-if="submitted" class="text-xs text-muted">{{ $t('sis_attendance.amend_hint') }}</div>
         </div>
@@ -163,11 +282,29 @@ function save() {
                 {{ $t('sis_attendance.summary', counts) }}
             </p>
             <div v-if="!readOnly" class="flex gap-2">
-                <button type="button" class="btn-ghost min-h-11 flex-1" :disabled="busy" @click="save">{{ $t('sis_attendance.save_draft') }}</button>
-                <button type="button" class="btn-primary min-h-11 flex-1" :disabled="busy || !students.length" @click="submit">
+                <button type="button" class="btn-ghost min-h-11 flex-1" :disabled="busy" @click="saveDraft">{{ $t('sis_attendance.save_draft') }}</button>
+                <button type="button" class="btn-primary min-h-11 flex-1" :disabled="busy || !students.length" @click="submitRegister">
                     {{ submitted ? $t('sis_attendance.save_changes') : $t('sis_attendance.submit') }}
                 </button>
             </div>
+        </div>
+        <div v-if="conflict" role="dialog" aria-modal="true" class="fixed inset-x-0 bottom-0 z-20 max-h-[70vh] overflow-y-auto rounded-t-xl border border-line bg-white p-4 shadow-lg">
+            <h2 class="font-bold">{{ $t('sis_attendance.offline_conflict_title') }}</h2>
+            <p class="text-sm text-muted">{{ $t('sis_attendance.offline_conflict_hint') }}</p>
+            <ul class="mt-2 divide-y divide-line">
+                <li v-for="c in conflictRows" :key="c.studentId" class="space-y-2 py-2">
+                    <div class="text-sm">{{ $t('sis_attendance.offline_conflict_line', { name: c.name, yours: c.yours, theirs: c.theirs }) }}</div>
+                    <div class="flex gap-2">
+                        <button type="button" class="min-h-11 flex-1 rounded-lg border px-3 text-sm"
+                            :class="conflict.resolve[c.studentId] === 'yours' ? 'border-brand-primary bg-brand-primary text-white' : 'border-line'"
+                            @click="choose(c.studentId, 'yours')">{{ $t('sis_attendance.offline_keep_mine', { code: c.yours }) }}</button>
+                        <button type="button" class="min-h-11 flex-1 rounded-lg border px-3 text-sm"
+                            :class="conflict.resolve[c.studentId] === 'theirs' ? 'border-brand-primary bg-brand-primary text-white' : 'border-line'"
+                            @click="choose(c.studentId, 'theirs')">{{ $t('sis_attendance.offline_keep_theirs', { code: c.theirs }) }}</button>
+                    </div>
+                </li>
+            </ul>
+            <button type="button" class="btn-primary mt-3 min-h-11 w-full" :disabled="!conflictsResolved || busy" @click="applyChoices">{{ $t('sis_attendance.offline_apply') }}</button>
         </div>
     </AppLayout>
 </template>

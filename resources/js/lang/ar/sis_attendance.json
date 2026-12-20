@@ -137,6 +137,18 @@
         "note": "ملاحظة",
         "note_placeholder": "أي شيء ترغب المدرسة في معرفته (اختياري)",
         "send_request": "إرسال الطلب",
-        "your_requests": "طلباتك"
+        "your_requests": "طلباتك",
+        "offline_banner": "غير متصل. تبقى التغييرات على هذا الجهاز وتُرسل عند عودة الاتصال.",
+        "offline_pending": "{count} تغيير بانتظار الإرسال.",
+        "offline_saved": "تم الحفظ على هذا الجهاز. سيُرسل عند عودة الاتصال.",
+        "offline_synced": "تم الحفظ في السجل.",
+        "offline_rejected": "لم يُحفظ: {message}",
+        "offline_nothing": "لا توجد تغييرات للحفظ.",
+        "offline_conflict_title": "تغيّر هذا السجل أثناء انقطاع الاتصال",
+        "offline_conflict_hint": "غيّر شخص آخر هؤلاء الطلاب. اختر التغيير الذي تريد الاحتفاظ به لكل طالب.",
+        "offline_conflict_line": "{name}: أنت سجلت {yours}، والسجل يعرض الآن {theirs}.",
+        "offline_keep_mine": "الاحتفاظ بما اخترته ({code})",
+        "offline_keep_theirs": "الاحتفاظ بما في السجل ({code})",
+        "offline_apply": "حفظ اختياراتي"
     }
 }
