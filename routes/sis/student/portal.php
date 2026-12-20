@@ -11,4 +11,6 @@ Route::post('/login', [StudentPortalController::class, 'login'])->name('login.st
 Route::middleware([EnsureSisEnabled::class, 'auth:student'])->group(function () {
     Route::post('/logout', [StudentPortalController::class, 'logout'])->name('logout');
     Route::get('/', [StudentPortalController::class, 'home'])->name('home');
+    Route::get('/password', [StudentPortalController::class, 'passwordForm'])->name('password');
+    Route::post('/password', [StudentPortalController::class, 'changePassword'])->name('password.store');
 });

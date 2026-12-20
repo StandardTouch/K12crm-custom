@@ -1,0 +1,17 @@
+{
+    "accountSecurity": {
+        "link": "Security and password",
+        "title": "Change password",
+        "intro": "Use a password you don't use anywhere else.",
+        "current": "Current password",
+        "new": "New password",
+        "confirm": "Confirm new password",
+        "save": "Save new password",
+        "saved": "Your password has been changed.",
+        "wrongCurrent": "The current password is not correct.",
+        "mismatch": "The new passwords do not match.",
+        "parentIntro": "Change the password you use to sign in to the parent portal.",
+        "back": "Back to home",
+        "studentIntro": "Change the password you use to sign in to the student portal."
+    }
+}

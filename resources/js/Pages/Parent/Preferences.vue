@@ -21,6 +21,7 @@ function save() {
     <div class="min-h-screen bg-canvas">
         <main class="mx-auto max-w-xl space-y-4 p-4" :dir="page.props.dir">
             <Link href="/parent" class="text-sm text-brand-primary">← {{ $t('parentPages.back') }}</Link>
+            <Link href="/parent/password" class="ms-auto text-sm font-semibold text-brand-primary">{{ $t('accountSecurity.link') }}</Link>
             <div>
                 <div class="text-xs text-muted">{{ schoolName }}</div>
                 <h1 class="text-xl font-bold">{{ $t('parentPages.prefTitle') }}</h1>
