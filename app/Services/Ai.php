@@ -35,6 +35,8 @@ class Ai
         'manager_review' => 'coach', 'reply_drafts' => 'assistant', 'tasks_tags_facts' => 'assistant',
         'handover_notes' => 'assistant', 'kb_assistant' => 'assistant', 'queue' => 'assistant',
         'forecast' => 'assistant', 'autopilot' => 'autopilot', 'send_records' => 'privacy',
+        // SIS (phase 5, lane C): comment drafts and attendance summaries. Off by default, first names and marks only.
+        'sis_report_comments' => 'assistant', 'sis_attendance_summary' => 'assistant',
     ];
 
     /** Master switch on, this feature switch on, and the engine's feature flag. Every endpoint checks this on the server. */

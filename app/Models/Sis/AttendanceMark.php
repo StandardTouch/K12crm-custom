@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToSchool;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** One student's code on one register. Lane B adds the change history. */
 class AttendanceMark extends Model
@@ -16,7 +17,20 @@ class AttendanceMark extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['minutes' => 'integer'];
+    protected $casts = [
+        'minutes' => 'integer',
+        'followed_up_at' => 'datetime',
+    ];
+
+    public function followedUpBy(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'followed_up_by');
+    }
+
+    public function changes(): HasMany
+    {
+        return $this->hasMany(AttendanceMarkChange::class, 'mark_id')->orderBy('id');
+    }
 
     public function register(): BelongsTo
     {

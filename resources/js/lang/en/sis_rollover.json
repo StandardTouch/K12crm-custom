@@ -1,0 +1,69 @@
+{
+    "sis_rollover": {
+        "title": "Year-end rollover",
+        "subtitle": "Move students to the next year. Preview first, then apply. Nothing is applied twice.",
+        "apply_button": "Apply {count} changes",
+        "from": "From year",
+        "to": "To year",
+        "choose": "Choose",
+        "show": "Show",
+        "new_preview": "Create preview",
+        "status": {
+            "draft": "draft",
+            "active": "active",
+            "closed": "closed"
+        },
+        "run_status": {
+            "preview": "Preview",
+            "applying": "Applying",
+            "done": "Applied",
+            "failed": "Some rows failed",
+            "cancelled": "Cancelled"
+        },
+        "backup_taken": "Backup taken before apply",
+        "sum": {
+            "promote": "Promote",
+            "retain": "Retain",
+            "graduate": "Graduate",
+            "withdraw": "Withdraw",
+            "decision": "Needs decision"
+        },
+        "all_grades": "All grades",
+        "all_actions": "All actions",
+        "search": "Search name or student no",
+        "filter": "Filter",
+        "bulk_for": "Bulk change for {count} selected",
+        "set_action": "Set action",
+        "keep_section": "Keep section",
+        "apply_bulk": "Apply to selected",
+        "cancel_preview": "Cancel preview",
+        "select": "Select",
+        "select_row": "Select row",
+        "action": {
+            "promote": "Promote",
+            "retain": "Retain",
+            "graduate": "Graduate",
+            "withdraw": "Withdraw",
+            "decision": "Needs decision",
+            "leave": "Leave as is"
+        },
+        "col_student": "Student",
+        "col_action": "Proposed action",
+        "col_next": "Next grade and section",
+        "col_why": "Why",
+        "col_status": "Result",
+        "row_status": {
+            "applied": "Applied",
+            "failed": "Failed",
+            "skipped": "Left as is",
+            "pending": "Waiting"
+        },
+        "empty": "No students in this preview.",
+        "retry_failed": "Retry failed rows",
+        "download": "Download results (CSV)",
+        "pick_years": "Pick the year you are leaving and the year you are moving into.",
+        "confirm_title": "Apply {count} changes?",
+        "confirm_body": "A backup is taken first. Each student is changed in their own step, so a failed step can be retried without doing anything twice.",
+        "cancel": "Cancel"
+    }
+}

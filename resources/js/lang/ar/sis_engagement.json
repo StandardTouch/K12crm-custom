@@ -1,0 +1,96 @@
+{
+    "sis_engagement": {
+        "title": "التفاعل والإنجاز",
+        "search": "بحث عن طالب",
+        "no_students": "لم يُعثر على طلاب",
+        "pick_student": "اختر طالبا لعرض سجلاته.",
+        "open_page": "فتح صفحة التفاعل",
+        "section_journal": "يوميات الأسرة",
+        "tab_achievements": "الإنجازات",
+        "widget_houses": "نقاط البيوت",
+        "tabs": {
+            "journal": "اليوميات",
+            "portfolio": "الملف الإنجازي",
+            "houses": "البيوت",
+            "achievements": "الإنجازات",
+            "ids": "البطاقات الرقمية"
+        },
+        "journal": {
+            "title": "يوميات الأسرة",
+            "empty": "لا توجد مدخلات بعد.",
+            "observed_on": "تاريخ الملاحظة",
+            "milestone": "المعلم التنموي (اختياري)",
+            "observation": "الملاحظة",
+            "photo": "صورة (اختياري)",
+            "save": "حفظ المدخل",
+            "approve": "اعتماد",
+            "status": {
+                "draft": "بانتظار الاعتماد",
+                "approved": "معتمد"
+            }
+        },
+        "portfolio": {
+            "title": "الملف الإنجازي",
+            "empty": "لا توجد عناصر في الملف بعد.",
+            "approve": "اعتماد",
+            "add": "أضف إلى ملفي",
+            "title_field": "عنوان العمل",
+            "reflection": "ماذا تعلمت؟ (اختياري)",
+            "status": {
+                "submitted": "بانتظار الاعتماد",
+                "approved": "معتمد"
+            }
+        },
+        "houses": {
+            "leaderboard": "ترتيب البيوت",
+            "no_competition": "لا توجد مسابقة جارية: تُحتسب كل النقاط",
+            "award": "منح نقاط البيت",
+            "points_value": "النقاط (من -20 إلى 20)",
+            "reason": "السبب",
+            "save": "حفظ",
+            "new_house": "بيت جديد",
+            "name": "الاسم",
+            "color": "اللون",
+            "competitions": "المسابقات",
+            "new_competition": "إضافة مسابقة",
+            "starts_on": "تبدأ في",
+            "ends_on": "تنتهي في",
+            "assign": "تعيين البيت",
+            "current_house": "البيت",
+            "none_assigned": "لا يوجد بيت بعد"
+        },
+        "achievements": {
+            "title": "الإنجازات",
+            "empty": "لا توجد إنجازات مسجلة.",
+            "kind": {
+                "award": "جائزة",
+                "club": "نادٍ",
+                "sport": "رياضة",
+                "volunteer": "تطوع",
+                "participation": "مشاركة"
+            },
+            "title_field": "الإنجاز",
+            "organisation": "الجهة (اختياري)",
+            "occurred_on": "التاريخ",
+            "hours": "ساعات التطوع",
+            "notes": "ملاحظات",
+            "save": "حفظ",
+            "volunteer_total": "ساعات التطوع"
+        },
+        "ids": {
+            "title": "البطاقة الرقمية",
+            "active": "البطاقة الحالية",
+            "none": "لم تصدر بطاقة",
+            "issue": "إصدار بطاقة",
+            "reissue": "إعادة إصدار البطاقة",
+            "revoke": "إلغاء البطاقة",
+            "print": "طباعة البطاقة",
+            "history": "السجل",
+            "staff": "بطاقات الموظفين",
+            "status": {
+                "active": "نشطة",
+                "revoked": "ملغاة"
+            }
+        }
+    }
+}

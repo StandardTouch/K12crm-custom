@@ -75,9 +75,24 @@ class StudentsDemo implements SisDemoPart
     {
         $admissionsYear = (int) $year->starts_on->format('Y');
         $pairs = Enrollment::where('status', 'active')->where('academic_year_id', $year->id)
-            ->select('campus_id', 'grade_id')->distinct()->get();
+            ->select('campus_id', 'grade_id')->distinct()->get()
+            ->map(fn ($e) => (object) ['campus_id' => $e->campus_id, 'grade_id' => $e->grade_id]);
 
-        return $pairs->flatMap(function (Enrollment $pair) use ($school, $year, $admissionsYear) {
+        // Few or no enrolled applications in the demo: also fill four grades on the first campus
+        // (a young grade, two middle ones and one from Grade 6 up, so the student portal has users).
+        if ($pairs->count() < 4) {
+            $campus = \App\Models\Campus::orderBy('id')->first();
+            $grades = \App\Models\Grade::orderBy('sort_order')->get()->values();
+            if ($campus && $grades->isNotEmpty()) {
+                $last = $grades->count() - 1;
+                foreach (array_unique([min(2, $last), min(4, $last), min(7, $last), min(9, $last)]) as $i) {
+                    $pairs->push((object) ['campus_id' => $campus->id, 'grade_id' => $grades[$i]->id]);
+                }
+                $pairs = $pairs->unique(fn ($p) => $p->campus_id.'-'.$p->grade_id)->values();
+            }
+        }
+
+        return $pairs->flatMap(function (object $pair) use ($school, $year, $admissionsYear) {
             return collect(['A', 'B'])->map(function (string $name) use ($school, $year, $admissionsYear, $pair) {
                 $section = Section::firstOrCreate(
                     ['school_id' => $school->id, 'campus_id' => $pair->campus_id, 'grade_id' => $pair->grade_id, 'academic_year' => $admissionsYear, 'name' => $name],

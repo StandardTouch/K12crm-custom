@@ -83,7 +83,9 @@
       "queue": "Daily opportunity queue",
       "forecast": "Forecast and the one missing question",
       "autopilot": "Autopilot (each lead and channel still needs its own switch-on)",
-      "send_records": "Send record text to the model (off sends only non-identifying facts)"
+      "send_records": "Send record text to the model (off sends only non-identifying facts)",
+      "sis_report_comments": "Draft report card comments (first names and marks only)",
+      "sis_attendance_summary": "Summarise attendance for staff"
     },
     "forecastDays": "Forecast target: enrolled within (days)",
     "forecastDaysHelp": "The forecast asks: will this family be enrolled within this many days? Tiers show how sure the CRM is from the evidence it has. No percentage is shown until the school's own history has been checked.",

@@ -1,0 +1,337 @@
+<?php
+
+namespace App\Services\Sis;
+
+use App\Exceptions\NoAccess;
+use App\Models\ContactPreference;
+use App\Models\Family;
+use App\Models\Guardian;
+use App\Models\Sis\Enrollment;
+use App\Models\Sis\Notice;
+use App\Models\Sis\NoticeDelivery;
+use App\Models\Sis\SectionPlacement;
+use App\Models\Sis\ClassGroupMember;
+use App\Models\Sis\StaffAssignment;
+use App\Models\Sis\StudentGuardian;
+use App\Models\Student;
+use App\Models\User;
+use App\Services\AppointmentReminders;
+use App\Services\MessageTemplates;
+use App\Services\Messaging;
+use App\Support\Tenant;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/**
+ * School notices by audience, and the delivery of any message to a guardian, student or staff member.
+ * Every send checks contact preferences (opt-outs) and writes one sis_notice_deliveries row. A dedupe key
+ * makes a repeated run send nothing twice.
+ */
+class Notices
+{
+    /** Notices wait for a second person to approve when this school setting is on. */
+    public static function requiresApproval(): bool
+    {
+        return (bool) Tenant::school()?->setting('sis.notices.require_approval', false);
+    }
+
+    /**
+     * Saves a notice. save_as = draft keeps it; send sends it now, at scheduled_for, or waits for approval.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function create(array $data, User $by): Notice
+    {
+        Sis::assertEnabled();
+        $save = $data['save_as'] ?? 'draft';
+
+        $notice = Notice::create([
+            'title' => mb_substr((string) $data['title'], 0, 120),
+            'body_en' => (string) $data['body_en'],
+            'body_ar' => ! empty($data['body_ar']) ? $data['body_ar'] : null,
+            'audience_type' => $data['audience_type'],
+            'audience_ids' => $data['audience_ids'] ?? [],
+            'recipients' => array_values(array_intersect(Notice::RECIPIENTS, $data['recipients'] ?? ['guardians'])),
+            'channels' => array_values(array_intersect(Notice::CHANNELS, $data['channels'] ?? ['portal'])),
+            'status' => 'draft',
+            'scheduled_for' => $data['scheduled_for'] ?? null,
+            'created_by' => $by->id,
+            'is_demo' => false,
+        ]);
+
+        if ($save !== 'send') {
+            return $notice;
+        }
+        if (! $by->can('sis_notices.send')) {
+            throw new NoAccess('sis_notices.send');
+        }
+
+        if (self::requiresApproval()) {
+            $notice->update(['status' => 'pending_approval']);
+
+            return $notice->refresh();
+        }
+
+        return self::dispatch($notice);
+    }
+
+    /** A second person with send rights approves a notice that is waiting. The author cannot approve their own. */
+    public static function approve(Notice $notice, User $by): Notice
+    {
+        Sis::assertEnabled();
+        if (! $by->can('sis_notices.send') || $notice->created_by === $by->id) {
+            throw new NoAccess('sis_notices.send');
+        }
+        if ($notice->status !== 'pending_approval') {
+            throw new SisRuleException(__('sis_notices.error_not_waiting'));
+        }
+
+        $notice->forceFill(['approved_by' => $by->id, 'approved_at' => now()])->save();
+        SisAudit::record('notice.approve', $notice, ['status' => 'pending_approval'], ['status' => 'approved'], 'ui', $by);
+
+        return self::dispatch($notice);
+    }
+
+    /** Sends now, or schedules it when the time is in the future. */
+    private static function dispatch(Notice $notice): Notice
+    {
+        if ($notice->scheduled_for && $notice->scheduled_for->isFuture()) {
+            $notice->update(['status' => 'scheduled']);
+
+            return $notice->refresh();
+        }
+
+        self::send($notice);
+
+        return $notice->refresh();
+    }
+
+    /** Sends every scheduled notice whose time has come. Used by the scheduled command. */
+    public static function sendDue(): int
+    {
+        $count = 0;
+        Notice::where('status', 'scheduled')->where('scheduled_for', '<=', now())->get()->each(function (Notice $notice) use (&$count) {
+            self::send($notice);
+            $count++;
+        });
+
+        return $count;
+    }
+
+    /** Writes the deliveries for a notice. Returns how many messages and portal items were logged. */
+    public static function send(Notice $notice): int
+    {
+        $notice->update(['status' => 'sending']);
+        $students = self::studentIds($notice->audience_type, $notice->audience_ids ?? []);
+        $logged = 0;
+
+        if (in_array('students', $notice->recipients ?? [], true)) {
+            foreach ($students as $studentId) {
+                self::portalItem($notice, 'notice', null, $studentId, 'notice:'.$notice->id.':portal:student:'.$studentId);
+                $logged++;
+            }
+        }
+
+        if (in_array('guardians', $notice->recipients ?? [], true)) {
+            $pairs = self::guardiansFor($students);
+            if (in_array('portal', $notice->channels ?? [], true)) {
+                foreach ($pairs as [$guardian, $studentId]) {
+                    self::portalItem($notice, 'notice', $guardian, $studentId, 'notice:'.$notice->id.':portal:'.$guardian->id.':'.$studentId);
+                    $logged++;
+                }
+            }
+            foreach ($pairs->unique(fn ($row) => $row[0]->id) as [$guardian]) {
+                foreach (array_intersect(['email', 'sms', 'whatsapp'], $notice->channels ?? []) as $channel) {
+                    $subject = $notice->title;
+                    $body = trim($notice->body_en.($notice->body_ar ? "\n\n".$notice->body_ar : ''));
+                    self::deliver('notice', $channel, $guardian, null, null, $subject, $body, 'notice:'.$notice->id.':'.$channel.':'.$guardian->id, $notice->id);
+                    $logged++;
+                }
+            }
+        }
+
+        if (in_array('staff', $notice->recipients ?? [], true) && in_array('email', $notice->channels ?? [], true)) {
+            foreach (self::staffFor($notice->audience_type, $notice->audience_ids ?? []) as $user) {
+                self::deliver('notice', 'email', null, null, $user, $notice->title, $notice->body_en, 'notice:'.$notice->id.':email:user:'.$user->id, $notice->id);
+                $logged++;
+            }
+        }
+
+        $notice->update(['status' => 'sent', 'sent_at' => now()]);
+        SisAudit::record('notice.send', $notice, null, ['deliveries' => $logged], 'job');
+
+        return $logged;
+    }
+
+    /**
+     * Student ids in an audience today. School and campus audiences use active enrollments, grade the same,
+     * section and class group use today's placements.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, int>
+     */
+    public static function studentIds(string $type, array $ids): Collection
+    {
+        $today = Carbon::now(AttendanceSchemes::timezone())->toDateString();
+
+        $query = match ($type) {
+            'campus' => Enrollment::where('status', 'active')->whereIn('campus_id', $ids)->pluck('student_id'),
+            'grade' => Enrollment::where('status', 'active')->whereIn('grade_id', $ids)->pluck('student_id'),
+            'section' => SectionPlacement::onDate($today)->whereIn('section_id', $ids)->pluck('student_id'),
+            'class_group' => ClassGroupMember::onDate($today)->whereIn('class_group_id', $ids)->pluck('student_id'),
+            'students' => collect($ids),
+            default => Enrollment::where('status', 'active')->pluck('student_id'),
+        };
+
+        return collect($query)->map(fn ($id) => (int) $id)->unique()->values();
+    }
+
+    /**
+     * Guardians who should hear about these students, with the student they relate to. A guardian gets
+     * a child only through receives_reports, can_view and not restricted. A child with no link rows falls
+     * back to the family's guardians.
+     *
+     * @return Collection<int, array{0: Guardian, 1: int}>
+     */
+    public static function guardiansFor(Collection $studentIds): Collection
+    {
+        $out = collect();
+        foreach (Student::with('family')->whereIn('id', $studentIds)->get() as $student) {
+            $links = StudentGuardian::where('student_id', $student->id);
+            if ((clone $links)->exists()) {
+                $rows = (clone $links)->with('guardian')->where('receives_reports', true)->where('can_view', true)->where('restricted', false)->get();
+                foreach ($rows as $row) {
+                    if ($row->guardian) {
+                        $out->push([$row->guardian, $student->id]);
+                    }
+                }
+            } else {
+                foreach (Guardian::where('family_id', $student->family_id)->get() as $guardian) {
+                    $out->push([$guardian, $student->id]);
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** Staff to email: teachers assigned to the audience today, or everyone assigned in the school. */
+    private static function staffFor(string $type, array $ids): Collection
+    {
+        $today = Carbon::now(AttendanceSchemes::timezone())->toDateString();
+        $query = StaffAssignment::onDate($today);
+        if ($type === 'section') {
+            $query->whereIn('section_id', $ids);
+        } elseif ($type === 'class_group') {
+            $query->whereIn('class_group_id', $ids);
+        }
+
+        return User::whereIn('id', $query->pluck('user_id')->unique())->get();
+    }
+
+    /** A portal item: a row only, shown on the portal. Read receipts come from read_at. */
+    private static function portalItem(?Notice $notice, string $kind, ?Guardian $guardian, ?int $studentId, string $dedupe): NoticeDelivery
+    {
+        return NoticeDelivery::firstOrCreate(
+            ['school_id' => Tenant::id(), 'dedupe_key' => $dedupe],
+            [
+                'notice_id' => $notice?->id, 'kind' => $kind, 'guardian_id' => $guardian?->id, 'student_id' => $studentId,
+                'channel' => 'portal', 'status' => 'portal',
+            ]
+        );
+    }
+
+    /**
+     * Sends one message to a guardian or staff member on one channel, unless it was sent before (dedupe key),
+     * the contact opted out, or there is no address. Always logs the outcome.
+     */
+    public static function deliver(string $kind, string $channel, ?Guardian $guardian, ?int $studentId, ?User $user, string $subject, string $body, string $dedupe, ?int $noticeId = null, ?string $to = null): NoticeDelivery
+    {
+        $existing = NoticeDelivery::where('school_id', Tenant::id())->where('dedupe_key', $dedupe)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $to ??= self::addressFor($channel, $guardian, $user);
+        $base = [
+            'school_id' => Tenant::id(), 'notice_id' => $noticeId, 'kind' => $kind, 'guardian_id' => $guardian?->id,
+            'student_id' => $studentId, 'user_id' => $user?->id, 'channel' => $channel, 'dedupe_key' => $dedupe,
+        ];
+
+        if ($to === null) {
+            return NoticeDelivery::create($base + ['status' => 'skipped_no_contact']);
+        }
+        if (self::optedOut($to, $channel)) {
+            return NoticeDelivery::create($base + ['status' => 'skipped_opt_out']);
+        }
+
+        try {
+            $message = Messaging::send($channel, null, $to, $subject, $body, $dedupe, $user?->id);
+
+            return NoticeDelivery::create($base + [
+                'status' => $message === null || $message->status !== 'Failed' ? 'sent' : 'failed',
+                'provider_id' => $message?->provider_message_id,
+                'error' => $message?->status === 'Failed' ? 'Provider refused the message' : null,
+            ]);
+        } catch (Throwable $e) {
+            return NoticeDelivery::create($base + ['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 255)]);
+        }
+    }
+
+    /** The address for a channel: phone for SMS and WhatsApp, email for email. Null when there is none. */
+    public static function addressFor(string $channel, ?Guardian $guardian, ?User $user): ?string
+    {
+        if ($user) {
+            return $channel === 'email' ? $user->email : null;
+        }
+        $family = $guardian?->family ?? Family::find($guardian?->family_id);
+        if (! $guardian || ! $family) {
+            return null;
+        }
+
+        return match ($channel) {
+            'sms', 'whatsapp' => $family->primary_phone ?: null,
+            'email' => $guardian->email ?: ($family->primary_email ?: null),
+            default => null,
+        };
+    }
+
+    /** Does the contact ask not to be messaged on this channel? */
+    public static function optedOut(string $contact, string $channel): bool
+    {
+        return ContactPreference::where('contact', $contact)->whereIn('channel', ['all', $channel])->exists();
+    }
+
+    /** The channel a family's absence alert goes by: their choice, else WhatsApp with a phone, else email. */
+    public static function alertChannel(Family $family): string
+    {
+        return AppointmentReminders::channelFor($family);
+    }
+
+    /** Makes sure the absence and late alert templates exist in EN and AR (the shared defaults are not changed). */
+    public static function ensureAlertTemplates(): void
+    {
+        $now = now();
+        $rows = [
+            'sis_absence' => [
+                'en' => ['Absence: {{student.names}}', 'Hello {{family.name}}. Attendance for {{student.names}} at {{school.name}} on {{absence.date}}: absent. If this is not right, or you want to tell us why, reply to this message or use the parent portal.'],
+                'ar' => ['غياب: {{student.names}}', 'مرحبًا {{family.name}}. الحضور لـ {{student.names}} في {{school.name}} بتاريخ {{absence.date}}: غائب. إذا لم يكن ذلك صحيحًا أو أردتم إبلاغنا بالسبب، يرجى الرد على هذه الرسالة أو استخدام بوابة ولي الأمر.'],
+            ],
+            'sis_late' => [
+                'en' => ['Late arrival: {{student.names}}', 'Hello {{family.name}}. Attendance for {{student.names}} at {{school.name}} on {{absence.date}}: late arrival. If you want to tell us why, reply to this message or use the parent portal.'],
+                'ar' => ['تأخر: {{student.names}}', 'مرحبًا {{family.name}}. الحضور لـ {{student.names}} في {{school.name}} بتاريخ {{absence.date}}: تأخر. إن أردتم إبلاغنا بالسبب، يرجى الرد على هذه الرسالة أو استخدام بوابة ولي الأمر.'],
+            ],
+        ];
+        foreach ($rows as $key => $languages) {
+            foreach ($languages as $language => [$subject, $body]) {
+                DB::table('message_templates')->insertOrIgnore([
+                    'school_id' => Tenant::id(), 'key' => $key, 'language' => $language,
+                    'subject' => $subject, 'body' => $body, 'wa_status' => 'Not submitted',
+                    'created_at' => $now, 'updated_at' => $now,
+                ]);
+            }
+        }
+    }
+}

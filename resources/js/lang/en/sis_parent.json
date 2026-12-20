@@ -1,0 +1,17 @@
+{
+    "sis_parent": {
+        "siblings": "Children",
+        "family": "Family",
+        "preferred_channel": "Preferred contact",
+        "guardians": "Guardians",
+        "you": "you",
+        "pickup": "Who can collect",
+        "valid_today": "Valid today",
+        "not_valid_today": "Not valid today",
+        "no_pickup": "No one else is listed.",
+        "alerts": "Medical alerts",
+        "no_alerts": "No medical alerts.",
+        "open_child": "Open child page",
+        "section_profile": "Profile and contacts"
+    }
+}
