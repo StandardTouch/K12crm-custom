@@ -232,7 +232,7 @@ it('shows only the nav entries whose route exists and whose permission the user 
     $this->actingAs($teacher)->withSession(['school_id' => $a->id])->get('/sis')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sis.enabled', true)
-            ->has('sis.nav', 3)
+            ->has('sis.nav', 4)
             ->where('sis.nav.0.label', 'sis_nav.home')
             ->where('sis.nav.1.label', 'sis_nav.students')
             ->where('sis.nav.1.href', '/sis/students')
