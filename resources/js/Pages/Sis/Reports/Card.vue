@@ -9,6 +9,14 @@ const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
 const busy = ref(false);
 const home = reactive({ en: props.card.homeroom.en ?? '', ar: props.card.homeroom.ar ?? '', effort: props.card.homeroom.effort ?? '' });
+// Extra text fields for the curriculum layout on this card (IB, CBSE and early years only).
+const extraFields = {
+    ib: [['atl', 'Approaches to learning', 'مهارات التعلم'], ['tok', 'Theory of knowledge', 'نظرية المعرفة'], ['ee', 'Extended essay', 'البحث الموسع'], ['cas', 'Creativity, activity, service', 'الإبداع والنشاط والخدمة']],
+    cbse: [['coscholastic', 'Co-scholastic areas (one per line, Area: grade)', 'الأنشطة المصاحبة (سطر لكل مجال، المجال: التقدير)']],
+    early_years: [['areas', 'Developmental areas (one per line, Area: level)', 'المجالات التنموية (سطر لكل مجال، المجال: المستوى)']],
+};
+const fields = extraFields[props.card.layout] ?? [];
+const extra = reactive(Object.fromEntries(fields.map(([k]) => [k, props.card.homeroom.extra?.[k] ?? ''])));
 const subjects = reactive(Object.fromEntries(props.card.subjects.map((s) => [s.id, { en: s.comment ?? '', ar: s.commentAr ?? '' }])));
 const note = ref('');
 const reason = ref('');
@@ -16,7 +24,7 @@ const tone = { draft: 'info', review: 'warn', approved: 'ok', published: 'ok' };
 
 function saveHome() {
     busy.value = true;
-    router.patch(`${base.value}/reports/cards/${props.card.id}/comments`, { body_en: home.en, body_ar: home.ar, effort: home.effort || null }, {
+    router.patch(`${base.value}/reports/cards/${props.card.id}/comments`, { body_en: home.en, body_ar: home.ar, effort: home.effort || null, extra: { ...extra } }, {
         preserveScroll: true, onFinish: () => (busy.value = false),
     });
 }
@@ -73,6 +81,10 @@ function revise() {
                     <textarea v-model="home.en" class="input w-full" rows="3" dir="ltr" :placeholder="$t('sis_reports.comment_en')" :disabled="!can.comment" />
                     <textarea v-model="home.ar" class="input w-full" rows="3" dir="rtl" lang="ar" :placeholder="$t('sis_reports.comment_ar')" :disabled="!can.comment" />
                 </div>
+                <label v-for="[key, en] in fields" :key="key" class="block text-sm">
+                    <span class="block text-muted">{{ en }}</span>
+                    <textarea v-model="extra[key]" class="input w-full" rows="2" :disabled="!can.comment" />
+                </label>
                 <label class="text-sm">
                     <span class="block text-muted">{{ $t('sis_reports.effort') }}</span>
                     <select v-model="home.effort" class="input" :disabled="!can.comment">

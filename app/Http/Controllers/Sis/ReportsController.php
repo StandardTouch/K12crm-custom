@@ -11,6 +11,7 @@ use App\Models\Section;
 use App\Services\Sis\Gradebook;
 use App\Services\Sis\ReportCards;
 use App\Services\Sis\Sis;
+use App\Services\Sis\SisAudit;
 use App\Services\Sis\SisPolicy;
 use App\Models\Sis\ReportComment;
 use Illuminate\Http\Request;
@@ -76,6 +77,26 @@ class ReportsController extends Controller
         ]);
     }
 
+    /** A report template for a curriculum (or the general one) with its layout. */
+    public function storeTemplate(Request $request)
+    {
+        $this->must('sis_setup.edit');
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'layout' => ['required', Rule::in(array_keys(\App\Services\Sis\ReportTemplates::LAYOUTS))],
+            'curriculum_id' => ['nullable', 'integer', Rule::exists('curricula', 'id')->where('school_id', \App\Support\Tenant::id())],
+            'is_default' => ['nullable', 'boolean'],
+        ]);
+        $template = \App\Models\Sis\ReportTemplate::create([
+            'school_id' => \App\Support\Tenant::id(), 'name' => $data['name'], 'layout' => $data['layout'],
+            'curriculum_id' => $data['curriculum_id'] ?? null, 'is_default' => (bool) ($data['is_default'] ?? false),
+            'sections' => array_map(fn ($key) => ['key' => $key, 'shown' => true], \App\Services\Sis\ReportTemplates::SECTIONS),
+        ]);
+        SisAudit::record('sis.reports.template', $template, null, $template->toArray(), 'ui', auth('web')->user());
+
+        return $this->ok(__('sis_reports.template_saved'));
+    }
+
     public function generate(Request $request)
     {
         $this->must('sis_reports.edit');
@@ -137,6 +158,7 @@ class ReportsController extends Controller
                 'student' => ['id' => $card->student_id, 'name' => $card->student?->fullName(), 'studentNo' => $card->student?->student_no],
                 'period' => ['id' => $card->grading_period_id, 'name' => $card->period?->name],
                 'returnNote' => $card->return_note,
+                'layout' => $card->template?->layout ?? 'british',
                 'checks' => ReportCards::checks($card),
                 'pdfPath' => '/sis/reports/cards/'.$card->id.'/pdf',
                 'subjects' => $groups->map(fn (ClassGroup $g) => [
@@ -150,6 +172,7 @@ class ReportsController extends Controller
                     'en' => $comments->firstWhere('class_group_id', null)?->body_en,
                     'ar' => $comments->firstWhere('class_group_id', null)?->body_ar,
                     'effort' => $comments->firstWhere('class_group_id', null)?->effort,
+                    'extra' => $comments->firstWhere('class_group_id', null)?->extra ?? [],
                 ],
                 'revisions' => $card->revisions->map(fn ($r) => [
                     'revision' => (int) $r->revision, 'status' => $r->status, 'reason' => $r->reason,
@@ -179,6 +202,8 @@ class ReportsController extends Controller
             'body_en' => ['nullable', 'string', 'max:2000'],
             'body_ar' => ['nullable', 'string', 'max:2000'],
             'effort' => ['nullable', Rule::in(['excellent', 'good', 'satisfactory', 'needs_improvement'])],
+            'extra' => ['nullable', 'array'],
+            'extra.*' => ['nullable', 'string', 'max:2000'],
             'source' => ['nullable', Rule::in(['manual', 'ai'])],
         ]);
         $group = null;

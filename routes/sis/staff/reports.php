@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 
 // Report cards, transcripts and school letters (lane C). Served as /sis/reports, named sis.reports.*.
 Route::get('/reports', [ReportsController::class, 'index'])->name('reports.index');
+Route::post('/reports/templates', [ReportsController::class, 'storeTemplate'])->name('reports.templates.store');
 Route::post('/reports/generate', [ReportsController::class, 'generate'])->name('reports.generate');
 Route::post('/reports/transition', [ReportsController::class, 'transition'])->name('reports.transition');
 Route::get('/reports/cards/{card}', [ReportsController::class, 'card'])->name('reports.card');

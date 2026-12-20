@@ -48,4 +48,5 @@ return [
     'error_note_required' => 'Add a note for this step.',
     'error_checks' => 'Fix the blocking checks first: marks, homeroom comment and pending corrections.',
     'error_locked' => 'Approved and published cards cannot be changed. Start a revision first.',
+    'template_saved' => 'Report template saved.',
 ];

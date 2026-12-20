@@ -33,25 +33,39 @@
     </tr>
 </table>
 
+@php $layout = $d['layout'] ?? ['columns' => [], 'rows' => [], 'summary' => [], 'title' => '', 'titleAr' => '']; @endphp
+<p class="label">{{ $layout['title'] }} · <span class="ar">{{ $shape($layout['titleAr'] ?? '') }}</span></p>
 <table class="block">
     <tr>
-        <th>{{ __('sis_reports.subject') }}</th>
-        <th class="num">{{ __('sis_reports.score') }}</th>
-        <th>{{ __('sis_reports.band') }}</th>
-        <th>{{ __('sis_reports.comment') }}</th>
-        <th class="ar">{{ $shape(__('sis_reports.subject_ar')) }}</th>
+        @foreach($layout['columns'] as $col)
+            <th class="{{ $loop->last ? '' : '' }}">{{ $col['label'] }}<br><span class="ar label">{{ $shape($col['labelAr']) }}</span></th>
+        @endforeach
     </tr>
-    @forelse($d['results'] ?? [] as $row)
+    @forelse($layout['rows'] as $row)
         <tr>
-            <td>{{ $row['subject'] }}</td>
-            <td class="num ltr">{{ $row['percent'] !== null ? rtrim(rtrim(number_format((float) $row['percent'], 1), '0'), '.') : '-' }}</td>
-            <td>{{ $row['band'] ?? '' }}</td>
-            <td>{{ $row['comment'] ?? '' }}</td>
-            <td class="ar">{{ $shape($row['subjectAr'] ?? '') }}<br><span class="label">{{ $shape($row['commentAr'] ?? '') }}</span></td>
+            @foreach($layout['columns'] as $col)
+                @php $v = $row[$col['key']] ?? null; @endphp
+                @if($col['key'] === 'subject')
+                    <td>{{ $v }}@if(!empty($row['subjectAr']))<br><span class="ar label">{{ $shape($row['subjectAr']) }}</span>@endif</td>
+                @elseif(is_numeric($v))
+                    <td class="num ltr">{{ rtrim(rtrim(number_format((float) $v, 2), '0'), '.') }}</td>
+                @else
+                    <td>{{ $v ?? '-' }}</td>
+                @endif
+            @endforeach
         </tr>
     @empty
-        <tr><td colspan="5">{{ __('sis_reports.no_results') }}</td></tr>
+        <tr><td colspan="{{ max(1, count($layout['columns'])) }}">{{ __('sis_reports.no_results') }}</td></tr>
     @endforelse
+</table>
+
+<table class="block">
+    @foreach($layout['summary'] as $line)
+        <tr>
+            <td><span class="label">{{ $line['label'] }}</span> {{ $line['value'] ?? '-' }}</td>
+            <td class="ar"><span class="label">{{ $shape($line['labelAr']) }}</span> {{ $shape((string) ($line['valueAr'] ?? '')) }}</td>
+        </tr>
+    @endforeach
 </table>
 
 <table class="block">

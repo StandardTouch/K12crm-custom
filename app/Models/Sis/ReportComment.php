@@ -15,6 +15,8 @@ class ReportComment extends Model
 
     protected $guarded = [];
 
+    protected $casts = ['extra' => 'array'];
+
     public function classGroup(): BelongsTo
     {
         return $this->belongsTo(ClassGroup::class, 'class_group_id');

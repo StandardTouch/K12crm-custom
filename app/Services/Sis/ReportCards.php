@@ -71,6 +71,7 @@ class ReportCards
         $comments = ReportComment::where('report_card_id', $card->id)->get();
         $byGroup = $comments->whereNotNull('class_group_id')->keyBy('class_group_id');
         $homeroom = $comments->firstWhere('class_group_id', null);
+        $extra = (array) ($homeroom?->extra ?? []);
 
         $results = TermResult::with('classGroup.course.subject:id,name_en,name_ar')
             ->where('student_id', $student->id)->where('grading_period_id', $period->id)
@@ -87,10 +88,15 @@ class ReportCards
                     'percent' => $r->percent === null ? null : (float) $r->percent,
                     'band' => $r->band,
                     'points' => $r->points === null ? null : (float) $r->points,
+                    'credits' => $r->classGroup?->course?->credits === null ? null : (float) $r->classGroup->course->credits,
                     'comment' => $comment?->body_en,
                     'commentAr' => $comment?->body_ar,
                 ];
             })->values()->all();
+
+        $history = self::historyRows($student, $period);
+        $attendance = self::attendance($student, $period);
+        $layout = ReportLayouts::build($card->template?->layout ?? 'british', $results, $history, $extra, $attendance, $homeroom?->effort);
 
         return [
             'school' => $school?->name,
@@ -108,14 +114,24 @@ class ReportCards
             ],
             'template' => ['id' => $card->template_id, 'name' => $card->template?->name, 'layout' => $card->template?->layout ?? 'british'],
             'results' => $results,
-            'attendance' => self::attendance($student, $period),
+            'layout' => $layout,
+            'attendance' => $attendance,
             'homeroom' => [
                 'en' => $homeroom?->body_en,
                 'ar' => $homeroom?->body_ar,
                 'effort' => $homeroom?->effort,
+                'extra' => $extra,
             ],
             'snapshotAt' => now()->toIso8601String(),
         ];
+    }
+
+    /** Result rows from the student's other published periods, for cumulative GPA. */
+    private static function historyRows(Student $student, GradingPeriod $period): array
+    {
+        return ReportCard::where('student_id', $student->id)->where('status', 'published')
+            ->where('grading_period_id', '!=', $period->id)->get()
+            ->flatMap(fn (ReportCard $c) => $c->data['results'] ?? [])->values()->all();
     }
 
     /** Attendance counts for the period, from marks. Present counts the codes that count as present. */
@@ -178,6 +194,7 @@ class ReportCards
         Sis::assertEnabled();
         self::refuseIfLocked($card);
 
+        $existing = ReportComment::where('report_card_id', $card->id)->where('class_group_id', $classGroup?->id)->first();
         $comment = ReportComment::updateOrCreate(
             ['report_card_id' => $card->id, 'class_group_id' => $classGroup?->id],
             [
@@ -187,12 +204,28 @@ class ReportCards
                 'body_ar' => filled($data['body_ar'] ?? null) ? trim($data['body_ar']) : null,
                 'effort' => $data['effort'] ?? null,
                 'source' => $data['source'] ?? 'manual',
+                'extra' => array_key_exists('extra', $data) ? self::cleanExtra($data['extra']) : $existing?->extra,
             ],
         );
         $card->forceFill(['data' => self::snapshot($card->fresh())])->save();
         SisAudit::record('sis.reports.comment', $comment, null, $comment->toArray(), 'ui', $by);
 
         return $comment;
+    }
+
+    /** Keeps only the known extra text fields, trimmed and capped. */
+    public static function cleanExtra(?array $extra): ?array
+    {
+        $keys = ['atl', 'tok', 'ee', 'cas', 'coscholastic', 'areas'];
+        $out = [];
+        foreach ($keys as $key) {
+            $value = trim((string) ($extra[$key] ?? ''));
+            if ($value !== '') {
+                $out[$key] = mb_substr($value, 0, 2000);
+            }
+        }
+
+        return $out ?: null;
     }
 
     /**

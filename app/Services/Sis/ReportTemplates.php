@@ -23,14 +23,27 @@ class ReportTemplates
 
     public const SECTIONS = ['header', 'student', 'attendance', 'grades', 'skills', 'comments', 'signatures', 'footer'];
 
-    /** The template for a curriculum, else the school's general template for the layout, creating defaults when missing. */
-    public static function forCurriculum(?int $curriculumId, string $layout = 'british'): ReportTemplate
+    /**
+     * The template for a curriculum: the default one for that curriculum, else the school's general template,
+     * creating a British general template when the school has none yet.
+     */
+    public static function forCurriculum(?int $curriculumId): ReportTemplate
     {
         Sis::assertEnabled();
-        $template = ReportTemplate::where('curriculum_id', $curriculumId)->where('layout', $layout)->orderByDesc('is_default')->first()
-            ?? ReportTemplate::whereNull('curriculum_id')->where('layout', $layout)->first();
+        $template = ReportTemplate::where('curriculum_id', $curriculumId)->orderByDesc('is_default')->first()
+            ?? ReportTemplate::whereNull('curriculum_id')->orderByDesc('is_default')->first();
 
-        return $template ?? self::createDefault($layout, $curriculumId);
+        return $template ?? self::createDefault('british', null);
+    }
+
+    /** One general template per layout, for a new school or the demo. Existing layouts are left alone. */
+    public static function ensureDefaults(): void
+    {
+        foreach (array_keys(self::LAYOUTS) as $layout) {
+            if (! ReportTemplate::whereNull('curriculum_id')->where('layout', $layout)->exists()) {
+                self::createDefault($layout, null);
+            }
+        }
     }
 
     public static function createDefault(string $layout, ?int $curriculumId = null): ReportTemplate
