@@ -1,0 +1,63 @@
+{
+    "title": "Setup",
+    "subtitle": "The school's academic calendar and the settings the SIS uses.",
+    "back": "Back to student information",
+    "cards": {
+        "years": "Academic years",
+        "structure": "Structure",
+        "calendar": "Calendar",
+        "grading": "Grading",
+        "attendance_codes": "Attendance codes",
+        "country": "Country rules"
+    },
+    "cards_text": {
+        "years": "Years, terms and grading periods.",
+        "structure": "Subjects, courses and class groups.",
+        "calendar": "Holidays, school days and bell schedules.",
+        "grading": "Grading schemes and report layouts.",
+        "attendance_codes": "Codes used on attendance registers.",
+        "country": "Authority profile and ID rules for each campus."
+    },
+    "years_title": "Academic years",
+    "years_text": "One year can be active per campus. A year for all campuses conflicts with any campus year.",
+    "new_year": "New academic year",
+    "edit": "Edit",
+    "empty": "No academic years yet.",
+    "col_name": "Name",
+    "col_campus": "Campus",
+    "col_dates": "Dates",
+    "col_status": "Status",
+    "col_terms": "Terms",
+    "all_campuses": "All campuses",
+    "status": {
+        "draft": "Draft",
+        "active": "Active",
+        "closed": "Closed"
+    },
+    "wizard": {
+        "details": "Year details",
+        "terms": "Terms",
+        "periods": "Grading periods"
+    },
+    "name": "Year name",
+    "name_hint": "For example 2026-2027",
+    "campus": "Campus",
+    "starts_on": "Starts on",
+    "ends_on": "Ends on",
+    "status_label": "Status",
+    "terms_help": "Terms must sit inside the year and must not overlap.",
+    "term": "Term",
+    "term_name": "Term name",
+    "add_term": "Add term",
+    "remove_term": "Remove term",
+    "periods_help": "Each grading period sits inside its term.",
+    "period": "Grading period",
+    "period_name": "Period name",
+    "add_period": "Add period",
+    "remove_period": "Remove",
+    "next": "Next",
+    "previous": "Previous",
+    "save": "Save year",
+    "cancel": "Cancel",
+    "read_only": "You can see this page but not change it."
+}

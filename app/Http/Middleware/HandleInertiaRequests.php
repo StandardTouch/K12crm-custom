@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Http\Controllers\SettingsController;
 use App\Http\Middleware\ResolveUrlSchool;
 use App\Models\School;
+use App\Services\Sis\SisNav;
 use App\Support\Access;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class HandleInertiaRequests extends Middleware
             'locale' => app()->getLocale(),
             'dir' => app()->getLocale() === 'ar' ? 'rtl' : 'ltr',
             'auth' => [
-                'user' => $user ? ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'roles' => $user->getRoleNames()->values()] : null,
+                'user' => $user ? ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'roles' => $user->getRoleNames()->values(), 'is_super_admin' => (bool) $user->is_super_admin] : null,
                 'guardian' => $guardian ? ['id' => $guardian->id, 'name' => $guardian->name, 'family' => $guardian->family?->name] : null,
                 'can' => $user && $school ? collect(Access::allPermissions())->mapWithKeys(fn ($p) => [$p => $user->can($p)])->all() : [],
             ],
@@ -52,6 +53,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
             ],
             'schoolBase' => $school && ResolveUrlSchool::isStaffUrl($request) ? '/s/'.$school->slug : '',
+            'sis' => SisNav::share($user, $school, $school && ResolveUrlSchool::isStaffUrl($request) ? '/s/'.$school->slug : ''),
             'demo' => (bool) config('demo.enabled'),
             'ai' => $school ? array_merge(\App\Services\Ai::aiSettings($school), ['usable' => \App\Services\Ai::usingLlm()]) : null,
         ];

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Application;
 use App\Models\Family;
 use App\Models\Guardian;
+use App\Models\School;
 use App\Models\Inquiry;
 use App\Models\Student;
 use App\Models\User;
@@ -72,6 +73,16 @@ class DemoData
                 $counts['users'] = User::whereIn('id', $demoUsers)->delete();
             }
         });
+
+        // SIS demo rows (years, terms, audit rows of demo schools) go too. Each demo school is cleared once.
+        $sisSchools = $schoolId ? School::where('id', $schoolId)->get() : School::where('is_demo', true)->get();
+        $sisRows = 0;
+        foreach ($sisSchools as $school) {
+            $sisRows += array_sum(\App\Services\Sis\SisDemo::clear($school));
+        }
+        if ($sisRows) {
+            $counts['sis_rows'] = $sisRows;
+        }
 
         return array_filter($counts);
     }

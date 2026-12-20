@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -16,11 +17,19 @@ class School extends Model
     protected $casts = [
         'settings' => 'array',
         'is_demo' => 'boolean',
+        'sis_enabled' => 'boolean',
+        'sis_enabled_at' => 'datetime',
     ];
 
     public function educationGroup()
     {
         return $this->belongsTo(EducationGroup::class);
+    }
+
+    /** The staff user who last switched SIS on (phase 5). */
+    public function enabledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sis_enabled_by');
     }
 
     public function campuses(): HasMany

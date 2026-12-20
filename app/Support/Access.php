@@ -12,7 +12,7 @@ class Access
 
     public const ROLES = [
         'School administrator' => ['*'],
-        'Principal' => ['*.view', 'applications.approve', 'offers.approve', 'exceptions.approve', 'reports.export'],
+        'Principal' => ['*.view', 'applications.approve', 'offers.approve', 'exceptions.approve', 'reports.export', 'sis_reports.approve', 'sis_audit.view'],
         'Admissions manager' => ['inquiries.*', 'applications.*', 'tickets.*', 'reenrolment.*', 'alumni.*', 'reviews.*', 'documents.*', 'seats.*', 'calendar.*', 'offers.*', 'invoices.view', 'reports.*', 'forms.view', 'forms.edit', 'automation.*', 'inbox.*', 'ai.*', 'tags.*', 'forecast.view', 'settings.view', 'calls.*'],
         'Admissions officer' => ['inquiries.view', 'inquiries.create', 'inquiries.edit', 'inquiries.assign', 'applications.view', 'applications.create', 'applications.edit', 'documents.view', 'documents.edit', 'calendar.view', 'calendar.create', 'calendar.sync', 'inbox.view', 'inbox.create', 'ai.use', 'ai.coach', 'ai.assist', 'tags.apply', 'forecast.view', 'calls.dial', 'calls.view'],
         'Marketing manager' => ['inquiries.view', 'reports.view', 'reports.export', 'marketing.*', 'inbox.view'],
@@ -22,6 +22,7 @@ class Access
         'Support agent' => ['inbox.view', 'inbox.create', 'inquiries.view', 'tickets.*'],
         'Group administrator' => ['*.view', 'reports.view', 'reports.export', 'settings.view', 'group.view'],
         'Forms designer' => ['forms.view', 'forms.edit', 'forms.publish', 'settings.view'],
+        ...SisAccess::ROLES,
     ];
 
     /** Every concrete permission name used in the app. */
@@ -67,7 +68,7 @@ class Access
             }
         }
 
-        return $out;
+        return array_merge($out, SisAccess::permissions());
     }
 
     /**

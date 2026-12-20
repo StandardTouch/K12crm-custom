@@ -25,8 +25,11 @@ use App\Models\User;
 use App\Models\Workflow;
 use App\Services\Inquiries;
 use App\Services\Pipeline;
+use App\Services\Sis\Sis;
+use App\Services\Sis\SisDemo;
 use App\Services\Sequences;
 use App\Support\Access;
+use App\Support\SisAccess;
 use App\Support\Tenant;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -134,6 +137,18 @@ class DemoSeeder extends Seeder
         }
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         Tenant::clear();
+
+        // StandardTouch super admin (the SaaS operator). The flag gives no school data access on its own.
+        // Attached to the demo schools so the account can sign in and open the platform page.
+        $super = User::create([
+            'name' => 'Standard Touch Super Admin', 'email' => 'super@standardtouch.demo', 'password' => Hash::make(self::PASSWORD),
+            'is_super_admin' => true, 'is_demo' => true,
+        ]);
+        foreach ($schools as $school) {
+            $super->schools()->attach($school->id);
+            Sis::enable($school, $super);
+            SisDemo::load($school);
+        }
     }
 
     private function seedSchoolStructure(School $school, array $def): void
@@ -175,6 +190,8 @@ class DemoSeeder extends Seeder
     {
         $out = [];
         if ($this->sectionLoaded($school, 'staff')) {
+            $this->seedSisStaff($school);
+
             return $this->staffByRole($school);
         }
         foreach (self::STAFF as $roleName => $slug) {
@@ -200,7 +217,26 @@ class DemoSeeder extends Seeder
         $officer2->assignRole(Role::where('name', 'Admissions officer')->where('school_id', $school->id)->first());
         $out['Admissions officer'][] = $officer2;
 
+        $this->seedSisStaff($school);
+
         return $out;
+    }
+
+    /** One demo sign-in per SIS role, with the same email pattern as the other roles. Safe to run again. */
+    private function seedSisStaff(School $school): void
+    {
+        foreach (array_keys(SisAccess::ROLES) as $roleName) {
+            $email = Str::slug($roleName).'@'.$school->slug.'.demo';
+            if (User::where('email', $email)->exists()) {
+                continue;
+            }
+            $user = User::create([
+                'name' => $roleName.' (demo)', 'email' => $email, 'password' => Hash::make(self::PASSWORD),
+                'locale' => $school->default_locale, 'title' => $roleName, 'is_demo' => true,
+            ]);
+            $user->schools()->attach($school->id);
+            $user->assignRole(Role::where('name', $roleName)->where('school_id', $school->id)->first());
+        }
     }
 
     private function seedWorkflowsAndKnowledge(School $school): void

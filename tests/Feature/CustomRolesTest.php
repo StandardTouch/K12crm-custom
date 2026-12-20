@@ -31,11 +31,11 @@ function roleManagerWith(array $permissions, $school): User
 
 it('creates a custom role with the permissions chosen in the matrix', function () {
     $this->actingAs($this->admin)->withSession($this->session)
-        ->post('/settings/roles', ['name' => 'Registrar', 'permissions' => ['inquiries.view', 'applications.view']])
+        ->post('/settings/roles', ['name' => 'Front desk lead', 'permissions' => ['inquiries.view', 'applications.view']])
         ->assertRedirect();
 
     Tenant::set($this->alpha);
-    $role = Role::where('name', 'Registrar')->where('school_id', $this->alpha->id)->first();
+    $role = Role::where('name', 'Front desk lead')->where('school_id', $this->alpha->id)->first();
     expect($role)->not->toBeNull();
     expect($role->permissions->pluck('name')->sort()->values()->all())->toBe(['applications.view', 'inquiries.view']);
     Tenant::clear();
@@ -63,9 +63,9 @@ it('will not use a built-in role name, or a name already taken', function () {
         ->post('/settings/roles', ['name' => 'Principal', 'permissions' => []])->assertStatus(422);
 
     $this->actingAs($this->admin)->withSession($this->session)
-        ->post('/settings/roles', ['name' => 'Registrar', 'permissions' => []])->assertRedirect();
+        ->post('/settings/roles', ['name' => 'Front desk lead', 'permissions' => []])->assertRedirect();
     $this->actingAs($this->admin)->withSession($this->session)
-        ->post('/settings/roles', ['name' => 'Registrar', 'permissions' => []])->assertStatus(422);
+        ->post('/settings/roles', ['name' => 'Front desk lead', 'permissions' => []])->assertStatus(422);
 });
 
 it('cannot change a built-in role', function () {
