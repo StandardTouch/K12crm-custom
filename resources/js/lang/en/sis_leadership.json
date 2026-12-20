@@ -1,0 +1,65 @@
+{
+    "sis_leadership": {
+        "title": "Leadership",
+        "subtitle": "Campus comparisons, inspection evidence and saved views.",
+        "snapshot": "Save a snapshot",
+        "tabs": {
+            "overview": "Overview",
+            "evidence": "Inspection evidence",
+            "views": "Saved views"
+        },
+        "from": "From",
+        "to": "To",
+        "show": "Show",
+        "campus": "Campus",
+        "enrolled": "Enrolled",
+        "attendance": "Attendance",
+        "chronic": "Chronic absence",
+        "chronic_count": "{count} below 90%",
+        "drill": "Open sections",
+        "trend": "Attendance by month",
+        "no_trend": "No marks in this range yet.",
+        "section": "Section",
+        "no_sections": "No sections you can see for this campus.",
+        "evidence_note": "Evidence folders for inspection. Snapshots freeze the key numbers.",
+        "kind": {
+            "policy": "Policy",
+            "evidence": "Evidence",
+            "deadline": "Deadline",
+            "acknowledgement": "Acknowledgement"
+        },
+        "approved": "approved {date} by {by}",
+        "due": "due {date}",
+        "due_soon": "Due soon",
+        "status": {
+            "open": "Open",
+            "submitted": "Submitted",
+            "acknowledged": "Acknowledged"
+        },
+        "mark_ack": "Mark acknowledged",
+        "no_evidence": "No evidence items yet.",
+        "add_item": "Add an item",
+        "folder": "Folder, e.g. Policies",
+        "item_title": "Title",
+        "approved_by": "Approved by",
+        "approved_on": "Approved on",
+        "due_on": "Due on",
+        "body": "Notes",
+        "save": "Save",
+        "snapshots": "Snapshots",
+        "enrolled_count": "{count} enrolled",
+        "no_snapshots": "No snapshots yet.",
+        "access": "Staff access",
+        "scope": {
+            "students": "Students list",
+            "registrar": "Registrar reports"
+        },
+        "view_name": "View name",
+        "shared": "Share with staff",
+        "save_view": "Save view",
+        "shared_tag": "shared",
+        "delete": "Delete",
+        "no_views": "No saved views yet.",
+        "views_note": "Your views are private unless you share them. Only you can delete your views."
+    }
+}

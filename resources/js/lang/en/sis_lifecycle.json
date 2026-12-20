@@ -1,0 +1,48 @@
+{
+    "sis_lifecycle": {
+        "intro": "Promote, retain, move, withdraw, graduate or archive this student. Old records stay.",
+        "status": {
+            "active": "Active",
+            "withdrawn": "Withdrawn",
+            "transferred": "Transferred",
+            "graduated": "Graduated",
+            "archived": "Archived",
+            "none": "No status"
+        },
+        "type": {
+            "promote": "Promote",
+            "retain": "Retain in grade",
+            "transfer": "Transfer",
+            "withdraw": "Withdraw",
+            "graduate": "Graduate",
+            "archive": "Archive",
+            "reactivate": "Reactivate"
+        },
+        "effective_on": "Effective date",
+        "out_of_school": "Leaving the school (not moving to another campus)",
+        "reason": "Reason",
+        "leaving_letter": "Issue a leaving letter",
+        "alumni_consent": "Family agreed to alumni contact",
+        "year": "School year",
+        "campus": "Campus",
+        "grade": "Grade",
+        "section": "Section",
+        "no_section": "No section yet",
+        "choose": "Choose",
+        "save": "Save step",
+        "cancel": "Cancel",
+        "enrolments": "Enrolments",
+        "enrol_status": {
+            "pending": "Pending",
+            "active": "Active",
+            "withdrawn": "Withdrawn",
+            "transferred": "Transferred",
+            "graduated": "Graduated",
+            "completed": "Completed"
+        },
+        "no_enrolments": "No enrolments yet.",
+        "history": "Lifecycle history",
+        "no_history": "No steps yet.",
+        "authority": "Authority"
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "sis_fees": {
+        "source": "Source: {source}, read {time}",
+        "balance": "Balance due {amount}",
+        "no_balance": "No balance due",
+        "billed": "Billed",
+        "paid": "Paid",
+        "balance_label": "Balance",
+        "invoices": "Invoices",
+        "none": "No invoices yet.",
+        "payment": "{method} on {date}",
+        "verified": "Verified",
+        "verify": "Verify",
+        "reference": "Bank or receipt reference",
+        "note": "Note (optional)",
+        "save_verify": "Save verification",
+        "invoice_status": {
+            "Unpaid": "Unpaid",
+            "Paid": "Paid",
+            "Refunded": "Refunded"
+        },
+        "due": "Due {date}"
+    }
+}

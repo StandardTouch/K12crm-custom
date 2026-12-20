@@ -1,0 +1,32 @@
+{
+    "sis_documents": {
+        "title": "طلبات المستندات",
+        "subtitle": "الخطابات والشهادات التي طلبها أولياء الأمور.",
+        "tabs": {},
+        "status": {
+            "requested": "جديد",
+            "approved": "معتمد",
+            "issued": "صادر",
+            "rejected": "مرفوض",
+            "none": ""
+        },
+        "type": {
+            "enrollment_certificate": "شهادة قيد",
+            "transfer_letter": "خطاب نقل",
+            "letter": "خطاب"
+        },
+        "reject_reason": "سبب الرفض",
+        "approve": "اعتماد",
+        "reject": "رفض",
+        "issue": "إصدار الخطاب",
+        "file_note": "الخطاب جاهز. حمّله من قائمة التصدير لدى المسجل.",
+        "empty": "لا يوجد شيء هنا.",
+        "flash_decided": "تم الحفظ.",
+        "flash_issued": "تم إصدار الخطاب.",
+        "ask_title": "اطلب خطاباً",
+        "note": "أي شيء يجب أن يعرفه المسجل (اختياري)",
+        "send_request": "إرسال الطلب",
+        "none_yet": "لا توجد طلبات بعد.",
+        "tab": "المستندات"
+    }
+}
