@@ -37,17 +37,19 @@ class AdmissionStages
             $transitions[$from] = array_merge($transitions[$from] ?? [], ['Correction requested']);
         }
 
+        // firstOrCreate, not create: two requests can both see no stages and race to insert.
+        // Each insert hits a unique key, so the loser re-reads the row instead of failing with a 500.
         DB::transaction(function () use ($schoolId, $transitions) {
             $sort = 10;
             foreach (self::DEFAULTS as $key) {
-                AdmissionStage::withoutGlobalScopes()->create(['school_id' => $schoolId, 'key' => $key, 'label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => false, 'active' => true]);
+                AdmissionStage::withoutGlobalScopes()->firstOrCreate(['school_id' => $schoolId, 'key' => $key], ['label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => false, 'active' => true]);
             }
             foreach (Application::END_STATUSES as $key) {
-                AdmissionStage::withoutGlobalScopes()->create(['school_id' => $schoolId, 'key' => $key, 'label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => true, 'active' => true]);
+                AdmissionStage::withoutGlobalScopes()->firstOrCreate(['school_id' => $schoolId, 'key' => $key], ['label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => true, 'active' => true]);
             }
             foreach ($transitions as $from => $tos) {
                 foreach ($tos as $to) {
-                    StageTransition::withoutGlobalScopes()->create(['school_id' => $schoolId, 'from_key' => $from, 'to_key' => $to]);
+                    StageTransition::withoutGlobalScopes()->firstOrCreate(['school_id' => $schoolId, 'from_key' => $from, 'to_key' => $to]);
                 }
             }
         });

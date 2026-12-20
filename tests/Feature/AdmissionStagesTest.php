@@ -4,6 +4,7 @@ use App\Models\AdmissionStage;
 use App\Models\Application;
 use App\Models\Campus;
 use App\Models\Grade;
+use App\Models\StageTransition;
 use App\Services\AdmissionStages;
 use App\Support\Tenant;
 
@@ -106,4 +107,16 @@ it('keeps each school\'s stages separate', function () {
     $this->actingAs($this->admin)->withSession($this->session)->post('/settings/stages', $payload)->assertRedirect();
 
     expect(inSchool($this->other, fn () => AdmissionStages::labels()['Under Review']))->toBe('Under Review');
+});
+
+it('seeds stages even when a transition row already exists (concurrent first load)', function () {
+    // A parallel request may already have written one transition, while no stage row is there yet.
+    StageTransition::withoutGlobalScopes()->create([
+        'school_id' => $this->school->id, 'from_key' => 'Application Submitted', 'to_key' => 'Correction requested',
+    ]);
+
+    inSchool($this->school, function () {
+        expect(fn () => AdmissionStages::all())->not->toThrow(Exception::class);
+        expect(AdmissionStage::withoutGlobalScopes()->where('school_id', $this->school->id)->count())->toBeGreaterThan(0);
+    });
 });
