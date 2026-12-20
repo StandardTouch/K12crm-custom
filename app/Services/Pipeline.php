@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Application;
 use App\Models\ApplicationStatusHistory;
+use App\Services\Sis\Handoffs;
+use App\Services\Sis\Sis;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 
@@ -53,6 +55,11 @@ class Pipeline
             "Your application {$app->ref_no} is now at stage: {$to}.", 'stage:'.$app->id.':'.$to, $userId);
 
         Automation::fire('application.stage_changed', $app, ['event' => $to]);
+
+        // Phase 5 (SIS): an enrolled application joins the handoff queue. With SIS off nothing here runs.
+        if ($to === 'Enrolled' && Sis::enabled()) {
+            Handoffs::queue($app->refresh());
+        }
 
         return $app->refresh();
     }
