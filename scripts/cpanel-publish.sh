@@ -183,6 +183,9 @@ echo "Running database migrations..."
 
 "$PHP_BIN" artisan migrate --force
 
+# Creates or updates the StandardTouch super admin, only when SUPER_ADMIN_PASSWORD is set in .env.
+"$PHP_BIN" artisan platform:ensure-super-admin
+
 # --------------------------------------------------
 # 9. Rebuild Laravel caches
 # --------------------------------------------------
