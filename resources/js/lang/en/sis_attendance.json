@@ -1,0 +1,31 @@
+{
+    "sis_attendance": {
+        "index_title": "Attendance",
+        "index_all": "All registers for the school on this date.",
+        "index_mine": "Your registers for this date.",
+        "date": "Date",
+        "show": "Show",
+        "students_count": "{count} students",
+        "status": {
+            "submitted": "Submitted",
+            "open": "Open",
+            "not_taken": "Not taken"
+        },
+        "take": "Take register",
+        "view": "View",
+        "nothing": "No registers for you on this date.",
+        "back": "Back",
+        "count_line": "{present} of {total} present",
+        "read_only": "View only. This register is submitted and you cannot change it.",
+        "all_present": "All present",
+        "code_aria": "{name}: {code}. Tap to change.",
+        "minutes": "Minutes late",
+        "reason": "Reason",
+        "reason_placeholder": "Reason (optional)",
+        "roster_empty": "No students on this section yet.",
+        "summary": "Present {present} · Absent {absent} · Late {late} · Excused {excused}",
+        "save_draft": "Save",
+        "submit": "Submit register",
+        "late_no_minutes": "{count} late student(s) have no minutes. Submit anyway?"
+    }
+}

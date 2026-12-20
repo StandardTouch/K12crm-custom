@@ -1,19 +1,21 @@
 {
-    "title": "Platform: schools",
-    "subtitle": "Turn student information (SIS) on or off for each school. Turning it off hides SIS but removes no data.",
-    "link": "Platform",
-    "col_school": "School",
-    "col_country": "Country",
-    "col_group": "Group",
-    "col_sis": "SIS",
-    "col_enabled": "Enabled on",
-    "col_by": "Enabled by",
-    "on": "On",
-    "off": "Off",
-    "turn_on": "Turn on",
-    "turn_off": "Turn off",
-    "load_demo": "Load SIS demo data",
-    "demo_hint": "Demo data is for demo schools. Turn SIS on first.",
-    "none": "Not yet",
-    "demo": "Demo"
+    "sis_platform": {
+        "title": "Platform: schools",
+        "subtitle": "Turn student information (SIS) on or off for each school. Turning it off hides SIS but removes no data.",
+        "link": "Platform",
+        "col_school": "School",
+        "col_country": "Country",
+        "col_group": "Group",
+        "col_sis": "SIS",
+        "col_enabled": "Enabled on",
+        "col_by": "Enabled by",
+        "on": "On",
+        "off": "Off",
+        "turn_on": "Turn on",
+        "turn_off": "Turn off",
+        "load_demo": "Load SIS demo data",
+        "demo_hint": "Demo data is for demo schools. Turn SIS on first.",
+        "none": "Not yet",
+        "demo": "Demo"
+    }
 }
