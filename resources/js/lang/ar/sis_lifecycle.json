@@ -1,0 +1,47 @@
+{
+    "sis_lifecycle": {
+        "intro": "رقِّ هذا الطالب أو أبقِه أو انقله أو اسحبه أو خرّجه أو أرشفه. تبقى السجلات القديمة.",
+        "status": {
+            "active": "نشط",
+            "withdrawn": "مسحوب",
+            "transferred": "منقول",
+            "graduated": "متخرج",
+            "archived": "مؤرشف",
+            "none": "بلا حالة"
+        },
+        "type": {
+            "promote": "ترقية",
+            "retain": "إعادة الصف",
+            "transfer": "نقل",
+            "withdraw": "سحب",
+            "graduate": "تخرج",
+            "archive": "أرشفة",
+            "reactivate": "إعادة التفعيل"
+        },
+        "effective_on": "تاريخ السريان",
+        "out_of_school": "مغادرة المدرسة (وليس النقل إلى فرع آخر)",
+        "reason": "السبب",
+        "leaving_letter": "إصدار خطاب مغادرة",
+        "alumni_consent": "وافقت الأسرة على التواصل مع الخريجين",
+        "year": "السنة الدراسية",
+        "campus": "الفرع",
+        "grade": "الصف",
+        "section": "الشعبة",
+        "no_section": "لا توجد شعبة بعد",
+        "choose": "اختر",
+        "save": "حفظ الخطوة",
+        "cancel": "إلغاء",
+        "enrolments": "القيود",
+        "enrol_status": {
+            "pending": "معلّق",
+            "active": "نشط",
+            "withdrawn": "مسحوب",
+            "transferred": "منقول",
+            "graduated": "متخرج",
+            "completed": "مكتمل"
+        },
+        "no_enrolments": "لا توجد قيود بعد.",
+        "history": "سجل دورة الطالب",
+        "no_history": "لا توجد خطوات بعد."
+    }
+}
