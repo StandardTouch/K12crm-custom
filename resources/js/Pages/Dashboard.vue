@@ -9,6 +9,7 @@ const props = defineProps({ schoolName: String, kpis: Object, funnel: Array, sou
 
 const { t, te } = useI18n();
 const page = usePage();
+const can = computed(() => page.props.auth?.can ?? {});
 const money = (minor) => (minor / 10 ** (page.props.school?.decimals ?? 2)).toLocaleString(undefined, { maximumFractionDigits: 0 });
 const maxFunnel = computed(() => Math.max(1, ...props.funnel.map((f) => f.count)));
 const setupLeft = computed(() => props.setup.filter((s) => !s.done && !s.skipped));
@@ -25,12 +26,12 @@ const stageLbl = (v) => { const k = 'admissions.stages.' + String(v ?? '').toLow
                 <p class="text-sm text-muted">{{ $t('dashboard.overview') }}</p>
             </div>
             <div class="flex gap-2">
-                <Link href="/inquiries/new" class="btn-primary">{{ $t('dashboard.newInquiry') }}</Link>
-                <Link href="/pipeline" class="btn-ghost">{{ $t('dashboard.openPipeline') }}</Link>
+                <Link v-if="can['inquiries.create']" href="/inquiries/new" class="btn-primary">{{ $t('dashboard.newInquiry') }}</Link>
+                <Link v-if="can['applications.view']" href="/pipeline" class="btn-ghost">{{ $t('dashboard.openPipeline') }}</Link>
             </div>
         </div>
 
-        <div v-if="setupLeft.length" class="card flex flex-wrap items-center justify-between gap-3 border-brand-accent">
+        <div v-if="setupLeft.length && can['settings.view']" class="card flex flex-wrap items-center justify-between gap-3 border-brand-accent">
             <div>
                 <div class="font-semibold">{{ $t('dashboard.finishSetup') }}</div>
                 <div class="text-sm text-muted">{{ $t('dashboard.stepsLeft', { n: setupLeft.length }) }}</div>
