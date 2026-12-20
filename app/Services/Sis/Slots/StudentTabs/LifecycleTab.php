@@ -64,6 +64,7 @@ class LifecycleTab implements Slot
                     'campus' => $e->campus?->name,
                     'startsOn' => $e->starts_on?->toDateString(),
                     'endsOn' => $e->ends_on?->toDateString(),
+                    'authorityStatus' => $e->authority_status,
                 ])->values(),
             'years' => AcademicYear::whereIn('status', ['draft', 'active'])->orderBy('starts_on')->get(['id', 'name', 'status'])->values(),
             'campuses' => Campus::orderBy('name')->get(['id', 'name'])->values(),

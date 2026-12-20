@@ -114,7 +114,7 @@ function label(type) {
             <ul class="divide-y divide-line">
                 <li v-for="e in d.enrollments" :key="e.id" class="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm">
                     <span>{{ e.year }} · {{ e.grade }} · {{ e.campus }}</span>
-                    <span class="text-muted">{{ e.startsOn }}{{ e.endsOn ? ' to ' + e.endsOn : '' }} · {{ $t('sis_lifecycle.enrol_status.' + e.status) }}</span>
+                    <span class="text-muted">{{ e.startsOn }}{{ e.endsOn ? ' to ' + e.endsOn : '' }} · {{ $t('sis_lifecycle.enrol_status.' + e.status) }}<span v-if="e.authorityStatus"> · {{ $t('sis_lifecycle.authority') }}: {{ e.authorityStatus }}</span></span>
                 </li>
                 <li v-if="!d.enrollments?.length" class="px-4 py-3 text-sm text-muted">{{ $t('sis_lifecycle.no_enrolments') }}</li>
             </ul>

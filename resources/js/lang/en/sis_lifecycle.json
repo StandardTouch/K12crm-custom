@@ -42,6 +42,7 @@
         },
         "no_enrolments": "No enrolments yet.",
         "history": "Lifecycle history",
-        "no_history": "No steps yet."
+        "no_history": "No steps yet.",
+        "authority": "Authority"
     }
 }
