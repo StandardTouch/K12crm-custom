@@ -23,8 +23,20 @@ class AttendanceRegister extends Model
     protected $casts = [
         'date' => 'date',
         'submitted_at' => 'datetime',
+        'overdue_flagged_at' => 'datetime',
+        'version' => 'integer',
         'is_demo' => 'boolean',
     ];
+
+    public function classGroup(): BelongsTo
+    {
+        return $this->belongsTo(ClassGroup::class, 'class_group_id');
+    }
+
+    public function period(): BelongsTo
+    {
+        return $this->belongsTo(Period::class, 'period_id');
+    }
 
     public function section(): BelongsTo
     {

@@ -1,0 +1,81 @@
+{
+    "sis_notices": {
+        "title": "Notices",
+        "subtitle": "Messages to families, students and staff, by audience. Opt-outs are always respected.",
+        "family_workflows": "Family workflows",
+        "waiting_title": "Waiting for approval",
+        "approve": "Approve and send",
+        "compose": "New notice",
+        "title_label": "Title",
+        "when": "Send at (optional)",
+        "body_en": "Message (English)",
+        "body_ar": "Message (Arabic)",
+        "audience": "Who is it for",
+        "audience_types": {
+            "school": "Whole school",
+            "campus": "Campus",
+            "grade": "Grade",
+            "section": "Section",
+            "class_group": "Class group",
+            "students": "Named students"
+        },
+        "no_options": "Nothing to choose here yet.",
+        "recipients": "Send to",
+        "recipient_types": {
+            "guardians": "Families (guardians)",
+            "students": "Students (portal)",
+            "staff": "Staff (email)"
+        },
+        "channels": "How",
+        "channel_types": {
+            "portal": "Portal",
+            "email": "Email",
+            "sms": "SMS",
+            "whatsapp": "WhatsApp"
+        },
+        "approval_on": "Approval is on. A second person with send rights must approve this before it goes out.",
+        "schedule": "Schedule",
+        "send": "Send",
+        "save_draft": "Save as draft",
+        "history": "Notices",
+        "deliveries": "{count} sent",
+        "status": {
+            "draft": "Draft",
+            "pending_approval": "Waiting for approval",
+            "scheduled": "Scheduled",
+            "sending": "Sending",
+            "sent": "Sent",
+            "rejected": "Rejected"
+        },
+        "none": "No notices yet.",
+        "settings_title": "Alerts and approval",
+        "settings_text": "Who checks notices before they go out, and the same-day absence alerts to families.",
+        "require_approval": "Notices need approval before they go out",
+        "absence_on": "Send absence alerts to families",
+        "absence_time": "Alert time (school time)",
+        "late_on": "Also send late arrival alerts",
+        "save": "Save",
+        "back": "Back to notices",
+        "approved_by": "Approved by {name}",
+        "delivery_history": "Delivery history",
+        "none_sent": "Nothing has gone out yet.",
+        "to": "To",
+        "for_student": "For",
+        "channel": "Channel",
+        "status_label": "Status",
+        "read": "Read",
+        "at": "At",
+        "delivery_status": {
+            "sent": "Sent",
+            "portal": "On portal",
+            "failed": "Failed",
+            "skipped_opt_out": "Opted out",
+            "skipped_no_contact": "No contact on file",
+            "queued": "Queued"
+        },
+        "section_title": "School notices",
+        "new_count": "{count} new",
+        "unread": "Unread",
+        "parent_none": "No notices for this child yet."
+    }
+}
