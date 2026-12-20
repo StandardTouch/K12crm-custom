@@ -1,0 +1,21 @@
+{
+    "section": "Student information",
+    "home": "Home",
+    "students": "Students",
+    "handoff": "Handoff",
+    "attendance": "Attendance",
+    "timetable": "Timetable",
+    "gradebook": "Gradebook",
+    "reports": "Reports",
+    "notices": "Notices",
+    "safety": "Safety",
+    "wellbeing": "Wellbeing",
+    "exams": "Exams",
+    "rollover": "Rollover",
+    "registrar": "Registrar",
+    "import": "Import",
+    "leadership": "Leadership",
+    "bookings": "Bookings",
+    "sync": "Sync",
+    "setup": "Setup"
+}

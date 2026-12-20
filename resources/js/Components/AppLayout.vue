@@ -13,6 +13,13 @@ const dir = computed(() => page.props.dir);
 const showAi = ref(false);
 const showThemes = ref(false);
 const logoUrl = computed(() => (school.value?.logo ? school.value.logo : null));
+const sisNav = computed(() => (page.props.sis?.enabled ? page.props.sis?.nav ?? [] : []));
+const isSuperAdmin = computed(() => !!page.props.auth?.user?.is_super_admin);
+// Only one SIS entry is highlighted: the longest href that the current page sits under (so /sis is not lit on /sis/setup).
+const activeSisHref = computed(() => {
+    const hits = sisNav.value.map((i) => i.href).filter((h) => page.url === h || page.url.startsWith(h + '/') || page.url.startsWith(h + '?'));
+    return hits.sort((a, b) => b.length - a.length)[0] ?? null;
+});
 
 const themeVars = computed(() => {
     const c = school.value?.themeColors ?? {};
@@ -76,6 +83,18 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                 >
                     {{ item.label }}
                 </Link>
+                <template v-if="sisNav.length">
+                    <div class="whitespace-nowrap px-3 pt-3 text-xs font-semibold uppercase tracking-wide text-white/50 lg:pt-4">{{ t('sis_nav.section') }}</div>
+                    <Link
+                        v-for="item in sisNav"
+                        :key="item.href"
+                        :href="item.href"
+                        class="whitespace-nowrap rounded-lg px-3 py-2 text-sm"
+                        :class="item.href === activeSisHref ? 'bg-white/15 font-semibold text-white shadow-inner' : 'text-white/75 hover:bg-white/10'"
+                    >
+                        {{ t(item.label) }}
+                    </Link>
+                </template>
             </nav>
             <div class="mt-auto hidden px-5 py-4 text-xs text-white/50 lg:block">{{ $t('common.poweredBy') }}</div>
         </aside>
@@ -89,6 +108,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                     <span v-if="page.props.demo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <Link v-if="isSuperAdmin" href="/platform/schools" class="btn-ghost">{{ t('sis_platform.link') }}</Link>
                     <button class="btn-ghost" @click="showThemes = !showThemes">{{ $t('common.themes') }}</button>
                     <button class="btn-accent" @click="showAi = true">{{ $t('common.aiAssistant') }}</button>
                     <button class="btn-ghost" @click="setLocale">{{ $t('common.language') }}</button>
