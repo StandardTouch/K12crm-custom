@@ -15,7 +15,8 @@ use App\Services\Sis\Sis;
 
 /**
  * Demo for the registrar, lifecycle and import (order 70, after the students and sections). Idempotent.
- *  - a draft year 2027-28 and a draft rollover preview from the current year into it
+ *  - a rollover preview from the current year into a draft next year, only when the school already has that year
+    (the demo does not add academic years: the foundation demo loads exactly one)
  *  - one authority submission that was rejected, so the reconciliation can be tried
  *  - one sample import batch with a row that imported and a row that needs fixing
  */
@@ -34,12 +35,8 @@ class RegistrarDemo implements SisDemoPart
             return;
         }
 
-        $next = AcademicYear::firstOrCreate(
-            ['name' => '2027-2028'],
-            ['school_id' => $school->id, 'starts_on' => '2027-09-01', 'ends_on' => '2028-06-30', 'status' => 'draft', 'is_demo' => true]
-        );
-
-        if (! RolloverRun::where('from_year_id', $current->id)->where('to_year_id', $next->id)->exists()) {
+        $next = AcademicYear::where('name', '2027-2028')->first();
+        if ($next && ! RolloverRun::where('from_year_id', $current->id)->where('to_year_id', $next->id)->exists()) {
             Rollover::preview($current, $next);
         }
 
