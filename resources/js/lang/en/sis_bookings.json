@@ -1,0 +1,37 @@
+{
+    "sis_bookings": {
+        "title": "Bookings",
+        "text": "Book rooms and equipment for the week. Lessons in a linked room show as busy.",
+        "resource": "Room or equipment",
+        "kinds": {
+            "room": "Room",
+            "equipment": "Equipment"
+        },
+        "previous": "Previous week",
+        "next": "Next week",
+        "week_of": "Week of {date}",
+        "no_resources": "No rooms or equipment yet. Ask an administrator to add them below.",
+        "booked": "Booked",
+        "cancel": "Cancel booking",
+        "free": "Free",
+        "new_booking": "New booking",
+        "date": "Date",
+        "period": "Lesson period",
+        "pick_period": "Choose a period",
+        "use_times": "Use times instead",
+        "from": "From",
+        "to": "To",
+        "purpose": "Purpose",
+        "book": "Book",
+        "manage": "Rooms and equipment",
+        "name": "Name",
+        "campus": "Campus",
+        "kind": "Kind",
+        "linked_room": "Linked timetable room",
+        "no_link": "Not linked",
+        "capacity": "Capacity",
+        "add_resource": "Add resource",
+        "deactivate": "Deactivate",
+        "activate": "Activate"
+    }
+}
