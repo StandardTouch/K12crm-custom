@@ -8,6 +8,7 @@ use App\Models\Sis\GradingPeriod;
 use App\Models\Sis\ReportCard;
 use App\Models\Student;
 use App\Models\Section;
+use App\Services\Sis\CommentDrafts;
 use App\Services\Sis\Gradebook;
 use App\Services\Sis\ReportCards;
 use App\Services\Sis\Sis;
@@ -15,6 +16,7 @@ use App\Services\Sis\SisAudit;
 use App\Services\Sis\SisPolicy;
 use App\Models\Sis\ReportComment;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -216,6 +218,27 @@ class ReportsController extends Controller
         ReportCards::saveComment($card, $group, $data, auth('web')->user());
 
         return $this->ok(__('sis_reports.comment_saved'));
+    }
+
+    /** A suggested comment for one subject or the homeroom. Returned as JSON; nothing is saved until staff save it. */
+    public function commentDraft(Request $request)
+    {
+        $this->must('sis_reports.edit');
+        $card = ReportCard::with('student', 'period')->findOrFail($request->route('card'));
+        $this->visibleOrFail($card->student);
+        if ($card->isLocked()) {
+            throw ValidationException::withMessages(['status' => __('sis_reports.error_locked')]);
+        }
+        $data = $request->validate(['class_group_id' => ['nullable', 'integer']]);
+        $group = null;
+        if (! empty($data['class_group_id'])) {
+            $group = ClassGroup::with('course.subject:id,name_en')->findOrFail($data['class_group_id']);
+            if (! Gradebook::canGrade(auth('web')->user(), $group)) {
+                throw new \App\Exceptions\NoAccess('sis_reports.edit');
+            }
+        }
+
+        return response()->json(CommentDrafts::draft($card, $group, auth('web')->user()));
     }
 
     public function revise(Request $request)

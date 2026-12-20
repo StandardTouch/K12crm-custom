@@ -227,12 +227,12 @@ it('sends a school-prefixed year update to the right school', function () {
 
 it('shows only the nav entries whose route exists and whose permission the user holds', function () {
     $a = sisSchool('alpha', true);
-    // Students and attendance routes exist from slice S1, and a Teacher holds both permissions. Timetable does not exist yet.
+    // Students, attendance (S1), gradebook and reports (lane C) exist, and a Teacher holds their permissions. Timetable does not exist yet.
     $teacher = staffIn($a, 'Teacher');
     $this->actingAs($teacher)->withSession(['school_id' => $a->id])->get('/sis')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sis.enabled', true)
-            ->has('sis.nav', 3)
+            ->has('sis.nav', 5)
             ->where('sis.nav.0.label', 'sis_nav.home')
             ->where('sis.nav.1.label', 'sis_nav.students')
             ->where('sis.nav.1.href', '/sis/students')

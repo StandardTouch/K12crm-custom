@@ -49,4 +49,5 @@ return [
     'error_checks' => 'Fix the blocking checks first: marks, homeroom comment and pending corrections.',
     'error_locked' => 'Approved and published cards cannot be changed. Start a revision first.',
     'template_saved' => 'Report template saved.',
+    'ai_off' => 'Comment suggestions are switched off for this school.',
 ];

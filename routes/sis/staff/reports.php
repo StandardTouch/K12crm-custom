@@ -11,6 +11,7 @@ Route::post('/reports/generate', [ReportsController::class, 'generate'])->name('
 Route::post('/reports/transition', [ReportsController::class, 'transition'])->name('reports.transition');
 Route::get('/reports/cards/{card}', [ReportsController::class, 'card'])->name('reports.card');
 Route::patch('/reports/cards/{card}/comments', [ReportsController::class, 'saveComment'])->name('reports.comments');
+Route::post('/reports/cards/{card}/comment-draft', [ReportsController::class, 'commentDraft'])->name('reports.comment_draft');
 Route::post('/reports/cards/{card}/revision', [ReportsController::class, 'revise'])->name('reports.revision');
 Route::get('/reports/cards/{card}/pdf', [ReportsController::class, 'pdf'])->name('reports.pdf');
 Route::post('/reports/documents/transcript/{student}', [DocumentsController::class, 'transcript'])->name('reports.documents.transcript');

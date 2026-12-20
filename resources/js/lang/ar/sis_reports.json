@@ -68,6 +68,9 @@
         "tab_reports": "التقارير",
         "parent_empty": "لا توجد تقارير أو وثائق منشورة بعد.",
         "card_for": "بطاقة تقرير، {period}",
-        "download": "تنزيل"
+        "download": "تنزيل",
+        "suggest_for": "اقترح تعليقا لمادة {subject}",
+        "suggest_homeroom": "اقترح تعليق معلم الصف",
+        "ai_failed": "تعذر إنشاء الاقتراح. اكتب التعليق بنفسك."
     }
 }

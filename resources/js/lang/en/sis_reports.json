@@ -68,6 +68,9 @@
         "tab_reports": "Reports",
         "parent_empty": "No published reports or documents yet.",
         "card_for": "Report card, {period}",
-        "download": "Download"
+        "download": "Download",
+        "suggest_for": "Suggest for {subject}",
+        "suggest_homeroom": "Suggest homeroom comment",
+        "ai_failed": "The suggestion could not be made. Write the comment yourself."
     }
 }

@@ -3,6 +3,9 @@ import AppLayout from '../../../Components/AppLayout.vue';
 import StatusChip from '../../../Components/Sis/StatusChip.vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 const props = defineProps({ card: Object, can: Object, ai: Object });
 const page = usePage();
@@ -30,6 +33,23 @@ function saveHome() {
 }
 function saveSubject(id) {
     router.patch(`${base.value}/reports/cards/${props.card.id}/comments`, { class_group_id: id, body_en: subjects[id].en, body_ar: subjects[id].ar }, { preserveScroll: true });
+}
+// Asks for a suggestion. Fills the boxes only; staff edit and save.
+async function suggest(groupId, target) {
+    busy.value = true;
+    try {
+        const { data } = await window.axios.post(`${base.value}/reports/cards/${props.card.id}/comment-draft`, { class_group_id: groupId });
+        if (groupId) {
+            subjects[groupId] = { en: data.en, ar: data.ar };
+        } else {
+            home.en = data.en;
+            home.ar = data.ar;
+        }
+    } catch (e) {
+        window.alert(e?.response?.data?.errors ? Object.values(e.response.data.errors).flat().join(' ') : t('sis_reports.ai_failed'));
+    } finally {
+        busy.value = false;
+    }
 }
 function move(to) {
     router.post(`${base.value}/reports/transition`, { ids: [props.card.id], to, note: note.value || null }, { preserveScroll: true });
@@ -72,7 +92,12 @@ function revise() {
                     </label>
                     <button v-if="can.comment && s.canComment" class="btn-secondary w-fit" type="button" @click="saveSubject(s.id)">{{ $t('sis_reports.save_comment') }}</button>
                 </div>
-                <div v-if="ai.enabled && can.comment" class="text-xs text-muted">{{ $t('sis_reports.ai_hint') }}</div>
+                <div v-if="ai.enabled && can.comment" class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                    <span>{{ $t('sis_reports.ai_hint') }}</span>
+                    <template v-for="s in card.subjects" :key="'ai' + s.id">
+                        <button v-if="s.canComment" class="btn-secondary" type="button" :disabled="busy" @click="suggest(s.id)">{{ $t('sis_reports.suggest_for', { subject: s.name }) }}</button>
+                    </template>
+                </div>
             </section>
 
             <section class="space-y-3 rounded-lg border border-line bg-white p-4">
@@ -95,7 +120,10 @@ function revise() {
                         <option value="needs_improvement">{{ $t('sis_reports.effort_needs_improvement') }}</option>
                     </select>
                 </label>
-                <button v-if="can.comment" class="btn-primary" type="button" :disabled="busy" @click="saveHome">{{ $t('sis_reports.save_comment') }}</button>
+                <div class="flex flex-wrap gap-2">
+                    <button v-if="can.comment" class="btn-primary" type="button" :disabled="busy" @click="saveHome">{{ $t('sis_reports.save_comment') }}</button>
+                    <button v-if="ai.enabled && can.comment" class="btn-secondary" type="button" :disabled="busy" @click="suggest(null)">{{ $t('sis_reports.suggest_homeroom') }}</button>
+                </div>
             </section>
 
             <section class="flex flex-wrap items-end gap-2 rounded-lg border border-line bg-white p-4">
