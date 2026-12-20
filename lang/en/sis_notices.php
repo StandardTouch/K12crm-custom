@@ -9,4 +9,5 @@ return [
     'flash_draft' => 'Saved as a draft.',
     'flash_approved' => 'Approved and sent.',
     'flash_settings' => 'Saved.',
+    'section_title' => 'School notices',
 ];

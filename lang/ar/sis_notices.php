@@ -9,4 +9,5 @@ return [
     'flash_draft' => 'تم الحفظ كمسودة.',
     'flash_approved' => 'تمت الموافقة والإرسال.',
     'flash_settings' => 'تم الحفظ.',
+    'section_title' => 'إشعارات المدرسة',
 ];
