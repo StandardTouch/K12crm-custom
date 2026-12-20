@@ -1,0 +1,30 @@
+{
+    "sis_portal": {
+        "title": "Student portal",
+        "school": "School",
+        "username": "Student number",
+        "password": "Password",
+        "sign_in": "Sign in",
+        "sign_out": "Sign out",
+        "hello": "Hello, :name",
+        "today_classes": "Today",
+        "no_timetable": "No timetable for today yet.",
+        "grades": "Published grades",
+        "no_grades": "No published grades yet.",
+        "attendance": "Attendance this term",
+        "present": "Present",
+        "absent": "Absent",
+        "no_attendance": "No attendance marked yet.",
+        "class_info": "Grade and class",
+        "staff_title": "Student portal login",
+        "staff_text": "The student signs in with their student number and a password you give them.",
+        "state_none": "No login yet.",
+        "state_on": "On",
+        "state_off": "Off",
+        "last_login": "last signed in",
+        "not_eligible_note": "This student's grade is below the portal minimum set by the school.",
+        "turn_on": "Turn on login",
+        "reset": "Reset password",
+        "turn_off": "Turn off login"
+    }
+}

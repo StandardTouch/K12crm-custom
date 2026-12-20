@@ -21,4 +21,5 @@ return [
     'tab_family' => 'الأسرة',
     'tab_safety' => 'السلامة',
     'tab_wellbeing' => 'الرفاه',
+    'widget_my_day' => 'يومي',
 ];

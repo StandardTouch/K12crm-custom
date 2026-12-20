@@ -130,6 +130,14 @@
         "custom_title": "Additional information",
         "saved": "Saved.",
         "photo_title": "Photo",
-        "upload_photo": "Upload photo"
+        "upload_photo": "Upload photo",
+        "my_classes": "My classes today",
+        "register_due": "Register due",
+        "register_done": "Register submitted",
+        "no_classes_today": "No classes assigned to you today.",
+        "alerts_in_my_classes": "Alerts in my classes",
+        "no_alerts_my_classes": "No alerts for your students today.",
+        "birthdays": "Birthdays today",
+        "widget_my_day": "My day"
     }
 }

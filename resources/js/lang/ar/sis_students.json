@@ -130,6 +130,14 @@
         "custom_title": "معلومات إضافية",
         "saved": "تم الحفظ.",
         "photo_title": "الصورة",
-        "upload_photo": "رفع الصورة"
+        "upload_photo": "رفع الصورة",
+        "my_classes": "صفوفي اليوم",
+        "register_due": "السجل مطلوب",
+        "register_done": "تم تسجيل الحضور",
+        "no_classes_today": "لا توجد صفوف مخصصة لك اليوم.",
+        "alerts_in_my_classes": "تنبيهات في صفوفي",
+        "no_alerts_my_classes": "لا توجد تنبيهات لطلابك اليوم.",
+        "birthdays": "أعياد الميلاد اليوم",
+        "widget_my_day": "يومي"
     }
 }

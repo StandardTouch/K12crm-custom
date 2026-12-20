@@ -31,19 +31,26 @@ class Safety
 
     public const CONTACT_TYPES = ['medical', 'safeguarding', 'fire', 'general'];
 
+    /** The visible_to levels this viewer may see. */
+    public static function levelsFor(User $viewer): array
+    {
+        if ($viewer->can('sis_clinic.view')) {
+            return self::VISIBLE_TO;
+        }
+        $levels = ['all_staff'];
+        if (SisPolicy::seesWholeSchool($viewer) || self::teaches($viewer)) {
+            $levels[] = 'teachers';
+        }
+
+        return $levels;
+    }
+
     /** Alerts this viewer may see for a student. */
     public static function alertsFor(User $viewer, Student $student): Collection
     {
         Sis::assertEnabled();
-        $levels = ['all_staff'];
-        $nurse = (bool) $viewer->can('sis_clinic.view');
-        if ($nurse) {
-            $levels = self::VISIBLE_TO;
-        } elseif (SisPolicy::seesWholeSchool($viewer) || self::teaches($viewer)) {
-            $levels[] = 'teachers';
-        }
 
-        return MedicalAlert::where('student_id', $student->id)->where('active', true)->whereIn('visible_to', $levels)
+        return MedicalAlert::where('student_id', $student->id)->where('active', true)->whereIn('visible_to', self::levelsFor($viewer))
             ->orderByRaw("CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END")
             ->orderBy('id')->get();
     }

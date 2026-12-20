@@ -60,7 +60,7 @@ class Tenant
             return null;
         }
 
-        // Staff first, then parents. Each guard is checked separately, so a parent
+        // Staff first, then parents, then student accounts. Each guard is checked separately, so a parent
         // session never decides the school for a staff request.
         $user = auth('web')->user();
         if ($user) {
@@ -73,6 +73,12 @@ class Tenant
         $guardian = auth('parent')->user();
         if ($guardian) {
             return School::find($guardian->school_id);
+        }
+
+        // Student portal accounts (SIS) carry their own school.
+        $student = auth('student')->user();
+        if ($student) {
+            return School::find($student->school_id);
         }
 
         return null;

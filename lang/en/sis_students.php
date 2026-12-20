@@ -21,4 +21,5 @@ return [
     'tab_family' => 'Family',
     'tab_safety' => 'Safety',
     'tab_wellbeing' => 'Wellbeing',
+    'widget_my_day' => 'My day',
 ];

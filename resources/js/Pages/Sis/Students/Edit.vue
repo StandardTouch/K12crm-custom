@@ -1,10 +1,10 @@
 <script setup>
 import AppLayout from '../../../Components/AppLayout.vue';
-import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 // The student master record: identity, IDs for the school's country, legacy IDs, custom fields and photo.
-const props = defineProps({ student: Object, country: String, idTypes: Array, customFields: Array, documentTypes: Array });
+const props = defineProps({ student: Object, country: String, idTypes: Array, customFields: Array, documentTypes: Array, portal: Object });
 const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
 
@@ -129,6 +129,23 @@ function uploadPhoto() {
                 <span v-if="form.recentlySuccessful" class="text-sm text-muted">{{ $t('sis_students.saved') }}</span>
             </div>
         </form>
+
+        <section class="card space-y-3">
+            <h2 class="font-semibold">{{ $t('sis_portal.staff_title') }}</h2>
+            <p class="text-sm text-muted">{{ $t('sis_portal.staff_text') }}</p>
+            <div class="text-sm">
+                <span v-if="!portal.exists">{{ $t('sis_portal.state_none') }}</span>
+                <span v-else-if="portal.enabled">{{ $t('sis_portal.state_on') }} · <span dir="ltr" class="font-mono">{{ portal.username }}</span>
+                    <span v-if="portal.lastLoginAt" class="text-muted"> · {{ $t('sis_portal.last_login') }} <span dir="ltr">{{ portal.lastLoginAt }}</span></span></span>
+                <span v-else>{{ $t('sis_portal.state_off') }}</span>
+            </div>
+            <p v-if="!portal.eligible" class="text-sm text-muted">{{ $t('sis_portal.not_eligible_note') }}</p>
+            <div class="flex flex-wrap gap-2">
+                <button v-if="!portal.enabled && portal.eligible" type="button" class="btn-primary" @click="router.post(`${base}/students/${student.id}/portal/enable`, {}, { preserveScroll: true })">{{ $t('sis_portal.turn_on') }}</button>
+                <button v-if="portal.enabled" type="button" class="btn-ghost" @click="router.post(`${base}/students/${student.id}/portal/reset`, {}, { preserveScroll: true })">{{ $t('sis_portal.reset') }}</button>
+                <button v-if="portal.enabled" type="button" class="btn-ghost" @click="router.post(`${base}/students/${student.id}/portal/disable`, {}, { preserveScroll: true })">{{ $t('sis_portal.turn_off') }}</button>
+            </div>
+        </section>
 
         <section class="card space-y-3">
             <h2 class="font-semibold">{{ $t('sis_students.photo_title') }}</h2>

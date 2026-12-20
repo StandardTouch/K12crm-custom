@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Services\Sis\CountryRules;
 use App\Services\Sis\SisPolicy;
 use App\Services\Sis\SisRuleException;
+use App\Services\Sis\StudentPortal;
 use App\Services\Sis\StudentProfile;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -49,7 +50,23 @@ class StudentProfileController extends Controller
             'idTypes' => CountryRules::idTypes($country),
             'customFields' => StudentProfile::customFields($school),
             'documentTypes' => DocumentType::orderBy('name')->get(['id', 'name']),
+            'portal' => self::portalState($student, $school),
         ]);
+    }
+
+    /** Student portal login state for the profile: whether a login exists, is on, and whether the grade allows one. */
+    private static function portalState(Student $student, ?\App\Models\School $school): array
+    {
+        $account = \App\Models\Sis\StudentAccount::where('student_id', $student->id)->first();
+
+        return [
+            'exists' => (bool) $account,
+            'enabled' => (bool) $account?->enabled,
+            'username' => $account?->username,
+            'lastLoginAt' => $account?->last_login_at?->format('Y-m-d H:i'),
+            'eligible' => StudentPortal::eligible($student),
+            'minGradeSort' => StudentPortal::minGradeSort($school),
+        ];
     }
 
     public function update(Request $request)
