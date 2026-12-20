@@ -20,4 +20,5 @@ return [
     'audit_system' => 'النظام',
     'tab_family' => 'الأسرة',
     'tab_safety' => 'السلامة',
+    'tab_wellbeing' => 'الرفاه',
 ];

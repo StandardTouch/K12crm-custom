@@ -97,7 +97,8 @@ class SisPolicy
 
     /**
      * Whole-school staff: registrars and admins (sis_students.edit), view-all attendance, sensitive view, principals,
-     * and the nurse (sis_clinic.view), who needs every student's medical record.
+     * the nurse (sis_clinic.view), counsellors (sis_support.view) and safeguarding staff (sis_safeguarding.view). The last
+     * three need every student for referrals and cases. Teachers are not whole-school.
      */
     public static function seesWholeSchool(User $user): bool
     {
@@ -105,6 +106,8 @@ class SisPolicy
             || $user->can('sis_attendance.view_all')
             || $user->can('sis_students.view_sensitive')
             || $user->can('sis_clinic.view')
+            || $user->can('sis_support.view')
+            || $user->can('sis_safeguarding.view')
             || $user->hasRole('Principal');
     }
 
