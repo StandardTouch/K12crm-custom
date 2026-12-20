@@ -178,12 +178,12 @@ All 13 scenarios from spec section 9, mapped: on/off schools (S0), old CRM schoo
 
 See the questions posted in the thread. Defaults in use until answered:
 
-1. Switch flipped by a new platform admin (StandardTouch) on `/platform/schools`.
-2. Build Must-have + Important + Good-to-have; add-ons only A09 and A11.
+1. **Confirmed:** a StandardTouch super admin (the SaaS operator) switches SIS on per school on `/platform/schools`.
+2. **Confirmed:** SIS-01 to SIS-42 all in scope. Add-ons: A09 and A11 by default, others pending Hamzah.
 3. Pilot market: Dubai (Al-Basma demo), with all country profiles built as export-only.
 4. Grading: percentage, letter, standards and early-years rubric; British and American layouts first.
 5. Attendance: daily for KG/primary, per period for secondary, campus setting.
-6. One bilingual report card template per curriculum, editable sections.
+6. **Confirmed:** no client samples, so one default bilingual template per curriculum, editable sections.
 7. Fees from CRM finance, ERPNext read-only where connected.
 8. Student portal from Grade 6, school can change it.
 9. Teachers are normal staff users with new roles.
@@ -197,7 +197,7 @@ See the questions posted in the thread. Defaults in use until answered:
 17. Roles Nurse, Counsellor and Safeguarding lead get the restricted records.
 18. Retention: keep records 7 years after leaving, archive not delete.
 19. Mobile: PWA, no native apps.
-20. Merge each piece to main (SIS off for real schools), deploy as usual.
+20. **Confirmed:** all SIS work goes straight to main (SIS off for real schools), deploy as usual.
 21. Swarm of up to five Haiku agents after S0/S1.
 22. SIS demo data for Al-Basma and Tarbiyah, as a section in the demo installer.
 23. LMS: OneRoster CSV export only, no live connector.
