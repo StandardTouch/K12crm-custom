@@ -21,7 +21,7 @@ function apply() {
             <h1 class="text-2xl font-bold">{{ $t('inquiries.title') }}</h1>
             <div class="flex flex-wrap gap-2">
                 <Link v-if="can['inquiries.merge']" href="/inquiries/duplicates" class="btn-ghost">{{ $t('duplicates.title') }}</Link>
-                <Link href="/inquiries/new" class="btn-primary">{{ $t('inquiries.new') }}</Link>
+                <Link v-if="can['inquiries.create']" href="/inquiries/new" class="btn-primary">{{ $t('inquiries.new') }}</Link>
             </div>
         </div>
 
