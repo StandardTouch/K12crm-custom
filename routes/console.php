@@ -52,3 +52,8 @@ Schedule::command('reports:send')->everyFifteenMinutes()->name('report-schedules
 Schedule::command('calendar:sync')->everyFifteenMinutes()->name('calendar-sync');
 Schedule::command('forecast:snapshot')->dailyAt('01:30')->name('forecast-snapshot');
 Schedule::command('forecast:backtest')->dailyAt('02:00')->name('forecast-backtest');
+
+// Phase 5 (SIS) scheduled jobs: routes/sis/schedule/*.php. Each job only processes schools with SIS on.
+foreach (glob(base_path('routes/sis/schedule/*.php')) as $f) {
+    require $f;
+}

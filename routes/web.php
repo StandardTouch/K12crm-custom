@@ -72,7 +72,10 @@ use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\ReportBuilderController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
+use App\Http\Middleware\EnsureSisEnabled;
+use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\SetPublicSchool;
+use App\Http\Controllers\Platform\SchoolsController as PlatformSchoolsController;
 use App\Models\Appointment;
 use App\Models\Application;
 use App\Models\Document;
@@ -112,6 +115,14 @@ Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function 
     Route::post('/hooks/voice-agent', [VoiceAgentController::class, 'webhook']);
 });
 
+// Phase 5 (SIS) route files: routes/sis/{staff,parent,student}/*.php, loaded in sorted order.
+$sisRouteFiles = function (string $area): array {
+    $files = glob(base_path("routes/sis/$area/*.php")) ?: [];
+    sort($files);
+
+    return $files;
+};
+
 // Parent portal login. Guard: parent.
 Route::get('/parent/login', [AuthController::class, 'showParentLogin'])->name('parent.login');
 Route::post('/parent/login', [AuthController::class, 'parentLogin']);
@@ -121,7 +132,7 @@ Route::post('/parent/forgot', [ParentRecoveryController::class, 'forgot']);
 Route::get('/parent/reset/{token}', [ParentRecoveryController::class, 'showReset']);
 Route::post('/parent/reset', [ParentRecoveryController::class, 'reset']);
 
-Route::middleware('auth:parent')->prefix('parent')->group(function () {
+Route::middleware('auth:parent')->prefix('parent')->group(function () use ($sisRouteFiles) {
     Route::get('/', [ParentController::class, 'dashboard']);
     Route::get('/children/{student}/apply', [ParentController::class, 'newApplication']);
     Route::post('/children/{student}/draft', [ParentController::class, 'saveDraft']);
@@ -146,11 +157,29 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () {
     Route::post('/tickets', [SupportTicketParentController::class, 'store']);
     Route::post('/tickets/{ticket}/reply', [SupportTicketParentController::class, 'reply']);
     Route::post('/tickets/{ticket}/survey', [SupportTicketParentController::class, 'survey']);
+
+    // SIS parent pages: routes/sis/parent/*.php, under /parent/sis, named parent.sis.*
+    foreach ($sisRouteFiles('parent') as $file) {
+        Route::prefix('sis')->name('parent.sis.')->middleware(EnsureSisEnabled::class)->group($file);
+    }
+});
+
+// SIS student pages (portal guard comes in a later lane): routes/sis/student/*.php, under /student, named student.*
+foreach ($sisRouteFiles('student') as $file) {
+    Route::prefix('student')->name('student.')->group($file);
+}
+
+// StandardTouch platform admin (SaaS operator). Not under any school prefix. Super admin flag only.
+Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->group(function () {
+    Route::get('/schools', [PlatformSchoolsController::class, 'index'])->name('platform.schools.index');
+    Route::post('/schools/{schoolId}/sis', [PlatformSchoolsController::class, 'toggle'])->name('platform.schools.sis');
+    Route::post('/schools/{schoolId}/sis-demo', [PlatformSchoolsController::class, 'loadDemo'])->name('platform.schools.demo');
 });
 
 // Staff app. Each page is served twice: at the root (school from the session, used by the
 // app's own links) and under /s/{school} (school from the URL, which also sets the session school).
-$staffApp = function () {
+// The closure runs for both mounts. $plain is true only for the root mount, so route names are registered once.
+$staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/', DashboardController::class);
 
     Route::get('/setup', fn () => redirect('/settings'));
@@ -388,6 +417,12 @@ $staffApp = function () {
     Route::post('/saved-replies', [SavedReplyController::class, 'store']);
     Route::delete('/saved-replies/{reply}', [SavedReplyController::class, 'destroy']);
     Route::get('/voice-ai', [ShellController::class, 'voiceAi']);
+
+    // SIS staff pages: routes/sis/staff/*.php, under /sis and gated by EnsureSisEnabled.
+    // The second mount gets its own name prefix, so every sis.* name is registered by one mount only.
+    foreach ($sisRouteFiles('staff') as $file) {
+        Route::prefix('sis')->middleware(EnsureSisEnabled::class)->name($plain ? 'sis.' : 'sis.scoped.')->group($file);
+    }
 };
 
 Route::middleware(['auth:web'])->group(function () use ($staffApp) {
@@ -396,5 +431,5 @@ Route::middleware(['auth:web'])->group(function () use ($staffApp) {
     Route::post('/switch-school/{school}', [AuthController::class, 'switchSchool']);
     $staffApp();
 
-    Route::prefix('s/{school}')->group($staffApp);
+    Route::prefix('s/{school}')->group(fn () => $staffApp(false));
 });
