@@ -127,6 +127,9 @@ class StudentPortal
             'timetable' => self::timetableToday($student, $today),
             'grades' => self::publishedGrades($student),
             'attendance' => self::attendanceThisTerm($student, $year?->starts_on, $today),
+            'portfolio' => Portfolio::forStudent($student)->map(fn ($item) => [
+                'id' => $item->id, 'title' => $item->title, 'status' => $item->status,
+            ])->values()->all(),
         ];
     }
 

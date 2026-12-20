@@ -1,0 +1,96 @@
+{
+    "sis_engagement": {
+        "title": "Engagement",
+        "search": "Search students",
+        "no_students": "No students found",
+        "pick_student": "Pick a student to see their records.",
+        "open_page": "Open engagement page",
+        "section_journal": "Family journal",
+        "tab_achievements": "Achievements",
+        "widget_houses": "House points",
+        "tabs": {
+            "journal": "Journal",
+            "portfolio": "Portfolio",
+            "houses": "Houses",
+            "achievements": "Achievements",
+            "ids": "Digital IDs"
+        },
+        "journal": {
+            "title": "Family journal",
+            "empty": "No entries yet.",
+            "observed_on": "Date observed",
+            "milestone": "Milestone (optional)",
+            "observation": "Observation",
+            "photo": "Photo (optional)",
+            "save": "Save entry",
+            "approve": "Approve",
+            "status": {
+                "draft": "Waiting approval",
+                "approved": "Approved"
+            }
+        },
+        "portfolio": {
+            "title": "Portfolio",
+            "empty": "No portfolio items yet.",
+            "approve": "Approve",
+            "add": "Add to my portfolio",
+            "title_field": "Title of the work",
+            "reflection": "What did you learn? (optional)",
+            "status": {
+                "submitted": "Waiting approval",
+                "approved": "Approved"
+            }
+        },
+        "houses": {
+            "leaderboard": "House leaderboard",
+            "no_competition": "No competition running: all points count",
+            "award": "Award house points",
+            "points_value": "Points (-20 to 20)",
+            "reason": "Reason",
+            "save": "Save",
+            "new_house": "New house",
+            "name": "Name",
+            "color": "Colour",
+            "competitions": "Competitions",
+            "new_competition": "Add competition",
+            "starts_on": "Starts on",
+            "ends_on": "Ends on",
+            "assign": "Assign house",
+            "current_house": "House",
+            "none_assigned": "No house yet"
+        },
+        "achievements": {
+            "title": "Achievements",
+            "empty": "No achievements recorded.",
+            "kind": {
+                "award": "Award",
+                "club": "Club",
+                "sport": "Sport",
+                "volunteer": "Volunteer",
+                "participation": "Participation"
+            },
+            "title_field": "Achievement",
+            "organisation": "Organisation (optional)",
+            "occurred_on": "Date",
+            "hours": "Volunteer hours",
+            "notes": "Notes",
+            "save": "Save",
+            "volunteer_total": "Volunteer hours"
+        },
+        "ids": {
+            "title": "Digital ID",
+            "active": "Current card",
+            "none": "No card issued",
+            "issue": "Issue card",
+            "reissue": "Reissue card",
+            "revoke": "Revoke card",
+            "print": "Print card",
+            "history": "History",
+            "staff": "Staff cards",
+            "status": {
+                "active": "active",
+                "revoked": "revoked"
+            }
+        }
+    }
+}

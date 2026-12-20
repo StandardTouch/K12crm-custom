@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'flash_entry_saved' => 'Journal entry saved. It waits for a second person to approve it.',
+    'flash_entry_approved' => 'Journal entry approved. Parents can now see it.',
+    'flash_portfolio_approved' => 'Portfolio item approved.',
+    'flash_house_saved' => 'House saved.',
+    'flash_house_assigned' => 'House assigned.',
+    'flash_points_saved' => 'Points recorded.',
+    'flash_competition_saved' => 'Competition saved.',
+    'flash_achievement_saved' => 'Achievement recorded.',
+    'flash_card_issued' => 'Digital ID issued. The previous card, if any, is revoked.',
+    'flash_card_revoked' => 'Digital ID revoked.',
+    'error_own_entry' => 'You cannot approve your own entry. A second person must approve it.',
+    'card_student' => 'Student',
+    'card_staff' => 'Staff',
+    'card_title' => 'Digital ID',
+    'card_print' => 'Print',
+    'card_version' => 'Version',
+    'card_revoked' => 'REVOKED',
+    'verify_title' => 'Digital ID check',
+    'verify_valid' => 'Valid card',
+    'verify_revoked' => 'This card has been revoked',
+    'verify_unknown' => 'This card is not recognised',
+    'widget_houses' => 'House points',
+    'tab_achievements' => 'Achievements',
+    'section_journal' => 'Family journal',
+];

@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'flash_entry_saved' => 'تم حفظ مدخل اليوميات. ينتظر اعتماد شخص ثان.',
+    'flash_entry_approved' => 'تم اعتماد المدخل. يمكن لأولياء الأمور رؤيته الآن.',
+    'flash_portfolio_approved' => 'تم اعتماد عنصر الملف الإنجازي.',
+    'flash_house_saved' => 'تم حفظ البيت.',
+    'flash_house_assigned' => 'تم تعيين البيت.',
+    'flash_points_saved' => 'تم تسجيل النقاط.',
+    'flash_competition_saved' => 'تم حفظ المسابقة.',
+    'flash_achievement_saved' => 'تم تسجيل الإنجاز.',
+    'flash_card_issued' => 'تم إصدار البطاقة الرقمية. أُلغيت البطاقة السابقة إن وُجدت.',
+    'flash_card_revoked' => 'تم إلغاء البطاقة الرقمية.',
+    'error_own_entry' => 'لا يمكنك اعتماد مدخلك. يجب أن يعتمده شخص ثان.',
+    'card_student' => 'طالب',
+    'card_staff' => 'موظف',
+    'card_title' => 'البطاقة الرقمية',
+    'card_print' => 'طباعة',
+    'card_version' => 'الإصدار',
+    'card_revoked' => 'ملغاة',
+    'verify_title' => 'التحقق من البطاقة الرقمية',
+    'verify_valid' => 'بطاقة صالحة',
+    'verify_revoked' => 'أُلغيت هذه البطاقة',
+    'verify_unknown' => 'هذه البطاقة غير معروفة',
+    'widget_houses' => 'نقاط البيوت',
+    'tab_achievements' => 'الإنجازات',
+    'section_journal' => 'يوميات الأسرة',
+];
