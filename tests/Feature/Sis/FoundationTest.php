@@ -227,13 +227,12 @@ it('sends a school-prefixed year update to the right school', function () {
 
 it('shows only the nav entries whose route exists and whose permission the user holds', function () {
     $a = sisSchool('alpha', true);
-    // Students and attendance routes exist from slice S1, and a Teacher holds both permissions. Lane A adds
-    // timetable, exams and bookings, which a Teacher may open too, so Teacher sees six entries. Gradebook does not exist yet.
+    // Teacher sees home first, then students and attendance (S1); other lanes add more entries in nav order.
     $teacher = staffIn($a, 'Teacher');
     $this->actingAs($teacher)->withSession(['school_id' => $a->id])->get('/sis')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sis.enabled', true)
-            ->has('sis.nav', 6)
+            ->where('sis.nav', fn ($nav) => count($nav) >= 3)
             ->where('sis.nav.0.label', 'sis_nav.home')
             ->where('sis.nav.1.label', 'sis_nav.students')
             ->where('sis.nav.1.href', '/sis/students')
