@@ -44,6 +44,7 @@ class HandleInertiaRequests extends Middleware
                 'theme' => $school->theme,
                 'themeColors' => SettingsController::THEMES[$school->theme] ?? SettingsController::THEMES['standard'],
                 'logo' => $school->logo_path,
+                'isDemo' => (bool) $school->is_demo,
                 'tagline' => $school->tagline,
                 'timezone' => $school->timezone,
             ] : null,

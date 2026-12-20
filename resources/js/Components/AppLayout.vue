@@ -133,7 +133,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
             <footer class="border-t border-line px-4 py-3 text-center text-xs text-muted">{{ $t('common.poweredBy') }}</footer>
         </div>
 
-        <DevPanel v-if="page.props.demo && page.props.auth?.user" />
+        <DevPanel v-if="page.props.school?.isDemo && page.props.auth?.user" />
         <AiAssistant v-if="showAi" :open="showAi" @close="showAi = false" />
     </div>
 </template>
