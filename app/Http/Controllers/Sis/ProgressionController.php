@@ -8,7 +8,6 @@ use App\Models\Sis\CoursePrerequisite;
 use App\Models\Sis\GradingPeriod;
 use App\Models\Sis\GraduationRequirement;
 use App\Models\Sis\Intervention;
-use App\Models\Sis\Subject;
 use App\Models\Sis\SubjectChoice;
 use App\Models\Sis\SubjectWindow;
 use App\Models\Sis\SubjectWindowOption;

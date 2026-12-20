@@ -2,7 +2,6 @@
 
 namespace App\Services\Sis;
 
-use App\Models\School;
 use App\Models\Sis\Enrollment;
 use App\Models\Sis\IssuedDocument;
 use App\Models\Sis\ReportCard;

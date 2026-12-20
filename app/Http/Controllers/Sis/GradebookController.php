@@ -15,7 +15,6 @@ use App\Services\Sis\Gradebook;
 use App\Services\Sis\Grading;
 use App\Services\Sis\Sis;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
