@@ -4752,8 +4752,3 @@
 [2026-12-20 00:15:12] testing.WARNING: meta-leads: signature refused {"school":370} 
 [2026-12-20 00:15:12] testing.WARNING: meta-leads: signature refused {"school":372} 
 [2026-12-20 00:15:12] testing.WARNING: whatsapp: signature refused {"school":374} 
-[2026-12-20 12:19:44] testing.WARNING: messenger: signature refused {"school":365} 
-[2026-12-20 12:19:44] testing.WARNING: messenger: signature refused {"school":366} 
-[2026-12-20 12:19:45] testing.WARNING: meta-leads: signature refused {"school":373} 
-[2026-12-20 12:19:46] testing.WARNING: meta-leads: signature refused {"school":375} 
-[2026-12-20 12:19:46] testing.WARNING: whatsapp: signature refused {"school":377} 
