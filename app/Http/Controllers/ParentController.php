@@ -42,6 +42,7 @@ class ParentController extends Controller
                 'id' => $s->id,
                 'name' => $s->fullName(),
                 'dob' => $s->date_of_birth?->format('d M Y'),
+                'sisUrl' => \App\Services\Sis\Sis::enabled() ? '/parent/sis/children/'.$s->id : null,
                 'applications' => $s->applications->map(fn ($a) => [
                     'id' => $a->id, 'ref' => $a->ref_no, 'stage' => $a->stage, 'grade' => $a->grade->name, 'campus' => $a->campus->name,
                     'checklist' => $this->checklist($a),

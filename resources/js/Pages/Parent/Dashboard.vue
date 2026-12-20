@@ -80,6 +80,9 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
                         <div class="font-semibold">{{ child.name }}</div>
                         <span class="text-xs text-muted">{{ $t('parentPortal.dashboard.dob', { dob: child.dob ?? '—' }) }}</span>
                     </div>
+                    <div v-if="child.sisUrl" class="-mt-2">
+                        <Link :href="child.sisUrl" class="text-sm text-brand-primary underline">{{ $t('sis_parent.open_child') }}</Link>
+                    </div>
                     <div v-if="!child.applications.length" class="text-sm text-muted">{{ $t('parentPortal.dashboard.noApplication') }}</div>
                     <div v-for="app in child.applications" :key="app.id" class="space-y-3">
                         <div class="rounded-lg bg-brand-primary/10 p-3">
