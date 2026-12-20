@@ -151,6 +151,8 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () use ($sisR
     Route::get('/fees', [ParentPagesController::class, 'fees']);
     Route::get('/preferences', [ParentPagesController::class, 'preferences']);
     Route::post('/preferences', [ParentPagesController::class, 'savePreferences']);
+    Route::get('/password', [ParentPagesController::class, 'password']);
+    Route::post('/password', [ParentPagesController::class, 'savePassword']);
     Route::get('/support', [ParentPagesController::class, 'tickets']);
     Route::post('/reenrolment/{record}/confirm', [ReenrolmentParentController::class, 'confirm']);
     Route::post('/reenrolment/{record}/not-returning', [ReenrolmentParentController::class, 'notReturning']);

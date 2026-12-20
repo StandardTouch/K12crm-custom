@@ -1,5 +1,5 @@
 <script setup>
-import { router, useForm, usePage } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 
 // Student home: only this student's own items. Each block shows only when there is something to show.
 const props = defineProps({ schoolName: String, data: Object });
@@ -23,7 +23,10 @@ function addPortfolio() {
                     <h1 class="text-xl font-bold">{{ $t('sis_portal.hello', { name: data.student.preferredName || data.student.name }) }}</h1>
                     <div class="text-sm text-muted">{{ data.student.grade ?? '-' }} · {{ data.student.section ?? $t('sis_portal.class_info') }}</div>
                 </div>
-                <button type="button" class="btn-ghost text-sm" @click="signOut">{{ $t('sis_portal.sign_out') }}</button>
+                <div class="flex flex-col items-end gap-1">
+                    <Link href="/student/password" class="text-sm font-semibold text-brand-primary">{{ $t('accountSecurity.link') }}</Link>
+                    <button type="button" class="btn-ghost text-sm" @click="signOut">{{ $t('sis_portal.sign_out') }}</button>
+                </div>
             </div>
 
             <section class="card space-y-2">

@@ -11,6 +11,7 @@ use App\Services\Sis\StudentPortal;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 
 /** Student portal: login, home (own items only) and, for staff, turning a student's login on, resetting or disabling it. */
@@ -105,5 +106,33 @@ class StudentPortalController extends Controller
         abort_unless(SisPolicy::canSeeStudent($request->user('web'), $student), 404);
 
         return $student;
+    }
+
+    /** Student: change the password for their own portal login. */
+    public function passwordForm(Request $request)
+    {
+        return Inertia::render('Sis/Student/Password', [
+            'schoolName' => Tenant::school()?->name,
+        ]);
+    }
+
+    public function changePassword(Request $request)
+    {
+        /** @var StudentAccount $account */
+        $account = Auth::guard('student')->user();
+        abort_unless($account && $account->enabled, 403);
+
+        $data = $request->validate([
+            'current_password' => 'required|string|max:100',
+            'password' => 'required|string|min:8|max:100|confirmed',
+        ]);
+
+        if (! Hash::check($data['current_password'], $account->password)) {
+            return back()->withErrors(['current_password' => 'wrongCurrent']);
+        }
+
+        $account->forceFill(['password' => Hash::make($data['password'])])->save();
+
+        return back()->with('success', 'saved');
     }
 }

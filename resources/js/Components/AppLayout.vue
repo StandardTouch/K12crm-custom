@@ -113,6 +113,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                     <button class="btn-accent" @click="showAi = true">{{ $t('common.aiAssistant') }}</button>
                     <button class="btn-ghost" @click="setLocale">{{ $t('common.language') }}</button>
                     <span class="hidden text-sm text-muted md:inline">{{ page.props.auth?.user?.name ?? page.props.auth?.guardian?.name }}</span>
+                    <Link v-if="page.props.auth?.user" :href="(base || '') + '/security'" class="btn-ghost">{{ $t('accountSecurity.link') }}</Link>
                     <button v-if="page.props.auth?.user" class="btn-ghost" @click="logout">{{ $t('common.logout') }}</button>
                 </div>
                 <div v-if="showThemes" class="card absolute end-4 top-16 z-30 w-72">

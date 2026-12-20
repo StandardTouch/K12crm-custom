@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Guardian;
 use App\Models\Invoice;
 use App\Models\ReenrolmentRecord;
 use App\Models\Ticket;
 use App\Support\Money;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 
 /** Parent portal pages for re-enrolment, fees and support. Each one shows only the family's own records. */
@@ -93,5 +95,38 @@ class ParentPagesController extends Controller
             ])->values(),
             'categories' => Ticket::CATEGORIES,
         ]);
+    }
+
+    /** Parent: change the password used to sign in to the parent portal. */
+    public function password(Request $request)
+    {
+        return Inertia::render('Parent/Password', [
+            'schoolName' => Tenant::school()->name,
+        ]);
+    }
+
+    /**
+     * Changes the password for every school where this email signs in with the current
+     * password, so the parent keeps the same password across their schools.
+     */
+    public function savePassword(Request $request)
+    {
+        $data = $request->validate([
+            'current_password' => 'required|string|max:100',
+            'password' => 'required|string|min:8|max:100|confirmed',
+        ]);
+
+        $me = $request->user('parent');
+        if (! $me->password || ! Hash::check($data['current_password'], $me->password)) {
+            return back()->withErrors(['current_password' => 'wrongCurrent']);
+        }
+
+        Guardian::withoutGlobalScopes()
+            ->where('email', $me->email)
+            ->get()
+            ->filter(fn ($g) => $g->password && Hash::check($data['current_password'], $g->password))
+            ->each(fn ($g) => $g->update(['password' => Hash::make($data['password'])]));
+
+        return back()->with('success', 'saved');
     }
 }
