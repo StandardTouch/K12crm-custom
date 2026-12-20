@@ -3,8 +3,9 @@ import { computed } from 'vue';
 import { usePage, Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../../Components/AppLayout.vue';
+import SlotView from '../../Components/Sis/SlotView.vue';
 
-const props = defineProps({ year: Object, userName: String });
+const props = defineProps({ year: Object, userName: String, widgets: { type: Array, default: () => [] } });
 const page = usePage();
 const { t } = useI18n();
 
@@ -26,6 +27,10 @@ const tiles = computed(() => (page.props.sis?.nav ?? []).filter((item) => !item.
                 <span class="text-sm font-normal text-muted">{{ year.starts_on }} to {{ year.ends_on }}</span>
             </div>
             <p v-else class="mt-1 text-sm text-muted">{{ $t('sis_home.no_year') }}</p>
+        </div>
+
+        <div v-if="widgets.length" class="grid gap-3 md:grid-cols-2">
+            <SlotView v-for="w in widgets" :key="w.key" kind="HomeWidgets" :component="w.component" :data="w.data" />
         </div>
 
         <div>

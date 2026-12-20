@@ -18,6 +18,10 @@ class HomeController extends Controller
         return Inertia::render('Sis/Home', [
             'year' => $year ? ['id' => $year->id, 'name' => $year->name, 'starts_on' => $year->starts_on->toDateString(), 'ends_on' => $year->ends_on->toDateString()] : null,
             'userName' => $request->user('web')?->name,
+            // Widgets added by SIS areas (App\Services\Sis\Slots\HomeWidgets), e.g. registers due, handoffs waiting.
+            'widgets' => collect(\App\Services\Sis\Slots\Slots::for(\App\Services\Sis\Slots\Slots::HOME_WIDGETS, $request->user('web')))
+                ->map(fn ($w) => ['key' => $w->key(), 'label' => __($w->label()), 'component' => class_basename($w), 'data' => $w->props($request->user('web'))])
+                ->values(),
         ]);
     }
 }

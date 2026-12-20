@@ -1,10 +1,11 @@
 <script setup>
 import AppLayout from '../../../Components/AppLayout.vue';
 import StatusChip from '../../../Components/Sis/StatusChip.vue';
+import SlotView from '../../../Components/Sis/SlotView.vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-const props = defineProps({ student: Object, tabs: Array, tab: String, overview: Object, history: Object, can: Object, sections: Array });
+const props = defineProps({ student: Object, tabs: Array, slotTabs: { type: Array, default: () => [] }, slotData: Object, tab: String, overview: Object, history: Object, can: Object, sections: Array });
 const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
 const placeForm = useForm({ section_id: props.sections[0]?.id ?? '', starts_on: new Date().toISOString().slice(0, 10) });
@@ -32,7 +33,7 @@ const statusTone = { active: 'ok', pending: 'info', withdrawn: 'quiet', transfer
         </div>
 
         <nav class="flex flex-wrap gap-2" role="tablist">
-            <Link v-for="t in tabs" :key="t.key" :href="`${base}/students/${student.id}?tab=${t.key}`" role="tab" :aria-selected="tab === t.key"
+            <Link v-for="t in [...tabs, ...slotTabs]" :key="t.key" :href="`${base}/students/${student.id}?tab=${t.key}`" role="tab" :aria-selected="tab === t.key"
                 class="rounded-full px-3 py-1 text-sm" :class="tab === t.key ? 'bg-brand-primary text-white' : 'bg-canvas text-muted'">
                 {{ t.label }}<span v-if="t.count !== undefined" class="ms-1 font-mono">{{ t.count }}</span>
             </Link>
@@ -118,6 +119,10 @@ const statusTone = { active: 'ok', pending: 'info', withdrawn: 'quiet', transfer
                     <li v-if="!history.placements.length" class="py-2 text-muted">{{ $t('sis_students.not_placed') }}</li>
                 </ul>
             </section>
+        </template>
+
+        <template v-for="st in slotTabs" :key="st.key">
+            <SlotView v-if="tab === st.key" kind="StudentTabs" :component="st.component" :data="slotData" :student="student" />
         </template>
     </AppLayout>
 </template>

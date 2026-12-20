@@ -136,7 +136,9 @@ class StudentController extends Controller
         }
 
         $today = Carbon::today()->toDateString();
-        $tab = in_array($request->query('tab'), ['overview', 'history'], true) ? $request->query('tab') : 'overview';
+        $slotTabs = \App\Services\Sis\Slots\Slots::for(\App\Services\Sis\Slots\Slots::STUDENT_TABS, $user, $student);
+        $wanted = (string) $request->query('tab', 'overview');
+        $tab = in_array($wanted, ['overview', 'history'], true) || \App\Services\Sis\Slots\Slots::find($slotTabs, $wanted) ? $wanted : 'overview';
         $enrollments = Enrollment::with(['academicYear:id,name', 'grade:id,name', 'campus:id,name', 'application:id,ref_no'])
             ->where('student_id', $student->id)->orderByDesc('starts_on')->get();
         $current = $enrollments->firstWhere('status', 'active');
@@ -151,6 +153,9 @@ class StudentController extends Controller
                 ? SisSections::forYear($sectionYear, [$current->campus_id])->map(fn (Section $s) => ['id' => $s->id, 'name' => $s->name, 'grade' => $s->grade?->name])
                 : [];
         }
+
+        // Extra tabs added by other SIS areas (App\Services\Sis\Slots\StudentTabs).
+        $activeSlot = \App\Services\Sis\Slots\Slots::find($slotTabs, $tab);
 
         return Inertia::render('Sis/Students/Show', [
             'student' => [
@@ -183,6 +188,8 @@ class StudentController extends Controller
                 ['key' => 'overview', 'label' => __('sis_students.tab_overview')],
                 ['key' => 'history', 'label' => __('sis_students.tab_history'), 'count' => $enrollments->count()],
             ],
+            'slotTabs' => \App\Services\Sis\Slots\Slots::describe($slotTabs),
+            'slotData' => $activeSlot?->props($user, $student),
             'tab' => $tab,
             'overview' => $tab === 'overview' ? [
                 'currentEnrollmentStatus' => $current?->status,
