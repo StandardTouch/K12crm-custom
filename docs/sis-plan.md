@@ -1,6 +1,6 @@
-# SIS module: implementation plan
+# Phase 5 (SIS): implementation plan
 
-Standard Touch School CRM, SIS add-on. Written 20 Dec 2026 against `main` at 6537d2d.
+Standard Touch School CRM, Phase 5 (SIS). Called "Phase 5 (SIS)" in PR titles and docs. Written 20 Dec 2026 against `main` at 6537d2d.
 Source spec: StandardTouch_K12_SIS_Feature_Specification.md (SIS-01 to SIS-42, SIS-A01 to A13).
 
 Model routing for this work: plan on Opus, key screens designed on Sonnet, all coding on Haiku,
