@@ -233,7 +233,7 @@ class Rollover
     /** Summary counts for the preview header: promote, retain, graduate, withdraw, needsDecision. */
     public static function summary(RolloverRun $run): array
     {
-        $counts = $run->items()->selectRaw('chosen_action, count(*) as n')->groupBy('chosen_action')->pluck('n', 'chosen_action');
+        $counts = $run->items()->reorder()->selectRaw('chosen_action, count(*) as n')->groupBy('chosen_action')->pluck('n', 'chosen_action');
 
         return [
             'promote' => (int) ($counts['promote'] ?? 0),

@@ -279,7 +279,7 @@ class Imports
             $q->whereIn('status', ['pending', 'error'])->orWhere(fn ($d) => $d->where('status', 'duplicate')->where('choice', 'create'));
         })->get()->each(fn (ImportRow $row) => self::runRow($batch, $row));
 
-        $totals = $batch->rows()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n);
+        $totals = $batch->rows()->reorder()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n);
         $batch->forceFill([
             'status' => $totals->get('error', 0) > 0 ? 'failed' : 'done',
             'totals' => ['ok' => $totals->get('ok', 0), 'error' => $totals->get('error', 0), 'skipped' => $totals->get('skipped', 0), 'duplicate' => $totals->get('duplicate', 0), 'pending' => $totals->get('pending', 0)],

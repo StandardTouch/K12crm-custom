@@ -407,7 +407,7 @@ class Timetable
     public static function workload(TimetableVersion $version): array
     {
         $limit = (int) (Tenant::school()?->setting('sis.timetable.max_periods_per_week', self::DEFAULT_MAX_PERIODS) ?? self::DEFAULT_MAX_PERIODS);
-        $counts = $version->slots()->whereNotNull('user_id')->selectRaw('user_id, count(*) as periods')->groupBy('user_id')->pluck('periods', 'user_id');
+        $counts = $version->slots()->reorder()->whereNotNull('user_id')->selectRaw('user_id, count(*) as periods')->groupBy('user_id')->pluck('periods', 'user_id');
         $names = User::whereIn('id', $counts->keys()->all())->pluck('name', 'id');
 
         return $counts->map(fn ($periods, $userId) => [
