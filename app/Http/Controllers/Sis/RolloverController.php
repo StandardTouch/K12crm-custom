@@ -211,7 +211,7 @@ class RolloverController extends Controller
 
     private function runPayload(RolloverRun $run): array
     {
-        $counts = $run->items()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $counts = $run->items()->reorder()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
 
         return [
             'id' => $run->id,
