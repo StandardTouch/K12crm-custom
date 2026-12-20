@@ -83,7 +83,7 @@ it('serves the SIS setup pages to a school that has SIS on', function () {
 it('registers the SIS route names once, and the school-prefixed mount under its own names', function () {
     expect(Route::has('sis.home'))->toBeTrue()
         ->and(Route::has('sis.setup.years'))->toBeTrue()
-        ->and(Route::has('sis.scoped.home'))->toBeTrue()
+        ->and(Route::has('scoped.sis.home'))->toBeTrue()
         ->and(Route::has('sis.timetable.index'))->toBeFalse();
 });
 

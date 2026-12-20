@@ -178,7 +178,7 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
 
 // Staff app. Each page is served twice: at the root (school from the session, used by the
 // app's own links) and under /s/{school} (school from the URL, which also sets the session school).
-// The closure runs for both mounts. $plain is true only for the root mount, so route names are registered once.
+// The closure runs for both mounts. The school-prefixed mount gets the name prefix "scoped." (see below).
 $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/', DashboardController::class);
 
@@ -419,9 +419,8 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/voice-ai', [ShellController::class, 'voiceAi']);
 
     // SIS staff pages: routes/sis/staff/*.php, under /sis and gated by EnsureSisEnabled.
-    // The second mount gets its own name prefix, so every sis.* name is registered by one mount only.
     foreach ($sisRouteFiles('staff') as $file) {
-        Route::prefix('sis')->middleware(EnsureSisEnabled::class)->name($plain ? 'sis.' : 'sis.scoped.')->group($file);
+        Route::prefix('sis')->middleware(EnsureSisEnabled::class)->name('sis.')->group($file);
     }
 };
 
@@ -431,5 +430,6 @@ Route::middleware(['auth:web'])->group(function () use ($staffApp) {
     Route::post('/switch-school/{school}', [AuthController::class, 'switchSchool']);
     $staffApp();
 
-    Route::prefix('s/{school}')->group(fn () => $staffApp(false));
+    // Named routes in the school-prefixed copy get a 'scoped.' name prefix, so route:cache sees unique names.
+    Route::prefix('s/{school}')->name('scoped.')->group(fn () => $staffApp(false));
 });
