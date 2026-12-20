@@ -104,6 +104,32 @@
         "assign_teacher": "Assign homeroom teacher",
         "roster_empty": "No students on this roster on that date.",
         "flash_placed": "Student moved.",
-        "flash_homeroom": "Homeroom teacher assigned."
+        "flash_homeroom": "Homeroom teacher assigned.",
+        "documents_title": "Approved documents",
+        "view_file": "View file",
+        "no_documents": "No approved documents yet.",
+        "document_type": "Document type",
+        "document_file": "File",
+        "upload_document": "Upload as approved",
+        "audit_title": "Audit trail",
+        "audit_before": "Before",
+        "audit_after": "After",
+        "audit_empty": "No changes recorded yet.",
+        "back_to_student": "Back to student",
+        "edit_title": "Edit student record",
+        "edit_button": "Edit record",
+        "preferred_name": "Preferred name",
+        "genders": {
+            "female": "Female",
+            "male": "Male"
+        },
+        "id_number_hint": "Leave empty to keep the stored number. Spaces and dashes are ignored.",
+        "previous_school": "Previous school",
+        "legacy_ids": "Legacy IDs",
+        "legacy_ids_hint": "One per line. Old school or system numbers.",
+        "custom_title": "Additional information",
+        "saved": "Saved.",
+        "photo_title": "Photo",
+        "upload_photo": "Upload photo"
     }
 }

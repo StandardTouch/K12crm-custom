@@ -21,15 +21,21 @@ const statusTone = { active: 'ok', pending: 'info', withdrawn: 'quiet', transfer
         <Link :href="`${base}/students`" class="text-sm text-brand-primary underline">{{ $t('sis_students.back_to_list') }}</Link>
 
         <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div class="flex items-start gap-3">
+                <img v-if="student.photoUrl" :src="student.photoUrl" :alt="student.name" class="h-16 w-16 rounded-full object-cover" />
+                <div>
                 <div class="font-mono text-xs text-muted">{{ student.studentNo ?? $t('sis_students.no_number') }}</div>
                 <h1 class="text-2xl font-bold">{{ student.name }}</h1>
                 <div v-if="student.nameAr" dir="rtl" lang="ar" class="text-base text-muted">{{ student.nameAr }}</div>
                 <div class="text-sm text-muted">
                     {{ student.grade ?? '-' }} · {{ student.section ?? $t('sis_students.not_placed') }} · {{ student.campus ?? '-' }} · {{ student.year ?? '-' }}
                 </div>
+                </div>
             </div>
-            <StatusChip :tone="statusTone[student.status] ?? 'quiet'" :label="student.status ? $t('sis_students.status.' + student.status) : '-'" />
+            <div class="flex items-center gap-2">
+                <Link v-if="can.edit" :href="`${base}/students/${student.id}/edit`" class="btn-ghost text-sm">{{ $t('sis_students.edit_button') }}</Link>
+                <StatusChip :tone="statusTone[student.status] ?? 'quiet'" :label="student.status ? $t('sis_students.status.' + student.status) : '-'" />
+            </div>
         </div>
 
         <nav class="flex flex-wrap gap-2" role="tablist">
