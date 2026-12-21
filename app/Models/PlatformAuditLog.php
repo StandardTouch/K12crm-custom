@@ -17,4 +17,9 @@ class PlatformAuditLog extends Model
     {
         return $this->belongsTo(User::class, 'actor_id');
     }
+
+    public function school()
+    {
+        return $this->belongsTo(School::class, 'school_id');
+    }
 }
