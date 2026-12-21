@@ -48,7 +48,9 @@ class HandleInertiaRequests extends Middleware
                 'tagline' => $school->tagline,
                 'timezone' => $school->timezone,
             ] : null,
-            'schools' => $user ? $user->schools()->orderBy('name')->get(['schools.id', 'schools.name', 'schools.slug']) : [],
+            'schools' => $user ? ($user->is_super_admin
+                ? \App\Models\School::orderBy('name')->get(['id', 'name', 'slug'])
+                : $user->schools()->orderBy('name')->get(['schools.id', 'schools.name', 'schools.slug'])) : [],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

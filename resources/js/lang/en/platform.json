@@ -15,6 +15,12 @@
         "adminEmail": "First administrator email",
         "delete": "Delete",
         "deletePrompt": "To delete {name} and all of its data, type its name exactly. This cannot be undone.",
-        "deleteNameMismatch": "The name does not match. Nothing was deleted."
+        "deleteNameMismatch": "The name does not match. Nothing was deleted.",
+        "chooseSchool": "Choose a school (enters support mode)",
+        "orphanTitle": "Users with no school",
+        "orphanEmpty": "No users are left without a school.",
+        "orphanDelete": "Delete these users",
+        "orphanPrompt": "Type delete to remove these users. Super admins are never removed.",
+        "orphanNote": "Users linked to no school. Deleting a school also removes users it leaves behind."
     }
 }

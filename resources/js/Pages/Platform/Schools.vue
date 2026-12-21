@@ -5,13 +5,18 @@ import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 
-defineProps({ schools: Array, audit: Array });
+defineProps({ schools: Array, audit: Array, orphans: Array });
 
 function toggle(s) {
     router.post(`/platform/schools/${s.id}/sis`, { enabled: !s.sis_enabled }, { preserveScroll: true });
 }
 function loadDemo(s) {
     router.post(`/platform/schools/${s.id}/sis-demo`, {}, { preserveScroll: true });
+}
+function removeOrphans() {
+    const typed = window.prompt(t('platform.orphanPrompt'));
+    if (typed === null) return;
+    router.post('/platform/users/orphans/delete', { confirm_text: typed.trim() }, { preserveScroll: true });
 }
 function removeSchool(s) {
     const typed = window.prompt(
@@ -81,6 +86,18 @@ function enter(s) {
         </div>
 
         <div class="card space-y-2">
+            <section class="card mb-6 p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-semibold">{{ $t('platform.orphanTitle') }}</h2>
+                    <button v-if="orphans.length" type="button" class="btn-ghost text-red-700" @click="removeOrphans">{{ $t('platform.orphanDelete') }}</button>
+                </div>
+                <p class="text-xs text-muted">{{ $t('platform.orphanNote') }}</p>
+                <p v-if="!orphans.length" class="text-sm text-muted">{{ $t('platform.orphanEmpty') }}</p>
+                <ul v-else class="mt-2 text-sm">
+                    <li v-for="u in orphans" :key="u.email">{{ u.name }} · {{ u.email }}</li>
+                </ul>
+            </section>
+
             <h2 class="font-semibold">{{ $t('platform.auditTitle') }}</h2>
             <p v-if="!audit.length" class="text-sm text-muted">{{ $t('platform.auditEmpty') }}</p>
             <table v-else class="w-full text-sm">
