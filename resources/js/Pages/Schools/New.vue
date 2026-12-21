@@ -4,10 +4,11 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ choices: Array, gulfOthers: Array, presets: Array, demoSections: Array });
+const props = defineProps({ choices: Array, gulfOthers: Array, presets: Array, demoSections: Array, platform: Boolean, groups: Array });
 const { t } = useI18n();
 
 const form = useForm({
+    education_group_id: props.groups?.[0]?.id ?? '',
     name: '',
     country_choice: '',
     gulf_country: '',
@@ -40,7 +41,7 @@ const customVat = computed(() => chosen.value && !vatOptions.value.includes(Numb
 
 
 function submit() {
-    form.post('/schools');
+    form.post(props.platform ? '/platform/schools' : '/schools');
 }
 </script>
 
@@ -91,6 +92,13 @@ function submit() {
                 <div class="text-xs text-muted md:col-span-3">{{ $t('schools.defaultsNote') }}</div>
             </div>
 
+            <div v-if="platform">
+                <label class="label" for="sgroup">{{ $t('platform.groupLabel') }}</label>
+                <select id="sgroup" v-model="form.education_group_id" class="input" required>
+                    <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
+                </select>
+                <div v-if="form.errors.education_group_id" class="err">{{ form.errors.education_group_id }}</div>
+            </div>
             <div>
                 <label class="label" for="sname">{{ $t('schools.name') }}</label>
                 <input id="sname" v-model="form.name" class="input" required />
