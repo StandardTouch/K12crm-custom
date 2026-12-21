@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\EducationGroup;
 use App\Models\PlatformAuditLog;
 use App\Models\School;
+use App\Models\User;
 use App\Services\Sis\Sis;
 use App\Services\Sis\SisDemo;
 use App\Services\SchoolSetup;
@@ -13,8 +14,13 @@ use App\Services\SupportMode;
 use App\Support\Countries;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 /** StandardTouch platform admin: every school, the SIS switch, creating schools and entering a school to support it. Super admin only (EnsureSuperAdmin). */
 class SchoolsController extends Controller
@@ -64,6 +70,8 @@ class SchoolsController extends Controller
             'city' => 'required|string|max:80',
             'vat_percent' => 'nullable|numeric|min:0|max:30',
             'currency' => 'nullable|string|size:3',
+            'admin_name' => 'required|string|max:120',
+            'admin_email' => 'required|email|max:190',
             'demo_sections' => 'nullable|array',
             'demo_sections.*' => 'string',
         ]);
@@ -87,9 +95,45 @@ class SchoolsController extends Controller
             (new DemoSeeder)->loadSections($school, $sections);
         }
 
-        SupportMode::record($request, $actor, 'school.create', $school, ['country' => $country, 'name' => $school->name]);
+        $tempPassword = $this->createFirstAdmin($data['admin_name'], $data['admin_email'], $school);
 
-        return redirect('/platform/schools')->with('success', __('schools.created', ['name' => $school->name]));
+        SupportMode::record($request, $actor, 'school.create', $school, ['country' => $country, 'name' => $school->name, 'admin' => $data['admin_email']]);
+
+        $message = __('schools.created', ['name' => $school->name]);
+        if ($tempPassword) {
+            $message .= ' '.__('platform.tempPassword', ['email' => $data['admin_email'], 'password' => $tempPassword]);
+        }
+
+        return redirect('/platform/schools')->with('success', $message);
+    }
+
+    /**
+     * The school's first administrator. A new login gets a password reset email. When no mail is set up
+     * (MAIL_MAILER is log or array, or sending fails), a temporary password is returned once, for the super admin to pass on.
+     */
+    private function createFirstAdmin(string $name, string $email, School $school): ?string
+    {
+        $temp = null;
+        $user = User::where('email', $email)->first();
+        if (! $user) {
+            $temp = Str::password(16);
+            $user = User::create(['name' => $name, 'email' => $email, 'password' => Hash::make($temp)]);
+        }
+
+        $user->schools()->syncWithoutDetaching([$school->id]);
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($school->id);
+        $user->assignRole(Role::where('name', 'School administrator')->where('school_id', $school->id)->first());
+        $registrar->setPermissionsTeamId(null);
+
+        $mailSetUp = ! in_array(config('mail.default'), ['log', 'array'], true);
+        try {
+            $sent = $mailSetUp && Password::sendResetLink(['email' => $email]) === Password::RESET_LINK_SENT;
+        } catch (\Throwable) {
+            $sent = false;
+        }
+
+        return $sent ? null : $temp;
     }
 
     public function enter(Request $request, int $schoolId)

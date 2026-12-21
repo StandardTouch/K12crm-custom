@@ -10,6 +10,8 @@
         "auditAt": "When",
         "auditWho": "Who",
         "auditAction": "Action",
-        "auditSchool": "School"
+        "auditSchool": "School",
+        "adminName": "First administrator name",
+        "adminEmail": "First administrator email"
     }
 }

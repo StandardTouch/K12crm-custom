@@ -2,6 +2,7 @@
 
 return [
     'entered' => 'أنت تعمل داخل :school في وضع الدعم.',
+    'tempPassword' => 'كلمة مرور مؤقتة للبريد :email (تظهر مرة واحدة ولا تُرسل بالبريد): :password',
     'exited' => 'خرجت من وضع الدعم.',
     'action' => [
         'support.enter' => 'دخول مدرسة (وضع الدعم)',
