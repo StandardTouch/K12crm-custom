@@ -55,7 +55,8 @@ class Finance
     public static function recordPayment(Invoice $invoice, int $amountMinor, string $method, string $reference): Payment
     {
         return DB::transaction(function () use ($invoice, $amountMinor, $method, $reference) {
-            $existing = Payment::where('reference', $reference)->first();
+            // Repeats are matched within the invoice only. The same bank reference on another invoice is a new payment.
+            $existing = Payment::where('invoice_id', $invoice->id)->where('reference', $reference)->first();
             if ($existing) {
                 return $existing;
             }
