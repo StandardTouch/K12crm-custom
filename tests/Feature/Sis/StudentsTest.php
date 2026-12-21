@@ -17,35 +17,6 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia;
 
-/** Two sections in one year. Student A is in section 1 (taught by the teacher), B in section 2 (not taught). */
-function s1TeacherFixture(): array
-{
-    $school = s1School('alpha', true);
-    $year = s1Year($school);
-    $campus = s1MainCampus($school);
-    $sectionOne = s1Section($school, $year, 'A', $campus);
-    $sectionTwo = s1Section($school, $year, 'B', $campus);
-    $teacher = staffIn($school, 'Teacher');
-    $since = Carbon::today()->subMonth()->toDateString();
-
-    [$familyA] = s1Family($school, 'Teach', '0511111111');
-    [$familyB] = s1Family($school, 'Other', '0512222222');
-    $a = s1Child($school, $familyA, 'Amal', 'Teach');
-    $b = s1Child($school, $familyB, 'Bilal', 'Other');
-
-    inSchool($school, function () use ($teacher, $sectionOne, $since, $a, $b, $sectionTwo) {
-        StaffAssignment::create(['user_id' => $teacher->id, 'section_id' => $sectionOne->id, 'role' => 'teacher', 'starts_on' => $since]);
-        foreach ([[$a, $sectionOne], [$b, $sectionTwo]] as [$student, $section]) {
-            $enrollment = Enrollment::create([
-                'student_id' => $student->id, 'academic_year_id' => $section->academic_year_id, 'campus_id' => $section->campus_id,
-                'grade_id' => $section->grade_id, 'status' => 'active', 'starts_on' => $since, 'source' => 'direct',
-            ]);
-            SectionPlacement::create(['enrollment_id' => $enrollment->id, 'student_id' => $student->id, 'section_id' => $section->id, 'starts_on' => $since]);
-        }
-    });
-
-    return compact('school', 'year', 'campus', 'sectionOne', 'sectionTwo', 'teacher', 'a', 'b');
-}
 
 it('shows a teacher only the students of the section they are assigned to', function () {
     ['school' => $school, 'teacher' => $teacher, 'a' => $a, 'b' => $b] = s1TeacherFixture();
