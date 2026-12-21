@@ -40,7 +40,11 @@ class SectionController extends Controller
             'academic_year' => 'required|integer|min:2000|max:2100', 'name' => 'required|string|max:40',
             'max_seats' => 'required|integer|min:1|max:500', 'teacher_id' => 'nullable|exists:users,id',
         ]);
-        Section::create($data);
+        try {
+            Section::create($data);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            return back()->withErrors(['name' => 'A section with this name already exists for this campus, grade and year.'])->withInput();
+        }
 
         return $this->ok('Section added.');
     }
