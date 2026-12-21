@@ -83,14 +83,22 @@ class Ai
             }
         }
 
-        return config('services.openrouter.key') ?: null;
+        return \App\Services\Integrations\Defaults::effective($school, 'openrouter', 'api_key') ?: (config('services.openrouter.key') ?: null);
+    }
+
+    /** The Anthropic key for this school: its own override, else the platform default, else the server's key. */
+    public static function anthropicKey(?School $school = null): ?string
+    {
+        $school ??= Tenant::school();
+
+        return \App\Services\Integrations\Defaults::effective($school, 'anthropic', 'api_key') ?: (config('services.anthropic.key') ?: null);
     }
 
     public static function providerKeyConfigured(string $provider): bool
     {
         return (bool) match ($provider) {
             'openrouter' => self::openrouterKey(),
-            default => config('services.anthropic.key'),
+            default => self::anthropicKey(),
         };
     }
 
@@ -281,7 +289,7 @@ class Ai
                 self::$lastCost = $res->successful() ? (float) data_get($res->json(), 'usage.cost', 0) : null;
             } else {
                 $res = Http::withHeaders([
-                    'x-api-key' => config('services.anthropic.key'),
+                    'x-api-key' => self::anthropicKey(),
                     'anthropic-version' => '2023-06-01',
                 ])->timeout($timeout)->post('https://api.anthropic.com/v1/messages', [
                     'model' => $settings['model'] ?: config('services.anthropic.model'),

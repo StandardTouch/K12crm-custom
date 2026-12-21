@@ -186,6 +186,7 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::post('/users/orphans/delete', [PlatformSchoolsController::class, 'destroyOrphans'])->name('platform.users.orphans.delete');
     Route::post('/exit', [PlatformSchoolsController::class, 'exit'])->name('platform.exit');
     Route::get('/integrations', [IntegrationsController::class, 'platform'])->name('platform.integrations');
+    Route::post('/integrations/{provider}', [IntegrationsController::class, 'savePlatform'])->where('provider', '[a-z]+');
 });
 
 // Staff app. Each page is served twice: at the root (school from the session, used by the
@@ -201,6 +202,8 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::get('/settings/integrations', [IntegrationsController::class, 'index']);
+    Route::post('/settings/integrations/{provider}', [IntegrationsController::class, 'saveSchool'])->where('provider', '[a-z]+');
+    Route::post('/settings/integrations/{provider}/test', [IntegrationsController::class, 'test'])->where('provider', '[a-z]+');
     Route::get('/settings/lists', [LookupController::class, 'index']);
     Route::get('/settings/curricula', [CurriculumController::class, 'index']);
     Route::get('/settings/stages', [AdmissionStageController::class, 'index']);

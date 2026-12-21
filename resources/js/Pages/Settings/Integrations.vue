@@ -1,7 +1,8 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import IntegrationForm from '../../Components/IntegrationForm.vue';
 
-const props = defineProps({ school: Object, groups: Array, legend: Object });
+const props = defineProps({ school: Object, groups: Array, legend: Object, forms: Array });
 
 const tone = {
     connected: 'bg-brand-primary text-white',
@@ -31,6 +32,14 @@ const tone = {
                         <span class="text-xs text-muted">{{ item.where }}</span>
                     </div>
                 </div>
+            </div>
+
+            <div class="card space-y-3">
+                <div>
+                    <div class="font-semibold">Connection settings for this school</div>
+                    <p class="text-xs text-muted">Leave a field blank to use the platform default. Secrets are stored encrypted and never shown again.</p>
+                </div>
+                <IntegrationForm v-for="p in forms" :key="p.key" :provider="p" scope="school" />
             </div>
         </div>
     </AppLayout>
