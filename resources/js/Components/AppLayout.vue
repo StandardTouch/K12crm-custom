@@ -60,6 +60,9 @@ function setLocale() {
 function logout() {
     router.post('/logout');
 }
+function exitSupport() {
+    router.post('/platform/exit');
+}
 const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.startsWith(href));
 </script>
 
@@ -109,17 +112,22 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <Link v-if="isSuperAdmin" href="/platform/schools" class="btn-ghost">{{ t('sis_platform.link') }}</Link>
-                    <button class="btn-ghost" @click="showThemes = !showThemes">{{ $t('common.themes') }}</button>
-                    <button class="btn-accent" @click="showAi = true">{{ $t('common.aiAssistant') }}</button>
+                    <button v-if="school" class="btn-ghost" @click="showThemes = !showThemes">{{ $t('common.themes') }}</button>
+                    <button v-if="school" class="btn-accent" @click="showAi = true">{{ $t('common.aiAssistant') }}</button>
                     <button class="btn-ghost" @click="setLocale">{{ $t('common.language') }}</button>
                     <span class="hidden text-sm text-muted md:inline">{{ page.props.auth?.user?.name ?? page.props.auth?.guardian?.name }}</span>
                     <Link v-if="page.props.auth?.user" :href="(base || '') + '/security'" class="btn-ghost">{{ $t('accountSecurity.link') }}</Link>
                     <button v-if="page.props.auth?.user" class="btn-ghost" @click="logout">{{ $t('common.logout') }}</button>
                 </div>
-                <div v-if="showThemes" class="card absolute end-4 top-16 z-30 w-72">
+                <div v-if="showThemes && school" class="card absolute end-4 top-16 z-30 w-72">
                     <ThemePicker />
                 </div>
             </header>
+
+            <div v-if="page.props.support" class="flex flex-wrap items-center justify-between gap-2 bg-brand-accent/40 px-4 py-2 text-sm">
+                <span>{{ $t('platform.supportBanner', { school: page.props.support.school }) }}</span>
+                <button class="btn-ghost" @click="exitSupport">{{ $t('platform.exit') }}</button>
+            </div>
 
             <main class="mx-auto max-w-7xl space-y-4 p-4 lg:p-6">
                 <div v-if="page.props.flash?.success" class="rounded-lg border border-brand-primary/30 bg-white px-4 py-3 text-sm font-medium text-brand-primary">

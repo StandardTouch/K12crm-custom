@@ -1,0 +1,15 @@
+{
+    "platform": {
+        "newSchool": "New school",
+        "enter": "Enter school",
+        "exit": "Exit support mode",
+        "supportBanner": "Support mode: you are working inside {school}. Every action is logged.",
+        "groupLabel": "Education group",
+        "auditTitle": "Platform activity",
+        "auditEmpty": "Nothing logged yet.",
+        "auditAt": "When",
+        "auditWho": "Who",
+        "auditAction": "Action",
+        "auditSchool": "School"
+    }
+}

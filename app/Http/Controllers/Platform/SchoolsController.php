@@ -3,13 +3,20 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Models\EducationGroup;
+use App\Models\PlatformAuditLog;
 use App\Models\School;
 use App\Services\Sis\Sis;
 use App\Services\Sis\SisDemo;
+use App\Services\SchoolSetup;
+use App\Services\SupportMode;
+use App\Support\Countries;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
-/** StandardTouch platform admin: every school, with the SIS switch. Super admin only (EnsureSuperAdmin). */
+/** StandardTouch platform admin: every school, the SIS switch, creating schools and entering a school to support it. Super admin only (EnsureSuperAdmin). */
 class SchoolsController extends Controller
 {
     public function index()
@@ -25,7 +32,79 @@ class SchoolsController extends Controller
             'sis_enabled_by' => $s->enabledBy?->name,
         ]);
 
-        return Inertia::render('Platform/Schools', ['schools' => $schools]);
+        $audit = PlatformAuditLog::with(['actor:id,name', 'school:id,name'])->latest('id')->limit(30)->get()->map(fn (PlatformAuditLog $a) => [
+            'at' => $a->created_at?->format('Y-m-d H:i'),
+            'actor' => $a->actor?->name,
+            'action' => trans('platform.action')[$a->action] ?? $a->action,
+            'school' => $a->school?->name ?? (($a->details ?? [])['name'] ?? '-'),
+        ]);
+
+        return Inertia::render('Platform/Schools', ['schools' => $schools, 'audit' => $audit]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('Schools/New', [
+            'platform' => true,
+            'groups' => EducationGroup::orderBy('name')->get(['id', 'name'])->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values(),
+            'choices' => Countries::CHOICES,
+            'gulfOthers' => collect(Countries::OTHER_GULF)->map(fn ($c) => ['code' => $c, 'name' => __('countries.'.$c)])->values(),
+            'presets' => collect(Countries::PRESETS)->map(fn ($_, $c) => Countries::preset($c))->values(),
+            'demoSections' => collect(DemoSeeder::SECTIONS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:120',
+            'education_group_id' => ['required', Rule::exists('education_groups', 'id')],
+            'country_choice' => ['required', Rule::in(Countries::CHOICES)],
+            'gulf_country' => ['required_if:country_choice,other', 'nullable', Rule::in(Countries::OTHER_GULF)],
+            'city' => 'required|string|max:80',
+            'vat_percent' => 'nullable|numeric|min:0|max:30',
+            'currency' => 'nullable|string|size:3',
+            'demo_sections' => 'nullable|array',
+            'demo_sections.*' => 'string',
+        ]);
+
+        $country = $data['country_choice'] === 'other' ? $data['gulf_country'] : $data['country_choice'];
+        $actor = $request->user('web');
+        $school = SchoolSetup::create(
+            [
+                'name' => $data['name'],
+                'country' => $country,
+                'city' => $data['city'],
+                'vat_basis_points' => isset($data['vat_percent']) ? (int) round($data['vat_percent'] * 100) : null,
+                'currency' => isset($data['currency']) ? strtoupper($data['currency']) : null,
+            ],
+            EducationGroup::findOrFail($data['education_group_id']),
+            $actor,
+        );
+
+        $sections = array_values(array_intersect($data['demo_sections'] ?? [], array_keys(DemoSeeder::SECTIONS)));
+        if ($sections) {
+            (new DemoSeeder)->loadSections($school, $sections);
+        }
+
+        SupportMode::record($request, $actor, 'school.create', $school, ['country' => $country, 'name' => $school->name]);
+
+        return redirect('/platform/schools')->with('success', __('schools.created', ['name' => $school->name]));
+    }
+
+    public function enter(Request $request, int $schoolId)
+    {
+        $school = School::findOrFail($schoolId);
+        SupportMode::enter($request, $request->user('web'), $school);
+
+        return redirect('/')->with('success', __('platform.entered', ['school' => $school->name]));
+    }
+
+    public function exit(Request $request)
+    {
+        SupportMode::exit($request, $request->user('web'));
+
+        return redirect('/platform/schools')->with('success', __('platform.exited'));
     }
 
     public function toggle(Request $request, int $schoolId)
@@ -35,17 +114,19 @@ class SchoolsController extends Controller
         $actor = $request->user('web');
 
         $data['enabled'] ? Sis::enable($school, $actor) : Sis::disable($school, $actor);
+        SupportMode::record($request, $actor, $data['enabled'] ? 'sis.on' : 'sis.off', $school);
 
         return back()->with('success', __($data['enabled'] ? 'sis_platform.sis_on' : 'sis_platform.sis_off', ['school' => $school->name]));
     }
 
-    public function loadDemo(int $schoolId)
+    public function loadDemo(Request $request, int $schoolId)
     {
         $school = School::findOrFail($schoolId);
         if (! Sis::enabled($school)) {
             return back()->with('error', __('sis_platform.turn_on_first'));
         }
         SisDemo::load($school);
+        SupportMode::record($request, $request->user('web'), 'sis.demo_load', $school);
 
         return back()->with('success', __('sis_platform.demo_loaded', ['school' => $school->name]));
     }

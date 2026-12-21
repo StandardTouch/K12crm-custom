@@ -64,6 +64,12 @@ class Tenant
         // session never decides the school for a staff request.
         $user = auth('web')->user();
         if ($user) {
+            // The super admin in support mode works in the school they entered, with no membership.
+            $supportSchool = (int) session('support_school_id');
+            if ($user->is_super_admin && $supportSchool && ($school = School::find($supportSchool))) {
+                return $school;
+            }
+
             $sessionSchool = (int) session('school_id');
 
             return $user->schools()->where('schools.id', $sessionSchool)->first()

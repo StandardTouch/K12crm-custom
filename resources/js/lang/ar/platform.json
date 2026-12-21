@@ -1,0 +1,15 @@
+{
+    "platform": {
+        "newSchool": "مدرسة جديدة",
+        "enter": "الدخول إلى المدرسة",
+        "exit": "الخروج من وضع الدعم",
+        "supportBanner": "وضع الدعم: أنت تعمل داخل {school}. يتم تسجيل كل إجراء.",
+        "groupLabel": "المجموعة التعليمية",
+        "auditTitle": "نشاط المنصة",
+        "auditEmpty": "لا يوجد نشاط مسجل بعد.",
+        "auditAt": "التاريخ",
+        "auditWho": "المستخدم",
+        "auditAction": "الإجراء",
+        "auditSchool": "المدرسة"
+    }
+}

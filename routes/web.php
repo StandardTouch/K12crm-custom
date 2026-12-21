@@ -174,8 +174,12 @@ foreach ($sisRouteFiles('student') as $file) {
 // StandardTouch platform admin (SaaS operator). Not under any school prefix. Super admin flag only.
 Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->group(function () {
     Route::get('/schools', [PlatformSchoolsController::class, 'index'])->name('platform.schools.index');
+    Route::get('/schools/new', [PlatformSchoolsController::class, 'create'])->name('platform.schools.new');
+    Route::post('/schools', [PlatformSchoolsController::class, 'store'])->name('platform.schools.store');
     Route::post('/schools/{schoolId}/sis', [PlatformSchoolsController::class, 'toggle'])->name('platform.schools.sis');
     Route::post('/schools/{schoolId}/sis-demo', [PlatformSchoolsController::class, 'loadDemo'])->name('platform.schools.demo');
+    Route::post('/schools/{schoolId}/enter', [PlatformSchoolsController::class, 'enter'])->name('platform.schools.enter');
+    Route::post('/exit', [PlatformSchoolsController::class, 'exit'])->name('platform.exit');
 });
 
 // Staff app. Each page is served twice: at the root (school from the session, used by the
@@ -430,7 +434,7 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
 Route::middleware(['auth:web'])->group(function () use ($staffApp) {
     Route::get('/schools/new', [SchoolController::class, 'create']);
     Route::post('/schools', [SchoolController::class, 'store']);
-    Route::post('/switch-school/{school}', [AuthController::class, 'switchSchool']);
+    Route::post('/switch-school/{schoolId}', [AuthController::class, 'switchSchool']);
     $staffApp();
 
     // Named routes in the school-prefixed copy get a 'scoped.' name prefix, so route:cache sees unique names.

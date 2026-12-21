@@ -1,8 +1,8 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
-import { router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 
-defineProps({ schools: Array });
+defineProps({ schools: Array, audit: Array });
 
 function toggle(s) {
     router.post(`/platform/schools/${s.id}/sis`, { enabled: !s.sis_enabled }, { preserveScroll: true });
@@ -10,13 +10,19 @@ function toggle(s) {
 function loadDemo(s) {
     router.post(`/platform/schools/${s.id}/sis-demo`, {}, { preserveScroll: true });
 }
+function enter(s) {
+    router.post(`/platform/schools/${s.id}/enter`);
+}
 </script>
 
 <template>
     <AppLayout>
-        <div>
-            <h1 class="text-2xl font-bold">{{ $t('sis_platform.title') }}</h1>
-            <p class="text-sm text-muted">{{ $t('sis_platform.subtitle') }}</p>
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h1 class="text-2xl font-bold">{{ $t('sis_platform.title') }}</h1>
+                <p class="text-sm text-muted">{{ $t('sis_platform.subtitle') }}</p>
+            </div>
+            <Link href="/platform/schools/new" class="btn-primary">{{ $t('platform.newSchool') }}</Link>
         </div>
 
         <div class="card overflow-x-auto p-0">
@@ -48,11 +54,35 @@ function loadDemo(s) {
                         </td>
                         <td class="td">{{ s.sis_enabled_at ?? $t('sis_platform.none') }}</td>
                         <td class="td">{{ s.sis_enabled_by ?? '-' }}</td>
-                        <td class="td">
+                        <td class="td space-x-1 whitespace-nowrap">
+                            <button type="button" class="btn-ghost" @click="enter(s)">{{ $t('platform.enter') }}</button>
                             <button type="button" class="btn-ghost" :disabled="!s.sis_enabled" :title="$t('sis_platform.demo_hint')" @click="loadDemo(s)">
                                 {{ $t('sis_platform.load_demo') }}
                             </button>
                         </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card space-y-2">
+            <h2 class="font-semibold">{{ $t('platform.auditTitle') }}</h2>
+            <p v-if="!audit.length" class="text-sm text-muted">{{ $t('platform.auditEmpty') }}</p>
+            <table v-else class="w-full text-sm">
+                <thead>
+                    <tr>
+                        <th class="th">{{ $t('platform.auditAt') }}</th>
+                        <th class="th">{{ $t('platform.auditWho') }}</th>
+                        <th class="th">{{ $t('platform.auditAction') }}</th>
+                        <th class="th">{{ $t('platform.auditSchool') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(a, i) in audit" :key="i" class="border-t border-line">
+                        <td class="td">{{ a.at }}</td>
+                        <td class="td">{{ a.actor }}</td>
+                        <td class="td">{{ a.action }}</td>
+                        <td class="td">{{ a.school }}</td>
                     </tr>
                 </tbody>
             </table>

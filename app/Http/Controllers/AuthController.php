@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Guardian;
 use App\Models\School;
+use App\Services\SupportMode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -17,10 +18,21 @@ use Inertia\Inertia;
  */
 class AuthController extends Controller
 {
-    public function switchSchool(Request $request, School $school)
+    public function switchSchool(Request $request, int $schoolId)
     {
-        abort_unless($request->user()->schools()->where('schools.id', $school->id)->exists(), 404);
+        $school = School::findOrFail($schoolId);
+        $user = $request->user();
+
+        // The super admin enters any school in support mode, which is logged. Staff only switch between their own schools.
+        if ($user->is_super_admin) {
+            SupportMode::enter($request, $user, $school);
+
+            return redirect('/')->with('success', __('platform.entered', ['school' => $school->name]));
+        }
+
+        abort_unless($user->schools()->where('schools.id', $school->id)->exists(), 404);
         $request->session()->put('school_id', $school->id);
+        $request->session()->forget('support_school_id');
 
         return back();
     }
