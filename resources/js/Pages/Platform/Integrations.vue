@@ -9,8 +9,9 @@ const tone = {
     partial: 'bg-brand-accent/40',
     not_set: 'bg-canvas text-muted',
     not_built: 'bg-canvas text-muted',
+    disabled: 'bg-canvas text-muted',
 };
-const short = { connected: 'On', partial: 'Partly', not_set: 'Off', not_built: 'Soon' };
+const short = { connected: 'On', partial: 'Partly', not_set: 'Off', not_built: 'Soon', disabled: 'Off' };
 </script>
 
 <template>

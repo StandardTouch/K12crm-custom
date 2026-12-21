@@ -83,6 +83,10 @@ class Ai
             }
         }
 
+        if (! \App\Services\Integrations\Defaults::isEnabled($school, 'openrouter')) {
+            return null;
+        }
+
         return \App\Services\Integrations\Defaults::effective($school, 'openrouter', 'api_key') ?: (config('services.openrouter.key') ?: null);
     }
 
@@ -90,6 +94,9 @@ class Ai
     public static function anthropicKey(?School $school = null): ?string
     {
         $school ??= Tenant::school();
+        if (! \App\Services\Integrations\Defaults::isEnabled($school, 'anthropic')) {
+            return null;
+        }
 
         return \App\Services\Integrations\Defaults::effective($school, 'anthropic', 'api_key') ?: (config('services.anthropic.key') ?: null);
     }

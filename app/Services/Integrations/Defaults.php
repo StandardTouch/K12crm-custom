@@ -49,6 +49,41 @@ class Defaults
         return self::override($school, $provider, $field) ?? self::platform($provider, $field);
     }
 
+    /**
+     * On or off. A school's own switch wins, then the platform switch. If neither was ever set, the
+     * connector stays on, so anything working today keeps working. Only an explicit "off" turns it off.
+     */
+    public static function isEnabled(?School $school, string $provider): bool
+    {
+        $school ??= null;
+        $own = $school?->setting("integrations.$provider.enabled");
+        if ($own !== null) {
+            return (bool) $own;
+        }
+        $row = PlatformSetting::where('key', $provider)->first();
+
+        return ($row?->value['enabled'] ?? true) !== false;
+    }
+
+    /** The school's switch. */
+    public static function setSchoolEnabled(School $school, string $provider, bool $on): void
+    {
+        $settings = $school->settings ?? [];
+        data_set($settings, "integrations.$provider.enabled", $on);
+        $school->update(['settings' => $settings]);
+    }
+
+    /** The platform switch for one provider. */
+    public static function setPlatformEnabled(string $provider, bool $on, ?int $userId): void
+    {
+        $row = PlatformSetting::firstOrNew(['key' => $provider]);
+        $values = $row->exists ? (array) $row->value : [];
+        $values['enabled'] = $on;
+        $row->value = $values;
+        $row->updated_by = $userId;
+        $row->save();
+    }
+
     /** Saves platform values. A blank secret keeps the existing value. */
     public static function savePlatform(string $provider, array $input, ?int $userId): void
     {

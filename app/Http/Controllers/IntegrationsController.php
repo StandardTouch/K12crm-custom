@@ -75,6 +75,28 @@ class IntegrationsController extends Controller
      * Read-only check of a connector using the key this school would use. Only calls that send nothing
      * and cost nothing (listing models, reading the key's details). Other providers are saved, not tested.
      */
+    /** School: switch one connector on or off for this school. */
+    public function toggleSchool(Request $request, string $provider)
+    {
+        $this->must('settings.edit');
+        abort_unless(array_key_exists($provider, Defaults::FIELDS), 404);
+        $data = $request->validate(['enabled' => 'required|boolean']);
+        Defaults::setSchoolEnabled(Tenant::school(), $provider, (bool) $data['enabled']);
+
+        return back()->with('success', 'Switched '.($data['enabled'] ? 'on' : 'off').' for this school.');
+    }
+
+    /** Super admin: switch one connector on or off for every school that has no own switch. */
+    public function togglePlatform(Request $request, string $provider)
+    {
+        abort_unless($request->user('web')?->is_super_admin, 403);
+        abort_unless(array_key_exists($provider, Defaults::FIELDS), 404);
+        $data = $request->validate(['enabled' => 'required|boolean']);
+        Defaults::setPlatformEnabled($provider, (bool) $data['enabled'], $request->user('web')->id);
+
+        return back()->with('success', 'Platform switch set '.($data['enabled'] ? 'on' : 'off').'.');
+    }
+
     public function test(Request $request, string $provider)
     {
         $this->must('settings.edit');
@@ -138,6 +160,8 @@ class IntegrationsController extends Controller
             'name' => self::NAMES[$key] ?? $key,
             'testable' => in_array($key, ['openrouter', 'anthropic'], true),
             'fields' => Defaults::view($school, $key),
+            // Shows "in use" only where something is set. An unset, unconfigured connector stays off in the view.
+            'enabled' => Defaults::isEnabled($school, $key) && collect(Defaults::view($school, $key))->contains(fn ($f) => $f['platform_set'] || $f['override_set']),
         ])->values()->all();
     }
 
@@ -156,6 +180,7 @@ class IntegrationsController extends Controller
             Catalogue::PARTIAL => 'Partly set up',
             Catalogue::NOT_SET => 'Not set up',
             Catalogue::NOT_BUILT => 'Not built yet',
+            Catalogue::DISABLED => 'Off',
         ];
     }
 }
