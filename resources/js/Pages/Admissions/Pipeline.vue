@@ -15,6 +15,7 @@ const overStage = ref(null);
 const error = ref('');
 
 function onDragStart(card) {
+    if (card.kind === 'inquiry') return;
     dragging.value = card;
 }
 function onDrop(stage) {
@@ -65,11 +66,11 @@ function onDrop(stage) {
                     <div
                         v-for="c in col.cards"
                         :key="c.id"
-                        draggable="true"
-                        class="cursor-grab rounded-lg border border-line bg-white p-3 shadow-sm active:cursor-grabbing"
+                                                :class="c.kind === 'inquiry' ? 'rounded-lg border border-dashed border-line bg-white p-3' : 'cursor-grab rounded-lg border border-line bg-white p-3 shadow-sm active:cursor-grabbing'"
+                        :draggable="c.kind !== 'inquiry'"
                         @dragstart="onDragStart(c)"
                     >
-                        <Link :href="`/applications/${c.id}`" class="block text-sm font-semibold hover:underline">{{ c.student }}</Link>
+                        <Link :href="c.kind === 'inquiry' ? `/inquiries/${c.id}` : `/applications/${c.id}`" class="block text-sm font-semibold hover:underline">{{ c.student }}</Link>
                         <div class="text-xs text-muted">{{ c.ref }} · {{ c.grade }} · {{ c.campus }}</div>
                         <div class="mt-1 text-xs text-muted">{{ c.assignee ?? $t('admissions.unassigned') }}</div>
                     </div>

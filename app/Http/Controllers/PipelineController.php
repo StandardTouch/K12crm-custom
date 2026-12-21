@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\Inquiry;
 use App\Services\AdmissionStages;
 use App\Models\ApplicationForm;
 use App\Models\Campus;
@@ -32,10 +33,24 @@ class PipelineController extends Controller
         $this->must('applications.view');
 
         $apps = Application::with(['student', 'campus', 'grade', 'assignee'])->get();
-        $columns = collect(AdmissionStages::columnKeys())->map(fn ($stage) => [
-            'stage' => $stage,
-            'cards' => $apps->where('stage', $stage)->values()->map(fn ($a) => $this->card($a)),
-        ])->values();
+
+        // New inquiries that have no application yet show in the New Inquiry column, so they are not lost.
+        $converted = Application::whereNotNull('inquiry_id')->pluck('inquiry_id');
+        $newInquiries = Inquiry::with(['campus', 'grade', 'assignee'])
+            ->where('status', 'New')
+            ->whereNotIn('id', $converted)
+            ->latest()
+            ->limit(200)
+            ->get();
+
+        $columns = collect(AdmissionStages::columnKeys())->map(function ($stage) use ($apps, $newInquiries) {
+            $cards = $apps->where('stage', $stage)->values()->map(fn ($a) => $this->card($a));
+            if ($stage === 'New Inquiry') {
+                $cards = $cards->concat($newInquiries->map(fn ($i) => $this->inquiryCard($i)))->values();
+            }
+
+            return ['stage' => $stage, 'cards' => $cards];
+        })->values();
 
         $ended = $apps->whereIn('stage', AdmissionStages::endKeys())->values()->map(fn ($a) => $this->card($a));
 
@@ -414,6 +429,23 @@ class PipelineController extends Controller
             'campus' => $a->campus->name,
             'assignee' => $a->assignee?->name,
             'assignee_id' => $a->assignee_id,
+        ];
+    }
+
+    /** An inquiry with no application yet. Opens the inquiry; it cannot be dragged. */
+    private function inquiryCard(Inquiry $i): array
+    {
+        return [
+            'id' => $i->id,
+            'kind' => 'inquiry',
+            'ref' => $i->ref_no,
+            'student' => $i->child_name,
+            'family' => $i->parent_name,
+            'stage' => 'New Inquiry',
+            'grade' => $i->grade?->name ?? '',
+            'campus' => $i->campus?->name ?? '',
+            'assignee' => $i->assignee?->name,
+            'assignee_id' => $i->assignee_id,
         ];
     }
 
