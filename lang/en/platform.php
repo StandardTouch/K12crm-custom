@@ -11,6 +11,8 @@ return [
     'keepOne' => "A school needs at least one of CRM or SIS on.",
     'crmOnDone' => ":school: CRM is on.",
     'crmOffDone' => ":school: CRM is off. Its data is kept.",
+    'planSet' => "Plan for :school is now :plan.",
+    'noPlan' => 'no plan',
     'action' => [
         'support.enter' => 'Entered a school (support mode)',
         'support.exit' => 'Left support mode',
@@ -19,6 +21,7 @@ return [
         'school.delete' => 'Deleted a test or demo school',
         'crm.on' => "Turned CRM on",
         'crm.off' => "Turned CRM off",
+        'plan.set' => "Changed a school's plan",
         'sis.on' => 'Turned SIS on',
         'sis.off' => 'Turned SIS off',
         'sis.demo_load' => 'Loaded SIS demo data',

@@ -47,6 +47,12 @@
         "clearFilters": "Clear",
         "auditExport": "Export CSV",
         "backToSchools": "Back to schools",
-        "openAudit": "Open full log"
+        "openAudit": "Open full log",
+        "planTitle": "Plans and usage",
+        "planHelp": "Caps show here for reference and are not enforced yet. Usage counts this calendar month.",
+        "planCol": "Plan",
+        "seatsCol": "Staff accounts",
+        "messagesCol": "Messages (month)",
+        "aiCol": "AI calls (month)"
     }
 }

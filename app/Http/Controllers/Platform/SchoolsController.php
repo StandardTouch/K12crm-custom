@@ -36,6 +36,8 @@ class SchoolsController extends Controller
             'is_demo' => (bool) $s->is_demo,
             'sis_enabled' => (bool) $s->sis_enabled,
             'crm_enabled' => (bool) $s->crm_enabled,
+            'plan_id' => $s->plan_id,
+            'plan' => $s->plan_id ? \App\Models\Plan::find($s->plan_id)?->name : null,
             'sis_enabled_at' => $s->sis_enabled_at?->format('Y-m-d H:i'),
             'sis_enabled_by' => $s->enabledBy?->name,
             'deletable' => SchoolRemoval::allowed($s),
@@ -220,6 +222,17 @@ class SchoolsController extends Controller
         SupportMode::record($request, $actor, $data['enabled'] ? 'sis.on' : 'sis.off', $school);
 
         return back()->with('success', __($data['enabled'] ? 'sis_platform.sis_on' : 'sis_platform.sis_off', ['school' => $school->name]));
+    }
+
+    public function setPlan(Request $request, int $schoolId)
+    {
+        $data = $request->validate(['plan_id' => ['nullable', Rule::exists('plans', 'id')]]);
+        $school = School::findOrFail($schoolId);
+        $school->update(['plan_id' => $data['plan_id'] ?? null]);
+        $plan = $data['plan_id'] ? \App\Models\Plan::find($data['plan_id'])?->name : null;
+        SupportMode::record($request, $request->user('web'), 'plan.set', $school, ['plan' => $plan]);
+
+        return back()->with('success', __('platform.planSet', ['school' => $school->name, 'plan' => $plan ?? __('platform.noPlan')]));
     }
 
     public function toggleCrm(Request $request, int $schoolId)
