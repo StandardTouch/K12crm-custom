@@ -179,6 +179,7 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::post('/schools/{schoolId}/sis', [PlatformSchoolsController::class, 'toggle'])->name('platform.schools.sis');
     Route::post('/schools/{schoolId}/sis-demo', [PlatformSchoolsController::class, 'loadDemo'])->name('platform.schools.demo');
     Route::post('/schools/{schoolId}/enter', [PlatformSchoolsController::class, 'enter'])->name('platform.schools.enter');
+    Route::post('/schools/{schoolId}/delete', [PlatformSchoolsController::class, 'destroy'])->name('platform.schools.destroy');
     Route::post('/exit', [PlatformSchoolsController::class, 'exit'])->name('platform.exit');
 });
 

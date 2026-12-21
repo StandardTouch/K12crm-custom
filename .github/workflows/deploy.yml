@@ -222,48 +222,71 @@ jobs:
       # ------------------------------------------
 
       - name: Extract and deploy application
-        uses: appleboy/ssh-action@v1.2.0
         env:
+          SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT || 22 }}
           CPANEL_PHP_BIN: ${{ secrets.CPANEL_PHP_BIN }}
-        with:
-          host: ${{ secrets.CPANEL_HOST }}
-          username: ${{ secrets.CPANEL_USER }}
-          key: ${{ secrets.CPANEL_SSH_KEY }}
-          port: ${{ secrets.CPANEL_PORT || 22 }}
-          command_timeout: 15m
-          envs: CPANEL_PHP_BIN
-          script: |
-            set -Eeuo pipefail
+        run: |
+          set -uo pipefail
 
-            echo "================================"
-            echo "Starting cPanel deployment"
-            echo "================================"
+          # The remote script runs over plain ssh. The host sometimes ends the session (exit 137)
+          # just after the script's last line. The run passes only if the success marker was printed.
+          mkdir -p "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/ssh/key"
+          chmod 600 "$RUNNER_TEMP/ssh/key"
+          cat > "$RUNNER_TEMP/remote.sh" <<'REMOTE'
+          set -Eeuo pipefail
 
-            echo "Checking uploaded archive..."
+          echo "================================"
+          echo "Starting cPanel deployment"
+          echo "================================"
 
-            test -f "$HOME/release.tgz"
+          echo "Checking uploaded archive..."
 
-            mkdir -p "$HOME/k12crm-ai"
+          test -f "$HOME/release.tgz"
 
-            echo "Validating archive..."
+          mkdir -p "$HOME/k12crm-ai"
 
-            tar -tzf "$HOME/release.tgz" >/dev/null
+          echo "Validating archive..."
 
-            echo "Extracting application..."
+          tar -tzf "$HOME/release.tgz" >/dev/null
 
-            tar -xzf "$HOME/release.tgz" \
-              -C "$HOME/k12crm-ai"
+          echo "Extracting application..."
 
-            rm -f "$HOME/release.tgz"
+          tar -xzf "$HOME/release.tgz" \
+            -C "$HOME/k12crm-ai"
 
-            # Keep this deploy's manifest for the next run.
-            mv "$HOME/k12crm-ai/manifest.txt" "$HOME/k12crm-ai/.deploy-manifest"
+          rm -f "$HOME/release.tgz"
 
-            echo "Running Laravel deployment..."
+          # Keep this deploy's manifest for the next run.
+          mv "$HOME/k12crm-ai/manifest.txt" "$HOME/k12crm-ai/.deploy-manifest"
 
-            bash "$HOME/k12crm-ai/scripts/cpanel-publish.sh" \
-              "${CPANEL_PHP_BIN:-php}"
+          echo "Running Laravel deployment..."
 
-            echo "================================"
-            echo "DEPLOYMENT SUCCESSFUL"
-            echo "================================"
+          bash "$HOME/k12crm-ai/scripts/cpanel-publish.sh" \
+            "${CPANEL_PHP_BIN:-php}"
+
+          echo "================================"
+          echo "DEPLOYMENT SUCCESSFUL"
+          echo "================================"
+          REMOTE
+          PHP_BIN="${CPANEL_PHP_BIN:-php}"
+          set +e
+          ssh -i "$RUNNER_TEMP/ssh/key" -p "$CPANEL_PORT" \
+            -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 \
+            "$CPANEL_USER@$CPANEL_HOST" "CPANEL_PHP_BIN='$PHP_BIN' bash -s" \
+            < "$RUNNER_TEMP/remote.sh" 2>&1 | tee "$RUNNER_TEMP/deploy-output.txt"
+          rc=${PIPESTATUS[0]}
+          set -e
+          rm -f "$RUNNER_TEMP/ssh/key"
+
+          if grep -q 'DEPLOYMENT SUCCESSFUL' "$RUNNER_TEMP/deploy-output.txt"; then
+            if [ "$rc" != 0 ]; then
+              echo "Deploy finished. The host ended the SSH session with exit $rc afterwards; this run passes."
+            fi
+          else
+            echo "::error::Deploy did not reach its success marker (ssh exit $rc)."
+            exit 1
+          fi

@@ -9,6 +9,7 @@ use App\Models\School;
 use App\Models\User;
 use App\Services\Sis\Sis;
 use App\Services\Sis\SisDemo;
+use App\Services\SchoolRemoval;
 use App\Services\SchoolSetup;
 use App\Services\SupportMode;
 use App\Support\Countries;
@@ -36,6 +37,7 @@ class SchoolsController extends Controller
             'sis_enabled' => (bool) $s->sis_enabled,
             'sis_enabled_at' => $s->sis_enabled_at?->format('Y-m-d H:i'),
             'sis_enabled_by' => $s->enabledBy?->name,
+            'deletable' => SchoolRemoval::allowed($s),
         ]);
 
         $audit = PlatformAuditLog::with(['actor:id,name', 'school:id,name'])->latest('id')->limit(30)->get()->map(fn (PlatformAuditLog $a) => [
@@ -134,6 +136,30 @@ class SchoolsController extends Controller
         }
 
         return $sent ? null : $temp;
+    }
+
+    /** Removes a test or demo school. The name must be typed exactly, and only SchoolRemoval::allowed schools can go. */
+    public function destroy(Request $request, int $schoolId)
+    {
+        $school = School::findOrFail($schoolId);
+        $data = $request->validate(['confirm_name' => 'required|string|max:120']);
+
+        if (! SchoolRemoval::allowed($school)) {
+            return back()->withErrors(['confirm_name' => __('platform.deleteNotAllowed')]);
+        }
+        if (trim($data['confirm_name']) !== $school->name) {
+            return back()->withErrors(['confirm_name' => __('platform.deleteNameMismatch')]);
+        }
+
+        $name = $school->name;
+        $actor = $request->user('web');
+        SchoolRemoval::remove($school);
+        if ((int) $request->session()->get('school_id') === $school->id) {
+            $request->session()->forget(['school_id', 'support_school_id']);
+        }
+        SupportMode::record($request, $actor, 'school.delete', null, ['name' => $name]);
+
+        return redirect('/platform/schools')->with('success', __('platform.deleted', ['name' => $name]));
     }
 
     public function enter(Request $request, int $schoolId)

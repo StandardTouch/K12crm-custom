@@ -12,6 +12,9 @@
         "auditAction": "Action",
         "auditSchool": "School",
         "adminName": "First administrator name",
-        "adminEmail": "First administrator email"
+        "adminEmail": "First administrator email",
+        "delete": "Delete",
+        "deletePrompt": "To delete {name} and all of its data, type its name exactly. This cannot be undone.",
+        "deleteNameMismatch": "The name does not match. Nothing was deleted."
     }
 }
