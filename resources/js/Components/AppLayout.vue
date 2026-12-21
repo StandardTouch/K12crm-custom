@@ -12,6 +12,7 @@ const school = computed(() => page.props.school);
 const dir = computed(() => page.props.dir);
 const showAi = ref(false);
 const showThemes = ref(false);
+const showMenu = ref(false);
 const logoUrl = computed(() => (school.value?.logo ? school.value.logo : null));
 const sisNav = computed(() => (page.props.sis?.enabled ? page.props.sis?.nav ?? [] : []));
 const isSuperAdmin = computed(() => !!page.props.auth?.user?.is_super_admin);
@@ -109,7 +110,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
         </aside>
 
         <div class="min-w-0 flex-1">
-            <header class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur">
+            <header class="sticky top-0 z-20 flex flex-nowrap items-center justify-between gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur">
                 <div class="flex items-center gap-2">
                     <select v-if="page.props.schools?.length > 1 || isSuperAdmin" class="input w-auto" :value="school?.id ?? ''" @change="switchSchool">
                         <option v-if="!school" value="">{{ t('platform.chooseSchool') }}</option>
@@ -117,14 +118,17 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                     </select>
                     <span v-if="page.props.demo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-2">
                     <Link v-if="isSuperAdmin" href="/platform/schools" class="btn-ghost">{{ t('sis_platform.link') }}</Link>
-                    <button v-if="school" class="btn-ghost" @click="showThemes = !showThemes">{{ $t('common.themes') }}</button>
-                    <button v-if="school" class="btn-accent" @click="showAi = true">{{ $t('common.aiAssistant') }}</button>
-                    <button class="btn-ghost" @click="setLocale">{{ $t('common.language') }}</button>
-                    <span class="hidden text-sm text-muted md:inline">{{ page.props.auth?.user?.name ?? page.props.auth?.guardian?.name }}</span>
-                    <Link v-if="page.props.auth?.user" :href="(base || '') + '/security'" class="btn-ghost">{{ $t('accountSecurity.link') }}</Link>
-                    <button v-if="page.props.auth?.user" class="btn-ghost" @click="logout">{{ $t('common.logout') }}</button>
+                    <button class="btn-ghost" :aria-expanded="showMenu" @click="showMenu = !showMenu">{{ t('platform.menu') }}</button>
+                </div>
+                <div v-if="showMenu" class="card absolute end-4 top-16 z-30 w-72 space-y-2 p-3">
+                    <button v-if="school" class="btn-ghost w-full justify-start" @click="showMenu = false; showThemes = true">{{ $t('common.themes') }}</button>
+                    <button v-if="school" class="btn-accent w-full" @click="showMenu = false; showAi = true">{{ $t('common.aiAssistant') }}</button>
+                    <button class="btn-ghost w-full justify-start" @click="showMenu = false; setLocale()">{{ $t('common.language') }}</button>
+                    <span v-if="page.props.auth?.user || page.props.auth?.guardian" class="block px-1 text-sm text-muted">{{ page.props.auth?.user?.name ?? page.props.auth?.guardian?.name }}</span>
+                    <Link v-if="page.props.auth?.user" :href="(base || '') + '/security'" class="btn-ghost block w-full">{{ $t('accountSecurity.link') }}</Link>
+                    <button v-if="page.props.auth?.user" class="btn-ghost w-full justify-start" @click="logout">{{ $t('common.logout') }}</button>
                 </div>
                 <div v-if="showThemes && school" class="card absolute end-4 top-16 z-30 w-72">
                     <ThemePicker />

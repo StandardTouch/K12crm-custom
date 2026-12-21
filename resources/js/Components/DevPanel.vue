@@ -23,7 +23,7 @@ function fire(url, payload) {
 </script>
 
 <template>
-    <div class="fixed bottom-4 end-4 z-40">
+    <div class="fixed bottom-4 start-4 z-40">
         <button class="btn-primary rounded-full shadow-lg" @click="open = !open">{{ $t('common.devPanel') }}</button>
         <div v-if="open" class="card mt-2 w-80 space-y-4 shadow-xl">
             <div class="text-xs text-muted">{{ $t('devPanel.intro') }}</div>
