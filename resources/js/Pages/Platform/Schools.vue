@@ -1,6 +1,9 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import { Link, router } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 defineProps({ schools: Array, audit: Array });
 
@@ -9,6 +12,17 @@ function toggle(s) {
 }
 function loadDemo(s) {
     router.post(`/platform/schools/${s.id}/sis-demo`, {}, { preserveScroll: true });
+}
+function removeSchool(s) {
+    const typed = window.prompt(
+        `${t('platform.deletePrompt', { name: s.name })}\n\n${s.name}`,
+    );
+    if (typed === null) return;
+    if (typed.trim() !== s.name) {
+        window.alert(t('platform.deleteNameMismatch'));
+        return;
+    }
+    router.post(`/platform/schools/${s.id}/delete`, { confirm_name: typed.trim() }, { preserveScroll: true });
 }
 function enter(s) {
     router.post(`/platform/schools/${s.id}/enter`);
@@ -59,6 +73,7 @@ function enter(s) {
                             <button type="button" class="btn-ghost" :disabled="!s.sis_enabled" :title="$t('sis_platform.demo_hint')" @click="loadDemo(s)">
                                 {{ $t('sis_platform.load_demo') }}
                             </button>
+                            <button v-if="s.deletable" type="button" class="btn-ghost text-red-700" @click="removeSchool(s)">{{ $t('platform.delete') }}</button>
                         </td>
                     </tr>
                 </tbody>

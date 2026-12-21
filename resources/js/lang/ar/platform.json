@@ -12,6 +12,9 @@
         "auditAction": "الإجراء",
         "auditSchool": "المدرسة",
         "adminName": "اسم المدير الأول",
-        "adminEmail": "بريد المدير الأول"
+        "adminEmail": "بريد المدير الأول",
+        "delete": "حذف",
+        "deletePrompt": "لحذف {name} وكل بياناته، اكتب اسمه تماماً. لا يمكن التراجع عن ذلك.",
+        "deleteNameMismatch": "الاسم غير مطابق. لم يُحذف شيء."
     }
 }
