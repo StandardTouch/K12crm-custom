@@ -51,7 +51,7 @@ function submit() {
     <AppLayout>
         <div>
             <h1 class="text-2xl font-bold">{{ $t('schools.newTitle') }}</h1>
-            <p class="text-sm text-muted">{{ $t('schools.newIntro') }}</p>
+            <p class="text-sm text-muted">{{ $t(platform ? 'platform.newIntro' : 'schools.newIntro') }}</p>
         </div>
 
         <form class="card max-w-2xl space-y-5" @submit.prevent="submit">

@@ -73,12 +73,14 @@ function enter(s) {
                         </td>
                         <td class="td">{{ s.sis_enabled_at ?? $t('sis_platform.none') }}</td>
                         <td class="td">{{ s.sis_enabled_by ?? '-' }}</td>
-                        <td class="td space-x-1 whitespace-nowrap">
+                        <td class="td">
+                            <div class="flex flex-col items-start gap-1">
                             <button type="button" class="btn-ghost" @click="enter(s)">{{ $t('platform.enter') }}</button>
                             <button type="button" class="btn-ghost" :disabled="!s.sis_enabled" :title="$t('sis_platform.demo_hint')" @click="loadDemo(s)">
                                 {{ $t('sis_platform.load_demo') }}
                             </button>
                             <button v-if="s.deletable" type="button" class="btn-ghost text-red-700" @click="removeSchool(s)">{{ $t('platform.delete') }}</button>
+                        </div>
                         </td>
                     </tr>
                 </tbody>
