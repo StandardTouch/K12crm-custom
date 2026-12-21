@@ -110,33 +110,49 @@ jobs:
       # CREATE DEPLOYMENT ARCHIVE
       # ------------------------------------------
 
-      - name: Create deployment archive
+      # ------------------------------------------
+      # CHANGED FILES ONLY
+      # Hash every file that ships, fetch the hashes from the last deploy, and archive only the
+      # files that differ. The first deploy (no manifest on the server yet) ships everything.
+      # ------------------------------------------
+
+      - name: Create changed-files archive
+        env:
+          SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT || 22 }}
         run: |
           set -euo pipefail
 
-          echo "Creating release archive..."
+          # Hashes of everything that ships. Same exclusions as the old full archive.
+          find . -type f \
+            | grep -v -E '^\./(\.env|\.env\..*|storage/|\.git/|\.github/|tests/|node_modules/|docs/)' \
+            | grep -v -E '^\./(phpunit\.xml|\.phpunit\.result\.cache|release\.tgz|changed\.tgz|manifest\.txt|remote-manifest\.txt|archive-list\.txt|changed\.txt)$' \
+            | LC_ALL=C sort \
+            | xargs -d '\n' sha256sum > manifest.txt
 
-          tar -czf "$RUNNER_TEMP/release.tgz" \
-            --exclude=./.env \
-            --exclude=./storage \
-            --exclude=./.git \
-            --exclude=./.github \
-            --exclude=./tests \
-            --exclude=./node_modules \
-            --exclude=./docs \
-            --exclude=./phpunit.xml \
-            --exclude=./.phpunit.result.cache \
-            .
+          # Fetch the last deploy's manifest from the server. Empty if none yet, so the first run ships everything.
+          mkdir -p "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/ssh/key"
+          chmod 600 "$RUNNER_TEMP/ssh/key"
+          ssh -i "$RUNNER_TEMP/ssh/key" -p "$CPANEL_PORT" \
+            -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 \
+            "$CPANEL_USER@$CPANEL_HOST" \
+            'cat "$HOME/k12crm-ai/.deploy-manifest" 2>/dev/null || true' > remote-manifest.txt || true
+          rm -f "$RUNNER_TEMP/ssh/key"
 
-          echo "Copying archive into GitHub workspace..."
+          # Each line is "<64-char hash>  <path>". The path starts at column 67, so spaces in names are safe.
+          awk 'FILENAME == ARGV[1] { old[substr($0, 67)] = substr($0, 1, 64); next } { p = substr($0, 67); if (!(p in old) || old[p] != substr($0, 1, 64)) print p }' \
+            remote-manifest.txt manifest.txt > changed.txt
 
-          cp "$RUNNER_TEMP/release.tgz" \
-            "$GITHUB_WORKSPACE/release.tgz"
+          echo "Changed or new files: $(wc -l < changed.txt) of $(wc -l < manifest.txt)"
 
-          echo "Archive details:"
+          # The manifest travels in the archive too, so the server can keep it for the next run.
+          { cat changed.txt; echo ./manifest.txt; } | LC_ALL=C sort -u > archive-list.txt
+          tar --verbatim-files-from --no-wildcards -czf "$RUNNER_TEMP/release.tgz" -T archive-list.txt
+          cp "$RUNNER_TEMP/release.tgz" "$GITHUB_WORKSPACE/release.tgz"
           ls -lh "$GITHUB_WORKSPACE/release.tgz"
-
-          echo "Archive created successfully."
 
       # ------------------------------------------
       # VALIDATE SSH PRIVATE KEY
@@ -220,6 +236,9 @@ jobs:
               -C "$HOME/k12crm-ai"
 
             rm -f "$HOME/release.tgz"
+
+            # Keep this deploy's manifest for the next run.
+            mv "$HOME/k12crm-ai/manifest.txt" "$HOME/k12crm-ai/.deploy-manifest"
 
             echo "Running Laravel deployment..."
 
