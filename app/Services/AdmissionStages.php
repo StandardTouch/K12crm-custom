@@ -26,6 +26,9 @@ class AdmissionStages
     public static function ensure(?int $schoolId = null): void
     {
         $schoolId ??= Tenant::id();
+        if ($schoolId === null) {
+            return; // no school in context (e.g. a super admin's page): nothing to seed
+        }
         if (AdmissionStage::withoutGlobalScopes()->where('school_id', $schoolId)->exists()) {
             return;
         }
@@ -58,6 +61,20 @@ class AdmissionStages
     /** @return \Illuminate\Support\Collection<int, AdmissionStage> all stages, active or not, in order */
     public static function all()
     {
+        if (Tenant::id() === null) {
+            // No school in context: return the built-in stages without saving anything.
+            $sort = 10;
+            $stages = [];
+            foreach (self::DEFAULTS as $key) {
+                $stages[] = new AdmissionStage(['key' => $key, 'label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => false, 'active' => true]);
+            }
+            foreach (Application::END_STATUSES as $key) {
+                $stages[] = new AdmissionStage(['key' => $key, 'label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => true, 'active' => true]);
+            }
+
+            return collect($stages);
+        }
+
         self::ensure();
 
         return AdmissionStage::orderBy('sort')->orderBy('id')->get();

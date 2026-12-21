@@ -120,3 +120,12 @@ it('seeds stages even when a transition row already exists (concurrent first loa
         expect(AdmissionStage::withoutGlobalScopes()->where('school_id', $this->school->id)->count())->toBeGreaterThan(0);
     });
 });
+
+it('returns the built-in stages without a school in context, and saves nothing', function () {
+    \App\Support\Tenant::clear();
+
+    $keys = \App\Services\AdmissionStages::columnKeys();
+    expect($keys)->toContain('New Inquiry', 'Enrolled');
+    expect(\App\Services\AdmissionStages::endKeys())->toContain('Withdrawn');
+    expect(\App\Models\AdmissionStage::withoutGlobalScopes()->count())->toBe(0);
+});
