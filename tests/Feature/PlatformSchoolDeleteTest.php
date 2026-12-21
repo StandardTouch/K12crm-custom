@@ -41,3 +41,12 @@ it('does nothing when the typed name does not match', function () {
 
     expect(School::withoutGlobalScopes()->whereKey($school->id)->exists())->toBeTrue();
 });
+
+it('treats a school named just Test as a test school', function () {
+    $school = makeSchool('just-test');
+    $school->update(['name' => 'Test', 'is_demo' => false]);
+
+    $this->actingAs($this->super, 'web')->post("/platform/schools/{$school->id}/delete", ['confirm_name' => 'Test'])->assertRedirect('/platform/schools');
+
+    expect(School::withoutGlobalScopes()->whereKey($school->id)->exists())->toBeFalse();
+});

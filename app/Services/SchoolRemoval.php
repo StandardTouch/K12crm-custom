@@ -11,10 +11,10 @@ use Illuminate\Support\Facades\DB;
  */
 class SchoolRemoval
 {
-    /** Demo schools, and schools whose name starts with "Test". Anything else is never removed from here. */
+    /** Demo schools, and schools whose name starts with the word "Test". Anything else is never removed from here. */
     public static function allowed(School $school): bool
     {
-        return (bool) $school->is_demo || str_starts_with(strtolower(trim($school->name)), 'test ');
+        return (bool) $school->is_demo || preg_match('/^test(\s|$)/i', trim($school->name)) === 1;
     }
 
     /** @return int rows removed */
