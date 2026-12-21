@@ -273,7 +273,17 @@ class Ai
     {
         $settings ??= self::aiSettings();
         self::$lastCost = null;
-        if (!$settings['enabled'] || !self::providerKeyConfigured($settings['provider']) || self::spendCapReached()) {
+        if (!$settings['enabled']) {
+            return null;
+        }
+        if (!self::providerKeyConfigured($settings['provider'])) {
+            \App\Services\Alerts\FailureLog::record('ai', 'No API key set for '.$settings['provider'], 'no_key');
+
+            return null;
+        }
+        if (self::spendCapReached()) {
+            \App\Services\Alerts\FailureLog::record('ai', 'Monthly spend cap reached', 'spend_cap');
+
             return null;
         }
 
@@ -294,6 +304,9 @@ class Ai
                     ]);
                 $text = $res->successful() ? data_get($res->json(), 'choices.0.message.content') : null;
                 self::$lastCost = $res->successful() ? (float) data_get($res->json(), 'usage.cost', 0) : null;
+                if (! $res->successful()) {
+                    \App\Services\Alerts\FailureLog::record('ai', 'HTTP '.$res->status(), \App\Services\Alerts\FailureLog::aiReason($res->status(), $res->body()), ['provider' => 'openrouter', 'status' => $res->status()]);
+                }
             } else {
                 $res = Http::withHeaders([
                     'x-api-key' => self::anthropicKey(),
@@ -305,11 +318,15 @@ class Ai
                     'messages' => [['role' => 'user', 'content' => $prompt]],
                 ]);
                 $text = $res->successful() ? data_get($res->json(), 'content.0.text') : null;
+                if (! $res->successful()) {
+                    \App\Services\Alerts\FailureLog::record('ai', 'HTTP '.$res->status(), \App\Services\Alerts\FailureLog::aiReason($res->status(), $res->body()), ['provider' => 'anthropic', 'status' => $res->status()]);
+                }
             }
 
             return filled($text) ? trim($text) : null;
         } catch (\Throwable $e) {
             report($e);
+            \App\Services\Alerts\FailureLog::record('ai', mb_substr($e->getMessage(), 0, 200), 'provider_down');
 
             return null;
         }
