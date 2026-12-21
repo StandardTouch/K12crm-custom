@@ -13,14 +13,15 @@ use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Opens and closes school alerts. One open alert per school and type. Admins and super admins are told when one opens.
- * Thresholds are defaults from the alerts plan: 3 failures in an hour, quiet for 2 hours to close, 3 idle days.
+ * Thresholds: 3 failures in an hour (channel level, never per parent), quiet for 2 hours to close, 7 idle days.
+ * Channel failures go to school administrators and super admins. Idle schools go to super admins only.
  */
 class AlertCheck
 {
     public const FAILURES_TO_OPEN = 3;
     public const WINDOW_MINUTES = 60;
     public const QUIET_MINUTES = 120;
-    public const IDLE_DAYS = 3;
+    public const IDLE_DAYS = 7;
 
     /** @return array<string, int> counts of opened and closed alerts */
     public static function run(): array
@@ -83,7 +84,8 @@ class AlertCheck
         $idle = $lastLogin && \Carbon\Carbon::parse($lastLogin)->lt(now()->subDays(self::IDLE_DAYS));
 
         if ($idle) {
-            self::open($school, 'school_idle', 'No staff sign-in for '.self::IDLE_DAYS.' days.', $counts);
+            // Idle schools go to the super admin only.
+            self::open($school, 'school_idle', 'No staff sign-in for '.self::IDLE_DAYS.' days.', $counts, onlySuperAdmins: true);
         } else {
             self::close($school, 'school_idle', $counts);
         }
@@ -97,7 +99,7 @@ class AlertCheck
         }
     }
 
-    private static function open(School $school, string $type, string $detail, array &$counts): void
+    private static function open(School $school, string $type, string $detail, array &$counts, bool $onlySuperAdmins = false): void
     {
         if (SystemAlert::where('school_id', $school->id)->where('type', $type)->where('status', SystemAlert::OPEN)->exists()) {
             SystemAlert::where('school_id', $school->id)->where('type', $type)->where('status', SystemAlert::OPEN)->update(['detail' => $detail]);
@@ -114,7 +116,8 @@ class AlertCheck
         ]);
         $counts['opened']++;
 
-        foreach (self::recipients($school) as $user) {
+        $people = $onlySuperAdmins ? User::where('is_super_admin', true)->get() : self::recipients($school);
+        foreach ($people as $user) {
             $user->notify(new SystemAlertNotification($alert, $school));
         }
     }

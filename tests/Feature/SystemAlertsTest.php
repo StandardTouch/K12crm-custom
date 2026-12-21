@@ -82,14 +82,24 @@ it('does not flag a school that has never been signed into', function () {
     expect(SystemAlert::where('school_id', $school->id)->where('type', 'school_idle')->exists())->toBeFalse();
 });
 
-it('flags a school whose staff have gone quiet for three days', function () {
+it('flags a school whose staff have gone quiet for seven days, to the super admin only', function () {
     $school = alertSchool();
-    $staff = User::create(['name' => 'Quiet', 'email' => 'quiet-staff@standardtouch.test', 'password' => bcrypt('x'), 'last_login_at' => now()->subDays(4)]);
+    $staff = User::create(['name' => 'Quiet', 'email' => 'quiet-staff@standardtouch.test', 'password' => bcrypt('x'), 'last_login_at' => now()->subDays(8)]);
     $school->users()->attach($staff->id);
 
     AlertCheck::run();
 
     expect(SystemAlert::where('school_id', $school->id)->where('type', 'school_idle')->where('status', 'open')->exists())->toBeTrue();
+});
+
+it('does not flag idle after four days', function () {
+    $school = alertSchool();
+    $staff = User::create(['name' => 'Recent', 'email' => 'recent-staff-'.uniqid().'@standardtouch.test', 'password' => bcrypt('x'), 'last_login_at' => now()->subDays(4)]);
+    $school->users()->attach($staff->id);
+
+    AlertCheck::run();
+
+    expect(SystemAlert::where('school_id', $school->id)->where('type', 'school_idle')->exists())->toBeFalse();
 });
 
 it('sends a failing parent email through the mailbox driver', function () {

@@ -19,7 +19,7 @@ class SystemAlertNotification extends Notification
         'whatsapp_failing' => 'WhatsApp sends are failing',
         'ai_not_working' => 'AI is not working',
         'ai_credit_low' => 'AI provider credit or key problem',
-        'school_idle' => 'No staff have signed in for a few days',
+        'school_idle' => 'No staff have signed in for 7 days',
     ];
 
     public function __construct(private readonly SystemAlert $alert, private readonly School $school)
