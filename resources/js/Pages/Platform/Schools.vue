@@ -29,6 +29,9 @@ function removeSchool(s) {
     }
     router.post(`/platform/schools/${s.id}/delete`, { confirm_name: typed.trim() }, { preserveScroll: true });
 }
+function toggleCrm(s) {
+    router.post(`/platform/schools/${s.id}/crm`, { enabled: !s.crm_enabled }, { preserveScroll: true });
+}
 function enter(s) {
     router.post(`/platform/schools/${s.id}/enter`);
 }
@@ -51,6 +54,7 @@ function enter(s) {
                         <th class="th">{{ $t('sis_platform.col_school') }}</th>
                         <th class="th">{{ $t('sis_platform.col_country') }}</th>
                         <th class="th">{{ $t('sis_platform.col_group') }}</th>
+                        <th class="th">{{ $t('platform.crmCol') }}</th>
                         <th class="th">{{ $t('sis_platform.col_sis') }}</th>
                         <th class="th">{{ $t('sis_platform.col_enabled') }}</th>
                         <th class="th">{{ $t('sis_platform.col_by') }}</th>
@@ -65,6 +69,11 @@ function enter(s) {
                         </td>
                         <td class="td">{{ s.country }}</td>
                         <td class="td">{{ s.group ?? '-' }}</td>
+                        <td class="td">
+                            <button type="button" class="btn-ghost" :class="s.crm_enabled ? 'text-brand-primary' : 'text-muted'" @click="toggleCrm(s)">
+                                {{ s.crm_enabled ? $t('platform.crmOn') : $t('platform.crmOff') }}
+                            </button>
+                        </td>
                         <td class="td">
                             <button type="button" class="btn-ghost" :class="s.sis_enabled ? 'text-brand-primary' : 'text-muted'" @click="toggle(s)">
                                 {{ s.sis_enabled ? $t('sis_platform.on') : $t('sis_platform.off') }}

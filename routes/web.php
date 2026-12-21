@@ -72,6 +72,7 @@ use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\ReportBuilderController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\ShellController;
+use App\Http\Middleware\EnsureCrmEnabled;
 use App\Http\Middleware\EnsureSisEnabled;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\SetPublicSchool;
@@ -87,7 +88,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/locale/{locale}', [AuthController::class, 'setLocale']);
 
 // Public school pages (no login). The school comes from the URL slug.
-Route::prefix('s/{school}')->middleware(SetPublicSchool::class)->group(function () {
+Route::prefix('s/{school}')->middleware([SetPublicSchool::class, EnsureCrmEnabled::class])->group(function () {
     Route::get('/apply', [PublicInquiryController::class, 'show']);
     Route::post('/apply', [PublicInquiryController::class, 'store']);
     Route::get('/appointments/{appointment}/calendar.ics', [AppointmentCalendarController::class, 'show'])->middleware('signed')->name('appointments.calendar');
@@ -177,6 +178,7 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::get('/schools/new', [PlatformSchoolsController::class, 'create'])->name('platform.schools.new');
     Route::post('/schools', [PlatformSchoolsController::class, 'store'])->name('platform.schools.store');
     Route::post('/schools/{schoolId}/sis', [PlatformSchoolsController::class, 'toggle'])->name('platform.schools.sis');
+    Route::post('/schools/{schoolId}/crm', [PlatformSchoolsController::class, 'toggleCrm'])->name('platform.schools.crm');
     Route::post('/schools/{schoolId}/sis-demo', [PlatformSchoolsController::class, 'loadDemo'])->name('platform.schools.demo');
     Route::post('/schools/{schoolId}/enter', [PlatformSchoolsController::class, 'enter'])->name('platform.schools.enter');
     Route::post('/schools/{schoolId}/delete', [PlatformSchoolsController::class, 'destroy'])->name('platform.schools.destroy');
@@ -433,7 +435,7 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     }
 };
 
-Route::middleware(['auth:web'])->group(function () use ($staffApp) {
+Route::middleware(['auth:web', EnsureCrmEnabled::class])->group(function () use ($staffApp) {
     Route::get('/schools/new', [SchoolController::class, 'create']);
     Route::post('/schools', [SchoolController::class, 'store']);
     Route::post('/switch-school/{schoolId}', [AuthController::class, 'switchSchool']);

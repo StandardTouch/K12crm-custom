@@ -23,6 +23,12 @@
         "orphanPrompt": "Type delete to remove these users. Super admins are never removed.",
         "orphanNote": "Users linked to no school. Deleting a school also removes users it leaves behind.",
         "newIntro": "Choose the education group first, then the country. The country sets the currency, VAT, time zone and language.",
-        "menu": "Menu"
+        "menu": "Menu",
+        "crmCol": "CRM",
+        "crmOn": "CRM on",
+        "crmOff": "CRM off",
+        "modulesLabel": "Modules for this school",
+        "crmCheck": "CRM (inquiries, pipeline, applications, finance)",
+        "sisCheck": "SIS (student information)"
     }
 }

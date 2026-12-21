@@ -18,6 +18,7 @@ class School extends Model
         'settings' => 'array',
         'is_demo' => 'boolean',
         'sis_enabled' => 'boolean',
+        'crm_enabled' => 'boolean',
         'sis_enabled_at' => 'datetime',
     ];
 
