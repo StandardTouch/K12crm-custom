@@ -43,6 +43,7 @@ function enter(s) {
             <div>
                 <h1 class="text-2xl font-bold">{{ $t('sis_platform.title') }}</h1>
                 <p class="text-sm text-muted">{{ $t('sis_platform.subtitle') }}</p>
+                <a href="/platform/integrations" class="btn-ghost mt-2 inline-block">Integrations (all schools)</a>
             </div>
             <Link href="/platform/schools/new" class="btn-primary">{{ $t('platform.newSchool') }}</Link>
         </div>

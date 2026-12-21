@@ -148,6 +148,7 @@ function loadDemo() {
             <h1 class="text-2xl font-bold">{{ $t('settings.title') }}</h1>
             <p class="text-sm text-muted">{{ $t('settings.intro') }}</p>
             <Link href="/settings/lists" class="btn-ghost mt-2 inline-block">{{ $t('lists.title') }}</Link>
+            <Link href="/settings/integrations" class="btn-ghost mt-2 ms-2 inline-block">Integrations</Link>
             <Link href="/settings/curricula" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('curricula.title') }}</Link>
             <Link href="/settings/stages" class="btn-ghost mt-2 ms-2 inline-block">Admission stages</Link>
             <Link href="/settings/deposits" class="btn-ghost mt-2 ms-2 inline-block">Deposits</Link>

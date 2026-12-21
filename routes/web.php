@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\InboxController;
+use App\Http\Controllers\IntegrationsController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\ParentController;
 use App\Http\Controllers\PipelineController;
@@ -184,6 +185,7 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::post('/schools/{schoolId}/delete', [PlatformSchoolsController::class, 'destroy'])->name('platform.schools.destroy');
     Route::post('/users/orphans/delete', [PlatformSchoolsController::class, 'destroyOrphans'])->name('platform.users.orphans.delete');
     Route::post('/exit', [PlatformSchoolsController::class, 'exit'])->name('platform.exit');
+    Route::get('/integrations', [IntegrationsController::class, 'platform'])->name('platform.integrations');
 });
 
 // Staff app. Each page is served twice: at the root (school from the session, used by the
@@ -198,6 +200,7 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/applications/{application}/sensitive/{field}', [SensitiveAccessController::class, 'reveal']);
     Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
     Route::get('/settings', [SettingsController::class, 'index']);
+    Route::get('/settings/integrations', [IntegrationsController::class, 'index']);
     Route::get('/settings/lists', [LookupController::class, 'index']);
     Route::get('/settings/curricula', [CurriculumController::class, 'index']);
     Route::get('/settings/stages', [AdmissionStageController::class, 'index']);
