@@ -14,7 +14,7 @@ Schedule::call(fn () => Seats::releaseExpired())->daily()->name('release-expired
 
 // Support SLA breaches: each school checked in its own context, every 15 minutes.
 Schedule::call(function () {
-    School::withoutGlobalScopes()->get()->each(function (School $school) {
+    School::withoutGlobalScopes()->where('crm_enabled', true)->get()->each(function (School $school) {
         Tenant::set($school);
         Tickets::checkBreaches();
         Tenant::set(null);
@@ -23,7 +23,7 @@ Schedule::call(function () {
 
 // Offers, instalments and reminders. Each school is handled in its own context.
 Schedule::call(function () {
-    School::withoutGlobalScopes()->get()->each(function (School $school) {
+    School::withoutGlobalScopes()->where('crm_enabled', true)->get()->each(function (School $school) {
         Tenant::set($school);
         Offers::expireDue();
         Offers::sendReminders();
@@ -35,7 +35,11 @@ Schedule::call(function () {
 // Workflow runs parked on a wait step, resumed when their time has come (checked every 5 minutes).
 Schedule::call(function () {
     WorkflowRun::withoutGlobalScopes()->where('status', 'Waiting')->where('resume_at', '<=', now())->get()->each(function (WorkflowRun $run) {
-        Tenant::set(School::withoutGlobalScopes()->find($run->school_id));
+        $runSchool = School::withoutGlobalScopes()->find($run->school_id);
+        if (! $runSchool?->crm_enabled) {
+            return;
+        }
+        Tenant::set($runSchool);
         Automation::resume($run);
         Tenant::set(null);
     });
