@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import { reactive } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 
@@ -8,6 +9,8 @@ const { t } = useI18n();
 const props = defineProps({ fees: Array, vat: Number, currency: String, invoices: Array, payments: Array, totals: Object });
 const fee = useForm({ name: '', amount: '' });
 const pay = useForm({ method: 'bank_transfer', reference: '' });
+// Part-payment amount per invoice. Empty means the whole balance.
+const partAmount = reactive({});
 
 function addFee() {
     fee.post('/finance/fees', { preserveScroll: true, onSuccess: () => fee.reset() });
@@ -24,7 +27,10 @@ function setDue(inv, due) {
     router.post(`/invoices/${inv.id}/due-date`, { due_on: due }, { preserveScroll: true });
 }
 function markPaid(inv) {
-    router.post(`/invoices/${inv.id}/pay`, { method: pay.method, reference: pay.reference || 'MAN-' + inv.number }, { preserveScroll: true });
+    // A unique reference per payment, so a second part payment is not mistaken for a repeat of the first.
+    const reference = pay.reference ? pay.reference : 'MAN-' + inv.number + '-' + Date.now();
+    const amount = partAmount[inv.id] ? String(partAmount[inv.id]) : null;
+    router.post(`/invoices/${inv.id}/pay`, { method: pay.method, reference, amount }, { preserveScroll: true, onSuccess: () => { partAmount[inv.id] = ''; } });
 }
 function refund(p) {
     if (!window.confirm(t('finance.refundConfirm'))) return;
@@ -69,7 +75,10 @@ function refund(p) {
                                 <div v-for="c in i.credit_notes" :key="c.id" class="text-xs"><a :href="`/credit-notes/${c.id}/pdf`" class="text-brand-primary underline">{{ c.number }}</a> · {{ c.total }}</div>
                             </td>
                             <td class="td text-end">
-                                <button v-if="i.status === 'Unpaid'" class="btn-ghost text-xs" @click="markPaid(i)">{{ $t('finance.recordManual') }}</button>
+                                <template v-if="i.status === 'Unpaid'">
+                                    <input v-model="partAmount[i.id]" type="number" min="0.01" step="0.01" class="input w-28 py-1 text-xs" :placeholder="'Part amount (blank = all)'" :aria-label="'Part payment amount for ' + i.number" />
+                                    <button class="btn-ghost text-xs" @click="markPaid(i)">{{ $t('finance.recordManual') }}</button>
+                                </template>
                                 <input type="date" class="input py-1 text-xs" :value="i.due_on" :aria-label="'Due date for ' + i.number" @change="setDue(i, $event.target.value)" />
                                 <button class="btn-ghost text-xs" @click="credit(i)">Credit note</button>
                             </td>

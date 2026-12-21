@@ -6,8 +6,10 @@ use App\Models\Application;
 use App\Models\FeeItem;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Services\CreditNotes;
 use App\Services\Finance;
 use App\Services\Pipeline;
+use App\Support\Money;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -29,7 +31,7 @@ class FinanceController extends Controller
                 'id' => $i->id, 'number' => $i->number, 'student' => $i->application->student->fullName(),
                 'ref' => $i->application->ref_no, 'total' => $school->formatMoney($i->total_minor), 'status' => $i->status,
                 'vat' => $school->formatMoney($i->vat_minor), 'app_id' => $i->application_id, 'family_id' => $i->application->family_id,
-                'balance' => $school->formatMoney(\App\Services\CreditNotes::balance($i)),
+                'balance' => $school->formatMoney(CreditNotes::balance($i)),
                 'due_on' => $i->due_on?->toDateString(),
                 'credit_notes' => $i->creditNotes()->get()->map(fn ($c) => ['id' => $c->id, 'number' => $c->number, 'total' => $school->formatMoney($c->total_minor)])->values(),
             ]),
@@ -48,7 +50,7 @@ class FinanceController extends Controller
     {
         $this->must('invoices.create');
         $data = $request->validate(['name' => 'required|string|max:120', 'amount' => 'required|numeric|min:0']);
-        FeeItem::create(['name' => $data['name'], 'amount_minor' => \App\Support\Money::toMinor($data['amount'], Tenant::school()->currency)]);
+        FeeItem::create(['name' => $data['name'], 'amount_minor' => Money::toMinor($data['amount'], Tenant::school()->currency)]);
 
         return $this->ok('Fee added.');
     }
@@ -73,10 +75,27 @@ class FinanceController extends Controller
     public function manualPayment(Request $request, Invoice $invoice)
     {
         $this->must('payments.create');
-        $data = $request->validate(['method' => 'required|in:cash,bank_transfer,card', 'reference' => 'required|string|max:60']);
-        Finance::recordPayment($invoice, $invoice->total_minor, $data['method'], $data['reference']);
+        $data = $request->validate([
+            'method' => 'required|in:cash,bank_transfer,card',
+            'reference' => 'required|string|max:60',
+            'amount' => 'nullable|numeric|min:0.01',
+        ]);
 
-        return $this->ok('Payment recorded.');
+        // No amount means the whole balance (the old behaviour). A part payment cannot go over what is owed.
+        $balance = CreditNotes::balance($invoice);
+        if ($balance <= 0) {
+            return back()->with('error', 'This invoice has nothing left to pay.');
+        }
+        $minor = filled($data['amount'] ?? null)
+            ? Money::toMinor($data['amount'], Tenant::school()->currency)
+            : $balance;
+        if ($minor > $balance) {
+            return back()->with('error', 'The amount is more than the balance due ('.Money::format($balance, Tenant::school()->currency).').');
+        }
+
+        Finance::recordPayment($invoice, $minor, $data['method'], $data['reference']);
+
+        return $this->ok($minor < $balance ? 'Part payment recorded. The balance is still open.' : 'Payment recorded.');
     }
 
     public function refund(Payment $payment)
