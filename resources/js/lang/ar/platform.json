@@ -36,6 +36,17 @@
         "healthWatch": "مراقبة",
         "healthAttention": "يحتاج إلى انتباه",
         "healthStatus": "الحالة",
-        "healthReasons": "السبب"
+        "healthReasons": "السبب",
+        "auditHelp": "كل إجراء على المنصة، الأحدث أولاً. صفِّ النتائج ثم صدّرها بصيغة CSV.",
+        "allSchools": "كل المدارس",
+        "allActors": "الجميع",
+        "allActions": "كل الإجراءات",
+        "filterFrom": "من",
+        "filterTo": "إلى",
+        "apply": "تطبيق",
+        "clearFilters": "مسح",
+        "auditExport": "تصدير CSV",
+        "backToSchools": "العودة إلى المدارس",
+        "openAudit": "فتح السجل الكامل"
     }
 }
