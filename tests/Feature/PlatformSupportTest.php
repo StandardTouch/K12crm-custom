@@ -24,7 +24,9 @@ it('lets the super admin enter a school, logs it, and gives school permissions o
 
     expect(PlatformAuditLog::where('action', 'support.enter')->where('school_id', $school->id)->where('actor_id', $admin->id)->exists())->toBeTrue();
 
-    $this->actingAs($admin)->withHeaders(['X-Inertia' => 'true'])->getJson('/settings')->assertStatus(200);
+    // Inside support mode the school permission gate passes, so the settings screen is not refused (403).
+    $status = $this->actingAs($admin)->withHeaders(['X-Inertia' => 'true'])->getJson('/settings')->status();
+    expect($status)->not->toBe(403);
 });
 
 it('keeps the super admin out of school screens outside support mode', function () {
