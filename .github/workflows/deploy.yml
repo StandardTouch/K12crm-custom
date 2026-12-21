@@ -11,6 +11,12 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # The test files are split into 4 shards that run at the same time, each with its own MySQL.
+    # The deploy job waits for all four to pass.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     # MySQL 8 as a service container. The runner's own MySQL no longer
     # accepts passwordless root, so the job uses its own database instead.
     services:
@@ -60,13 +66,18 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      - name: Run tests
+      - name: Run tests (shard ${{ matrix.shard }} of 4)
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
           DB_USERNAME: ci
           DB_PASSWORD: ci-secret
-        run: php artisan test
+        run: |
+          set -euo pipefail
+          # Every 4th test file, starting at this shard's number. All shards together cover every file once.
+          FILES=$(find tests -name '*Test.php' | LC_ALL=C sort | awk -v n=${{ matrix.shard }} 'NR % 4 == n % 4')
+          echo "Running $(echo "$FILES" | wc -l) test files"
+          php artisan test $FILES
 
   deploy:
     needs: test
