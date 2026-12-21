@@ -51,6 +51,12 @@ const nav = computed(() => [
 ].filter((i) => i.show));
 
 function switchSchool(e) {
+    // The super admin picks any school, which enters it in support mode. Everyone else switches between their own schools.
+    if (!e.target.value) return;
+    if (isSuperAdmin.value) {
+        router.post(`/platform/schools/${e.target.value}/enter`);
+        return;
+    }
     router.post(`/switch-school/${e.target.value}`);
 }
 function setLocale() {
@@ -105,7 +111,8 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
         <div class="min-w-0 flex-1">
             <header class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur">
                 <div class="flex items-center gap-2">
-                    <select v-if="page.props.schools?.length > 1" class="input w-auto" :value="school?.id" @change="switchSchool">
+                    <select v-if="page.props.schools?.length > 1 || isSuperAdmin" class="input w-auto" :value="school?.id ?? ''" @change="switchSchool">
+                        <option v-if="!school" value="">{{ t('platform.chooseSchool') }}</option>
                         <option v-for="s in page.props.schools" :key="s.id" :value="s.id">{{ s.name }}</option>
                     </select>
                     <span v-if="page.props.demo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>

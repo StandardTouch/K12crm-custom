@@ -47,7 +47,9 @@ class SchoolsController extends Controller
             'school' => $a->school?->name ?? (($a->details ?? [])['name'] ?? '-'),
         ]);
 
-        return Inertia::render('Platform/Schools', ['schools' => $schools, 'audit' => $audit]);
+        $orphans = SchoolRemoval::orphanUsers()->map(fn ($u) => ['name' => $u->name, 'email' => $u->email])->values();
+
+        return Inertia::render('Platform/Schools', ['schools' => $schools, 'audit' => $audit, 'orphans' => $orphans]);
     }
 
     public function create()
@@ -153,13 +155,26 @@ class SchoolsController extends Controller
 
         $name = $school->name;
         $actor = $request->user('web');
-        SchoolRemoval::remove($school);
+        $result = SchoolRemoval::remove($school);
         if ((int) $request->session()->get('school_id') === $school->id) {
             $request->session()->forget(['school_id', 'support_school_id']);
         }
-        SupportMode::record($request, $actor, 'school.delete', null, ['name' => $name]);
+        SupportMode::record($request, $actor, 'school.delete', null, ['name' => $name, 'users_removed' => $result['users']]);
+        if ($result['users']) {
+            SupportMode::record($request, $actor, 'user.delete', null, ['emails' => $result['users'], 'reason' => 'no school left']);
+        }
 
         return redirect('/platform/schools')->with('success', __('platform.deleted', ['name' => $name]));
+    }
+
+    /** Deletes every user who is linked to no school (super admins are kept). Lists them first, so the super admin sees what goes. */
+    public function destroyOrphans(Request $request)
+    {
+        $request->validate(['confirm_text' => 'required|in:delete']);
+        $emails = SchoolRemoval::deleteUsers(SchoolRemoval::orphanUsers()->pluck('id')->all());
+        SupportMode::record($request, $request->user('web'), 'user.delete', null, ['emails' => $emails, 'reason' => 'no school (platform clean-up)']);
+
+        return redirect('/platform/schools')->with('success', __('platform.orphansDeleted', ['count' => count($emails)]));
     }
 
     public function enter(Request $request, int $schoolId)

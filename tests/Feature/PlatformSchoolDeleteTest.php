@@ -50,3 +50,35 @@ it('treats a school named just Test as a test school', function () {
 
     expect(School::withoutGlobalScopes()->whereKey($school->id)->exists())->toBeFalse();
 });
+
+it('removes users left with no school when their school is deleted, but keeps super admins and users with another school', function () {
+    $school = makeSchool('leftover');
+    $school->update(['name' => 'Test leftover', 'is_demo' => false]);
+    $other = makeSchool('other-home');
+    $other->update(['name' => 'Al Noor', 'is_demo' => false]);
+
+    $alone = new User;
+    $alone->forceFill(['name' => 'Alone', 'email' => 'alone@example.test', 'password' => Hash::make('x')])->save();
+    $alone->schools()->attach($school->id);
+    $moved = new User;
+    $moved->forceFill(['name' => 'Moved', 'email' => 'moved@example.test', 'password' => Hash::make('x')])->save();
+    $moved->schools()->attach([$school->id, $other->id]);
+
+    $this->actingAs($this->super, 'web')->post("/platform/schools/{$school->id}/delete", ['confirm_name' => 'Test leftover'])->assertRedirect('/platform/schools');
+
+    expect(User::withoutGlobalScopes()->whereKey($alone->id)->exists())->toBeFalse();
+    expect(User::withoutGlobalScopes()->whereKey($moved->id)->exists())->toBeTrue();
+    expect(User::withoutGlobalScopes()->whereKey($this->super->id)->exists())->toBeTrue();
+});
+
+it('deletes users with no school only when delete is typed', function () {
+    $loner = new User;
+    $loner->forceFill(['name' => 'Loner', 'email' => 'loner@example.test', 'password' => Hash::make('x')])->save();
+
+    $this->actingAs($this->super, 'web')->post('/platform/users/orphans/delete', ['confirm_text' => 'yes'])->assertSessionHasErrors('confirm_text');
+    expect(User::withoutGlobalScopes()->whereKey($loner->id)->exists())->toBeTrue();
+
+    $this->actingAs($this->super, 'web')->post('/platform/users/orphans/delete', ['confirm_text' => 'delete'])->assertRedirect('/platform/schools');
+    expect(User::withoutGlobalScopes()->whereKey($loner->id)->exists())->toBeFalse();
+    expect(User::withoutGlobalScopes()->whereKey($this->super->id)->exists())->toBeTrue();
+});
