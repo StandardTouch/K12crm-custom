@@ -19,7 +19,7 @@ class ForecastBacktest extends Command
 
     public function handle(): int
     {
-        $schools = School::query()->when($this->option('school'), fn ($q, $id) => $q->whereKey($id))->get();
+        $schools = School::query()->where('crm_enabled', true)->when($this->option('school'), fn ($q, $id) => $q->whereKey($id))->get();
 
         foreach ($schools as $school) {
             Tenant::set($school);

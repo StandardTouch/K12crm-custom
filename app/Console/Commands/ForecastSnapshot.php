@@ -17,7 +17,7 @@ class ForecastSnapshot extends Command
     public function handle(): int
     {
         $total = 0;
-        foreach (School::all() as $school) {
+        foreach (School::where('crm_enabled', true)->get() as $school) {
             Tenant::set($school);
             $total += ForecastAccuracy::snapshotOpenLeads();
         }
