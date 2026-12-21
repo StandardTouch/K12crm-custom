@@ -58,6 +58,12 @@ class FinanceController extends Controller
     public function invoice(Application $application)
     {
         $this->must('invoices.create');
+
+        // An invoice with no fee items is saved at zero, and stays Unpaid. Stop it here with a clear message.
+        if (! FeeItem::where('amount_minor', '>', 0)->exists()) {
+            return back()->with('error', 'Add a fee item with an amount on the Finance screen before creating an invoice.');
+        }
+
         Finance::invoiceFor($application);
 
         return $this->ok('Invoice created.');
