@@ -22,6 +22,9 @@ class Defaults
         'sms' => [
             'endpoint' => ['Send URL', false], 'api_key' => ['API key', true], 'sender_id' => ['Sender name (up to 11 characters)', false],
         ],
+        'unifonic' => [
+            'app_sid' => ['AppSid (from the Unifonic console)', true], 'sender_id' => ['Sender ID (up to 11 characters)', false],
+        ],
     ];
 
     /** The stored platform value for one field, or null when unset. */

@@ -127,6 +127,7 @@ class IntegrationsController extends Controller
         'anthropic' => 'Claude (Anthropic API)',
         'smtp' => 'Email (SMTP)',
         'sms' => 'SMS (generic HTTP provider)',
+        'unifonic' => 'SMS (Unifonic)',
     ];
 
     /** Connectors that take a key or settings here, with the values each page may show. */

@@ -5,6 +5,7 @@ namespace App\Services\Integrations;
 use App\Models\IntegrationSetting;
 use App\Models\School;
 use App\Services\AiSales\Hermes;
+use App\Services\Integrations\Defaults;
 use App\Services\Ai;
 
 /**
@@ -94,9 +95,11 @@ class Catalogue
     private static function sms(?School $school): array
     {
         $driver = self::driver($school, 'sms');
+        $unifonicKey = $school && filled(Defaults::effective($school, 'unifonic', 'app_sid'));
+        $status = $driver === 'null' && ! $unifonicKey ? self::NOT_SET : self::CONNECTED;
 
-        return self::item('sms', 'SMS (Unifonic)', 'Messaging', 'Settings > Integrations',
-            $driver === 'null' ? self::NOT_SET : self::CONNECTED, 'Driver: '.$driver);
+        return self::item('sms', 'SMS (Unifonic)', 'Messaging', 'Settings > Integrations or Integrations hub',
+            $status, $driver === 'null' ? ($unifonicKey ? 'Unifonic AppSid is set through the Integrations hub.' : 'Not set.') : 'Driver: '.$driver);
     }
 
     private static function email(?School $school): array
