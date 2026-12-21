@@ -52,4 +52,16 @@ return Application::configure(basePath: dirname(__DIR__))
                 'backHref' => '/',
             ])->toResponse($request)->setStatusCode(403);
         });
+        // Database conflicts on a form save: say what happened, in plain words, instead of "Server Error".
+        // Only for form submits (not GET, not JSON), and the page the user was on stays open with the message.
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, Request $request) {
+            if ($request->isMethod('GET') || $request->expectsJson() || ! in_array((string) $e->getCode(), ['23000'], true)) {
+                return null;
+            }
+            $message = str_contains($e->getMessage(), 'Duplicate entry')
+                ? 'That already exists. Change the name or value and try again.'
+                : 'This change is linked to other records, so it cannot be saved as it is. Remove the linked records first, or ask Standard Touch for help.';
+
+            return back()->withInput()->with('error', $message);
+        });
     })->create();
