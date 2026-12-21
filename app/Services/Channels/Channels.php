@@ -14,7 +14,11 @@ class Channels
             $cfg = $sms?->config ?? [];
 
             return match ($sms?->driver ?? 'fake') {
-                'unifonic' => new UnifonicSms($cfg['api_key'] ?? '', $cfg['sender_id'] ?? ''),
+                // The school's own Unifonic values win. Blanks fall back to the platform defaults (or the school's override).
+                'unifonic' => new UnifonicSms(
+                    $cfg['api_key'] ?? \App\Services\Integrations\Defaults::effective(\App\Support\Tenant::school(), 'unifonic', 'app_sid') ?? '',
+                    $cfg['sender_id'] ?? \App\Services\Integrations\Defaults::effective(\App\Support\Tenant::school(), 'unifonic', 'sender_id') ?? '',
+                ),
                 default => new FakeChannel,
             };
         }
