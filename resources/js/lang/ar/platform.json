@@ -10,6 +10,8 @@
         "auditAt": "التاريخ",
         "auditWho": "المستخدم",
         "auditAction": "الإجراء",
-        "auditSchool": "المدرسة"
+        "auditSchool": "المدرسة",
+        "adminName": "اسم المدير الأول",
+        "adminEmail": "بريد المدير الأول"
     }
 }

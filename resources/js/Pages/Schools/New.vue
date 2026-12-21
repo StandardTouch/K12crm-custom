@@ -9,6 +9,8 @@ const { t } = useI18n();
 
 const form = useForm({
     education_group_id: props.groups?.[0]?.id ?? '',
+    admin_name: '',
+    admin_email: '',
     name: '',
     country_choice: '',
     gulf_country: '',
@@ -98,6 +100,18 @@ function submit() {
                     <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
                 </select>
                 <div v-if="form.errors.education_group_id" class="err">{{ form.errors.education_group_id }}</div>
+            </div>
+            <div v-if="platform" class="grid gap-3 md:grid-cols-2">
+                <div>
+                    <label class="label" for="adminname">{{ $t('platform.adminName') }}</label>
+                    <input id="adminname" v-model="form.admin_name" class="input" required />
+                    <div v-if="form.errors.admin_name" class="err">{{ form.errors.admin_name }}</div>
+                </div>
+                <div>
+                    <label class="label" for="adminemail">{{ $t('platform.adminEmail') }}</label>
+                    <input id="adminemail" v-model="form.admin_email" type="email" class="input" required />
+                    <div v-if="form.errors.admin_email" class="err">{{ form.errors.admin_email }}</div>
+                </div>
             </div>
             <div>
                 <label class="label" for="sname">{{ $t('schools.name') }}</label>

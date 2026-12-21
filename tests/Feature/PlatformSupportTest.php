@@ -63,6 +63,8 @@ it('creates a school in the chosen education group and logs it', function () {
         'country_choice' => 'SA',
         'city' => 'Riyadh',
         'vat_percent' => 15,
+        'admin_name' => 'First Admin',
+        'admin_email' => 'first.admin@new-school.test',
         'demo_sections' => [],
     ])->assertRedirect('/platform/schools');
 
@@ -70,6 +72,9 @@ it('creates a school in the chosen education group and logs it', function () {
     expect($school->education_group_id)->toBe($group->id)
         ->and($school->country)->toBe('SA')
         ->and(PlatformAuditLog::where('action', 'school.create')->where('school_id', $school->id)->exists())->toBeTrue();
+
+    $admin = User::where('email', 'first.admin@new-school.test')->firstOrFail();
+    expect($admin->schools()->where('schools.id', $school->id)->exists())->toBeTrue();
 });
 
 it('refuses school creation to anyone who is not the super admin', function () {

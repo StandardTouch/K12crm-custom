@@ -2,6 +2,7 @@
 
 return [
     'entered' => 'You are now working inside :school in support mode.',
+    'tempPassword' => 'Temporary password for :email (shown once, not emailed): :password',
     'exited' => 'You left support mode.',
     'action' => [
         'support.enter' => 'Entered a school (support mode)',
