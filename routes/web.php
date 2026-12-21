@@ -245,6 +245,7 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/applications', [PipelineController::class, 'index']);
     Route::get('/applications/{application}', [PipelineController::class, 'show']);
     Route::post('/applications/{application}/stage', [PipelineController::class, 'move']);
+    Route::post('/inquiries/{inquiry}/stage', [PipelineController::class, 'moveInquiry']);
     Route::post('/applications/{application}/assign', [PipelineController::class, 'assign']);
     Route::post('/applications/{application}/checklist', [PipelineController::class, 'updateChecklist']);
     Route::post('/applications/{application}/reviewers', [PipelineController::class, 'reviewerAssign']);
