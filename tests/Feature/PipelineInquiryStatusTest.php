@@ -55,3 +55,13 @@ it('refuses a column that cannot hold an inquiry', function () {
 
     expect(inSchool($this->school, fn () => Inquiry::find($inquiry->id)->status))->toBe('New');
 });
+
+it('shows a lost inquiry under Rejected and a waitlisted one under Waitlisted', function () {
+    $lost = makeInquiry($this->school, 'Lost', 'INQ-S-4');
+    $waitlisted = makeInquiry($this->school, 'Waitlisted', 'INQ-S-5');
+
+    $this->actingAs($this->admin)->withSession($this->session)->get('/pipeline')->assertInertia(fn ($page) => $page
+        ->component('Admissions/Pipeline', false)
+        ->where('ended', fn ($ended) => collect($ended)->contains(fn ($c) => ($c['kind'] ?? null) === 'inquiry' && $c['id'] === $lost->id && $c['stage'] === 'Rejected')
+            && collect($ended)->contains(fn ($c) => ($c['kind'] ?? null) === 'inquiry' && $c['id'] === $waitlisted->id && $c['stage'] === 'Waitlisted')));
+});
