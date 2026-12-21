@@ -14,6 +14,7 @@ const showAi = ref(false);
 const showThemes = ref(false);
 const showMenu = ref(false);
 const logoUrl = computed(() => (school.value?.logo ? school.value.logo : null));
+const crmOn = computed(() => school.value?.crmEnabled !== false);
 const sisNav = computed(() => (page.props.sis?.enabled ? page.props.sis?.nav ?? [] : []));
 const isSuperAdmin = computed(() => !!page.props.auth?.user?.is_super_admin);
 // Only one SIS entry is highlighted: the longest href that the current page sits under (so /sis is not lit on /sis/setup).
@@ -48,8 +49,8 @@ const nav = computed(() => [
     { href: base.value + '/reenrolment', label: t('nav.reenrolment'), show: can.value['reenrolment.view'] },
     { href: base.value + '/support', label: t('nav.support'), show: can.value['tickets.view'] },
     { href: base.value + '/alumni', label: t('nav.alumni'), show: can.value['alumni.view'] },
-    { href: base.value + '/settings', label: t('nav.settings'), show: can.value['settings.view'] },
-].filter((i) => i.show));
+    { href: base.value + '/settings', label: t('nav.settings'), show: can.value['settings.view'], always: true },
+].filter((i) => i.show && (crmOn.value || i.always)));
 
 function switchSchool(e) {
     // The super admin picks any school, which enters it in support mode. Everyone else switches between their own schools.

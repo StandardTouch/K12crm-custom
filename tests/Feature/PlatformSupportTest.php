@@ -88,3 +88,25 @@ it('refuses school creation to anyone who is not the super admin', function () {
         'name' => 'Blocked', 'education_group_id' => $group->id, 'country_choice' => 'AE', 'city' => 'Dubai',
     ])->assertStatus(403);
 });
+
+it('refuses to switch the CRM off for a school that has no SIS', function () {
+    $school = makeSchool('crm-keep-one');
+    $admin = superAdmin();
+
+    $this->actingAs($admin)->post("/platform/schools/{$school->id}/crm", ['enabled' => false])
+        ->assertSessionHas('error');
+
+    expect($school->fresh()->crm_enabled)->toBeTrue();
+});
+
+it('answers 404 on CRM pages when the CRM is off, and keeps settings open', function () {
+    $school = makeSchool('crm-off');
+    $school->update(['crm_enabled' => false]);
+    $admin = staffIn($school, 'School administrator');
+
+    $this->actingAs($admin)->withSession(['school_id' => $school->id])->getJson('/inquiries')->assertStatus(404);
+
+    $status = $this->actingAs($admin)->withSession(['school_id' => $school->id])
+        ->withHeaders(['X-Inertia' => 'true'])->getJson('/settings')->status();
+    expect($status)->not->toBe(404);
+});

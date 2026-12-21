@@ -9,6 +9,8 @@ const { t } = useI18n();
 
 const form = useForm({
     education_group_id: props.groups?.[0]?.id ?? '',
+    crm_enabled: true,
+    sis_enabled: false,
     admin_name: '',
     admin_email: '',
     name: '',
@@ -101,6 +103,12 @@ function submit() {
                 </select>
                 <div v-if="form.errors.education_group_id" class="err">{{ form.errors.education_group_id }}</div>
             </div>
+            <fieldset v-if="platform" class="space-y-2">
+                <legend class="label">{{ $t('platform.modulesLabel') }}</legend>
+                <label class="flex items-center gap-2 text-sm"><input v-model="form.crm_enabled" type="checkbox" /> {{ $t('platform.crmCheck') }}</label>
+                <label class="flex items-center gap-2 text-sm"><input v-model="form.sis_enabled" type="checkbox" /> {{ $t('platform.sisCheck') }}</label>
+                <div v-if="form.errors.crm_enabled" class="err">{{ form.errors.crm_enabled }}</div>
+            </fieldset>
             <div v-if="platform" class="grid gap-3 md:grid-cols-2">
                 <div>
                     <label class="label" for="adminname">{{ $t('platform.adminName') }}</label>

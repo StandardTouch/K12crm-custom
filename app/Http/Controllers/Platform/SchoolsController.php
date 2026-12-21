@@ -35,6 +35,7 @@ class SchoolsController extends Controller
             'group' => $s->educationGroup?->name,
             'is_demo' => (bool) $s->is_demo,
             'sis_enabled' => (bool) $s->sis_enabled,
+            'crm_enabled' => (bool) $s->crm_enabled,
             'sis_enabled_at' => $s->sis_enabled_at?->format('Y-m-d H:i'),
             'sis_enabled_by' => $s->enabledBy?->name,
             'deletable' => SchoolRemoval::allowed($s),
@@ -74,11 +75,19 @@ class SchoolsController extends Controller
             'city' => 'required|string|max:80',
             'vat_percent' => 'nullable|numeric|min:0|max:30',
             'currency' => 'nullable|string|size:3',
+            'crm_enabled' => 'nullable|boolean',
+            'sis_enabled' => 'nullable|boolean',
             'admin_name' => 'required|string|max:120',
             'admin_email' => 'required|email|max:190',
             'demo_sections' => 'nullable|array',
             'demo_sections.*' => 'string',
         ]);
+
+        $crm = (bool) ($data['crm_enabled'] ?? true);
+        $sis = (bool) ($data['sis_enabled'] ?? false);
+        if (! $crm && ! $sis) {
+            return back()->withInput()->with('error', __('platform.keepOne'));
+        }
 
         $country = $data['country_choice'] === 'other' ? $data['gulf_country'] : $data['country_choice'];
         $actor = $request->user('web');
@@ -97,6 +106,11 @@ class SchoolsController extends Controller
         $sections = array_values(array_intersect($data['demo_sections'] ?? [], array_keys(DemoSeeder::SECTIONS)));
         if ($sections) {
             (new DemoSeeder)->loadSections($school, $sections);
+        }
+
+        $school->update(['crm_enabled' => $crm]);
+        if ($sis) {
+            Sis::enable($school, $actor);
         }
 
         $tempPassword = $this->createFirstAdmin($data['admin_name'], $data['admin_email'], $school);
@@ -198,10 +212,30 @@ class SchoolsController extends Controller
         $school = School::findOrFail($schoolId);
         $actor = $request->user('web');
 
+        if (! $data['enabled'] && ! $school->crm_enabled) {
+            return back()->with('error', __('platform.keepOne'));
+        }
+
         $data['enabled'] ? Sis::enable($school, $actor) : Sis::disable($school, $actor);
         SupportMode::record($request, $actor, $data['enabled'] ? 'sis.on' : 'sis.off', $school);
 
         return back()->with('success', __($data['enabled'] ? 'sis_platform.sis_on' : 'sis_platform.sis_off', ['school' => $school->name]));
+    }
+
+    public function toggleCrm(Request $request, int $schoolId)
+    {
+        $data = $request->validate(['enabled' => 'required|boolean']);
+        $school = School::findOrFail($schoolId);
+        $actor = $request->user('web');
+
+        if (! $data['enabled'] && ! $school->sis_enabled) {
+            return back()->with('error', __('platform.keepOne'));
+        }
+
+        $school->update(['crm_enabled' => (bool) $data['enabled']]);
+        SupportMode::record($request, $actor, $data['enabled'] ? 'crm.on' : 'crm.off', $school);
+
+        return back()->with('success', __($data['enabled'] ? 'platform.crmOnDone' : 'platform.crmOffDone', ['school' => $school->name]));
     }
 
     public function loadDemo(Request $request, int $schoolId)
