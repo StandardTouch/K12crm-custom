@@ -110,6 +110,16 @@ class ReportsController extends Controller
         $section = Section::findOrFail($data['section_id']);
         $made = ReportCards::generate($period, $section, auth('web')->user());
 
+        if ($made === 0) {
+            // Say why nothing was made, so the office does not have to guess.
+            $placed = \App\Models\Sis\SectionPlacement::onDate($period->ends_on->toDateString())->where('section_id', $section->id)->count();
+            $why = $placed === 0
+                ? 'No students were placed in section '.$section->name.' on '.$period->ends_on->format('d M Y').', the end of '.$period->name.'. Check the class start dates, or pick a grading period that is still open on those dates.'
+                : 'Report cards already exist for every student in section '.$section->name.' for '.$period->name.'.';
+
+            return back()->with('error', $why);
+        }
+
         return $this->ok(__('sis_reports.generated', ['count' => $made]));
     }
 
