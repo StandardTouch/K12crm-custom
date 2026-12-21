@@ -36,6 +36,17 @@
         "healthWatch": "Watch",
         "healthAttention": "Needs attention",
         "healthStatus": "Status",
-        "healthReasons": "Why"
+        "healthReasons": "Why",
+        "auditHelp": "Every platform action, newest first. Filter, then export the same rows as CSV.",
+        "allSchools": "All schools",
+        "allActors": "Everyone",
+        "allActions": "All actions",
+        "filterFrom": "From",
+        "filterTo": "To",
+        "apply": "Apply",
+        "clearFilters": "Clear",
+        "auditExport": "Export CSV",
+        "backToSchools": "Back to schools",
+        "openAudit": "Open full log"
     }
 }

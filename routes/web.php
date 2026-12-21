@@ -185,6 +185,8 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::post('/schools/{schoolId}/delete', [PlatformSchoolsController::class, 'destroy'])->name('platform.schools.destroy');
     Route::post('/users/orphans/delete', [PlatformSchoolsController::class, 'destroyOrphans'])->name('platform.users.orphans.delete');
     Route::post('/exit', [PlatformSchoolsController::class, 'exit'])->name('platform.exit');
+    Route::get('/audit', [\App\Http\Controllers\Platform\AuditController::class, 'index'])->name('platform.audit');
+    Route::get('/audit/export.csv', [\App\Http\Controllers\Platform\AuditController::class, 'export'])->name('platform.audit.export');
     Route::get('/integrations', [IntegrationsController::class, 'platform'])->name('platform.integrations');
     Route::post('/integrations/{provider}', [IntegrationsController::class, 'savePlatform'])->where('provider', '[a-z]+');
     Route::post('/integrations/{provider}/enabled', [IntegrationsController::class, 'togglePlatform'])->where('provider', '[a-z]+');
