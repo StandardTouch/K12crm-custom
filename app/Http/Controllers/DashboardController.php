@@ -46,8 +46,9 @@ class DashboardController extends Controller
             'pct' => $c->max_seats ? round(($c->max_seats - $c->availableSeats()) / $c->max_seats * 100) : 0,
         ]);
 
-        $staff = User::whereHas('schools', fn ($q) => $q->where('schools.id', Tenant::id()))
-            ->role(['Admissions officer', 'Admissions manager'])->get()
+        // Roles are per school. With no school in context (a super admin's page) there is no staff list.
+        $staff = (Tenant::id() === null ? collect() : User::whereHas('schools', fn ($q) => $q->where('schools.id', Tenant::id()))
+            ->role(['Admissions officer', 'Admissions manager'])->get())
             ->map(fn ($u) => [
                 'name' => $u->name,
                 'inquiries' => Inquiry::where('assignee_id', $u->id)->count(),
