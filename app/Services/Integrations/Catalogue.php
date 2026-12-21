@@ -27,7 +27,7 @@ class Catalogue
         return [
             self::hermes($school),
             self::openrouter($school),
-            self::claude(),
+            self::claude($school),
             self::whatsapp($school),
             self::sms($school),
             self::email($school),
@@ -67,16 +67,16 @@ class Catalogue
 
     private static function openrouter(?School $school): array
     {
-        $has = $school && filled($school->setting('ai_keys.openrouter'));
+        $has = $school && (filled($school->setting('ai_keys.openrouter')) || filled(\App\Services\Integrations\Defaults::effective($school, 'openrouter', 'api_key')));
 
         return self::item('openrouter', 'OpenRouter', 'AI', 'Settings > AI',
             $has ? self::CONNECTED : self::NOT_SET,
             $has ? 'The school has its own key.' : 'Add a key to route AI calls through OpenRouter.');
     }
 
-    private static function claude(): array
+    private static function claude(?School $school = null): array
     {
-        $has = (bool) config('services.anthropic.key');
+        $has = (bool) \App\Services\Ai::anthropicKey($school);
 
         return self::item('claude', 'Claude (Anthropic API)', 'AI', 'Settings > AI',
             $has ? self::CONNECTED : self::NOT_SET,
