@@ -18,6 +18,7 @@ class Catalogue
     public const PARTIAL = 'partial';
     public const NOT_SET = 'not_set';
     public const NOT_BUILT = 'not_built';
+    public const DISABLED = 'disabled';
 
     /** Group order on the page. */
     public const GROUPS = ['AI', 'Messaging', 'Email', 'Finance and systems', 'Admissions', 'Other'];
@@ -78,9 +79,10 @@ class Catalogue
     private static function claude(?School $school = null): array
     {
         $has = (bool) \App\Services\Ai::anthropicKey($school);
+        $off = $school && ! Defaults::isEnabled($school, 'anthropic');
 
         return self::item('claude', 'Claude (Anthropic API)', 'AI', 'Settings > AI',
-            $has ? self::CONNECTED : self::NOT_SET,
+            $off ? self::DISABLED : ($has ? self::CONNECTED : self::NOT_SET),
             $has ? 'A server key is set.' : 'No server key is set.');
     }
 
@@ -97,6 +99,10 @@ class Catalogue
         $driver = self::driver($school, 'sms');
         $unifonicKey = $school && filled(Defaults::effective($school, 'unifonic', 'app_sid'));
         $status = $driver === 'null' && ! $unifonicKey ? self::NOT_SET : self::CONNECTED;
+
+        if (! Defaults::isEnabled($school, 'unifonic')) {
+            $status = self::DISABLED;
+        }
 
         return self::item('sms', 'SMS (Unifonic)', 'Messaging', 'Settings > Integrations or Integrations hub',
             $status, $driver === 'null' ? ($unifonicKey ? 'Unifonic AppSid is set through the Integrations hub.' : 'Not set.') : 'Driver: '.$driver);

@@ -9,6 +9,7 @@ const tone = {
     partial: 'bg-brand-accent/40',
     not_set: 'bg-canvas text-muted',
     not_built: 'bg-canvas text-muted',
+    disabled: 'bg-canvas text-muted',
 };
 </script>
 

@@ -14,6 +14,10 @@ function save() {
     form.transform((data) => Object.fromEntries(Object.entries(data).filter(([, v]) => v !== '')))
         .post(url.value, { preserveScroll: true, onSuccess: () => form.reset() });
 }
+function toggle(on) {
+    const url = props.scope === 'platform' ? `/integrations/${props.provider.key}/enabled` : `/settings/integrations/${props.provider.key}/enabled`;
+    router.post(url, { enabled: on }, { preserveScroll: true });
+}
 function test() {
     router.post(`/settings/integrations/${props.provider.key}/test`, {}, { preserveScroll: true });
 }
@@ -29,6 +33,10 @@ function hint(f) {
     <form class="space-y-2 rounded-lg border border-line p-3 text-sm" @submit.prevent="save">
         <div class="flex items-center justify-between">
             <div class="font-semibold">{{ provider.name }}</div>
+            <label class="flex items-center gap-2 text-xs">
+                <input type="checkbox" :checked="provider.enabled" :disabled="!canEdit" @change="toggle($event.target.checked)" />
+                {{ scope === 'platform' ? 'In use (platform default)' : 'In use for this school' }}
+            </label>
             <button v-if="provider.testable && scope !== 'platform'" type="button" class="btn-ghost text-xs" :disabled="!canEdit" @click="test">Test connection</button>
         </div>
         <div class="grid gap-2 md:grid-cols-2">

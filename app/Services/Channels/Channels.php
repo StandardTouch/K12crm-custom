@@ -13,6 +13,10 @@ class Channels
             $sms = IntegrationSetting::where('service', 'sms')->first();
             $cfg = $sms?->config ?? [];
 
+            if (! \App\Services\Integrations\Defaults::isEnabled(\App\Support\Tenant::school(), 'unifonic')) {
+                return new FakeChannel;
+            }
+
             return match ($sms?->driver ?? 'fake') {
                 // The school's own Unifonic values win. Blanks fall back to the platform defaults (or the school's override).
                 'unifonic' => new UnifonicSms(
