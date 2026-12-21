@@ -16,7 +16,7 @@ class SendReports extends Command
 
     public function handle(): int
     {
-        School::withoutGlobalScopes()->get()->each(function (School $school) {
+        School::withoutGlobalScopes()->where('crm_enabled', true)->get()->each(function (School $school) {
             Tenant::set($school);
             ReportSchedules::runDue();
             Tenant::set(null);

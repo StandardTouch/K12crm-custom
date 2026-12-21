@@ -108,7 +108,9 @@ class CalendarSync
     public static function runAll(): int
     {
         $count = 0;
-        CalendarConnection::withoutGlobalScopes()->where('status', 'Connected')->get()->each(function (CalendarConnection $conn) use (&$count) {
+        CalendarConnection::withoutGlobalScopes()->where('status', 'Connected')
+            ->whereIn('school_id', School::where('crm_enabled', true)->select('id'))
+            ->get()->each(function (CalendarConnection $conn) use (&$count) {
             self::inSchool($conn->school_id, function () use ($conn, &$count) {
                 try {
                     $count += self::pullConnection($conn);
