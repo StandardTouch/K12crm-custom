@@ -28,13 +28,16 @@ use Inertia\Inertia;
 class PipelineController extends Controller
 {
     /** Kanban board, one column per stage. */
-    /** Inquiry status => pipeline column. Other statuses (Waitlisted, Lost, Enrolled) are not on the board. */
+    /** Inquiry status => pipeline column. Rejected and Waitlisted are ended stages, shown in the ended list. */
     private const INQUIRY_COLUMNS = [
         'New' => 'New Inquiry',
         'Contacted' => 'Contacted',
         'Follow-up' => 'Follow-up',
         'Tour Booked' => 'School Visit Booked',
         'Application Started' => 'Application Started',
+        'Enrolled' => 'Enrolled',
+        'Waitlisted' => 'Waitlisted',
+        'Lost' => 'Rejected',
     ];
 
     public function board(Request $request)
@@ -61,7 +64,11 @@ class PipelineController extends Controller
             return ['stage' => $stage, 'cards' => $cards->concat($inquiryCards)->values()];
         })->values();
 
-        $ended = $apps->whereIn('stage', AdmissionStages::endKeys())->values()->map(fn ($a) => $this->card($a));
+        $endKeys = AdmissionStages::endKeys();
+        $ended = $apps->whereIn('stage', $endKeys)->values()->map(fn ($a) => $this->card($a))
+            ->concat($newInquiries->filter(fn ($i) => in_array(self::INQUIRY_COLUMNS[$i->status] ?? null, $endKeys, true))
+                ->map(fn ($i) => $this->inquiryCard($i)))
+            ->values();
 
         return Inertia::render('Admissions/Pipeline', [
             'columns' => $columns,
