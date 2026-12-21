@@ -28,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
             if ($event->guard !== 'web') {
                 return;
             }
+            if (! $event->user->is_super_admin) {
+                $event->user->forceFill(['last_login_at' => now()])->save();
+            }
             $first = $event->user->schools()->orderBy('schools.id')->first();
             if ($first) {
                 session(['school_id' => $first->id]);

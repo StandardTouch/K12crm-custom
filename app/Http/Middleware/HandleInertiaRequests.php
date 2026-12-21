@@ -35,6 +35,9 @@ class HandleInertiaRequests extends Middleware
                 'guardian' => $guardian ? ['id' => $guardian->id, 'name' => $guardian->name, 'family' => $guardian->family?->name] : null,
                 'can' => $user && $school ? collect(Access::allPermissions())->mapWithKeys(fn ($p) => [$p => $user->can($p)])->all() : [],
             ],
+            'alerts' => [
+                'unread' => $user ? $user->unreadNotifications()->count() : 0,
+            ],
             'school' => $school ? [
                 'id' => $school->id,
                 'name' => $school->name,

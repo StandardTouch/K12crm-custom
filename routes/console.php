@@ -53,6 +53,7 @@ Schedule::command('documents:expiry')->dailyAt('07:00')->name('document-expiry')
 Schedule::command('inquiries:overdue')->everyFifteenMinutes()->name('check-overdue-inquiries');
 
 Schedule::command('reports:send')->everyFifteenMinutes()->name('report-schedules');
+Schedule::command('alerts:check')->everyFifteenMinutes()->name('alerts-check');
 Schedule::command('calendar:sync')->everyFifteenMinutes()->name('calendar-sync');
 Schedule::command('forecast:snapshot')->dailyAt('01:30')->name('forecast-snapshot');
 Schedule::command('forecast:backtest')->dailyAt('02:00')->name('forecast-backtest');

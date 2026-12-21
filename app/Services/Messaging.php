@@ -38,13 +38,21 @@ class Messaging
 
         ReplyTasks::close($subject);
 
-        // WhatsApp and SMS go through the school's channel driver (fake until a real account is connected).
-        if (in_array($channel, ['whatsapp', 'sms'], true) && $to) {
-            $res = \App\Services\Channels\Channels::for($channel)->send($to, $body);
+        // WhatsApp, SMS and email go through the school's channel driver (fake until a real account is connected).
+        // Email with no mailbox set up stays on the fake driver, so demo schools keep working.
+        if (in_array($channel, ['whatsapp', 'sms', 'email'], true) && $to) {
+            $driver = \App\Services\Channels\Channels::for($channel);
+            if ($channel === 'email' && $driver instanceof \App\Services\Channels\FakeChannel) {
+                return $message;
+            }
+            $res = $driver->send($to, $body, ['subject' => $subjectLine]);
             $message->update([
                 'status' => $res['ok'] ? 'Sent' : 'Failed',
                 'provider_message_id' => $res['provider_message_id'],
             ]);
+            if (! $res['ok']) {
+                \App\Services\Alerts\FailureLog::record($channel, $res['error'] ?? 'send failed', 'provider_error', ['message_id' => $message->id]);
+            }
         }
 
         return $message;

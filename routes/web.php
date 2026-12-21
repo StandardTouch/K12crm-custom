@@ -439,6 +439,8 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/saved-replies', [SavedReplyController::class, 'store']);
     Route::delete('/saved-replies/{reply}', [SavedReplyController::class, 'destroy']);
     Route::get('/voice-ai', [ShellController::class, 'voiceAi']);
+    Route::get('/notifications', [\App\Http\Controllers\NotificationsController::class, 'index']);
+    Route::post('/notifications/read-all', [\App\Http\Controllers\NotificationsController::class, 'readAll']);
 
     // SIS staff pages: routes/sis/staff/*.php, under /sis and gated by EnsureSisEnabled.
     foreach ($sisRouteFiles('staff') as $file) {

@@ -120,6 +120,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                     <span v-if="page.props.demo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
                 </div>
                 <div class="flex items-center gap-2">
+                    <Link href="/notifications" class="btn-ghost">{{ t('alerts.bell') }}<span v-if="page.props.alerts?.unread" class="ms-1 badge bg-brand-accent/30 text-ink">{{ page.props.alerts.unread }}</span></Link>
                     <Link v-if="isSuperAdmin" href="/platform/schools" class="btn-ghost">{{ t('sis_platform.link') }}</Link>
                     <button class="btn-ghost" :aria-expanded="showMenu" @click="showMenu = !showMenu">{{ t('platform.menu') }}</button>
                 </div>
