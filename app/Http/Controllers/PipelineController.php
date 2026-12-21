@@ -28,16 +28,25 @@ use Inertia\Inertia;
 class PipelineController extends Controller
 {
     /** Kanban board, one column per stage. */
+    /** Inquiry status => pipeline column. Other statuses (Waitlisted, Lost, Enrolled) are not on the board. */
+    private const INQUIRY_COLUMNS = [
+        'New' => 'New Inquiry',
+        'Contacted' => 'Contacted',
+        'Follow-up' => 'Follow-up',
+        'Tour Booked' => 'School Visit Booked',
+        'Application Started' => 'Application Started',
+    ];
+
     public function board(Request $request)
     {
         $this->must('applications.view');
 
         $apps = Application::with(['student', 'campus', 'grade', 'assignee'])->get();
 
-        // New inquiries that have no application yet show in the New Inquiry column, so they are not lost.
+        // Inquiries that have no application yet show in the column for their status, so they are not lost.
         $converted = Application::whereNotNull('inquiry_id')->pluck('inquiry_id');
         $newInquiries = Inquiry::with(['campus', 'grade', 'assignee'])
-            ->where('status', 'New')
+            ->whereIn('status', array_keys(self::INQUIRY_COLUMNS))
             ->whereNotIn('id', $converted)
             ->latest()
             ->limit(200)
@@ -45,11 +54,11 @@ class PipelineController extends Controller
 
         $columns = collect(AdmissionStages::columnKeys())->map(function ($stage) use ($apps, $newInquiries) {
             $cards = $apps->where('stage', $stage)->values()->map(fn ($a) => $this->card($a));
-            if ($stage === 'New Inquiry') {
-                $cards = $cards->concat($newInquiries->map(fn ($i) => $this->inquiryCard($i)))->values();
-            }
+            $inquiryCards = $newInquiries
+                ->filter(fn ($i) => (self::INQUIRY_COLUMNS[$i->status] ?? null) === $stage)
+                ->map(fn ($i) => $this->inquiryCard($i));
 
-            return ['stage' => $stage, 'cards' => $cards];
+            return ['stage' => $stage, 'cards' => $cards->concat($inquiryCards)->values()];
         })->values();
 
         $ended = $apps->whereIn('stage', AdmissionStages::endKeys())->values()->map(fn ($a) => $this->card($a));
@@ -181,6 +190,22 @@ class PipelineController extends Controller
     }
 
     /** Drag from one stage to another. Permission, transition and history are checked in the service. */
+    /** Moves an inquiry card to another column by changing the inquiry's status. */
+    public function moveInquiry(Request $request, Inquiry $inquiry)
+    {
+        $this->must('applications.edit');
+        $data = $request->validate(['stage' => 'required|string']);
+
+        $status = array_search($data['stage'], self::INQUIRY_COLUMNS, true);
+        if ($status === false) {
+            return back()->withErrors(['stage' => 'That column cannot hold an inquiry.']);
+        }
+
+        $inquiry->update(['status' => $status]);
+
+        return back();
+    }
+
     public function move(Request $request, Application $application)
     {
         $this->must('applications.edit');
@@ -441,7 +466,7 @@ class PipelineController extends Controller
             'ref' => $i->ref_no,
             'student' => $i->child_name,
             'family' => $i->parent_name,
-            'stage' => 'New Inquiry',
+            'stage' => self::INQUIRY_COLUMNS[$i->status] ?? 'New Inquiry',
             'grade' => $i->grade?->name ?? '',
             'campus' => $i->campus?->name ?? '',
             'assignee' => $i->assignee?->name,
