@@ -29,6 +29,13 @@
         "crmOff": "CRM off",
         "modulesLabel": "Modules for this school",
         "crmCheck": "CRM (inquiries, pipeline, applications, finance)",
-        "sisCheck": "SIS (student information)"
+        "sisCheck": "SIS (student information)",
+        "healthTitle": "Tenant health",
+        "healthHelp": "Schools that need attention come first. Checked from data the app already keeps.",
+        "healthOk": "OK",
+        "healthWatch": "Watch",
+        "healthAttention": "Needs attention",
+        "healthStatus": "Status",
+        "healthReasons": "Why"
     }
 }
