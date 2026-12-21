@@ -218,8 +218,18 @@ class PipelineController extends Controller
         $this->must('applications.edit');
         $data = $request->validate(['stage' => 'required|string', 'reason' => 'nullable|string|max:200']);
 
+        // Staff can mark an offer accepted without the family's response, but only with a reason. The
+        // reason goes into the stage history and the activity log, so the override can be audited.
+        $overridesFamily = $data['stage'] === 'Offer Accepted' && $application->stage === 'Offer Sent';
+        if ($overridesFamily && mb_strlen(trim((string) ($data['reason'] ?? ''))) < 10) {
+            return back()->withErrors(['reason' => 'Give a reason of at least 10 characters. It is recorded with this override.']);
+        }
+
         try {
             Pipeline::move($application, $data['stage'], $request->user()->id, $data['reason'] ?? null);
+            if ($overridesFamily) {
+                Activities::log($application, 'system', 'Offer marked accepted by '.$request->user()->name.' without the family\'s response. Reason: '.trim($data['reason']), $request->user()->id);
+            }
         } catch (\Illuminate\Validation\ValidationException $e) {
             return back()->withErrors($e->errors());
         } catch (\Illuminate\Auth\Access\AuthorizationException $e) {

@@ -76,8 +76,11 @@ function review(doc, status) {
     if (status === 'Rejected' && !reason) return;
     post(`/documents/${doc.id}/review`, { status, reason });
 }
+// Marking an offer accepted without the family's answer needs a reason. The server checks this too.
+const reasonNeeded = computed(() => moveTo.value === 'Offer Accepted' && props.app.stage === 'Offer Sent');
 function move() {
     if (!moveTo.value) return;
+    if (reasonNeeded.value && moveReason.value.trim().length < 10) return;
     post(`/applications/${props.app.id}/stage`, { stage: moveTo.value, reason: moveReason.value || null });
 }
 function decide(d) {
@@ -134,8 +137,9 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                     </div>
                     <div v-if="moveTo" class="flex flex-wrap items-center gap-2">
                         <span class="text-sm">{{ $t('admissions.show.moveTo') }} <strong>{{ stageName(moveTo) }}</strong>{{ $t('admissions.show.questionMark') }}</span>
-                        <input v-model="moveReason" class="input max-w-xs" :placeholder="$t('admissions.show.reasonOptional')" />
-                        <button class="btn-primary" @click="move">{{ $t('admissions.show.confirmMove') }}</button>
+                        <input v-model="moveReason" class="input max-w-xs" :placeholder="reasonNeeded ? 'Reason (at least 10 characters)' : $t('admissions.show.reasonOptional')" :required="reasonNeeded" />
+                        <span v-if="reasonNeeded" class="text-xs text-muted">The family has not answered. This reason is recorded with the override.</span>
+                        <button class="btn-primary" :disabled="reasonNeeded && moveReason.trim().length < 10" @click="move">{{ $t('admissions.show.confirmMove') }}</button>
                         <button class="btn-ghost" @click="moveTo = ''">{{ $t('common.cancel') }}</button>
                     </div>
                 </div>
