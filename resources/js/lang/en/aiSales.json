@@ -104,9 +104,12 @@
       "Needs attention": "Needs attention"
     },
     "hermesBase": "Hermes address (https)",
-    "hermesRoute": "Route pattern ({id} is the school id)",
+    "hermesSchoolRef": "Hermes school ID (fills {id} in the route)",
+    "hermesRoute": "Route pattern ({id} is replaced by the Hermes school ID)",
     "hermesAdminKey": "Admin key (for setup)",
     "hermesSchoolKey": "School key (optional)",
+    "hermesCfId": "Cloudflare Access client ID",
+    "hermesCfSecret": "Cloudflare Access client secret",
     "keepSaved": "Leave blank to keep the saved key",
     "hermesSave": "Save Hermes details",
     "hermesSetUp": "Set up profile now",

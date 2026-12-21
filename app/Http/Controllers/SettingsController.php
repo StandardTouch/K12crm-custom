@@ -68,6 +68,11 @@ class SettingsController extends Controller
                 'connected' => \App\Services\AiSales\Hermes::connected($school),
                 'base_url' => \App\Services\AiSales\Hermes::config($school)['base_url'],
                 'route_pattern' => \App\Services\AiSales\Hermes::config($school)['route_pattern'],
+                'school_ref' => \App\Services\AiSales\Hermes::config($school)['school_ref'],
+                'cf_client_id' => \App\Services\AiSales\Hermes::config($school)['cf_client_id'],
+                'cf_secret_set' => filled(\App\Services\AiSales\Hermes::config($school)['cf_client_secret']),
+                'admin_key_set' => filled(\App\Services\AiSales\Hermes::config($school)['admin_key']),
+                'school_key_set' => filled(\App\Services\AiSales\Hermes::config($school)['school_key']),
                 'profile' => \App\Models\HermesProfile::first()?->only(['profile', 'status', 'last_error', 'verified_at']),
             ],
             'playbooks' => \App\Models\Playbook::latest()->get(),
@@ -201,7 +206,7 @@ class SettingsController extends Controller
     public function saveHermes(Request $request)
     {
         $this->must('settings.edit');
-        $data = $request->validate(['base_url' => 'nullable|url|max:200', 'route_pattern' => 'nullable|string|max:120', 'admin_key' => 'nullable|string|max:300', 'school_key' => 'nullable|string|max:300']);
+        $data = $request->validate(['base_url' => 'nullable|url|max:200', 'route_pattern' => 'nullable|string|max:120', 'admin_key' => 'nullable|string|max:300', 'school_key' => 'nullable|string|max:300', 'school_ref' => 'nullable|string|max:60', 'cf_client_id' => 'nullable|string|max:200', 'cf_client_secret' => 'nullable|string|max:300']);
         \App\Services\AiSales\Hermes::saveConfig(Tenant::school(), $data);
 
         return $this->ok(__('aiSales.saved'));

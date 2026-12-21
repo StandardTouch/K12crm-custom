@@ -89,9 +89,9 @@ const spendForm = useForm({ openrouter_key: '', spend_cap_usd: props.spend?.cap 
 function saveSpend() {
     spendForm.post('/settings/ai/spend', { preserveScroll: true, onSuccess: () => spendForm.reset('openrouter_key') });
 }
-const hermesForm = useForm({ base_url: props.hermes.base_url ?? '', route_pattern: props.hermes.route_pattern ?? '/p/school-{id}/v1', admin_key: '', school_key: '' });
+const hermesForm = useForm({ base_url: props.hermes.base_url ?? '', route_pattern: props.hermes.route_pattern ?? '/p/school-{id}/v1', school_ref: props.hermes.school_ref ?? '', admin_key: '', school_key: '', cf_client_id: props.hermes.cf_client_id ?? '', cf_client_secret: '' });
 function saveHermes() {
-    hermesForm.post('/settings/hermes', { preserveScroll: true, onSuccess: () => hermesForm.reset('admin_key', 'school_key') });
+    hermesForm.post('/settings/hermes', { preserveScroll: true, onSuccess: () => hermesForm.reset('admin_key', 'school_key', 'cf_client_secret') });
 }
 const pbForm = useForm({ stage: 'qualification', title_en: '', body_en: '', title_ar: '', body_ar: '' });
 const pbStages = ['qualification', 'pre_tour', 'post_tour', 'fee_objection', 'offer_acceptance'];
@@ -379,9 +379,12 @@ function loadDemo() {
                     </div>
                     <div class="grid gap-2 md:grid-cols-2">
                         <div><label class="label" for="hb">{{ $t('aiSales.hermesBase') }}</label><input id="hb" v-model="hermesForm.base_url" type="url" class="input" :disabled="!canEdit" placeholder="https://" /></div>
+                        <div><label class="label" for="hsid">{{ $t('aiSales.hermesSchoolRef') }}</label><input id="hsid" v-model="hermesForm.school_ref" class="input" :disabled="!canEdit" /></div>
                         <div><label class="label" for="hr">{{ $t('aiSales.hermesRoute') }}</label><input id="hr" v-model="hermesForm.route_pattern" class="input" :disabled="!canEdit" /></div>
                         <div><label class="label" for="ha">{{ $t('aiSales.hermesAdminKey') }}</label><input id="ha" v-model="hermesForm.admin_key" type="password" class="input" :disabled="!canEdit" :placeholder="$t('aiSales.keepSaved')" autocomplete="off" /></div>
                         <div><label class="label" for="hk">{{ $t('aiSales.hermesSchoolKey') }}</label><input id="hk" v-model="hermesForm.school_key" type="password" class="input" :disabled="!canEdit" :placeholder="$t('aiSales.keepSaved')" autocomplete="off" /></div>
+                        <div><label class="label" for="hci">{{ $t('aiSales.hermesCfId') }}</label><input id="hci" v-model="hermesForm.cf_client_id" class="input" :disabled="!canEdit" autocomplete="off" /></div>
+                        <div><label class="label" for="hcs">{{ $t('aiSales.hermesCfSecret') }}</label><input id="hcs" v-model="hermesForm.cf_client_secret" type="password" class="input" :disabled="!canEdit" :placeholder="$t('aiSales.keepSaved')" autocomplete="off" /></div>
                     </div>
                     <div v-if="canEdit" class="flex flex-wrap gap-2">
                         <button type="button" class="btn-primary" :disabled="hermesForm.processing" @click="saveHermes">{{ $t('aiSales.hermesSave') }}</button>

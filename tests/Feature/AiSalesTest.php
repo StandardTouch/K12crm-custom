@@ -296,3 +296,45 @@ it('the server refuses an AI call when the feature is off, even for a user with 
     $this->actingAs($user)->withSession(['school_id' => $school->id])
         ->postJson('/inquiries/'.$lead->id.'/ai/briefing')->assertForbidden();
 });
+
+it('connects with only the school key, sends the Cloudflare Access token on every call, and stores the secret encrypted', function () {
+    $school = makeSchool('ai-hermes-cf');
+    Tenant::set($school);
+    Hermes::saveConfig($school, ['base_url' => 'https://hermes.example.test', 'school_key' => 'school-secret', 'cf_client_id' => 'cf-id.access', 'cf_client_secret' => 'cf-secret']);
+    Http::fake(['*/health' => Http::response(['ok' => true], 200)]);
+
+    $p = Hermes::provision($school->fresh());
+
+    expect($p->status)->toBe('Ready')
+        ->and($p->api_key)->toBe('school-secret')
+        ->and($school->fresh()->setting('hermes.cf_client_secret'))->not->toBe('cf-secret');
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/health')
+        && $r->header('CF-Access-Client-Id')[0] === 'cf-id.access'
+        && $r->header('CF-Access-Client-Secret')[0] === 'cf-secret'
+        && $r->header('Authorization')[0] === 'Bearer school-secret');
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/admin/profiles'));
+});
+
+it('a school can use its own Cloudflare token, and the shared one is only a fallback', function () {
+    config(['services.hermes.cf_access_client_id' => 'shared-id', 'services.hermes.cf_access_client_secret' => 'shared-secret']);
+    $school = makeSchool('ai-hermes-cf-own');
+    Tenant::set($school);
+    Hermes::saveConfig($school, ['base_url' => 'https://hermes.example.test', 'school_key' => 'school-secret']);
+    expect(Hermes::config($school)['cf_client_id'])->toBe('shared-id');
+
+    Hermes::saveConfig($school, ['cf_client_id' => 'own-id', 'cf_client_secret' => 'own-secret']);
+    $c = Hermes::config($school->fresh());
+    expect($c['cf_client_id'])->toBe('own-id')->and($c['cf_client_secret'])->toBe('own-secret');
+});
+
+it('builds the Hermes route from the school ref, which defaults to the school slug or the known pilot id', function () {
+    $school = makeSchool('al-basma');
+    Tenant::set($school);
+    Hermes::saveConfig($school, ['base_url' => 'https://hermes.example.test', 'school_key' => 'school-secret']);
+    Http::fake(['*/health' => Http::response(['ok' => true], 200)]);
+
+    $p = Hermes::provision($school->fresh());
+
+    expect(Hermes::config($school->fresh())['school_ref'])->toBe('pilot-a')
+        ->and($p->endpoint)->toBe('https://hermes.example.test/p/school-pilot-a/v1');
+});
