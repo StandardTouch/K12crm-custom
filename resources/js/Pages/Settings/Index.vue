@@ -11,7 +11,7 @@ const { t } = useI18n();
 
 const props = defineProps({
     school: Object, themes: Array, campuses: Array, grades: Array, staff: Array, roles: Array, integrations: Array,
-    driverMap: Object, knowledge: Array, documentTypes: Array, customFields: Array, featureFlags: Object, setup: Array, canEdit: Boolean,
+    driverMap: Object, knowledge: Array, documentTypes: Array, customFields: Array, featureFlags: Object, setup: Array, goLive: Array, canEdit: Boolean,
     ai: Object, aiModels: Object, aiFeatures: Object, hermes: Object, playbooks: Array, spend: Object, demoSections: Array,
 });
 
@@ -159,6 +159,16 @@ function loadDemo() {
             <Link href="/settings/distribution" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('distribution.title') }}</Link>
         </div>
 
+        <div class="card max-w-4xl space-y-2">
+            <div class="font-semibold">Before go-live</div>
+            <p class="text-xs text-muted">These must be true before families use the school. Each one says where to fix it.</p>
+            <ul class="space-y-1 text-sm">
+                <li v-for="c in goLive" :key="c.label" class="flex flex-wrap items-center justify-between gap-2">
+                    <span>{{ c.done ? '✓' : '○' }} {{ c.label }}</span>
+                    <span class="text-xs text-muted">{{ c.done ? 'Done' : 'To do: ' + c.where }}</span>
+                </li>
+            </ul>
+        </div>
         <Wizard :steps="steps" :finish-label="$t('settings.doneForNow')" class="max-w-4xl" @finish="router.visit('/')">
             <template #default="{ step }">
                 <div class="mb-3 flex items-center justify-between">

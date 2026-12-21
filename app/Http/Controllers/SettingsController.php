@@ -57,6 +57,7 @@ class SettingsController extends Controller
                 'done' => (bool) ($school->setting('setup.'.$k) ?? false),
                 'skipped' => (bool) ($school->setting('setup.'.$k.'_skipped') ?? false),
             ])->values(),
+            'goLive' => \App\Services\GoLive::checks($school),
             'canEdit' => (bool) auth()->user()?->can('settings.edit'),
             'ai' => Ai::aiSettings($school) + ['keyConfigured' => [
                 'anthropic' => Ai::providerKeyConfigured('anthropic'),
