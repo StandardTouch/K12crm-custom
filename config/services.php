@@ -52,5 +52,9 @@ return [
         'base_url' => env('HERMES_BASE_URL'),
         'admin_key' => env('HERMES_ADMIN_KEY'),
         'route_pattern' => env('HERMES_ROUTE_PATTERN', '/p/school-{id}/v1'),
+        // Hermes school ids for the demo schools, by CRM slug. Any other school uses its slug unless set in Settings.
+        'school_refs' => ['al-basma' => 'pilot-a', 'tarbiyah-al-islamiyah' => 'pilot-b'],
+        'cf_access_client_id' => env('HERMES_CF_ACCESS_CLIENT_ID'),
+        'cf_access_client_secret' => env('HERMES_CF_ACCESS_CLIENT_SECRET'),
     ],
 ];

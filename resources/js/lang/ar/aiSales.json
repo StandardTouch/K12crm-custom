@@ -104,9 +104,12 @@
       "Needs attention": "يحتاج مراجعة"
     },
     "hermesBase": "عنوان Hermes (https)",
-    "hermesRoute": "نمط المسار ({id} هو رقم المدرسة)",
+    "hermesSchoolRef": "معرّف المدرسة في Hermes (يملأ {id} في المسار)",
+    "hermesRoute": "نمط المسار ({id} يُستبدل بمعرّف المدرسة في Hermes)",
     "hermesAdminKey": "مفتاح المدير (للإعداد)",
     "hermesSchoolKey": "مفتاح المدرسة (اختياري)",
+    "hermesCfId": "معرّف عميل Cloudflare Access",
+    "hermesCfSecret": "السر السري لعميل Cloudflare Access",
     "keepSaved": "اتركه فارغاً للإبقاء على المفتاح المحفوظ",
     "hermesSave": "حفظ بيانات Hermes",
     "hermesSetUp": "إعداد الملف الآن",
