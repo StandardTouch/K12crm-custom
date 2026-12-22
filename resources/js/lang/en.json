@@ -129,6 +129,7 @@
     "book": "Book"
   },
   "settings": {
+    "markDone": "Mark done",
     "demoTitle": "Demo data",
     "demoHelp": "Removes the demo inquiries, applications, families and demo sign-ins for this school. School setup, campuses, forms, roles and real staff stay.",
     "removeDemo": "Remove demo data",

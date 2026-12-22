@@ -6,7 +6,7 @@ use App\Models\Campus;
 use App\Models\FeeItem;
 use App\Models\School;
 use App\Models\Section;
-use App\Models\User;
+use App\Models\StaffInvitation;
 use App\Models\Sis\AcademicYear;
 use App\Models\Sis\ClassGroup;
 use App\Models\Sis\GradingPeriod;
@@ -22,10 +22,10 @@ class GoLive
     public static function checks(School $school): array
     {
         $checks = [
-            ['label' => 'At least one campus is set up', 'done' => Campus::exists(), 'where' => 'Settings > Lists'],
+            ['label' => 'At least one campus is set up', 'done' => Campus::exists(), 'where' => 'Settings > Setup > Campuses'],
             ['label' => 'At least one class section exists', 'done' => Section::exists(), 'where' => 'Seats > Sections'],
             ['label' => 'At least one fee item has an amount', 'done' => FeeItem::where('amount_minor', '>', 0)->exists(), 'where' => 'Finance > Fee items'],
-            ['label' => 'Staff beyond the first administrator are invited', 'done' => User::whereHas('schools', fn ($q) => $q->where('schools.id', $school->id))->count() > 1, 'where' => 'Settings > Staff'],
+            ['label' => 'Staff beyond the first administrator are invited', 'done' => self::staffInvited($school), 'where' => 'Settings > Staff'],
         ];
 
         if (Sis::enabled($school)) {
@@ -35,5 +35,13 @@ class GoLive
         }
 
         return $checks;
+    }
+
+    /** Active staff plus open invites reach two. The first administrator's own pending invite is only one. */
+    private static function staffInvited(School $school): bool
+    {
+        $invited = StaffInvitation::where('school_id', $school->id)->pending()->where('expires_at', '>', now())->count();
+
+        return StaffMembers::activeUserIds($school->id)->count() + $invited >= 2;
     }
 }

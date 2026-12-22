@@ -15,6 +15,7 @@ use App\Models\FeeItem;
 use App\Models\ApplicationForm;
 use App\Support\Access;
 use App\Services\Ai;
+use App\Services\StaffMembers;
 use Database\Seeders\DemoSeeder;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -42,10 +43,12 @@ class SettingsController extends Controller
             'themes' => collect(self::THEMES)->map(fn ($t, $k) => ['key' => $k] + $t)->values(),
             'campuses' => Campus::orderBy('name')->get(['id', 'name']),
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
-            'staff' => User::whereHas('schools', fn ($q) => $q->where('schools.id', $school->id))->get()->map(fn ($u) => [
+            'staff' => User::whereIn('id', StaffMembers::activeUserIds($school->id))->orderBy('name')->get()->map(fn ($u) => [
                 'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'roles' => $u->getRoleNames()->values(),
             ]),
             'roles' => array_keys(Access::ROLES),
+            'assignableRoles' => StaffMembers::assignableRoles(),
+            'canInvite' => (bool) auth('web')->user()?->can('users.edit'),
             'integrations' => ['whatsapp', 'telephony', 'sms', 'email', 'payments', 'lead_sources', 'calendar', 'sis', 'llm'],
             'driverMap' => IntegrationSetting::pluck('driver', 'service'),
             'knowledge' => KnowledgeEntry::orderBy('topic')->get(['id', 'language', 'topic', 'question', 'answer']),

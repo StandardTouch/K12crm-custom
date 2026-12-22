@@ -1,6 +1,8 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import Wizard from '../../Components/Wizard.vue';
+import StaffInviteForm from '../../Components/StaffInviteForm.vue';
+import InviteLinkNotice from '../../Components/InviteLinkNotice.vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref, computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -13,6 +15,7 @@ const props = defineProps({
     school: Object, themes: Array, campuses: Array, grades: Array, staff: Array, roles: Array, integrations: Array,
     driverMap: Object, knowledge: Array, documentTypes: Array, customFields: Array, featureFlags: Object, setup: Array, goLive: Array, canEdit: Boolean,
     ai: Object, aiModels: Object, aiFeatures: Object, hermes: Object, playbooks: Array, spend: Object, demoSections: Array,
+    assignableRoles: Array, canInvite: Boolean,
 });
 
 const profile = useForm({ name: props.school.name, city: props.school.city, tagline: props.school.tagline ?? '', theme: props.school.theme, logo: null });
@@ -155,6 +158,7 @@ function loadDemo() {
             <Link href="/settings/templates" class="btn-ghost mt-2 ms-2 inline-block">Message templates</Link>
             <Link href="/settings/telephony/phone-menu" class="btn-ghost mt-2 ms-2 inline-block">Phone menu</Link>
             <Link href="/settings/roles" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('roles.title') }}</Link>
+            <Link v-if="$page.props.auth.can['users.view']" href="/settings/staff" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('staff.title') }}</Link>
             <Link href="/settings/response" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('responseRules.title') }}</Link>
             <Link href="/settings/distribution" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('distribution.title') }}</Link>
         </div>
@@ -212,16 +216,19 @@ function loadDemo() {
 
                 <div v-else-if="step.id === 'grades'" class="space-y-3 text-sm">
                     <p>{{ $t('settings.gradesText', { list: grades.map((g) => g.name).join(', ') }) }}</p>
-                    <div class="flex gap-2"><Link href="/seats" class="btn-ghost">{{ $t('settings.openSeats') }}</Link><button class="btn-ghost" @click="submitStep('grades', true)">{{ $t('settings.skip') }}</button></div>
+                    <div class="flex gap-2"><Link href="/seats" class="btn-ghost">{{ $t('settings.openSeats') }}</Link><button class="btn-primary" :disabled="!canEdit" @click="submitStep('grades')">{{ $t('settings.markDone') }}</button><button class="btn-ghost" @click="submitStep('grades', true)">{{ $t('settings.skip') }}</button></div>
                 </div>
 
                 <div v-else-if="step.id === 'staff'" class="space-y-3">
+                    <InviteLinkNotice />
+                    <StaffInviteForm :roles="assignableRoles" :campuses="campuses" :can-edit="canInvite" />
                     <table class="w-full text-sm">
                         <thead><tr><th class="th">{{ $t('settings.colName') }}</th><th class="th">{{ $t('settings.colEmail') }}</th><th class="th">{{ $t('settings.colRole') }}</th></tr></thead>
                         <tbody><tr v-for="s in staff" :key="s.id" class="border-t border-line"><td class="td">{{ s.name }}</td><td class="td">{{ s.email }}</td><td class="td">{{ s.roles.join(', ') }}</td></tr></tbody>
                     </table>
                     <div class="text-xs text-muted">{{ $t('settings.rolesNote', { list: roles.join(' · ') }) }}</div>
-                    <button class="btn-ghost" @click="submitStep('staff', true)">{{ $t('settings.skip') }}</button>
+                    <Link v-if="$page.props.auth.can['users.view']" href="/settings/staff" class="btn-ghost inline-block">{{ $t('staff.manageAll') }}</Link>
+                    <button class="btn-ghost ms-2" @click="submitStep('staff', true)">{{ $t('settings.skip') }}</button>
                 </div>
 
                 <div v-else-if="step.id === 'integrations'" class="space-y-3">
@@ -235,7 +242,10 @@ function loadDemo() {
                             </select>
                         </div>
                     </div>
-                    <button class="btn-ghost" @click="submitStep('integrations', true)">{{ $t('settings.skip') }}</button>
+                    <div class="flex gap-2">
+                        <button class="btn-primary" :disabled="!canEdit" @click="submitStep('integrations')">{{ $t('settings.markDone') }}</button>
+                        <button class="btn-ghost" @click="submitStep('integrations', true)">{{ $t('settings.skip') }}</button>
+                    </div>
                     <div class="space-y-3 rounded-lg border border-line p-3 text-sm">
                         <p class="text-muted">{{ $t('integrations.intro') }}</p>
                         <div class="grid gap-2 md:grid-cols-2">

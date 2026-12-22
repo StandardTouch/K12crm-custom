@@ -29,6 +29,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn () => Inertia::render('Auth/Login', [
             'demoAccounts' => self::demoAccounts(),
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
+            'status' => session('status'),
         ]));
 
         Fortify::requestPasswordResetLinkView(fn () => Inertia::render('Auth/ForgotPassword'));

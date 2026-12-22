@@ -33,7 +33,7 @@ class TenantHealth
         $attention = [];
         $watch = [];
 
-        $staff = DB::table('school_user')->where('school_id', $school->id)->count();
+        $staff = StaffMembers::activeUserIds($school->id)->count();
         if ($staff === 0) {
             $attention[] = 'No staff accounts are linked to this school.';
         }

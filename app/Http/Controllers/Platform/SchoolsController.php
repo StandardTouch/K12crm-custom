@@ -6,26 +6,26 @@ use App\Http\Controllers\Controller;
 use App\Models\EducationGroup;
 use App\Models\PlatformAuditLog;
 use App\Models\School;
+use App\Models\StaffInvitation;
 use App\Models\User;
 use App\Services\Sis\Sis;
 use App\Services\Sis\SisDemo;
 use App\Services\SchoolRemoval;
 use App\Services\SchoolSetup;
+use App\Services\StaffInvites;
 use App\Services\SupportMode;
 use App\Support\Countries;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
-use Spatie\Permission\PermissionRegistrar;
 
 /** StandardTouch platform admin: every school, the SIS switch, creating schools and entering a school to support it. Super admin only (EnsureSuperAdmin). */
 class SchoolsController extends Controller
 {
+    /** Platform area: the school scope is bypassed on purpose (super admin only, EnsureSuperAdmin). */
     public function index()
     {
         $schools = School::with(['educationGroup:id,name', 'enabledBy:id,name'])->orderBy('name')->get()->map(fn (School $s) => [
@@ -41,6 +41,10 @@ class SchoolsController extends Controller
             'sis_enabled_at' => $s->sis_enabled_at?->format('Y-m-d H:i'),
             'sis_enabled_by' => $s->enabledBy?->name,
             'deletable' => SchoolRemoval::allowed($s),
+            // The oldest invite is the first administrator's.
+            'admin_invite' => ($i = StaffInvitation::withoutGlobalScope('school')->where('school_id', $s->id)->oldest('id')->first())
+                ? ['id' => $i->id, 'email' => $i->email, 'status' => $i->status()]
+                : null,
         ]);
 
         $audit = PlatformAuditLog::with(['actor:id,name', 'school:id,name'])->latest('id')->limit(30)->get()->map(fn (PlatformAuditLog $a) => [
@@ -91,6 +95,11 @@ class SchoolsController extends Controller
             return back()->withInput()->with('error', __('platform.keepOne'));
         }
 
+        // Checked before anything is created, so a refusal leaves no half-made school.
+        if (User::where('email', Str::lower(trim($data['admin_email'])))->where('is_super_admin', true)->exists()) {
+            return back()->withInput()->withErrors(['admin_email' => __('staff.cannotInviteSuperAdmin')]);
+        }
+
         $country = $data['country_choice'] === 'other' ? $data['gulf_country'] : $data['country_choice'];
         $actor = $request->user('web');
         $school = SchoolSetup::create(
@@ -115,45 +124,30 @@ class SchoolsController extends Controller
             Sis::enable($school, $actor);
         }
 
-        $tempPassword = $this->createFirstAdmin($data['admin_name'], $data['admin_email'], $school);
+        $role = Role::where('school_id', $school->id)->where('name', 'School administrator')->firstOrFail();
+        // No grant check: the super admin is the operator.
+        $invite = StaffInvites::invite($school, $data['admin_email'], $data['admin_name'], [$role->id], [], $actor);
 
         SupportMode::record($request, $actor, 'school.create', $school, ['country' => $country, 'name' => $school->name, 'admin' => $data['admin_email']]);
+        SupportMode::record($request, $actor, 'invite.send', $school, ['email' => $data['admin_email']]);
 
-        $message = __('schools.created', ['name' => $school->name]);
-        if ($tempPassword) {
-            $message .= ' '.__('platform.tempPassword', ['email' => $data['admin_email'], 'password' => $tempPassword]);
-        }
+        $response = redirect('/platform/schools')->with('success', __('schools.created', ['name' => $school->name]).' '
+            .__($invite['sent'] ? 'platform.inviteSent' : 'platform.inviteNotSent', ['email' => $invite['invitation']->email]));
 
-        return redirect('/platform/schools')->with('success', $message);
+        return $invite['sent'] ? $response : $response->with('inviteLink', $invite['link']);
     }
 
-    /**
-     * The school's first administrator. A new login gets a password reset email. When no mail is set up
-     * (MAIL_MAILER is log or array, or sending fails), a temporary password is returned once, for the super admin to pass on.
-     */
-    private function createFirstAdmin(string $name, string $email, School $school): ?string
+    /** Platform area: the school scope is bypassed on purpose (super admin only, EnsureSuperAdmin). */
+    public function resendInvite(Request $request, int $schoolId, int $invitationId)
     {
-        $temp = null;
-        $user = User::where('email', $email)->first();
-        if (! $user) {
-            $temp = Str::password(16);
-            $user = User::create(['name' => $name, 'email' => $email, 'password' => Hash::make($temp)]);
-        }
+        $inv = StaffInvitation::withoutGlobalScope('school')->where('school_id', $schoolId)->pending()->findOrFail($invitationId);
+        $actor = $request->user('web');
+        $result = StaffInvites::resend($inv, $actor);
+        SupportMode::record($request, $actor, 'invite.resend', $inv->school, ['email' => $inv->email]);
 
-        $user->schools()->syncWithoutDetaching([$school->id]);
-        $registrar = app(PermissionRegistrar::class);
-        $registrar->setPermissionsTeamId($school->id);
-        $user->assignRole(Role::where('name', 'School administrator')->where('school_id', $school->id)->first());
-        $registrar->setPermissionsTeamId(null);
+        $response = back()->with('success', __('platform.inviteResent', ['email' => $inv->email]));
 
-        $mailSetUp = ! in_array(config('mail.default'), ['log', 'array'], true);
-        try {
-            $sent = $mailSetUp && Password::sendResetLink(['email' => $email]) === Password::RESET_LINK_SENT;
-        } catch (\Throwable) {
-            $sent = false;
-        }
-
-        return $sent ? null : $temp;
+        return $result['sent'] ? $response : $response->with('inviteLink', $result['link']);
     }
 
     /** Removes a test or demo school. The name must be typed exactly, and only SchoolRemoval::allowed schools can go. */

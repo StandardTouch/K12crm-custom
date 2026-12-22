@@ -54,6 +54,11 @@
         "seatsCol": "حسابات الموظفين",
         "messagesCol": "الرسائل (الشهر)",
         "aiCol": "استدعاءات الذكاء الاصطناعي (الشهر)",
-        "supportReasonPrompt": "لماذا تدخل هذه المدرسة؟ سيظهر السبب للمدرسة."
+        "supportReasonPrompt": "لماذا تدخل هذه المدرسة؟ سيظهر السبب للمدرسة.",
+        "adminInvite": "دعوة المدير الأول",
+        "invitePending": "بانتظار القبول",
+        "inviteExpired": "منتهية",
+        "inviteAccepted": "مقبولة",
+        "resendInvite": "إعادة إرسال الدعوة"
     }
 }

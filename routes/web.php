@@ -44,6 +44,8 @@ use App\Http\Controllers\SeatController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SensitiveAccessController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StaffInviteController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\SupportTicketParentController;
 use App\Http\Controllers\ReenrolmentController;
@@ -86,6 +88,12 @@ use Illuminate\Support\Facades\Route;
 
 // Staff sign-in, MFA, password reset and sign-out are provided by Fortify.
 Route::post('/locale/{locale}', [AuthController::class, 'setLocale']);
+
+// Staff invite links. No login: the token is the key.
+Route::middleware(['guest:web', 'throttle:20,1'])->group(function () {
+    Route::get('/invite/{token}', [StaffInviteController::class, 'show'])->where('token', '[A-Za-z0-9]{64}');
+    Route::post('/invite/{token}', [StaffInviteController::class, 'accept'])->where('token', '[A-Za-z0-9]{64}');
+});
 
 // Public school pages (no login). The school comes from the URL slug.
 Route::prefix('s/{school}')->middleware([SetPublicSchool::class, EnsureCrmEnabled::class])->group(function () {
@@ -182,6 +190,7 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::post('/schools/{schoolId}/plan', [PlatformSchoolsController::class, 'setPlan'])->name('platform.schools.plan');
     Route::post('/schools/{schoolId}/sis-demo', [PlatformSchoolsController::class, 'loadDemo'])->name('platform.schools.demo');
     Route::post('/schools/{schoolId}/enter', [PlatformSchoolsController::class, 'enter'])->name('platform.schools.enter');
+    Route::post('/schools/{schoolId}/invites/{invitationId}/resend', [PlatformSchoolsController::class, 'resendInvite'])->whereNumber(['schoolId', 'invitationId'])->name('platform.schools.invite.resend');
     Route::post('/schools/{schoolId}/delete', [PlatformSchoolsController::class, 'destroy'])->name('platform.schools.destroy');
     Route::post('/users/orphans/delete', [PlatformSchoolsController::class, 'destroyOrphans'])->name('platform.users.orphans.delete');
     Route::post('/exit', [PlatformSchoolsController::class, 'exit'])->name('platform.exit');
@@ -228,6 +237,14 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/settings/roles', [RoleController::class, 'store']);
     Route::post('/settings/roles/{role}', [RoleController::class, 'update']);
     Route::post('/settings/roles/{role}/delete', [RoleController::class, 'destroy']);
+    Route::get('/settings/staff', [StaffController::class, 'index']);
+    Route::post('/settings/staff/invite', [StaffController::class, 'invite'])->middleware('throttle:20,1');
+    Route::post('/settings/staff/invites/{invitationId}/resend', [StaffController::class, 'resendInvite'])->whereNumber('invitationId')->middleware('throttle:20,1');
+    Route::post('/settings/staff/invites/{invitationId}/revoke', [StaffController::class, 'revokeInvite'])->whereNumber('invitationId');
+    Route::post('/settings/staff/{userId}', [StaffController::class, 'update'])->whereNumber('userId');
+    Route::post('/settings/staff/{userId}/deactivate', [StaffController::class, 'deactivate'])->whereNumber('userId');
+    Route::post('/settings/staff/{userId}/reactivate', [StaffController::class, 'reactivate'])->whereNumber('userId');
+    Route::post('/settings/staff/{userId}/password-reset', [StaffController::class, 'sendReset'])->whereNumber('userId');
     Route::post('/settings/curricula', [CurriculumController::class, 'save']);
     Route::post('/settings/lists/{list}', [LookupController::class, 'save']);
     Route::post('/settings/theme', [SettingsController::class, 'theme']);

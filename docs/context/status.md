@@ -8,6 +8,8 @@
 - **Phase 5 (SIS):** all of SIS-01 to SIS-42, plus A09 and A11, merged in PRs 71 to 77. 746 tests passed. Gaps list is in the Phase 5 status note (see phase-history.md).
 - **Super admin area:** create school with first admin, support mode with audit log, CRM and SIS switches per school, tenant health, platform audit log with CSV export, plans and per-school usage (PRs 97 to 124). Alerts for failures and inactivity added in PR #124.
 
+- **Staff management:** Settings > Staff (invite by email, roles and campuses, turn access off and on, password reset). The platform emails a new school's first administrator an invite link. Still open: resetting 2FA from the Staff screen, and reassigning a deactivated officer's open leads.
+
 ## Known limits (from the phase notes)
 
 - Parent upload screen has no expiry field. Correction is only possible from the "Application submitted" stage.

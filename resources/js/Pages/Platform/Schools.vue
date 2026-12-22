@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import InviteLinkNotice from '../../Components/InviteLinkNotice.vue';
 import { Link, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 
@@ -32,6 +33,9 @@ function removeSchool(s) {
 function toggleCrm(s) {
     router.post(`/platform/schools/${s.id}/crm`, { enabled: !s.crm_enabled }, { preserveScroll: true });
 }
+function resendInvite(s) {
+    router.post(`/platform/schools/${s.id}/invites/${s.admin_invite.id}/resend`, {}, { preserveScroll: true });
+}
 function enter(s) {
     const reason = window.prompt(t('platform.supportReasonPrompt'));
     if (!reason || reason.trim().length < 5) return;
@@ -41,6 +45,7 @@ function enter(s) {
 
 <template>
     <AppLayout>
+        <InviteLinkNotice />
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-bold">{{ $t('sis_platform.title') }}</h1>
@@ -69,6 +74,11 @@ function enter(s) {
                         <td class="td font-medium">
                             {{ s.name }}
                             <span v-if="s.is_demo" class="badge ms-1">{{ $t('sis_platform.demo') }}</span>
+                            <div v-if="s.admin_invite && s.admin_invite.status !== 'revoked'" class="mt-1 space-y-1 text-xs font-normal text-muted">
+                                <div>{{ $t('platform.adminInvite') }}: {{ s.admin_invite.email }}</div>
+                                <span class="badge">{{ s.admin_invite.status === 'accepted' ? $t('platform.inviteAccepted') : s.admin_invite.status === 'expired' ? $t('platform.inviteExpired') : $t('platform.invitePending') }}</span>
+                                <button v-if="s.admin_invite.status !== 'accepted'" type="button" class="btn-ghost ms-1" @click="resendInvite(s)">{{ $t('platform.resendInvite') }}</button>
+                            </div>
                         </td>
                         <td class="td">{{ s.country }}</td>
                         <td class="td">{{ s.group ?? '-' }}</td>

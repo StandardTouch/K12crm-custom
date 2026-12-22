@@ -54,6 +54,11 @@
         "seatsCol": "Staff accounts",
         "messagesCol": "Messages (month)",
         "aiCol": "AI calls (month)",
-        "supportReasonPrompt": "Why are you entering this school? This is shown to the school."
+        "supportReasonPrompt": "Why are you entering this school? This is shown to the school.",
+        "adminInvite": "First administrator invite",
+        "invitePending": "Waiting to be accepted",
+        "inviteExpired": "Expired",
+        "inviteAccepted": "Accepted",
+        "resendInvite": "Resend invite"
     }
 }

@@ -74,3 +74,14 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - Two-factor sign-in stays optional (decision D1). `AUTH_REQUIRE_TWO_FACTOR=true` makes it required for the super admin and for School administrators of live schools. It is off by default.
 - API keys and retention need `sis_integrations.manage`. Lowering retention needs a confirmation and is audited.
 - Parent portal admissions and finance records (documents, bookings, offers, invoices, receipts, statement, re-enrolment, corrections) follow guardian custody restrictions through `ParentAccess`.
+
+## Staff management (2026-12-22)
+
+- The Staff screen uses the existing `users.view` and `users.edit` permissions.
+- A new school's first administrator gets an invite link instead of a temporary password.
+- Invites expire after 7 days. Resend makes a new link and the old one stops working.
+- Nobody can grant, remove or turn off a role holding permissions they lack.
+- The last active School administrator cannot be removed or turned off.
+- Super admins are left out of staff lists and counts.
+- Custom roles with `inquiries.assign` receive leads.
+- Deactivated officers keep their open leads.
