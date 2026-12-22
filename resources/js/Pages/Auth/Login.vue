@@ -2,12 +2,12 @@
 import { useForm, Link } from '@inertiajs/vue3';
 import AuthCard from '../../Components/AuthCard.vue';
 
-const props = defineProps({ demoAccounts: Array, canResetPassword: Boolean, status: String });
+const props = defineProps({ demoAccounts: Array, demoPassword: { type: String, default: null }, canResetPassword: Boolean, status: String });
 const form = useForm({ email: '', password: '', remember: false });
 
 function signIn(email) {
     form.email = email;
-    form.password = 'demo1234';
+    form.password = props.demoPassword ?? '';
     form.post('/login', { onFinish: () => form.reset('password') });
 }
 </script>
@@ -38,7 +38,7 @@ function signIn(email) {
                 </div>
             </AuthCard>
 
-            <div class="card space-y-3">
+            <div v-if="demoAccounts?.length && demoPassword" class="card space-y-3">
                 <h2 class="font-semibold">{{ $t('auth.demoAccounts') }}</h2>
                 <p class="text-xs text-muted">{{ $t('auth.demoNote') }}</p>
                 <div class="max-h-96 space-y-1 overflow-y-auto">

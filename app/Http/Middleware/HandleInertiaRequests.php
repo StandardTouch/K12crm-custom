@@ -64,7 +64,6 @@ class HandleInertiaRequests extends Middleware
             'support' => $user?->is_super_admin && $school && (int) \App\Services\SupportMode::active($request) === $school->id
                 ? ['school' => $school->name]
                 : null,
-            'demo' => (bool) config('demo.enabled'),
             'ai' => $school ? array_merge(\App\Services\Ai::aiSettings($school), ['usable' => \App\Services\Ai::usingLlm()]) : null,
         ];
     }

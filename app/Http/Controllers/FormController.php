@@ -64,6 +64,7 @@ class FormController extends Controller
             'from' => 'nullable|in:blank,template,ai',
             'request' => 'nullable|string|max:300',
         ]);
+        abort_if(($data['from'] ?? null) === 'ai' && ! Ai::enabled(), 403, __('settings.ai_off'));
 
         $schema = match ($data['from'] ?? 'blank') {
             'template' => self::templateFor($data['audience']),

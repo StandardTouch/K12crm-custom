@@ -39,6 +39,9 @@ class SisDemo
     public static function load(School $school): array
     {
         Sis::assertEnabled($school);
+        if (! $school->isDemo()) {
+            throw new \DomainException('SIS demo data can only be loaded into a demo school.');
+        }
         $ran = [];
 
         self::inTenant($school, function () use ($school, &$ran) {

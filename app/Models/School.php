@@ -22,6 +22,12 @@ class School extends Model
         'sis_enabled_at' => 'datetime',
     ];
 
+    /** A demo school (sample data, test sign-ins, dev panel). Real schools are never demo. */
+    public function isDemo(): bool
+    {
+        return (bool) $this->is_demo;
+    }
+
     public function educationGroup()
     {
         return $this->belongsTo(EducationGroup::class);

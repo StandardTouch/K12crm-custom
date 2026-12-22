@@ -143,7 +143,7 @@
   },
   "finance": {
     "title": "Fees and payments",
-    "intro": "VAT is {vat}% on every invoice. Card payments go through the fake checkout in the demo.",
+    "intro": "VAT is {vat}% on every invoice.",
     "collected": "Collected",
     "outstanding": "Outstanding",
     "feeItems": "Fee items",
@@ -166,7 +166,9 @@
     "colMethod": "Method",
     "colReference": "Reference",
     "refund": "Refund",
-    "refundConfirm": "Refund this payment?"
+    "refundConfirm": "Refund this payment?",
+    "introDemo": "This is a demo school, so card payments go through the test checkout.",
+    "reconciliationLink": "Bank reconciliation"
   },
   "seats": {
     "title": "Seats {year}",

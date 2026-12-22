@@ -1,8 +1,8 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import StageBadge from '../../Components/StageBadge.vue';
-import { Link, router, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import axios from 'axios';
 import { useI18n } from 'vue-i18n';
 
@@ -19,6 +19,7 @@ const lostReason = ref('');
 const lostNote = ref('');
 const chooseLost = ref(false);
 const tab = ref('timeline');
+const aiOn = computed(() => !!usePage().props.ai?.enabled);
 
 function submitLog() { log.post(`/inquiries/${props.inquiry.id}/activity`, { preserveScroll: true, onSuccess: () => log.reset('body', 'outcome') }); }
 function submitTask() { task.post(`/inquiries/${props.inquiry.id}/task`, { preserveScroll: true, onSuccess: () => task.reset() }); }
@@ -83,9 +84,10 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                 <div class="card space-y-3">
                     <div class="flex gap-2 text-sm">
                         <button class="rounded-lg px-3 py-1" :class="tab === 'timeline' ? 'bg-brand-primary text-white' : 'bg-canvas'" @click="tab = 'timeline'">{{ $t('inquiries.timeline') }}</button>
-                        <button class="rounded-lg px-3 py-1" :class="tab === 'ai' ? 'bg-brand-primary text-white' : 'bg-canvas'" @click="tab = 'ai'">{{ $t('inquiries.aiHelp') }}</button>
+                        <button v-if="aiOn" class="rounded-lg px-3 py-1" :class="tab === 'ai' ? 'bg-brand-primary text-white' : 'bg-canvas'" @click="tab = 'ai'">{{ $t('inquiries.aiHelp') }}</button>
                     </div>
                     <template v-if="tab === 'timeline'">
+                        <div v-if="!aiOn && aiNext?.length" class="text-xs text-muted">{{ $t('inquiries.nextSteps', { steps: aiNext.join(' · ') }) }}</div>
                         <form class="grid gap-2 md:grid-cols-4" @submit.prevent="submitLog">
                             <select v-model="log.type" class="input"><option v-for="k in ['call', 'whatsapp', 'email', 'visit', 'note']" :key="k" :value="k">{{ $t(`inquiries.activity.${k}`) }}</option></select>
                             <input v-model="log.outcome" class="input md:col-span-1" :placeholder="$t('inquiries.outcomePlaceholder')" />
@@ -110,7 +112,7 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                             <div class="whitespace-pre-line rounded-lg bg-brand-primary/5 p-3 text-sm">{{ draft }}</div>
                             <button class="btn-accent" @click="useDraft">{{ $t('inquiries.useDraft') }}</button>
                         </div>
-                        <div class="text-xs text-muted">{{ $t('inquiries.nextSteps', { steps: aiNext.join(' · ') }) }}</div>
+                        <div v-if="aiOn" class="text-xs text-muted">{{ $t('inquiries.nextSteps', { steps: aiNext.join(' · ') }) }}</div>
                     </template>
                 </div>
             </div>

@@ -83,6 +83,7 @@ class SchoolsController extends Controller
             'admin_email' => 'required|email|max:190',
             'demo_sections' => 'nullable|array',
             'demo_sections.*' => 'string',
+            'is_demo' => 'nullable|boolean',
         ]);
 
         $crm = (bool) ($data['crm_enabled'] ?? true);
@@ -91,11 +92,18 @@ class SchoolsController extends Controller
             return back()->withInput()->with('error', __('platform.keepOne'));
         }
 
+        $isDemo = (bool) ($data['is_demo'] ?? false);
+        $sections = array_values(array_intersect($data['demo_sections'] ?? [], array_keys(DemoSeeder::SECTIONS)));
+        if ($sections && ! $isDemo) {
+            return back()->withInput()->withErrors(['demo_sections' => __('platform.demoNeedsDemoSchool')]);
+        }
+
         $country = $data['country_choice'] === 'other' ? $data['gulf_country'] : $data['country_choice'];
         $actor = $request->user('web');
         $school = SchoolSetup::create(
             [
                 'name' => $data['name'],
+                'is_demo' => $isDemo,
                 'country' => $country,
                 'city' => $data['city'],
                 'vat_basis_points' => isset($data['vat_percent']) ? (int) round($data['vat_percent'] * 100) : null,
@@ -105,7 +113,6 @@ class SchoolsController extends Controller
             $actor,
         );
 
-        $sections = array_values(array_intersect($data['demo_sections'] ?? [], array_keys(DemoSeeder::SECTIONS)));
         if ($sections) {
             (new DemoSeeder)->loadSections($school, $sections);
         }
@@ -117,7 +124,7 @@ class SchoolsController extends Controller
 
         $tempPassword = $this->createFirstAdmin($data['admin_name'], $data['admin_email'], $school);
 
-        SupportMode::record($request, $actor, 'school.create', $school, ['country' => $country, 'name' => $school->name, 'admin' => $data['admin_email']]);
+        SupportMode::record($request, $actor, 'school.create', $school, ['country' => $country, 'name' => $school->name, 'admin' => $data['admin_email'], 'is_demo' => $isDemo]);
 
         $message = __('schools.created', ['name' => $school->name]);
         if ($tempPassword) {
@@ -255,6 +262,9 @@ class SchoolsController extends Controller
     public function loadDemo(Request $request, int $schoolId)
     {
         $school = School::findOrFail($schoolId);
+        if (! $school->isDemo()) {
+            return back()->with('error', __('sis_platform.demo_only'));
+        }
         if (! Sis::enabled($school)) {
             return back()->with('error', __('sis_platform.turn_on_first'));
         }

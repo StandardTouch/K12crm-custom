@@ -22,8 +22,11 @@ class ProvisionHermesProfile implements ShouldQueue
 
     public function handle(): void
     {
-        if ($school = School::find($this->schoolId)) {
-            Hermes::provision($school);
+        $school = School::find($this->schoolId);
+        // Hermes is set up only once AI is on for the school. The job is safe to run twice.
+        if (! $school || ! \App\Services\Ai::enabled($school)) {
+            return;
         }
+        Hermes::provision($school);
     }
 }

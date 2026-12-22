@@ -14,8 +14,9 @@
         "turn_on": "Turn on",
         "turn_off": "Turn off",
         "load_demo": "Load SIS demo data",
-        "demo_hint": "Demo data is for demo schools. Turn SIS on first.",
+        "demo_hint": "Loads sample SIS data into this demo school.",
         "none": "Not yet",
-        "demo": "Demo"
+        "demo": "Demo",
+        "demo_hint_sis_off": "Turn SIS on for this school first."
     }
 }

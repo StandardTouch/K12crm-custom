@@ -28,6 +28,15 @@ function inSchool(School $school, callable $fn)
     }
 }
 
+/** A school with is_demo false (a real school). makeSchool() ends with Tenant::clear(), so this does not set the tenant. */
+function makeLiveSchool(string $slug): School
+{
+    $school = makeSchool($slug);
+    $school->forceFill(['is_demo' => false])->save();
+
+    return $school->fresh();
+}
+
 /** Creates a school with roles, one campus and one grade, and returns it. */
 function makeSchool(string $slug): School
 {

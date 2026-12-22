@@ -20,6 +20,12 @@ const form = useForm({
     vat_percent: null,
     currency: '',
     demo_sections: [],
+    is_demo: false,
+});
+
+// Sample sections only make sense for a demo school. Clearing the tick clears the picks.
+watch(() => form.is_demo, (on) => {
+    if (!on) form.demo_sections = [];
 });
 
 const choiceLabel = {
@@ -131,13 +137,19 @@ function submit() {
                 <input id="scity" v-model="form.city" class="input" required />
             </div>
 
-            <fieldset class="space-y-2">
+            <div v-if="platform">
+                <label class="flex items-center gap-2 text-sm"><input v-model="form.is_demo" type="checkbox" /> {{ $t('schools.isDemo') }}</label>
+                <p class="text-xs text-muted">{{ $t('schools.isDemoHelp') }}</p>
+            </div>
+
+            <fieldset v-if="platform && form.is_demo && demoSections?.length" class="space-y-2">
                 <legend class="label">{{ $t('schools.demoQuestion') }}</legend>
                 <p class="text-xs text-muted">{{ $t('schools.demoHelp') }}</p>
                 <label v-for="s in demoSections" :key="s.key" class="flex items-center gap-2 text-sm">
                     <input v-model="form.demo_sections" type="checkbox" :value="s.key" />
                     {{ s.label }}
                 </label>
+                <div v-if="form.errors.demo_sections" class="text-sm text-red-700">{{ form.errors.demo_sections }}</div>
             </fieldset>
 
             <button class="btn-primary" :disabled="form.processing || !form.country_choice">{{ $t('schools.create') }}</button>

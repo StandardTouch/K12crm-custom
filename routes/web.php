@@ -3,6 +3,7 @@
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\AiSalesController;
 use App\Http\Controllers\AuthController;
+use App\Http\Middleware\EnsureDemoSchool;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
@@ -350,14 +351,17 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
 
     Route::get('/inbox', [InboxController::class, 'index']);
     Route::post('/inbox/send', [InboxController::class, 'send']);
-    Route::post('/inbox/messages/{message}/tick', [InboxController::class, 'tick']);
     Route::post('/inbox/messages/{message}/ticket', [InboxController::class, 'makeTicket']);
     Route::post('/inbox/ai-replies', [InboxController::class, 'aiReplies']);
     Route::post('/inbox/ai-approvals', [InboxController::class, 'approveAi']);
     Route::delete('/inbox/ai-approvals/{approval}', [InboxController::class, 'revokeAi']);
-    Route::post('/dev/whatsapp', [InboxController::class, 'simulateWhatsapp']);
-    Route::post('/dev/call', [InboxController::class, 'simulateCall']);
-    Route::post('/dev/lead', [InboxController::class, 'simulateLead']);
+    // Demo schools only. Live schools get delivery status from provider webhooks, and never see the dev panel routes.
+    Route::middleware(EnsureDemoSchool::class)->group(function () {
+        Route::post('/inbox/messages/{message}/tick', [InboxController::class, 'tick']);
+        Route::post('/dev/whatsapp', [InboxController::class, 'simulateWhatsapp']);
+        Route::post('/dev/call', [InboxController::class, 'simulateCall']);
+        Route::post('/dev/lead', [InboxController::class, 'simulateLead']);
+    });
 
     Route::get('/automation', [AutomationController::class, 'index']);
     Route::post('/automation', [AutomationController::class, 'store']);

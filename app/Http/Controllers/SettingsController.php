@@ -38,7 +38,7 @@ class SettingsController extends Controller
         $school = Tenant::school();
 
         return Inertia::render('Settings/Index', [
-            'school' => ['name' => $school->name, 'city' => $school->city, 'currency' => $school->currency, 'vat' => $school->vat_basis_points / 100, 'theme' => $school->theme, 'tagline' => $school->tagline, 'timezone' => $school->timezone],
+            'school' => ['name' => $school->name, 'city' => $school->city, 'currency' => $school->currency, 'vat' => $school->vat_basis_points / 100, 'theme' => $school->theme, 'tagline' => $school->tagline, 'timezone' => $school->timezone, 'isDemo' => $school->isDemo()],
             'themes' => collect(self::THEMES)->map(fn ($t, $k) => ['key' => $k] + $t)->values(),
             'campuses' => Campus::orderBy('name')->get(['id', 'name']),
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
@@ -79,7 +79,8 @@ class SettingsController extends Controller
             'playbooks' => \App\Models\Playbook::latest()->get(),
             'spend' => [
                 'month' => round(Ai::monthSpend($school), 4),
-                'cap' => (float) ($school->setting('ai.spend_cap_usd') ?? 0),
+                'cap' => Ai::spendCapUsd($school),
+                'capIsDefault' => $school->setting('ai.spend_cap_usd') === null,
                 'hasOwnKey' => (bool) $school->setting('ai_keys.openrouter'),
             ],
             'demoSections' => collect(DemoSeeder::SECTIONS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label, 'loaded' => $this->sectionLoaded($school, $key)])->values(),
@@ -119,7 +120,22 @@ class SettingsController extends Controller
         $data['autopilot'] = array_filter($data['autopilot'] ?? [], fn ($v) => $v !== null);
         $data = array_filter($data, fn ($v) => $v !== null);
         $wasOn = Ai::aiSettings($school)['enabled'];
+        // The update replaces the whole ai array, so keep who turned AI on and when.
+        $prev = Ai::aiSettings($school);
+        if ($wasOn) {
+            foreach (['enabled_by', 'enabled_at'] as $k) {
+                if (isset($prev[$k])) {
+                    $data[$k] = $prev[$k];
+                }
+            }
+        } elseif ($data['enabled']) {
+            $data['enabled_by'] = auth('web')->id();
+            $data['enabled_at'] = now()->toIso8601String();
+        }
         $school->update(['settings' => array_replace($school->settings ?? [], ['ai' => $data])]);
+        if (! $wasOn && $data['enabled']) {
+            \App\Jobs\ProvisionHermesProfile::dispatch($school->id);
+        }
         if ($wasOn && !$data['enabled'] || ($wasOn && !$data['features']['autopilot'])) {
             \App\Services\AiSales\Autopilot::stopAll($data['enabled'] ? 'autopilot_off' : 'engine_off');
         }
@@ -131,6 +147,9 @@ class SettingsController extends Controller
     public function saveChannel(Request $request)
     {
         $this->must('settings.edit');
+        if ($request->input('driver') === 'fake' && ! Tenant::school()->isDemo()) {
+            return back()->with('error', __('settings.fake_demo_only'));
+        }
         $data = $request->validate([
             'service' => 'required|in:whatsapp,email,lead_ads,sis,erpnext,telephony,sms,payments',
             'driver' => 'required|in:null,meta_cloud,unifonic,twilio,google,microsoft,smtp,fake,meta,csv,webhook,erpnext,ziwo,hyperpay',
@@ -198,7 +217,12 @@ class SettingsController extends Controller
             $keys['openrouter'] = \Illuminate\Support\Facades\Crypt::encryptString($data['openrouter_key']);
         }
         $ai = $school->setting('ai', []);
-        $ai['spend_cap_usd'] = (float) ($data['spend_cap_usd'] ?? 0);
+        // An empty field means the platform default cap. Only an explicit 0 means no cap.
+        if ($data['spend_cap_usd'] === null) {
+            unset($ai['spend_cap_usd']);
+        } else {
+            $ai['spend_cap_usd'] = (float) $data['spend_cap_usd'];
+        }
         $school->update(['settings' => array_replace($school->settings ?? [], ['ai_keys' => $keys, 'ai' => $ai])]);
 
         return $this->ok(__('aiSales.saved'));
@@ -216,6 +240,9 @@ class SettingsController extends Controller
     public function provisionHermes()
     {
         $this->must('settings.edit');
+        if (! Ai::enabled()) {
+            return back()->with('error', __('settings.hermes_needs_ai'));
+        }
         \App\Jobs\ProvisionHermesProfile::dispatch(Tenant::id());
 
         return $this->ok(__('aiSales.hermes_queued'));
@@ -233,6 +260,7 @@ class SettingsController extends Controller
     public function loadDemo(Request $request)
     {
         $this->must('settings.edit');
+        abort_unless(Tenant::school()->isDemo(), 403, __('settings.demo_only'));
         $data = $request->validate(['sections' => 'required|array|min:1', 'sections.*' => 'string']);
         $sections = array_values(array_intersect($data['sections'], array_keys(DemoSeeder::SECTIONS)));
         abort_if(!$sections, 422);
@@ -270,9 +298,12 @@ class SettingsController extends Controller
     {
         $this->must('settings.edit');
         $data = $request->validate(['service' => 'required|string', 'driver' => 'required|in:fake,real,null']);
+        if ($data['driver'] === 'fake' && ! Tenant::school()->isDemo()) {
+            return back()->with('error', __('settings.fake_demo_only'));
+        }
         IntegrationSetting::updateOrCreate(['service' => $data['service']], ['driver' => $data['driver']]);
 
-        return $this->ok('Integration set to '.$data['driver'].'.');
+        return $this->ok(__('settings.integration_saved'));
     }
 
     public function knowledgeStore(Request $request)

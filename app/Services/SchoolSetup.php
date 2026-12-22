@@ -37,7 +37,7 @@ class SchoolSetup
             'timezone' => $data['timezone'] ?? $preset['timezone'],
             'default_locale' => $data['default_locale'] ?? $preset['locale'],
             'theme' => 'standard',
-            'is_demo' => false,
+            'is_demo' => (bool) ($data['is_demo'] ?? false),
             'settings' => ['setup' => []],
         ]);
 
@@ -68,8 +68,6 @@ class SchoolSetup
             Tenant::set($previous);
             app(PermissionRegistrar::class)->setPermissionsTeamId($previous?->id);
         }
-
-        \App\Jobs\ProvisionHermesProfile::dispatch($school->id)->afterCommit();
 
         return $school;
     }

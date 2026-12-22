@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Link, usePage, router } from '@inertiajs/vue3';
+import { Head, Link, usePage, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import DevPanel from './DevPanel.vue';
 import AiAssistant from './AiAssistant.vue';
@@ -9,6 +9,7 @@ const page = usePage();
 const { t, locale } = useI18n();
 const can = computed(() => page.props.auth?.can ?? {});
 const school = computed(() => page.props.school);
+const pageTitle = computed(() => (school.value ? (school.value.isDemo ? `${school.value.name} · ${t('common.demo')}` : school.value.name) : ''));
 const dir = computed(() => page.props.dir);
 const showAi = ref(false);
 const showThemes = ref(false);
@@ -81,6 +82,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
 
 <template>
     <div :dir="dir" :style="themeVars" class="min-h-screen lg:flex">
+        <Head :title="pageTitle" />
         <aside class="w-full bg-sidebar text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto">
             <div class="flex items-center gap-3 px-5 py-4">
                 <img v-if="logoUrl" :src="logoUrl" alt="" class="h-10 w-auto rounded bg-white/90 p-0.5" />
@@ -122,7 +124,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                         <option v-if="!school" value="">{{ t('platform.chooseSchool') }}</option>
                         <option v-for="s in page.props.schools" :key="s.id" :value="s.id">{{ s.name }}</option>
                     </select>
-                    <span v-if="page.props.demo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
+                    <span v-if="school?.isDemo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <Link href="/notifications" class="btn-ghost">{{ t('alerts.bell') }}<span v-if="page.props.alerts?.unread" class="ms-1 badge bg-brand-accent/30 text-ink">{{ page.props.alerts.unread }}</span></Link>
