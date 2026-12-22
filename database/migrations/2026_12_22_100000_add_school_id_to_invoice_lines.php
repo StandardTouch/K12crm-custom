@@ -12,7 +12,12 @@ return new class extends Migration
         Schema::table('invoice_lines', function (Blueprint $t) {
             $t->unsignedBigInteger('school_id')->nullable()->after('id');
         });
-        DB::statement('UPDATE invoice_lines il JOIN invoices i ON i.id = il.invoice_id SET il.school_id = i.school_id');
+        // MySQL uses a join update; SQLite (local tests) needs a correlated subquery.
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement('UPDATE invoice_lines il JOIN invoices i ON i.id = il.invoice_id SET il.school_id = i.school_id');
+        } else {
+            DB::statement('UPDATE invoice_lines SET school_id = (SELECT i.school_id FROM invoices i WHERE i.id = invoice_lines.invoice_id)');
+        }
         Schema::table('invoice_lines', function (Blueprint $t) {
             $t->unsignedBigInteger('school_id')->nullable(false)->change();
             $t->foreign('school_id')->references('id')->on('schools')->cascadeOnDelete();
