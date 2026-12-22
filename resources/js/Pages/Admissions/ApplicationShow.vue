@@ -26,7 +26,7 @@ import ClickToCall from '../../Components/ClickToCall.vue';
 const props = defineProps({
     app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
     histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, corrections: Array, requestable: Object, references: Array, transitions: Array,
-    canApprove: Boolean, canDial: Boolean, rubric: Object, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
+    canApprove: Boolean, canDraftOffer: Boolean, canDial: Boolean, rubric: Object, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
     sis: Object,
 });
 
@@ -43,6 +43,7 @@ function requestCorrection() {
 const referenceForm = useForm({ referee_name: '', referee_email: '' });
 const conditionForm = useForm({ text_en: '', due_on: '' });
 const canWaive = computed(() => !!page.props.auth?.can?.['offers.approve']);
+const canSendOffer = computed(() => !!page.props.auth?.can?.['offers.send']);
 function addCondition(o) {
     conditionForm.post(`/offers/${o.id}/conditions`, { preserveScroll: true, onSuccess: () => conditionForm.reset() });
 }
@@ -291,8 +292,9 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                     <div v-for="o in offers" :key="o.id" class="rounded-lg border border-line p-3 text-sm">
                         <div class="flex flex-wrap justify-between gap-2"><span class="font-semibold">{{ $t('admissions.show.offer') }} · {{ tr('offerStatus', o.status) }}</span><span class="text-xs text-muted">{{ $t('admissions.show.expires') }} {{ o.expires ?? '—' }}</span></div>
                         <div class="mt-2 flex flex-wrap gap-2">
-                            <button v-if="o.status === 'Pending approval' && canApprove" class="btn-accent text-xs" @click="post(`/offers/${o.id}/approve`)">{{ $t('admissions.show.approvePrincipal') }}</button>
-                            <button v-if="o.status === 'Draft'" class="btn-primary text-xs" @click="post(`/offers/${o.id}/send`)">{{ $t('admissions.show.sendToParent') }}</button>
+                            <button v-if="o.status === 'Pending approval' && canWaive && !o.drafted_by_me" class="btn-accent text-xs" @click="post(`/offers/${o.id}/approve`)">{{ $t('admissions.show.approvePrincipal') }}</button>
+                            <span v-if="o.status === 'Pending approval' && o.drafted_by_me" class="text-xs text-muted">{{ $t('admissions.show.otherApproverNeeded') }}</span>
+                            <button v-if="o.status === 'Draft' && canSendOffer" class="btn-primary text-xs" @click="post(`/offers/${o.id}/send`)">{{ $t('admissions.show.sendToParent') }}</button>
                         </div>
                         <div v-if="o.conditions.length || canEditApplication" class="mt-3 space-y-2 border-t border-line pt-2">
                             <div class="text-xs font-semibold uppercase text-muted">Conditions</div>
@@ -312,7 +314,7 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <button v-if="!offers.length" class="btn-primary" @click="post(`/applications/${app.id}/offer`)">{{ $t('admissions.show.draftOffer') }}</button>
+                        <button v-if="canDraftOffer" class="btn-primary" @click="post(`/applications/${app.id}/offer`)">{{ $t('admissions.show.draftOffer') }}</button>
                         <button v-if="!invoices.length" class="btn-ghost" @click="post(`/applications/${app.id}/invoice`)">{{ $t('admissions.show.createInvoice') }}</button>
                     </div>
                     <div v-for="i in invoices" :key="i.id" class="flex justify-between text-sm"><span>{{ i.number }}</span><span>{{ i.total }} · {{ tr('invoiceStatus', i.status) }}</span></div>

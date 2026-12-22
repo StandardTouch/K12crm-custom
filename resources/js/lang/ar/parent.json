@@ -26,6 +26,8 @@
       "admissionOffer": "عرض القبول · {status}",
       "acceptOffer": "قبول العرض",
       "decline": "رفض",
+      "offerExpires": "يرجى الرد قبل {date} (متبقٍ {days} يوم).",
+      "offerExpired": "انتهت صلاحية هذا العرض في {date}.",
       "payNow": "ادفع الآن",
       "bookTitle": "احجز زيارة للمدرسة أو مقابلة",
       "slotInfo": "{when} · {count} مقاعد متاحة",

@@ -26,6 +26,8 @@
       "admissionOffer": "Admission offer · {status}",
       "acceptOffer": "Accept offer",
       "decline": "Decline",
+      "offerExpires": "Please reply by {date} ({days} days left).",
+      "offerExpired": "This offer expired on {date}.",
       "payNow": "Pay now",
       "bookTitle": "Book a school visit or interview",
       "slotInfo": "{when} · {count} places",

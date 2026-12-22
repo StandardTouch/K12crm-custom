@@ -25,6 +25,7 @@ function undo(m) {
         </div>
 
         <div v-for="p in pairs" :key="p.a.id + '-' + p.b.id" class="card space-y-3">
+            <span v-if="p.different_child" class="badge bg-canvas text-xs">{{ $t('duplicates.likelySiblings') }}</span>
             <div class="grid gap-3 md:grid-cols-2">
                 <div v-for="side in [p.a, p.b]" :key="side.id" class="rounded-lg bg-canvas p-3 text-sm">
                     <div class="font-mono text-xs">{{ side.ref }} · {{ side.created }}</div>

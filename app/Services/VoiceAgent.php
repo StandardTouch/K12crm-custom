@@ -104,7 +104,7 @@ class VoiceAgent
         if (!$lead && $phone) {
             $lead = Inquiries::create([
                 'parent_name' => (string) ($args['parent_name'] ?? 'Caller '.substr($phone, -4)),
-                'child_name' => (string) ($args['child_name'] ?? 'Not given yet'),
+                'child_name' => (string) ($args['child_name'] ?? \App\Models\Inquiry::UNKNOWN_CHILD),
                 'phone' => $phone, 'language' => ($args['language'] ?? 'en') === 'ar' ? 'ar' : 'en',
                 'message' => 'Booked a tour by phone.',
             ], 'call')['inquiry'];

@@ -25,10 +25,20 @@ class Inquiries
     {
         $silent = (bool) ($options['silent'] ?? false);
         $schoolId = Tenant::id();
+        $child = self::cleanName($data['child_name'] ?? '');
+        $childKnown = $child !== '' && $child !== Inquiry::UNKNOWN_CHILD;
         $dup = self::findDuplicate($data);
 
         if ($dup) {
-            Activities::log($dup, 'note', 'Possible duplicate: a new inquiry came in from '.$source.' with the same phone or child.', $userId);
+            if ($dup->child_name === Inquiry::UNKNOWN_CHILD && $childKnown) {
+                $dup->update([
+                    'child_name' => $child,
+                    'child_dob' => $dup->child_dob ?? $data['child_dob'] ?? null,
+                    'grade_id' => $dup->grade_id ?? (!empty($data['grade_id']) && DB::table('grades')->where('school_id', $schoolId)->where('id', $data['grade_id'])->exists() ? (int) $data['grade_id'] : null),
+                ]);
+                Activities::log($dup, 'system', 'Child name added from a later '.$source.' inquiry: '.$child, $userId);
+            }
+            Activities::log($dup, 'note', 'Possible duplicate: a new inquiry came in from '.$source.' with the same contact and child.', $userId);
 
             return ['inquiry' => $dup, 'duplicate' => true];
         }
@@ -36,13 +46,18 @@ class Inquiries
         // Campus and grade must belong to this school. Anything else falls back to the default campus.
         $campusId = !empty($data['campus_id']) && DB::table('campuses')->where('school_id', $schoolId)->where('id', $data['campus_id'])->exists() ? (int) $data['campus_id'] : self::defaultCampus($schoolId);
         $gradeId = !empty($data['grade_id']) && DB::table('grades')->where('school_id', $schoolId)->where('id', $data['grade_id'])->exists() ? (int) $data['grade_id'] : null;
-        $language = in_array($data['language'] ?? 'en', ['en', 'ar'], true) ? $data['language'] : 'en';
+        $language = in_array($data['language'] ?? null, ['en', 'ar'], true) ? $data['language'] : 'en';
         $utm = Str::limit((string) ($data['utm_campaign'] ?? ''), 120, '') ?: null;
 
         $familyData = ['name' => $data['parent_name'], 'primary_phone' => $data['phone'] ?? null, 'primary_email' => $data['email'] ?? null, 'preferred_language' => $language];
-        $family = !empty($data['phone'])
-            ? Family::firstOrCreate(['primary_phone' => $data['phone']], $familyData)
-            : Family::create($familyData);
+        // Siblings share one family: matched on phone first, then email.
+        if (!empty($data['phone'])) {
+            $family = Family::firstOrCreate(['primary_phone' => $data['phone']], $familyData);
+        } elseif (!empty($data['email'])) {
+            $family = Family::where('primary_email', $data['email'])->first() ?? Family::create($familyData);
+        } else {
+            $family = Family::create($familyData);
+        }
 
         $inquiry = Inquiry::create([
             'ref_no' => Sequences::next('INQ'),
@@ -50,7 +65,7 @@ class Inquiries
             'campus_id' => $campusId,
             'grade_id' => $gradeId,
             'parent_name' => $data['parent_name'],
-            'child_name' => $data['child_name'],
+            'child_name' => $child !== '' ? $child : $data['child_name'],
             'child_dob' => $data['child_dob'] ?? null,
             'phone' => $data['phone'] ?? null,
             'email' => $data['email'] ?? null,
@@ -78,22 +93,60 @@ class Inquiries
         return ['inquiry' => $inquiry, 'duplicate' => false];
     }
 
+    /**
+     * A lead is a duplicate only when the child also matches. The same phone or email with a
+     * different child name (or a different date of birth) is a sibling, and gets its own lead.
+     */
     public static function findDuplicate(array $data): ?Inquiry
     {
-        $q = Inquiry::query();
-        $q->where(function ($w) use ($data) {
-            if (!empty($data['phone'])) {
-                $w->orWhere('phone', $data['phone']);
+        $child = self::cleanName($data['child_name'] ?? '');
+        $childKnown = $child !== '' && $child !== Inquiry::UNKNOWN_CHILD;
+        $dob = $data['child_dob'] ?? null;
+        $phone = $data['phone'] ?? null;
+        $email = $data['email'] ?? null;
+        $hasContact = !empty($phone) || !empty($email);
+        $contact = function ($c) use ($phone, $email) {
+            if (!empty($phone)) {
+                $c->orWhere('phone', $phone);
             }
-            if (!empty($data['email'])) {
-                $w->orWhere('email', $data['email']);
+            if (!empty($email)) {
+                $c->orWhere('email', $email);
             }
-            if (!empty($data['child_name']) && !empty($data['child_dob'])) {
-                $w->orWhere(fn ($x) => $x->where('child_name', $data['child_name'])->where('child_dob', $data['child_dob']));
+        };
+
+        $q = Inquiry::query()->whereNull('merged_into_id')->whereNotIn('status', ['Enrolled', 'Lost']);
+
+        if (!$childKnown) {
+            return $hasContact ? $q->where($contact)->latest('id')->first() : null;
+        }
+
+        if (!$hasContact && !$dob) {
+            return null;
+        }
+
+        $lower = mb_strtolower($child);
+        // Every orWhere stays inside this closure, so the merged and status filters above still apply.
+        $q->where(function ($w) use ($hasContact, $contact, $lower, $dob) {
+            if ($hasContact) {
+                $w->orWhere(function ($x) use ($contact, $lower, $dob) {
+                    $x->where($contact)->where(fn ($n) => $n->whereRaw('LOWER(TRIM(child_name)) = ?', [$lower])
+                        ->orWhere('child_name', Inquiry::UNKNOWN_CHILD));
+                    if ($dob) {
+                        $x->where(fn ($z) => $z->whereNull('child_dob')->orWhereDate('child_dob', $dob));
+                    }
+                });
+            }
+            if ($dob) {
+                $w->orWhere(fn ($x) => $x->whereRaw('LOWER(TRIM(child_name)) = ?', [$lower])->whereDate('child_dob', $dob));
             }
         });
 
-        return $q->whereNotIn('status', ['Enrolled'])->first();
+        return $q->latest('id')->first();
+    }
+
+    private static function cleanName(?string $name): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', (string) $name));
     }
 
     /**

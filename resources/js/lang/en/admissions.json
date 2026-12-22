@@ -124,7 +124,8 @@
       "timeline": "Timeline",
       "backToPipeline": "Back to pipeline",
       "reveal": "Show",
-      "couldNotSave": "That did not go through:"
+      "couldNotSave": "That did not go through:",
+      "otherApproverNeeded": "Someone else must approve this offer."
     }
   },
   "wizard": {},

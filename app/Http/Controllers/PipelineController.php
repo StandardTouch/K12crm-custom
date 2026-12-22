@@ -21,6 +21,9 @@ use App\Services\Pipeline;
 use App\Services\Seats;
 use App\Services\SisExport;
 use App\Services\Finance;
+use App\Services\Offers;
+use App\Models\OfferStatusHistory;
+use Illuminate\Support\Facades\DB;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -149,7 +152,10 @@ class PipelineController extends Controller
                 'id' => $r->id, 'reviewer' => $r->reviewer->name, 'total' => $r->total, 'percent' => $r->percent, 'scores' => $r->scores,
                 'recommendation' => $r->recommendation, 'comment' => $r->comment,
             ]),
+            'canDraftOffer' => $application->stage === 'Admission Approved' && (bool) auth('web')->user()?->can('offers.create')
+                && !$application->offers->whereIn('status', Offers::OPEN)->count(),
             'offers' => $application->offers->map(fn ($o) => [
+                'drafted_by_me' => $o->drafted_by !== null && (int) $o->drafted_by === (int) auth()->id(),
                 'id' => $o->id, 'status' => $o->status, 'expires' => $o->expires_on?->format('d M Y'), 'body_en' => $o->body_en,
                 'conditions' => $o->conditions->map(fn ($c) => [
                     'id' => $c->id, 'text' => $c->text_en, 'due' => $c->due_on?->format('d M Y'), 'met' => $c->met_at !== null,
@@ -170,7 +176,7 @@ class PipelineController extends Controller
             'reviewers' => User::role('Academic reviewer')->orderBy('name')->get(['id', 'name']),
             'stages' => AdmissionStages::columnKeys(),
             'stageLabels' => AdmissionStages::labels(),
-            'transitions' => array_values(array_filter(AdmissionStages::transitions()[$application->stage] ?? [], fn ($s) => $canApprove || !in_array($s, ['Admission Approved', 'Rejected', 'Waitlisted'], true))),
+            'transitions' => array_values(array_filter(AdmissionStages::transitions()[$application->stage] ?? [], fn ($s) => $canApprove || !in_array($s, Pipeline::APPROVAL_STAGES, true))),
             'canDial' => (bool) auth('web')->user()?->can('calls.dial'),
             'rubric' => ($rubric = \App\Services\Assessments::rubricFor($application)) ? [
                 'id' => $rubric->id, 'name' => $rubric->name, 'pass' => $rubric->pass_percent, 'criteria' => $rubric->criteria,
@@ -238,6 +244,9 @@ class PipelineController extends Controller
             Pipeline::move($application, $data['stage'], $request->user()->id, $data['reason'] ?? null);
             if ($overridesFamily) {
                 Activities::log($application, 'system', 'Offer marked accepted by '.$request->user()->name.' without the family\'s response. Reason: '.trim($data['reason']), $request->user()->id);
+                if ($open = $application->offers()->where('status', 'Sent')->first()) {
+                    Offers::transition($open, 'Accepted', $request->user()->id, trim($data['reason']), ['responded_at' => now()]);
+                }
             }
         } catch (\Illuminate\Validation\ValidationException $e) {
             return back()->withErrors($e->errors());
@@ -392,6 +401,12 @@ class PipelineController extends Controller
     public function offerCreate(Request $request, Application $application)
     {
         $this->must('offers.create');
+        if ($application->stage !== 'Admission Approved') {
+            return back()->withErrors(['offer' => __('admissions.offers.create_wrong_stage')]);
+        }
+        if ($application->offers()->whereIn('status', Offers::OPEN)->exists()) {
+            return back()->withErrors(['offer' => __('admissions.offers.already_open')]);
+        }
         $school = Tenant::school();
         $offer = Offer::create([
             'application_id' => $application->id,
@@ -399,7 +414,9 @@ class PipelineController extends Controller
             'body_en' => "Dear {$application->family->name},\n\nWe are pleased to offer {$application->student->fullName()} a place in {$application->grade->name} at {$school->name}, {$application->campus->name} campus, for the academic year {$application->academic_year}.\n\nPlease accept within 14 days.",
             'body_ar' => "عزيزي {$application->family->name}،\n\nيسرنا أن نقدم لـ {$application->student->fullName()} مقعداً في {$application->grade->name} في {$school->name}، فرع {$application->campus->name}، للعام الدراسي {$application->academic_year}.\n\nيرجى القبول خلال 14 يوماً.",
             'expires_on' => now()->addDays(14),
+            'drafted_by' => auth()->id(),
         ]);
+        OfferStatusHistory::create(['offer_id' => $offer->id, 'user_id' => auth()->id(), 'from_status' => null, 'to_status' => 'Pending approval']);
         Activities::log($application, 'system', 'Offer drafted, waiting for principal approval.');
 
         return $this->ok('Offer drafted. It needs principal approval before it goes out.');
@@ -408,7 +425,13 @@ class PipelineController extends Controller
     public function offerApprove(Offer $offer)
     {
         $this->must('offers.approve');
-        $offer->update(['status' => 'Draft', 'approved_by' => auth()->id()]);
+        if ($offer->status !== 'Pending approval') {
+            return back()->withErrors(['offer' => __('admissions.offers.not_pending')]);
+        }
+        if ($offer->drafted_by !== null && (int) $offer->drafted_by === (int) auth()->id()) {
+            return back()->withErrors(['offer' => __('admissions.offers.approver_is_drafter')]);
+        }
+        Offers::transition($offer, 'Draft', auth()->id(), null, ['approved_by' => auth()->id()]);
         Activities::log($offer->application, 'system', 'Offer approved by '.auth()->user()->name);
 
         return $this->ok('Offer approved. You can send it now.');
@@ -417,11 +440,20 @@ class PipelineController extends Controller
     public function offerSend(Offer $offer)
     {
         $this->must('offers.send');
-        if (!$offer->approved_by) {
-            return back()->withErrors(['offer' => 'Principal approval is required before sending.']);
+        if ($offer->status !== 'Draft' || !$offer->approved_by) {
+            return back()->withErrors(['offer' => __('admissions.offers.not_ready_to_send')]);
         }
-        $offer->update(['status' => 'Sent', 'sent_at' => now()]);
-        Pipeline::move($offer->application, 'Offer Sent', auth()->id(), 'Offer sent to parent');
+        // The stage moves first, so an offer is never marked Sent when the move is refused.
+        try {
+            DB::transaction(function () use ($offer) {
+                Pipeline::move($offer->application, 'Offer Sent', auth()->id(), 'Offer sent to parent');
+                Offers::transition($offer, 'Sent', auth()->id(), null, ['sent_at' => now()]);
+            });
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->withErrors(['offer' => __('admissions.offers.send_failed', ['reason' => collect($e->errors())->flatten()->first()])]);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            return back()->withErrors(['offer' => __('admissions.offers.send_failed', ['reason' => $e->getMessage()])]);
+        }
         Messaging::send('email', $offer->application, $offer->application->family->primary_email, 'Your admission offer', $offer->body_en, 'offer:'.$offer->id, auth()->id());
 
         return $this->ok('Offer sent to the parent.');
@@ -447,7 +479,7 @@ class PipelineController extends Controller
         $this->must('seats.edit');
         $result = Seats::reserve($application);
         if (!$result['ok'] && !empty($result['waitlist'])) {
-            return back()->withErrors(['seat' => $result['reason'].' Add the applicant to the waitlist?'])->with('offer_waitlist', true);
+            return back()->withErrors(['seat' => $result['reason'].' '.__('admissions.seats.offer_waitlist')])->with('offer_waitlist', true);
         }
         Activities::log($application, 'system', $result['reason']);
 
@@ -457,10 +489,15 @@ class PipelineController extends Controller
     public function waitlist(Application $application)
     {
         $this->must('seats.edit');
-        $entry = Seats::addToWaitlist($application);
-        Activities::log($application, 'system', 'Added to the waitlist at position '.$entry->position);
+        $res = Seats::addToWaitlist($application);
+        if ($res === null) {
+            return back()->withErrors(['seat' => __('admissions.seats.no_capacity')]);
+        }
+        if ($res['created']) {
+            Activities::log($application, 'system', 'Added to the waitlist at position '.$res['entry']->position, auth()->id());
+        }
 
-        return $this->ok('Added to the waitlist at position '.$entry->position.'.');
+        return $this->ok(__($res['created'] ? 'admissions.seats.waitlisted' : 'admissions.seats.already_waitlisted', ['position' => $res['entry']->position]));
     }
 
     private function checklistItems(Application $a): array

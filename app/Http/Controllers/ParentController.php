@@ -17,6 +17,8 @@ use App\Services\Automation;
 use App\Services\Deposits;
 use App\Services\Finance;
 use App\Services\Messaging;
+use App\Services\Offers;
+use Illuminate\Support\Facades\DB;
 use App\Services\Pipeline;
 use App\Services\Sequences;
 use App\Support\Tenant;
@@ -48,7 +50,7 @@ class ParentController extends Controller
                     'id' => $a->id, 'ref' => $a->ref_no, 'stage' => $a->stage, 'grade' => $a->grade->name, 'campus' => $a->campus->name,
                     'checklist' => $this->checklist($a),
                     'documents' => $a->documents->reject(fn ($d) => $d->documentType?->is_confidential)->map(fn ($d) => ['id' => $d->id, 'type' => $d->documentType->name, 'status' => $d->status, 'reason' => $d->reason, 'requires_expiry' => (bool) $d->documentType->requires_expiry, 'expires_at' => $d->expires_at?->toDateString()]),
-                    'offers' => $a->offers->map(fn ($o) => ['id' => $o->id, 'status' => $o->status, 'body' => $o->body_en, 'conditions' => $o->conditions->map(fn ($c) => $c->text_en.($c->due_on ? ' (by '.$c->due_on->format('d M Y').')' : ''))->values()]),
+                    'offers' => $a->offers->map(fn ($o) => ['id' => $o->id, 'status' => $o->status, 'expires_label' => $o->expires_on?->format('d M Y'), 'days_left' => $o->expires_on ? (int) today()->diffInDays($o->expires_on, false) : null, 'body' => $o->body_en, 'conditions' => $o->conditions->map(fn ($c) => $c->text_en.($c->due_on ? ' (by '.$c->due_on->format('d M Y').')' : ''))->values()]),
                     'invoices' => $a->invoices->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status, 'receipts' => $i->payments()->where('status', 'Succeeded')->get()->map(fn ($p) => ['id' => $p->id, 'amount' => Tenant::school()->formatMoney($p->amount_minor), 'paid_at' => $p->paid_at?->format('d M Y')])->values()]),
                     'nextStep' => $this->nextStep($a),
                     'correction' => $this->correction($a),
@@ -183,19 +185,26 @@ class ParentController extends Controller
     {
         $this->ensureOwnsOffer($offer);
         $data = $request->validate(['decision' => 'required|in:accept,decline']);
-        if ($offer->status !== 'Sent') {
-            return back()->withErrors(['offer' => 'This offer is not open for a response.']);
+        if ($offer->status === 'Sent' && $offer->expires_on && $offer->expires_on->lt(today())) {
+            Offers::expireOne($offer);
+
+            return back()->withErrors(['offer' => __('admissions.offers.expired', ['date' => $offer->expires_on->format('d M Y')])]);
         }
-        if ($data['decision'] === 'accept') {
-            $offer->update(['status' => 'Accepted', 'responded_at' => now()]);
-            Pipeline::move($offer->application, 'Offer Accepted', null, 'Parent accepted the offer');
-            Pipeline::move($offer->application, 'Payment Pending', null, 'Waiting for registration fee');
-            Finance::invoiceFor($offer->application);
-            Deposits::invoiceOnAcceptance($offer->application);
-        } else {
-            $offer->update(['status' => 'Declined', 'responded_at' => now()]);
-            Pipeline::move($offer->application, 'Withdrawn', null, 'Parent declined the offer');
+        if ($offer->status !== 'Sent' || $offer->application->stage !== 'Offer Sent') {
+            return back()->withErrors(['offer' => __('admissions.offers.not_open')]);
         }
+        DB::transaction(function () use ($offer, $data) {
+            if ($data['decision'] === 'accept') {
+                Offers::transition($offer, 'Accepted', null, 'Parent response', ['responded_at' => now()]);
+                Pipeline::move($offer->application, 'Offer Accepted', null, 'Parent accepted the offer');
+                Pipeline::move($offer->application, 'Payment Pending', null, 'Waiting for registration fee');
+                Finance::invoiceFor($offer->application);
+                Deposits::invoiceOnAcceptance($offer->application);
+            } else {
+                Offers::transition($offer, 'Declined', null, 'Parent response', ['responded_at' => now()]);
+                Pipeline::move($offer->application, 'Withdrawn', null, 'Parent declined the offer');
+            }
+        });
 
         return redirect('/parent')->with('success', $data['decision'] === 'accept' ? 'Offer accepted. Please pay the registration fee.' : 'Offer declined.');
     }

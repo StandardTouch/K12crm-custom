@@ -124,7 +124,8 @@
       "timeline": "الجدول الزمني",
       "backToPipeline": "العودة إلى مسار القبول",
       "reveal": "إظهار",
-      "couldNotSave": "لم يتم الإجراء:"
+      "couldNotSave": "لم يتم الإجراء:",
+      "otherApproverNeeded": "يجب أن يعتمد هذا العرض شخص آخر."
     }
   },
   "wizard": {},

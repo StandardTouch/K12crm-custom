@@ -136,7 +136,9 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
                             <ul v-if="o.conditions && o.conditions.length" class="mt-2 list-disc ps-5 text-xs">
                                 <li v-for="(c, i) in o.conditions" :key="i">{{ c }}</li>
                             </ul>
-                            <div v-if="o.status === 'Sent'" class="mt-2 flex gap-2">
+                            <p v-if="o.status === 'Sent' && o.expires_label && o.days_left >= 0" class="mt-2 text-xs text-muted">{{ $t('parentPortal.dashboard.offerExpires', { date: o.expires_label, days: o.days_left }) }}</p>
+                            <p v-if="o.expires_label && (o.status === 'Expired' || (o.status === 'Sent' && o.days_left < 0))" class="mt-2 text-xs text-brand-danger">{{ $t('parentPortal.dashboard.offerExpired', { date: o.expires_label }) }}</p>
+                            <div v-if="o.status === 'Sent' && !(o.days_left !== null && o.days_left < 0)" class="mt-2 flex gap-2">
                                 <button class="btn-primary" @click="respond(o, 'accept')">{{ $t('parentPortal.dashboard.acceptOffer') }}</button>
                                 <button class="btn-ghost" @click="respond(o, 'decline')">{{ $t('parentPortal.dashboard.decline') }}</button>
                             </div>
