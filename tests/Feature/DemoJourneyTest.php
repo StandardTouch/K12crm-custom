@@ -46,11 +46,12 @@ it('runs the new-admission journey from review to enrolment with the right peopl
     $invoice = Invoice::where('application_id', $app->id)->firstOrFail();
 
     // Parent pays through the fake checkout. A second callback with the same reference adds nothing.
-    $this->actingAs($guardian, 'parent')->get("/parent/invoices/{$invoice->id}/pay")->assertOk();
-    $this->actingAs($guardian, 'parent')->post("/parent/invoices/{$invoice->id}/pay", ['result' => 'success', 'reference' => 'REF-JOURNEY'])->assertRedirect();
-    $this->actingAs($guardian, 'parent')->post("/parent/invoices/{$invoice->id}/pay", ['result' => 'success', 'reference' => 'REF-JOURNEY'])->assertRedirect();
+    $res = $this->actingAs($guardian, 'parent')->get("/parent/invoices/{$invoice->id}/pay")->assertOk();
+    $attempt = $res->viewData('page')['props']['attempt'];
+    $this->actingAs($guardian, 'parent')->post("/parent/invoices/{$invoice->id}/pay", ['result' => 'success', 'attempt' => $attempt])->assertRedirect();
+    $this->actingAs($guardian, 'parent')->post("/parent/invoices/{$invoice->id}/pay", ['result' => 'success', 'attempt' => $attempt])->assertRedirect();
     expect($invoice->fresh()->status)->toBe('Paid');
-    expect(\App\Models\Payment::where('reference', 'REF-JOURNEY')->count())->toBe(1);
+    expect(\App\Models\Payment::where('reference', $attempt)->count())->toBe(1);
 
     // Staff move to registration, then the principal marks the student enrolled and the SIS log is written.
     $this->actingAs($manager)->withSession($scope)->post("/applications/{$app->id}/stage", ['stage' => 'Registration Pending'])->assertRedirect();

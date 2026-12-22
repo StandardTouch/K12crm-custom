@@ -1,6 +1,7 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import { useForm, router } from '@inertiajs/vue3';
+import MoneyInput from '../../Components/MoneyInput.vue';
 
 const props = defineProps({ rules: Array, grades: Array, currency: String, canEdit: Boolean });
 const form = useForm({ grade_id: '', amount: 0, refundable: true });
@@ -37,7 +38,7 @@ function remove(r) {
 
         <form v-if="canEdit" class="card grid gap-4 md:grid-cols-4" @submit.prevent="save">
             <div><label class="label" for="dg">Grade</label><select id="dg" v-model="form.grade_id" class="input"><option value="">All grades</option><option v-for="g in grades" :key="g.id" :value="g.id">{{ g.name }}</option></select></div>
-            <div><label class="label" for="da">Amount ({{ currency }})</label><input id="da" v-model="form.amount" type="number" min="0" step="0.01" class="input" required /></div>
+            <div><label class="label" for="da">Amount ({{ currency }})</label><MoneyInput id="da" v-model="form.amount" required /></div>
             <label class="flex items-center gap-2 self-end text-sm"><input v-model="form.refundable" type="checkbox" /> Refundable</label>
             <button class="btn-primary self-end" :disabled="form.processing">Save deposit</button>
         </form>

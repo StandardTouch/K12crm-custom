@@ -34,3 +34,11 @@ Every external service sits behind an interface with Fake, Real and Null drivers
 - Unifonic WhatsApp test credentials.
 - Hermes live install check (URL and admin key for the test site).
 - Confirmation of the AI WhatsApp rule for new contacts.
+
+## Payments integrity (22 December 2026)
+
+- HyperPay checkout creates a `payment_attempts` row. The return URL accepts only a checkout id that this server opened for that invoice (otherwise 404).
+- On return the server asks HyperPay for the status and checks the amount, currency and merchant transaction id (the invoice number). A mismatch marks the attempt `Mismatch` and writes a `payments` failure event for finance to reconcile. Nothing is recorded in that case.
+- The gateway amount is recorded, not the invoice total. The idempotency key is the checkout id, which is also `payments.reference`.
+- Fake card payments work only in demo schools with the `fake` driver. Any other school with no HyperPay keys shows "Configuration pending" and no Pay button.
+- Open: no server-to-server webhook yet. A parent who closes the browser before the return URL leaves a Pending attempt while the money may have been taken.

@@ -30,8 +30,13 @@ class DepositRuleController extends Controller
     public function store(Request $request)
     {
         $this->must('settings.edit');
+        $cur = Tenant::school()->currency;
         $data = $request->validate([
-            'grade_id' => 'nullable|exists:grades,id', 'amount' => 'required|numeric|min:0|max:100000000', 'refundable' => 'required|boolean',
+            'grade_id' => 'nullable|exists:grades,id',
+            'amount' => ['required', 'numeric', 'min:0', 'max:100000000', Money::rule($cur)],
+            'refundable' => 'required|boolean',
+        ], [
+            'amount.decimal' => __('payments.amount_decimals', ['decimals' => Money::decimals($cur), 'currency' => $cur]),
         ]);
         DepositRule::updateOrCreate(
             ['grade_id' => $data['grade_id'] ?? null],

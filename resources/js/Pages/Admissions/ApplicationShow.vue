@@ -21,8 +21,10 @@ async function reveal(key) {
     revealed.value = { ...revealed.value, [key]: data.value };
 }
 import ClickToCall from '../../Components/ClickToCall.vue';
+import PortalAccessCard from '../../Components/PortalAccessCard.vue';
 
 const props = defineProps({
+    portal: Array, canInvite: Boolean, canSeeMessages: Boolean, canReply: Boolean, messages: Array,
     app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
     histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, corrections: Array, requestable: Object, references: Array, transitions: Array,
     canApprove: Boolean, canDial: Boolean, rubric: Object, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
@@ -101,6 +103,8 @@ async function draftNote() {
 }
 const seatReserve = () => post(`/applications/${props.app.id}/reserve`);
 const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
+const replyForm = useForm({ body: '' });
+const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`, { preserveScroll: true, onSuccess: () => replyForm.reset() });
 </script>
 
 <template>
@@ -128,6 +132,19 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
 
         <div class="grid gap-4 lg:grid-cols-3">
             <div class="space-y-4 lg:col-span-2">
+                <div v-if="canSeeMessages" class="card space-y-3">
+                    <div class="font-semibold">{{ $t('portalAccess.messagesTitle') }}</div>
+                    <div v-if="!messages?.length" class="text-sm text-muted">{{ $t('portalAccess.noMessages') }}</div>
+                    <div v-for="m in messages" :key="m.id" class="rounded-lg border border-line p-2 text-sm">
+                        <div class="text-xs text-muted">{{ m.direction === 'in' ? $t('portalAccess.in') : $t('portalAccess.out') }} · {{ m.at }}</div>
+                        <div class="whitespace-pre-line break-words">{{ m.body }}</div>
+                    </div>
+                    <form v-if="canReply" class="space-y-2" @submit.prevent="sendReply">
+                        <textarea v-model="replyForm.body" class="input" rows="3" :placeholder="$t('portalAccess.replyPlaceholder')" required />
+                        <div v-if="$page.props.errors?.reply || replyForm.errors.body" class="text-xs text-brand-danger">{{ $page.props.errors?.reply || replyForm.errors.body }}</div>
+                        <button class="btn-primary" :disabled="replyForm.processing">{{ $t('portalAccess.reply') }}</button>
+                    </form>
+                </div>
                 <!-- Stage move -->
                 <div class="card space-y-3">
                     <h2 class="font-semibold">{{ $t('admissions.show.moveStage') }}</h2>
@@ -315,6 +332,7 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
             </div>
 
             <div class="space-y-4">
+                <PortalAccessCard :portal="portal" :can-invite="canInvite" :post-url="`/applications/${app.id}/portal-invite`" />
                 <!-- Decision panel -->
                 <div class="card space-y-3 border-brand-primary/40">
                     <h2 class="font-semibold">{{ $t('admissions.show.decision') }}</h2>

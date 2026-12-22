@@ -3,6 +3,7 @@ import AppLayout from '../../Components/AppLayout.vue';
 import { reactive } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import MoneyInput from '../../Components/MoneyInput.vue';
 
 const { t } = useI18n();
 
@@ -59,7 +60,7 @@ function refund(p) {
                 </ul>
                 <form class="space-y-2" @submit.prevent="addFee">
                     <input v-model="fee.name" class="input" :placeholder="$t('finance.feeName')" required />
-                    <input v-model="fee.amount" type="number" min="0" step="0.01" class="input" :placeholder="$t('finance.amount')" required />
+                    <MoneyInput v-model="fee.amount" :placeholder="$t('finance.amount')" required />
                     <button class="btn-ghost w-full">{{ $t('finance.addFee') }}</button>
                 </form>
             </div>
@@ -76,7 +77,7 @@ function refund(p) {
                             </td>
                             <td class="td text-end">
                                 <template v-if="i.status === 'Unpaid'">
-                                    <input v-model="partAmount[i.id]" type="number" min="0.01" step="0.01" class="input w-28 py-1 text-xs" :placeholder="'Part amount (blank = all)'" :aria-label="'Part payment amount for ' + i.number" />
+                                    <MoneyInput v-model="partAmount[i.id]" positive class="w-28 py-1 text-xs" :placeholder="'Part amount (blank = all)'" :aria-label="'Part payment amount for ' + i.number" />
                                     <button class="btn-ghost text-xs" @click="markPaid(i)">{{ $t('finance.recordManual') }}</button>
                                 </template>
                                 <input type="date" class="input py-1 text-xs" :value="i.due_on" :aria-label="'Due date for ' + i.number" @change="setDue(i, $event.target.value)" />

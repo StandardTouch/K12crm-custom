@@ -130,8 +130,14 @@ Route::post('/parent/login', [AuthController::class, 'parentLogin']);
 Route::post('/parent/logout', [AuthController::class, 'parentLogout']);
 Route::get('/parent/forgot', [ParentRecoveryController::class, 'showForgot']);
 Route::post('/parent/forgot', [ParentRecoveryController::class, 'forgot']);
-Route::get('/parent/reset/{token}', [ParentRecoveryController::class, 'showReset']);
-Route::post('/parent/reset', [ParentRecoveryController::class, 'reset']);
+
+// Invite and reset links name the school. No CRM switch: SIS-only schools need them too.
+Route::prefix('parent/s/{school}')->middleware(SetPublicSchool::class)->group(function () {
+    Route::get('/invite/{guardian}', [\App\Http\Controllers\ParentInviteController::class, 'show'])->whereNumber('guardian')->middleware('signed')->name('parent.invite.show');
+    Route::post('/invite/{guardian}', [\App\Http\Controllers\ParentInviteController::class, 'accept'])->whereNumber('guardian')->middleware(['signed', 'throttle:10,1']);
+    Route::get('/reset/{token}', [ParentRecoveryController::class, 'showReset'])->name('parent.reset.show');
+    Route::post('/reset', [ParentRecoveryController::class, 'reset'])->middleware('throttle:10,1')->name('parent.reset');
+});
 
 Route::middleware('auth:parent')->prefix('parent')->group(function () use ($sisRouteFiles) {
     Route::get('/', [ParentController::class, 'dashboard']);
@@ -148,6 +154,7 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () use ($sisR
     Route::post('/invoices/{invoice}/pay', [ParentController::class, 'pay']);
     Route::get('/invoices/{invoice}/hyperpay-return', [ParentController::class, 'hyperPayReturn']);
     Route::post('/messages', [ParentController::class, 'message']);
+    Route::post('/children', [ParentController::class, 'addChild'])->middleware('throttle:10,1');
     Route::get('/reenrolment', [ParentPagesController::class, 'reenrolment']);
     Route::get('/fees', [ParentPagesController::class, 'fees']);
     Route::get('/preferences', [ParentPagesController::class, 'preferences']);
@@ -202,6 +209,9 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/security', [SecurityController::class, 'index']);
     Route::get('/security/access-log', [SensitiveAccessController::class, 'index']);
     Route::post('/applications/{application}/sensitive/{field}', [SensitiveAccessController::class, 'reveal']);
+    Route::post('/applications/{application}/portal-invite', [\App\Http\Controllers\PortalInviteController::class, 'application']);
+    Route::post('/inquiries/{inquiry}/portal-invite', [\App\Http\Controllers\PortalInviteController::class, 'inquiry']);
+    Route::post('/applications/{application}/messages', [\App\Http\Controllers\ApplicationMessageController::class, 'store']);
     Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::get('/settings/integrations', [IntegrationsController::class, 'index']);

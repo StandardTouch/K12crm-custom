@@ -6,7 +6,7 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 | --- | --- | --- |
 | Organisation | education_groups, schools, campuses, grades, school_user | Group → school → campus → grade. School has currency, VAT basis points, theme, settings (setup progress). |
 | Access | users, roles, permissions, model_has_roles, role_has_permissions | spatie in team mode, team = school_id. Roles per school, 10 seeded (plus Group administrator, Forms designer). |
-| Families | families, guardians, students | Guardians log in via the `parent` guard. Students hold encrypted national_id and passport_no. |
+| Families | families, guardians, students | Guardians log in via the `parent` guard. Students hold encrypted national_id and passport_no. guardians.portal_invited_at and portal_activated_at track the portal invite; guardians.email is indexed. |
 | Inquiries | inquiries | ref_no INQ-YY-NNNNNN. Duplicate check on phone, email, or child name + DOB. Score, source, status, lost reason. |
 | Applications | applications, application_forms, application_status_histories, activities, tasks | Unique intake per school + student + year + campus. Stages and TRANSITIONS live on the Application model. History row on every stage change. |
 | Documents | document_types, documents | Status Pending, Verified, Rejected, Expired. Confidential types flagged. |
@@ -55,3 +55,8 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 - `sis_house_points`: behaviour_record_id, voided_at.
 - `sis_authority_submissions`: skipped_rows, rejected_enrollment_ids.
 - `sis_import_batches`: undone_at, undone_by. New status values: queued, undone. Import rows can be undone.
+
+## Payment attempts (payments integrity)
+- `payment_attempts`: one row per card checkout a parent opens, fake or HyperPay. Columns: `school_id` (BelongsToSchool), `invoice_id`, `driver` (fake or hyperpay), `checkout_id` (up to 100 chars; the idempotency key, and it becomes `payments.reference`), `amount_minor` (asked for at checkout, from `Finance::balanceDue`), `currency` (3 letters), `status` (Pending, Succeeded, Failed or Mismatch), `paid_minor` (the amount the gateway confirmed, nullable), `payment_id` (nullable, the payment it created), timestamps. Unique on (`driver`, `checkout_id`); index on (`invoice_id`, `status`).
+- The row is the audit trail for gateway results: Pending moves to Succeeded, Failed or Mismatch. `SchoolRemoval` picks the table up because it has `school_id`.
+- Migration `2026_12_23_110000_create_payment_attempts_table`. No backfill.

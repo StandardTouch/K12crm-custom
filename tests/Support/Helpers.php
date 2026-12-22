@@ -103,3 +103,39 @@ function inquiryIn(School $school, array $overrides = []): \App\Models\Inquiry
         return $result['inquiry'];
     });
 }
+
+/**
+ * A school with one family and one unpaid invoice (currency and total as asked).
+ * Returns [school, parent guardian, invoice]. The school is left as the current tenant.
+ */
+function payInvoiceFor(string $slug, string $currency = 'AED', int $total = 10500, bool $demo = true): array
+{
+    $school = makeSchool($slug);
+    if ($currency === 'OMR') {
+        $school->update(['currency' => 'OMR', 'country' => 'OM']);
+    }
+    if (! $demo) {
+        $school->update(['is_demo' => false]);
+    }
+    [$family, $parent, $student] = familyIn($school, 'Pay'.random_int(1, 99999));
+    Tenant::set($school);
+    $app = \App\Models\Application::create([
+        'ref_no' => 'APP-PI-'.random_int(1, 999999), 'student_id' => $student->id, 'family_id' => $family->id,
+        'campus_id' => \App\Models\Campus::first()->id, 'grade_id' => \App\Models\Grade::first()->id,
+        'academic_year' => 2027, 'stage' => 'Payment Pending',
+    ]);
+    $invoice = \App\Models\Invoice::create([
+        'application_id' => $app->id, 'number' => 'INV-PI-'.random_int(1, 999999), 'currency' => $currency,
+        'subtotal_minor' => $total, 'vat_minor' => 0, 'total_minor' => $total, 'status' => 'Unpaid',
+    ]);
+
+    return [$school, $parent, $invoice];
+}
+
+/** Sets the school's card driver (fake, hyperpay or null) inside the school's own context. */
+function setPaymentDriver(School $school, string $driver, array $config = []): void
+{
+    inSchool($school, fn () => \App\Models\IntegrationSetting::updateOrCreate(
+        ['service' => 'payments'], ['driver' => $driver, 'config' => $config]
+    ));
+}

@@ -31,13 +31,16 @@ class GroupDashboard
         $seatsMax = (int) SeatCapacity::withoutGlobalScopes()->where('school_id', $sid)->where('academic_year', $year)->sum('max_seats');
         $seatsUsed = (int) SeatCapacity::withoutGlobalScopes()->where('school_id', $sid)->where('academic_year', $year)->sum('enrolled');
 
+        $outstanding = (int) Invoice::withoutGlobalScopes()->where('school_id', $sid)->where('status', 'Unpaid')->sum('total_minor');
+
         return [
             'school' => $school->name,
             'inquiries' => $inquiries,
             'enrolled' => $enrolled,
             'conversion' => $inquiries ? round($enrolled / $inquiries * 100, 1) : 0.0,
             'seats_used' => $seatsMax ? round($seatsUsed / $seatsMax * 100, 1) : 0.0,
-            'outstanding' => (int) Invoice::withoutGlobalScopes()->where('school_id', $sid)->where('status', 'Unpaid')->sum('total_minor'),
+            'outstanding' => $outstanding,
+            'outstanding_display' => \App\Support\Money::format($outstanding, $school->currency),
             'currency' => $school->currency,
             'tickets_breached' => Ticket::withoutGlobalScopes()->where('school_id', $sid)->where('sla_breached', true)->whereNull('resolved_at')->count(),
         ];

@@ -102,6 +102,9 @@ class InquiryController extends Controller
                 'id' => $t->id, 'title' => $t->title, 'due' => $t->due_at?->format('d M H:i'), 'done' => (bool) $t->done_at,
             ]),
             'siblings' => $siblings,
+            'portal' => \App\Services\Guardians::portalSummary($inquiry->family),
+            'canInvite' => (bool) auth('web')->user()?->can('inquiries.edit'),
+            'hasEmail' => filled($inquiry->email),
             'returning' => $returning,
             'application' => $application ? ['id' => $application->id, 'ref' => $application->ref_no, 'stage' => $application->stage] : null,
             'officers' => User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get(['id', 'name']),
@@ -193,7 +196,9 @@ class InquiryController extends Controller
         $this->must('applications.create');
         $data = $request->validate(['grade_id' => 'required|exists:grades,id', 'campus_id' => 'required|exists:campuses,id']);
 
-        $family = $inquiry->family ?? Family::create(['name' => $inquiry->parent_name, 'primary_phone' => $inquiry->phone, 'primary_email' => $inquiry->email]);
+        $family = $inquiry->family ?? Family::create(['name' => $inquiry->parent_name, 'primary_phone' => $inquiry->phone, 'primary_email' => $inquiry->email,
+            'preferred_language' => $inquiry->language ?: 'en', 'is_demo' => (bool) $inquiry->is_demo,
+        ]);
         $student = Student::create([
             'family_id' => $family->id,
             'first_name' => explode(' ', $inquiry->child_name)[0],
@@ -214,6 +219,9 @@ class InquiryController extends Controller
         $inquiry->update(['status' => 'Application Started', 'family_id' => $family->id]);
         Activities::log($inquiry, 'system', 'Application '.$app->ref_no.' started.');
         Automation::fire('application.created', $app);
+        if ($g = \App\Services\Guardians::ensureForApplication($app)) {
+            \App\Services\Guardians::invite($g, 'start', auth()->id());
+        }
 
         return redirect('/applications/'.$app->id)->with('success', 'Application started.');
     }

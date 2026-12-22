@@ -192,7 +192,12 @@ class Handoffs
             'sis_status' => 'active',
         ])->save();
 
+        $guardian = \App\Services\Guardians::ensureForApplication($app, $student->family);
         Students::linkGuardians($student);
+        if ($guardian) {
+            $handoffId = $handoff->id;
+            DB::afterCommit(fn () => \App\Services\Guardians::invite($guardian, 'handoff:'.$handoffId));
+        }
 
         $enrollment = Enrollment::firstOrCreate(
             ['application_id' => $app->id],

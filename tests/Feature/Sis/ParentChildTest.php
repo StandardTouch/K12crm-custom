@@ -38,6 +38,8 @@ it('shows a parent one child page with siblings, contacts, pickup people and med
                     && ! str_contains(json_encode(collect($all)->toArray()), '784111122223333');
             }));
 
+    inSchool($school, fn () => $omar->forceFill(['student_no' => 'PC-0001'])->save());
+
     // Nour is restricted for this guardian: not on the child page, not on the dashboard.
     $this->actingAs($guardian, 'parent')->get('/parent/sis/children/'.$nour->id)->assertNotFound();
     $this->actingAs($guardian, 'parent')->get('/parent')

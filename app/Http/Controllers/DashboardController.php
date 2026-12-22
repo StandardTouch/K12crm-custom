@@ -42,9 +42,10 @@ class DashboardController extends Controller
             'applications' => Application::count(),
             'enrolled' => Application::where('stage', 'Enrolled')->count(),
             'offers_out' => Application::where('stage', 'Offer Sent')->count(),
-            'collected' => $user->can('invoices.view') ? (int) Invoice::where('status', 'Paid')->sum('total_minor') : null,
+            'collected' => $user->can('invoices.view') ? (int) \App\Models\Payment::where('status', 'Succeeded')->sum('amount_minor') : null,
             'conversion' => Application::count() ? round(Application::where('stage', 'Enrolled')->count() / Application::count() * 100) : 0,
         ];
+        $kpis['collected_display'] = $school && $kpis['collected'] !== null ? $school->formatMoney($kpis['collected']) : null;
 
         $funnel = collect(AdmissionStages::columnKeys())->map(fn ($s) => [
             'stage' => $s,

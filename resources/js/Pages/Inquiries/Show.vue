@@ -1,12 +1,13 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import StageBadge from '../../Components/StageBadge.vue';
+import PortalAccessCard from '../../Components/PortalAccessCard.vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import axios from 'axios';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ inquiry: Object, timeline: Array, tasks: Array, siblings: Array, returning: Object, application: Object, officers: Array, aiNext: Array, statuses: Array, lostReasons: Array, campuses: Array, grades: Array });
+const props = defineProps({ inquiry: Object, timeline: Array, tasks: Array, siblings: Array, returning: Object, application: Object, officers: Array, aiNext: Array, statuses: Array, lostReasons: Array, campuses: Array, grades: Array, portal: Array, canInvite: Boolean, hasEmail: Boolean });
 
 const { t, te } = useI18n();
 const lbl = (group, v) => (te(`inquiries.${group}.${v}`) ? t(`inquiries.${group}.${v}`) : v);
@@ -116,6 +117,7 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
             </div>
 
             <div class="space-y-4">
+                <PortalAccessCard :portal="portal" :can-invite="canInvite" :has-email="hasEmail" :post-url="`/inquiries/${inquiry.id}/portal-invite`" />
                 <div class="card space-y-3">
                     <h2 class="font-semibold">{{ $t('inquiries.actions') }}</h2>
                     <label class="label" for="officer">{{ $t('inquiries.assignedOfficer') }}</label>
