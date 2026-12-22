@@ -143,7 +143,7 @@ it('records a failed handoff with the error, and retry gives one result', functi
         $handoff = Handoff::first();
         $handoff = Handoffs::approve($handoff);
         expect($handoff->status)->toBe('failed')
-            ->and($handoff->error)->toContain('active academic year')
+            ->and($handoff->error)->toContain('There is no academic year 2026-2027')
             ->and($handoff->attempts)->toBe(1)
             ->and(Enrollment::count())->toBe(0);
     });

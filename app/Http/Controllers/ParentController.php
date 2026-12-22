@@ -48,7 +48,7 @@ class ParentController extends Controller
         $online = PaymentGateway::driver() !== 'null';
 
         $visibleIds = $guardian->visibleStudentIds();
-        $apps = Application::whereIn('student_id', $visibleIds)->get(['id', 'ref_no', 'stage']);
+        $apps = $family->applications()->whereIn('student_id', $visibleIds)->get(['id', 'ref_no', 'stage']);
         // Only what the family sent or received: application messages also go to referees.
         $familyAddresses = $family->guardians()->get()->flatMap(fn ($g) => [$g->email, $g->phone])
             ->push($family->primary_email, $family->primary_phone)->filter()->unique()->values();

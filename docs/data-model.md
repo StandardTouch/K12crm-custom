@@ -128,3 +128,15 @@ A suspended school (schools.suspended_at, suspended_reason) keeps all its data. 
 - `sis_house_points`: behaviour_record_id, voided_at.
 - `sis_authority_submissions`: skipped_rows, rejected_enrollment_ids.
 - `sis_import_batches`: undone_at, undone_by. New status values: queued, undone. Import rows can be undone.
+
+
+
+## Payment attempts (payments integrity)
+- `payment_attempts`: one row per card checkout a parent opens, fake or HyperPay. Columns: `school_id` (BelongsToSchool), `invoice_id`, `driver` (fake or hyperpay), `checkout_id` (up to 100 chars; the idempotency key, and it becomes `payments.reference`), `amount_minor` (asked for at checkout, from `Finance::balanceDue`), `currency` (3 letters), `status` (Pending, Succeeded, Failed or Mismatch), `paid_minor` (the amount the gateway confirmed, nullable), `payment_id` (nullable, the payment it created), timestamps. Unique on (`driver`, `checkout_id`); index on (`invoice_id`, `status`).
+- The row is the audit trail for gateway results: Pending moves to Succeeded, Failed or Mismatch. `SchoolRemoval` picks the table up because it has `school_id`.
+- Migration `2026_12_23_110000_create_payment_attempts_table`. No backfill.
+
+## SIS changes (Dec 22, 2026)
+
+- `sis_handoffs.error_code` (string 30, nullable): short code of the last failure (`no_year`, `rule`, `unexpected`). The handoff queue links `no_year` to Setup, Academic years. Migration `2026_12_24_100000_add_error_code_to_sis_handoffs`.
+- New permission `sis_grades.unlock` (School administrator, Principal), granted to existing SIS schools by migration `2026_12_24_100100_grant_sis_grades_unlock`.

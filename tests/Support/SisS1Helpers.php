@@ -55,13 +55,13 @@ function s1Child(School $school, Family $family, string $first, string $last, st
 }
 
 /** An application for a child, at stage Registration Pending (one step before Enrolled). */
-function s1Application(School $school, Student $student, ?int $campusId = null, ?int $gradeId = null): Application
+function s1Application(School $school, Student $student, ?int $campusId = null, ?int $gradeId = null, int $academicYear = 2026): Application
 {
-    return inSchool($school, function () use ($school, $student, $campusId, $gradeId) {
+    return inSchool($school, function () use ($school, $student, $campusId, $gradeId, $academicYear) {
         return Application::create([
             'school_id' => $school->id, 'ref_no' => 'APP-'.random_int(100000, 999999), 'student_id' => $student->id,
             'family_id' => $student->family_id, 'campus_id' => $campusId ?? Campus::first()->id,
-            'grade_id' => $gradeId ?? Grade::first()->id, 'academic_year' => 2026,
+            'grade_id' => $gradeId ?? Grade::first()->id, 'academic_year' => $academicYear,
             'stage' => 'Registration Pending', 'is_demo' => false,
         ]);
     });

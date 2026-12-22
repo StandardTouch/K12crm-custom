@@ -5,10 +5,14 @@ import SlotView from '../../../Components/Sis/SlotView.vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-const props = defineProps({ student: Object, tabs: Array, slotTabs: { type: Array, default: () => [] }, slotData: Object, tab: String, overview: Object, history: Object, can: Object, sections: Array });
+const props = defineProps({ student: Object, tabs: Array, slotTabs: { type: Array, default: () => [] }, slotData: Object, tab: String, overview: Object, history: Object, can: Object, sections: Array, placeFrom: String, tabGroups: { type: Array, default: () => [] } });
 const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
-const placeForm = useForm({ section_id: props.sections[0]?.id ?? '', starts_on: new Date().toISOString().slice(0, 10) });
+const placeForm = useForm({ section_id: props.sections[0]?.id ?? '', starts_on: props.placeFrom, reason: '' });
+const allTabs = computed(() => [...props.tabs, ...props.slotTabs]);
+const activeGroup = computed(() => allTabs.value.find((x) => x.key === props.tab)?.group ?? 'record');
+const groupsShown = computed(() => props.tabGroups.filter((g) => allTabs.value.some((x) => x.group === g.key)));
+const firstTab = (group) => allTabs.value.find((x) => x.group === group)?.key;
 
 function place() {
     placeForm.post(`${base.value}/students/${props.student.id}/place`, { preserveScroll: true });
@@ -41,8 +45,15 @@ const statusTone = { active: 'ok', pending: 'info', withdrawn: 'quiet', transfer
             </div>
         </div>
 
+        <nav class="flex flex-wrap gap-4 border-b border-line">
+            <Link v-for="g in groupsShown" :key="g.key" :href="`${base}/students/${student.id}?tab=${firstTab(g.key)}`" :aria-current="g.key === activeGroup ? 'page' : undefined"
+                class="pb-2 text-sm" :class="g.key === activeGroup ? 'border-b-2 border-brand-primary font-semibold text-brand-primary' : 'text-muted'">
+                {{ g.label }}
+            </Link>
+        </nav>
+
         <nav class="flex flex-wrap gap-2" role="tablist">
-            <Link v-for="t in [...tabs, ...slotTabs]" :key="t.key" :href="`${base}/students/${student.id}?tab=${t.key}`" role="tab" :aria-selected="tab === t.key"
+            <Link v-for="t in allTabs.filter((x) => x.group === activeGroup)" :key="t.key" :href="`${base}/students/${student.id}?tab=${t.key}`" role="tab" :aria-selected="tab === t.key"
                 class="rounded-full px-3 py-1 text-sm" :class="tab === t.key ? 'bg-brand-primary text-white' : 'bg-canvas text-muted'">
                 {{ t.label }}<span v-if="t.count !== undefined" class="ms-1 font-mono">{{ t.count }}</span>
             </Link>
@@ -96,6 +107,11 @@ const statusTone = { active: 'ok', pending: 'info', withdrawn: 'quiet', transfer
                     <div>
                         <label class="label" for="move-date">{{ $t('sis_students.from_date') }}</label>
                         <input id="move-date" v-model="placeForm.starts_on" class="input" type="date" dir="ltr" />
+                    </div>
+                    <div class="w-full">
+                        <label for="move-reason" class="text-sm">{{ $t('sis_students.place_reason') }}</label>
+                        <textarea id="move-reason" v-model="placeForm.reason" class="input w-full" rows="2" maxlength="300"></textarea>
+                        <p class="text-xs text-muted">{{ $t('sis_students.place_reason_help') }}</p>
                     </div>
                     <button type="submit" class="btn-primary" :disabled="placeForm.processing || !sections.length">{{ $t('sis_students.move_button') }}</button>
                     <div v-if="placeForm.errors.section_id" class="w-full text-sm text-brand-danger">{{ placeForm.errors.section_id }}</div>

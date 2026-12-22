@@ -22,4 +22,7 @@ return [
     'error_locked' => 'This period is locked. Request a correction instead.',
     'tab_grades' => 'Grades',
     'error_own_correction' => 'You asked for this correction, so someone else must decide it.',
+    'unlocked' => 'Period unlocked.',
+    'error_unlock_none' => 'This period has no lock to remove.',
+    'error_school_lock' => 'This period is locked for the whole school. Unlock it for the school.',
 ];

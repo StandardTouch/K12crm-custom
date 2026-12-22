@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Sis;
 
 use App\Http\Controllers\Controller;
+use App\Models\Sis\AuditLog;
 use App\Models\Sis\Handoff;
 use App\Models\Sis\ReconciliationItem;
 use App\Models\Student;
+use App\Models\User;
 use App\Services\Sis\Handoffs;
 use App\Services\Sis\SisRuleException;
 use App\Support\Tenant;
@@ -47,13 +49,18 @@ class HandoffController extends Controller
             ->paginate(50)
             ->withQueryString();
 
+        $logs = AuditLog::where('subject_type', Handoff::class)->whereIn('subject_id', $rows->getCollection()->pluck('id'))
+            ->whereIn('action', ['handoff.status', 'handoff.hold', 'handoff.approve'])->orderByDesc('id')->get()->groupBy('subject_id');
+        $names = User::whereIn('id', $logs->flatten()->pluck('user_id')->filter()->unique())->pluck('name', 'id');
+
         return Inertia::render('Sis/Handoffs/Index', [
             'tab' => $tab,
             'counts' => $counts,
             'filters' => ['q' => $q],
-            'handoffs' => $rows->through(fn (Handoff $h) => $this->row($h)),
+            'handoffs' => $rows->through(fn (Handoff $h) => $this->row($h, $logs->get($h->id, collect()), $names)),
             'autoApprove' => (bool) Tenant::school()?->setting('sis.handoff.auto_approve', false),
             'canApprove' => (bool) auth('web')->user()?->can('sis_handoff.approve'),
+            'canSetup' => (bool) auth('web')->user()?->can('sis_setup.view'),
         ]);
     }
 
@@ -219,11 +226,11 @@ class HandoffController extends Controller
         return match ($handoff->status) {
             'done' => redirect()->route('sis.handoff.index', ['tab' => 'done'])->with('success', __('sis_handoff.flash_done')),
             'review' => redirect()->route('sis.handoff.index', ['tab' => 'review'])->with('success', __('sis_handoff.flash_review')),
-            default => redirect()->route('sis.handoff.index', ['tab' => 'failed'])->with('error', __('sis_handoff.flash_failed', ['error' => $handoff->error])),
+            default => redirect()->route('sis.handoff.index', ['tab' => 'failed'])->with('error', __('sis_handoff.flash_failed_short')),
         };
     }
 
-    private function row(Handoff $h): array
+    private function row(Handoff $h, $logs, $names): array
     {
         $app = $h->application;
         $student = $app->student;
@@ -246,6 +253,17 @@ class HandoffController extends Controller
             'reviewKind' => $openItem?->kind,
             'lastError' => $h->error,
             'attempts' => $h->attempts,
+            'errorCode' => $h->error_code,
+            // The error text stays on the row once, so history does not repeat it.
+            'history' => $logs->take(5)->map(fn (AuditLog $l) => [
+                'at' => $l->created_at?->toDateTimeString(),
+                'by' => $l->user_id ? ($names[$l->user_id] ?? null) : null,
+                'action' => $l->action,
+                'from' => $l->before['status'] ?? null,
+                'to' => $l->after['status'] ?? null,
+                'kind' => $l->after['kind'] ?? null,
+                'note' => $l->after['note'] ?? null,
+            ])->values(),
         ];
     }
 

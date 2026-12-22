@@ -23,4 +23,12 @@ return [
     'tab_safety' => 'السلامة',
     'tab_wellbeing' => 'الرفاه',
     'widget_my_day' => 'يومي',
+    'error_section_campus' => 'هذه الشعبة في فرع آخر.',
+    'error_section_grade' => 'الشعبة :section لصف مختلف عن صف التسجيل.',
+    'error_section_year' => 'هذه الشعبة تتبع سنة دراسية أخرى.',
+    'error_section_full' => 'الشعبة :name ممتلئة (:max مقعدًا). اكتب سببًا للتوزيع فوق السعة.',
+    'tab_group_record' => 'السجل',
+    'tab_group_learning' => 'التعلم',
+    'tab_group_care' => 'الرعاية',
+    'tab_group_finance' => 'الرسوم',
 ];

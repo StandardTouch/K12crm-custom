@@ -266,7 +266,8 @@ it('gives each SIS role the permissions in its list, and keeps the Principal ext
         ->and(Access::expand(Access::ROLES['Principal']))->not->toContain('sis_safeguarding.view', 'sis_clinic.view', 'sis_support.view', 'group.view')
         ->and(Access::expand(Access::ROLES['Student']))->toBe([]);
     expect(SisAccess::permissions())->toContain('sis.access', 'sis_ai.use')
-        ->and(Access::allPermissions())->toContain('sis_grades.lock');
+        ->and(Access::allPermissions())->toContain('sis_grades.lock', 'sis_grades.unlock')
+        ->and(Access::expand(Access::ROLES['Principal']))->toContain('sis_grades.unlock');
 });
 
 it('writes an audit row through SisAudit with the actor and the school of the subject', function () {
@@ -323,11 +324,12 @@ it('loads the SIS demo years into a demo school once, and clears them with the d
 
     inSchool($a, function () {
         $year = AcademicYear::where('name', '2026-2027')->firstOrFail();
-        expect(AcademicYear::count())->toBe(1)
+        // The demo also carries the draft 2027-2028 intake year.
+        expect(AcademicYear::count())->toBe(2)
             ->and($year->status)->toBe('active')
             ->and($year->is_demo)->toBeTrue()
             ->and($year->terms()->count())->toBe(3)
-            ->and(GradingPeriod::count())->toBe(6);
+            ->and(GradingPeriod::count())->toBe(9);
     });
 
     SisDemo::clear($a->fresh());

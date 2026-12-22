@@ -118,6 +118,10 @@ Open: a `null` integration driver still falls back to the fake driver at send ti
 - Phone format, document checklist, ID labels, weekends, registrar authorities and term presets follow the school's country.
 - Still to confirm: the term preset dates in `config/countries.php` are approximate.
 
+- SIS isolation and teaching permissions (PR 3): code complete on `claude/isolation-sis-data`, including the year-edit guard, narrative encryption, attendance edit window, head of department grading and teaching notice approval.
+- SIS operations follow-through (PR 17): code complete on `claude/sis-operations`. Overdue registers from expected registers, office digest and remind, cover registers, closed-day guard, family notices, document review, safety follow-through and pickup release log, behaviour to house points with void, queued imports with undo, results and attendance imports, conference cancel and rebook.
+
+
 ## Payments integrity (branch claude/payments-integrity)
 
 - Built: payment_attempts, balance due, fake pay demo-only, HyperPay return checks against the attempt, MoneyInput for 3-decimal currencies, dashboard money with currency and decimals.
@@ -140,3 +144,8 @@ Open: a `null` integration driver still falls back to the fake driver at send ti
 - Built: the platform SMTP screen with a test email, and on-screen invite links limited to demo schools.
 - To do after deploy: enter the SMTP details and send the test. Until then live-school invites show "Configuration pending" unless the server's `MAIL_MAILER` is a real mailer.
 - A group administrator whose password email did not leave uses "Forgot password" once email is set up.
+
+## SIS handoff and year lifecycle (branch claude/sis-handoff-setup)
+
+- Built: intake-year handoff with history, bulk section placement, setup checklist, term presets, grouped SIS menu and profile tabs, rollover stop and resume, grading period unlock.
+- Open: check the new screens in Arabic on the live site, then run `demo:reset` after deploy to add the draft 2027-2028 year.

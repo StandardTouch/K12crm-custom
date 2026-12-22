@@ -38,7 +38,7 @@ Two settings came with the permissions hardening (commit 12e4ecd, branch `claude
 Two jobs, every minute, set in cPanel *Cron Jobs*:
 
 - `schedule:run`: scheduled jobs (seat reservations, forecast snapshots, reports, calendar sync, reminders).
-- `queue:work --stop-when-empty --max-time=55`: the database queue. Needed for `WORKFLOWS_ASYNC=true`.
+- `queue:work --stop-when-empty --max-time=55`: the database queue. Needed for `WORKFLOWS_ASYNC=true`. Also needed for SIS year-end rollover. If the worker is down, a rollover run stays in applying; the Stop button ends it and Resume carries on.
 
 The full lines are in `docs/deploy-cpanel.md`.
 

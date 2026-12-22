@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 class SisNav
 {
     /**
-     * @return array{enabled: bool, nav: list<array{href: string, label: string}>}
+     * @return array{enabled: bool, nav: list<array{href: string, label: string, group: string}>}
      */
     public static function share(?User $user, ?School $school, string $base): array
     {
@@ -20,12 +20,13 @@ class SisNav
         }
 
         $nav = [];
-        foreach (config('sis.nav', []) as [$routeName, $labelKey, $permission]) {
+        foreach (config('sis.nav', []) as $entry) {
+            [$routeName, $labelKey, $permission] = $entry;
             $route = Route::getRoutes()->getByName($routeName);
             if (! $route || ! collect(explode('|', $permission))->contains(fn ($p) => $user->can($p))) {
                 continue;
             }
-            $nav[] = ['href' => $base.'/'.ltrim($route->uri(), '/'), 'label' => 'sis_nav.'.$labelKey];
+            $nav[] = ['href' => $base.'/'.ltrim($route->uri(), '/'), 'label' => 'sis_nav.'.$labelKey, 'group' => $entry[3] ?? 'daily'];
         }
 
         return ['enabled' => true, 'nav' => $nav];

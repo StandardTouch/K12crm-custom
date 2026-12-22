@@ -1,11 +1,8 @@
 <script setup>
 import AppLayout from '../../../Components/AppLayout.vue';
 import StatusChip from '../../../Components/Sis/StatusChip.vue';
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
-
-const { t } = useI18n();
 
 const props = defineProps({ classGroups: Array, periods: Array, selected: Object, grid: Object, can: Object });
 const page = usePage();
@@ -57,9 +54,23 @@ function saveCell(sid, aid, patch) {
     });
 }
 
-function lockPeriod() {
-    if (!window.confirm(t('sis_gradebook.lock_confirm'))) return;
-    router.post(`${base.value}/gradebook/lock`, { class_group_id: props.selected.id, grading_period_id: props.selected.periodId }, { preserveScroll: true });
+const lockForm = useForm({ class_group_id: null, grading_period_id: null, reason: '' });
+const lockMode = ref(null); // 'lock' or 'unlock' while the reason form is open
+function openLockForm(mode) {
+    lockForm.reset();
+    lockForm.clearErrors();
+    lockMode.value = mode;
+}
+function submitLockForm() {
+    lockForm.class_group_id = lockMode.value === 'unlock' && props.grid.lock?.scope === 'school' ? null : props.selected.id;
+    lockForm.grading_period_id = props.selected.periodId;
+    lockForm.post(`${base.value}/gradebook/${lockMode.value}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            lockMode.value = null;
+            lockForm.reset();
+        },
+    });
 }
 
 function addAssessment() {
@@ -116,8 +127,20 @@ function importScores(aid, event) {
                 </label>
                 <StatusChip v-if="grid?.scheme" tone="quiet" :label="grid.scheme.name + ' v' + grid.scheme.version" />
                 <StatusChip v-if="grid?.locked" tone="purple" :label="$t('sis_gradebook.locked')" :title="grid.lock ? $t('sis_gradebook.locked_by', { name: grid.lock.by ?? '', at: grid.lock.at ?? '' }) : ''" />
-                <button v-if="grid && can.lock && !grid.locked" class="btn-secondary ms-auto" type="button" @click="lockPeriod">{{ $t('sis_gradebook.lock_period') }}</button>
+                <button v-if="grid && can.lock && !grid.locked" class="btn-secondary ms-auto" type="button" @click="openLockForm('lock')">{{ $t('sis_gradebook.lock_period') }}</button>
+                <button v-if="grid?.locked && can.unlock" class="btn-secondary ms-auto" type="button" @click="openLockForm('unlock')">{{ $t('sis_gradebook.unlock_period') }}</button>
             </div>
+
+            <div v-if="page.props.errors?.unlock" class="text-sm text-brand-danger" role="alert">{{ page.props.errors.unlock }}</div>
+            <form v-if="lockMode && grid" class="space-y-2 rounded-lg border border-line bg-white p-3" @submit.prevent="submitLockForm">
+                <label class="block text-sm">
+                    <span class="block text-muted">{{ $t(lockMode === 'lock' ? 'sis_gradebook.lock_reason' : 'sis_gradebook.unlock_reason') }}</span>
+                    <input v-model="lockForm.reason" class="input w-full" required minlength="3" maxlength="255" />
+                </label>
+                <p v-if="lockMode === 'lock'" class="text-xs text-muted">{{ $t('sis_gradebook.lock_confirm') }}</p>
+                <p v-if="lockForm.errors.reason" class="text-sm text-brand-danger">{{ lockForm.errors.reason }}</p>
+                <button class="btn-primary" type="submit" :disabled="lockForm.processing">{{ $t('sis_gradebook.confirm') }}</button>
+            </form>
 
             <div v-if="!selected" class="rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted">
                 {{ $t('sis_gradebook.no_groups') }}

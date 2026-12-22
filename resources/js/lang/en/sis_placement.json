@@ -1,0 +1,25 @@
+{
+    "sis_placement": {
+        "title": "Section placement",
+        "subtitle": "Place newly enrolled students into sections, one grade at a time.",
+        "year": "Academic year",
+        "campus": "Campus",
+        "grade": "Grade",
+        "choose_grade": "Choose a grade",
+        "unplaced": "Not placed yet",
+        "select_all": "Select all",
+        "selected": "{count} selected",
+        "sections": "Sections",
+        "seats": "{used} of {max} seats",
+        "place_here": "Place {count} here",
+        "over_capacity": "Only {free} seats are free. Give a reason to place over capacity.",
+        "reason": "Reason",
+        "starts_on": "Placed from",
+        "empty_year": "There is no academic year yet.",
+        "setup_years": "Set up academic years",
+        "empty_grade": "Choose a grade to see who needs a section.",
+        "empty_sections": "This grade has no sections in this year.",
+        "open_sections": "Add sections",
+        "empty_unplaced": "Everyone in this grade has a section."
+    }
+}

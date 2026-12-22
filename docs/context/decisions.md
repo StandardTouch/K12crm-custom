@@ -204,3 +204,25 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - The super admin sets one SMTP server at Platform > Platform email. It sends staff invites, staff and super admin password links, "added to a school" notices and system alerts. Parent messaging still uses each school's own settings.
 - Invite and password links appear on screen only for demo schools and demo groups. For live ones nobody gets the link, the super admin included; set up email and resend.
 - The SMTP host must be a public address and the port 25, 465, 587 or 2525. The saved password is never sent to the browser, and must be typed again if the server, port, encryption or username changes. (Build choice, not from Hamzah.)
+
+## 2026-12-22: Payments integrity
+
+- Parents pay the next instalment when an instalment plan exists, otherwise the open balance after part payments and credit notes. The full balance is shown as information.
+- Fake card pay is demo-only (driver `fake` and `is_demo`). Other schools show "Configuration pending".
+- The gateway amount is recorded even when it differs from the amount asked, with a payments failure event so finance can refund an overpayment.
+
+## 2026-12-23: Parent portal accounts
+
+- `Guardians::ensureForApplication` is the single place that creates a portal guardian from admissions. One email per family within a school.
+- A new email gets no login when the family already holds a different one, or holds none but has enrolled children. Families are merged by phone number, so this stops a public inquiry from opening another family's account.
+- Invite idempotency keys are `portal-invite:{guardian}:{trigger}`. Invite links are signed, tied to `portal_invited_at`, and dropped when the guardian email changes.
+- Parent password reset links are per school (`/parent/s/{slug}/reset`).
+
+## 2026-12-22: SIS handoff, setup and year lifecycle
+
+- `applications.academic_year` is the start year of the school year. The handoff enrols into the matching active or draft SIS year.
+- The handoff enrolment starts on the later of the handoff date and the year start.
+- Identity answers from the application form are copied only into blank student fields.
+- A section placement must match the enrolment's grade, campus and year. Placing over capacity needs a reason.
+- Year-end rollover runs in queued chunks of 25 and can be stopped and resumed.
+- A grading period can be unlocked by the School administrator and Principal, with a reason.

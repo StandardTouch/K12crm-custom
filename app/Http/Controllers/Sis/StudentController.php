@@ -25,6 +25,13 @@ use Inertia\Inertia;
 /** Students: search, the basic profile (overview and enrolment history), direct registration and placement. */
 class StudentController extends Controller
 {
+    /** Profile tab group per StudentTabs key. Anything not listed sits under the record group. */
+    private const TAB_GROUPS = [
+        'overview' => 'record', 'history' => 'record', 'family' => 'record', 'documents' => 'record', 'lifecycle' => 'record', 'audit' => 'record',
+        'attendance' => 'learning', 'grades' => 'learning', 'progress' => 'learning', 'reports' => 'learning', 'achievements' => 'learning',
+        'safety' => 'care', 'wellbeing' => 'care', 'fees' => 'finance',
+    ];
+
     public const ID_TYPES = ['national', 'iqama', 'emirates_id', 'civil', 'passport'];
 
     public function index(Request $request)
@@ -158,9 +165,10 @@ class StudentController extends Controller
         $canEdit = (bool) $user->can('sis_students.edit');
         $sections = [];
         if ($canEdit && $current) {
-            $sectionYear = Sis::currentYear($current->campus_id);
+            $sectionYear = \App\Models\Sis\AcademicYear::find($current->academic_year_id);
             $sections = $sectionYear
-                ? SisSections::forYear($sectionYear, [$current->campus_id])->map(fn (Section $s) => ['id' => $s->id, 'name' => $s->name, 'grade' => $s->grade?->name])
+                ? SisSections::forPlacement($sectionYear, $current->campus_id, $current->grade_id)
+                    ->map(fn (Section $s) => ['id' => $s->id, 'name' => $s->name, 'grade' => $s->grade?->name])->values()
                 : [];
         }
 
@@ -197,10 +205,13 @@ class StudentController extends Controller
                 'alerts' => \App\Services\Sis\Safety::headerAlerts($user, $student),
             ],
             'tabs' => [
-                ['key' => 'overview', 'label' => __('sis_students.tab_overview')],
-                ['key' => 'history', 'label' => __('sis_students.tab_history'), 'count' => $enrollments->count()],
+                ['key' => 'overview', 'label' => __('sis_students.tab_overview'), 'group' => 'record'],
+                ['key' => 'history', 'label' => __('sis_students.tab_history'), 'count' => $enrollments->count(), 'group' => 'record'],
             ],
-            'slotTabs' => \App\Services\Sis\Slots\Slots::describe($slotTabs),
+            'slotTabs' => collect(\App\Services\Sis\Slots\Slots::describe($slotTabs))
+                ->map(fn (array $t) => $t + ['group' => self::TAB_GROUPS[$t['key']] ?? 'record'])->values()->all(),
+            'tabGroups' => collect(['record', 'learning', 'care', 'finance'])
+                ->map(fn (string $g) => ['key' => $g, 'label' => __('sis_students.tab_group_'.$g)])->all(),
             'slotData' => $activeSlot?->props($user, $student),
             'tab' => $tab,
             'overview' => $tab === 'overview' ? [
@@ -220,6 +231,7 @@ class StudentController extends Controller
             ] : null,
             'can' => ['edit' => $canEdit, 'place' => $canEdit],
             'sections' => $sections,
+            'placeFrom' => ($current?->starts_on ? Carbon::today()->max($current->starts_on) : Carbon::today())->toDateString(),
         ]);
     }
 
@@ -235,10 +247,11 @@ class StudentController extends Controller
         $data = $request->validate([
             'section_id' => ['required', 'integer', Rule::exists('sections', 'id')->where('school_id', Tenant::id())],
             'starts_on' => ['required', 'date'],
+            'reason' => ['nullable', 'string', 'max:300'],
         ]);
 
         try {
-            Students::place($student, Section::findOrFail($data['section_id']), Carbon::parse($data['starts_on']), $user);
+            Students::place($student, Section::findOrFail($data['section_id']), Carbon::parse($data['starts_on']), $user, $data['reason'] ?? null);
         } catch (SisRuleException $e) {
             return back()->withErrors(['section_id' => $e->getMessage()]);
         }

@@ -19,6 +19,14 @@
         "leadership": "Leadership",
         "bookings": "Bookings",
         "sync": "Sync",
-        "setup": "Setup"
+        "setup": "Setup",
+        "placement": "Section placement",
+        "groups": {
+            "daily": "Daily",
+            "students": "Students",
+            "care": "Care",
+            "reports": "Reports",
+            "setup": "Setup"
+        }
     }
 }

@@ -2,13 +2,15 @@
 import AppLayout from '../../../Components/AppLayout.vue';
 import StatusChip from '../../../Components/Sis/StatusChip.vue';
 import { router, usePage } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
     run: Object, years: Object, summary: Object, items: Object, filters: Object, grades: Array,
     sections: Array, actions: Array, can: Object,
 });
 const page = usePage();
+const { t } = useI18n();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
 const errors = computed(() => page.props.errors ?? {});
 const rows = computed(() => props.items?.data ?? []);
@@ -16,7 +18,38 @@ const rows = computed(() => props.items?.data ?? []);
 const pick = reactive({ from: props.years?.from?.id ?? '', to: props.years?.to?.id ?? '' });
 const filterForm = reactive({ grade: props.filters?.gradeId ?? '', action: props.filters?.action ?? '', q: props.filters?.q ?? '' });
 const selected = ref([]);
-const bulk = reactive({ action: '', sectionId: '' });
+const bulk = reactive({ action: '', sectionId: '', reason: '' });
+// A change away from the proposed action waits here for its reason.
+const override = ref(null);
+const progress = ref(props.run?.progress ?? null);
+const percent = computed(() => (progress.value?.total ? Math.round(((progress.value.done + progress.value.skipped + progress.value.failed) / progress.value.total) * 100) : 0));
+let timer = null;
+function stopPolling() {
+    clearInterval(timer);
+    timer = null;
+}
+function startPolling() {
+    stopPolling();
+    if (props.run?.status !== 'applying') return;
+    timer = setInterval(async () => {
+        const { data } = await window.axios.get(`${base.value}/rollover/${props.run.id}/status`);
+        progress.value = data.progress;
+        if (data.status !== 'applying') {
+            stopPolling();
+            router.reload();
+        }
+    }, 3000);
+}
+onMounted(startPolling);
+onUnmounted(stopPolling);
+watch(() => [props.run?.id, props.run?.status], () => {
+    progress.value = props.run?.progress ?? null;
+    startPolling();
+});
+function stop() {
+    if (!window.confirm(t('sis_rollover.stop_confirm'))) return;
+    router.post(`${base.value}/rollover/${props.run.id}/stop`, {}, { preserveScroll: true });
+}
 const confirmOpen = ref(false);
 
 const editable = computed(() => props.can?.apply && props.run && ['preview', 'failed'].includes(props.run.status));
@@ -38,12 +71,27 @@ function toggle(id) {
 }
 function applyBulk() {
     const data = { ids: selected.value };
-    if (bulk.action) data.action = bulk.action;
+    if (bulk.action) {
+        data.action = bulk.action;
+        data.reason = bulk.reason;
+    }
     if (bulk.sectionId) data.sectionId = bulk.sectionId;
-    router.patch(`${base.value}/rollover/${props.run.id}/items`, data, { preserveScroll: true, onSuccess: () => (selected.value = []) });
+    router.patch(`${base.value}/rollover/${props.run.id}/items`, data, { preserveScroll: true, onSuccess: () => {
+        selected.value = [];
+        bulk.reason = '';
+    } });
 }
 function setRow(row, action) {
+    if (action !== row.proposedAction) {
+        override.value = { row, action, reason: '' };
+        return;
+    }
+    override.value = null;
     router.patch(`${base.value}/rollover/${props.run.id}/items`, { ids: [row.id], action }, { preserveScroll: true });
+}
+function confirmOverride() {
+    const { row, action, reason } = override.value;
+    router.patch(`${base.value}/rollover/${props.run.id}/items`, { ids: [row.id], action, reason }, { preserveScroll: true, onSuccess: () => (override.value = null) });
 }
 function apply() {
     confirmOpen.value = false;
@@ -95,6 +143,16 @@ function cancel() {
                 <StatusChip :tone="run.status === 'done' ? 'ok' : run.status === 'failed' ? 'bad' : 'info'" :label="$t('sis_rollover.run_status.' + run.status)" />
                 <span v-if="run.backupTaken" class="text-muted">{{ $t('sis_rollover.backup_taken') }}</span>
             </div>
+            <div v-if="run.status === 'applying'" class="card space-y-2">
+                <p class="text-sm">{{ $t('sis_rollover.applying_text') }}</p>
+                <div class="h-2 rounded bg-canvas" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="h-2 rounded bg-brand-primary" :style="{ width: percent + '%' }" />
+                </div>
+                <p v-if="run.stale" class="text-sm text-brand-danger">{{ $t('sis_rollover.stale') }}</p>
+                <button v-if="can.apply" type="button" class="btn-ghost" @click="stop">{{ $t('sis_rollover.stop') }}</button>
+            </div>
+            <div v-if="errors.reason" class="text-sm text-brand-danger" role="alert">{{ errors.reason }}</div>
+
             <div class="flex flex-wrap gap-2 text-sm">
                 <span class="badge">{{ $t('sis_rollover.sum.promote') }} {{ summary.promote }}</span>
                 <span class="badge">{{ $t('sis_rollover.sum.retain') }} {{ summary.retain }}</span>
@@ -126,6 +184,7 @@ function cancel() {
                     <option value="">{{ $t('sis_rollover.keep_section') }}</option>
                     <option v-for="s in toSections" :key="s.id" :value="s.id">{{ s.name }}</option>
                 </select>
+                <input v-if="bulk.action" v-model="bulk.reason" class="input max-w-xs" maxlength="300" :placeholder="$t('sis_rollover.override_reason')" :aria-label="$t('sis_rollover.override_reason')" />
                 <button type="button" class="btn-ghost" :disabled="!selected.length || (!bulk.action && !bulk.sectionId)" @click="applyBulk">
                     {{ $t('sis_rollover.apply_bulk') }}
                 </button>
@@ -156,6 +215,13 @@ function cancel() {
                                     <option v-for="a in actions" :key="a" :value="a">{{ $t('sis_rollover.action.' + a) }}</option>
                                 </select>
                                 <span v-else>{{ $t('sis_rollover.action.' + row.chosenAction) }}</span>
+                                <form v-if="override && override.row.id === row.id" class="mt-2 space-y-1" @submit.prevent="confirmOverride">
+                                    <textarea v-model="override.reason" class="input w-full" rows="2" maxlength="300" required :aria-label="$t('sis_rollover.override_reason')" :placeholder="$t('sis_rollover.override_reason')"></textarea>
+                                    <div class="flex gap-2">
+                                        <button type="submit" class="btn-primary">{{ $t('sis_rollover.confirm') }}</button>
+                                        <button type="button" class="btn-ghost" @click="override = null">{{ $t('sis_rollover.cancel') }}</button>
+                                    </div>
+                                </form>
                             </td>
                             <td class="td">{{ row.nextGrade ?? '-' }}<span v-if="row.nextSection"> · {{ row.nextSection }}</span></td>
                             <td class="td text-sm text-muted">{{ row.reason }}</td>
@@ -174,7 +240,7 @@ function cancel() {
             </div>
 
             <div class="flex flex-wrap gap-2">
-                <button v-if="run.status === 'failed' && can.apply" type="button" class="btn-primary" @click="retryFailed">{{ $t('sis_rollover.retry_failed') }}</button>
+                <button v-if="run.status === 'failed' && can.apply" type="button" class="btn-primary" @click="retryFailed">{{ $t('sis_rollover.resume') }}</button>
                 <a :href="`${base}/rollover/${run.id}/results.csv`" class="btn-ghost">{{ $t('sis_rollover.download') }}</a>
             </div>
         </template>

@@ -9,9 +9,11 @@ use App\Models\Sis\RolloverRun;
 use App\Models\Grade;
 use App\Models\Section;
 use App\Services\Sis\Rollover;
+use App\Services\Sis\SisAudit;
 use App\Services\Sis\SisRuleException;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -88,6 +90,7 @@ class RolloverController extends Controller
             'ids' => ['required', 'array', 'max:2000'],
             'ids.*' => ['integer'],
             'action' => ['nullable', 'string', 'in:'.implode(',', RolloverItem::ACTIONS)],
+            'reason' => ['nullable', 'string', 'max:300'],
             'sectionId' => ['nullable', 'integer', Rule::exists('sections', 'id')->where('school_id', Tenant::id())->where('academic_year_id', $run->to_year_id)],
         ]);
         if (! in_array($run->status, ['preview', 'failed'], true)) {
@@ -99,7 +102,25 @@ class RolloverController extends Controller
         if (array_key_exists('sectionId', $data)) {
             $changes['next_section_id'] = $data['sectionId'];
         }
-        $n = $changes ? $query->update($changes) : 0;
+        $items = $query->get();
+        if (! empty($data['action']) && $items->contains(fn (RolloverItem $i) => $i->proposed_action !== $data['action']) && blank($data['reason'] ?? null)) {
+            return back()->withErrors(['reason' => __('sis_rollover.error_override_reason')]);
+        }
+
+        $n = 0;
+        if ($changes) {
+            DB::transaction(function () use ($items, $changes, $data, &$n) {
+                foreach ($items as $item) {
+                    $before = $item->only(['chosen_action', 'next_section_id']);
+                    $item->update($changes);
+                    if ($item->wasChanged()) {
+                        $n++;
+                        SisAudit::record('rollover.item.override', $item, $before, $item->only(['chosen_action', 'next_section_id'])
+                            + ['reason' => $data['reason'] ?? null, 'proposed_action' => $item->proposed_action], 'ui', auth('web')->user());
+                    }
+                }
+            });
+        }
 
         return back()->with('success', __('sis_rollover.flash_updated', ['count' => $n]));
     }
@@ -115,7 +136,7 @@ class RolloverController extends Controller
         }
 
         return redirect()->route('sis.rollover.index', ['run' => $run->id])
-            ->with($run->status === 'done' ? 'success' : 'error', __('sis_rollover.flash_'.$run->status));
+            ->with($run->status === 'failed' ? 'error' : 'success', __('sis_rollover.flash_'.$run->status));
     }
 
     public function retry(Request $request)
@@ -130,7 +151,20 @@ class RolloverController extends Controller
         }
 
         return redirect()->route('sis.rollover.index', ['run' => $run->id])
-            ->with($run->status === 'done' ? 'success' : 'error', __('sis_rollover.flash_'.$run->status));
+            ->with($run->status === 'failed' ? 'error' : 'success', __('sis_rollover.flash_'.$run->status));
+    }
+
+    public function stop(Request $request)
+    {
+        $this->must('sis_rollover.apply');
+        $run = RolloverRun::findOrFail($request->route('run'));
+        try {
+            Rollover::stop($run, auth('web')->user());
+        } catch (SisRuleException $e) {
+            return back()->withErrors(['rollover' => $e->getMessage()]);
+        }
+
+        return redirect()->route('sis.rollover.index', ['run' => $run->id])->with('success', __('sis_rollover.flash_stopped'));
     }
 
     public function cancel(Request $request)
@@ -222,6 +256,8 @@ class RolloverController extends Controller
             'toYear' => $this->yearPayload($run->toYear),
             'backupTaken' => $run->backup_path !== null,
             'appliedAt' => $run->applied_at?->toDateTimeString(),
+            'updatedAt' => $run->updated_at?->toIso8601String(),
+            'stale' => $run->status === 'applying' && (bool) $run->updated_at?->lt(now()->subMinutes(10)),
             'progress' => [
                 'total' => (int) $counts->sum(),
                 'done' => (int) ($counts['applied'] ?? 0),
