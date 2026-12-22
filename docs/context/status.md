@@ -53,3 +53,7 @@ Answered already: calendar OAuth apps belong to each school (per-school credenti
 - Super admin: plan tiers confirmed by Hamzah, then enforce caps.
 - Live-site checks for the phase 2 super admin screens.
 - SIS isolation and teaching permissions (PR 3): Haiku steps done on `claude/isolation-sis-data`. Sonnet steps 9 to 12 and 14 (year-edit guard, encryption, attendance window, HoD grading, teaching notices) are still open.
+
+## Live school safety (PR 4, branch `claude/live-school-safety`)
+
+Closes PSA-01, NS-8, POR-19, CAR-03, CAR-04, NS-3, NS-16, NS-14, FN-3, SA-7, FB-2, AD-6, PSA-17, CAR-21, ADM-23, POR-17 and POR-16.

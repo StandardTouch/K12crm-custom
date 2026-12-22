@@ -91,17 +91,17 @@ Route::post('/locale/{locale}', [AuthController::class, 'setLocale']);
 // Public school pages (no login). The school comes from the URL slug.
 Route::prefix('s/{school}')->middleware([SetPublicSchool::class, EnsureCrmEnabled::class])->group(function () {
     Route::get('/apply', [PublicInquiryController::class, 'show']);
-    Route::post('/apply', [PublicInquiryController::class, 'store']);
+    Route::post('/apply', [PublicInquiryController::class, 'store'])->middleware('throttle:public-apply');
     Route::get('/appointments/{appointment}/calendar.ics', [AppointmentCalendarController::class, 'show'])->middleware('signed')->name('appointments.calendar');
     Route::get('/references/{token}', [PublicReferenceController::class, 'show']);
-    Route::post('/references/{token}', [PublicReferenceController::class, 'submit']);
+    Route::post('/references/{token}', [PublicReferenceController::class, 'submit'])->middleware('throttle:public-form');
     Route::get('/event/{code}', [EventKioskController::class, 'show']);
     Route::get('/event/{code}/manifest.webmanifest', [EventKioskController::class, 'manifest']);
-    Route::post('/event/{code}', [EventKioskController::class, 'store']);
-    Route::post('/event/{code}/leave', [EventKioskController::class, 'leave']);
+    Route::post('/event/{code}', [EventKioskController::class, 'store'])->middleware('throttle:kiosk-capture');
+    Route::post('/event/{code}/leave', [EventKioskController::class, 'leave'])->middleware('throttle:kiosk-pin');
     Route::get('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'show']);
-    Route::post('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'submit']);
-    Route::post('/assistant', [AiController::class, 'publicAsk']);
+    Route::post('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'submit'])->middleware('throttle:public-form');
+    Route::post('/assistant', [AiController::class, 'publicAsk'])->middleware('throttle:public-assistant');
     // Provider webhooks. Verified by signature or handshake, not by login.
     Route::get('/hooks/meta-leads', [WebhookController::class, 'metaLeadsVerify']);
     Route::post('/hooks/meta-leads', [WebhookController::class, 'metaLeads']);
