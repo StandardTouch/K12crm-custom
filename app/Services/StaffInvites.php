@@ -57,7 +57,7 @@ class StaffInvites
             $sent = self::send($inv, $token);
             Activities::log($school, 'staff', "Invite sent to {$email}", $inviter->id);
 
-            return ['invitation' => $inv, 'sent' => $sent, 'link' => self::screenLink($school, $token, $sent)];
+            return ['invitation' => $inv, 'sent' => $sent, 'link' => self::screenLink($inv, $school, $token, $sent)];
         });
     }
 
@@ -76,7 +76,7 @@ class StaffInvites
             $sent = self::send($inv, $token);
             Activities::log($inv->school, 'staff', "Invite resent to {$inv->email}", $actor->id);
 
-            return ['invitation' => $inv, 'sent' => $sent, 'link' => self::screenLink($inv->school, $token, $sent)];
+            return ['invitation' => $inv, 'sent' => $sent, 'link' => self::screenLink($inv, $inv->school, $token, $sent)];
         });
     }
 
@@ -114,10 +114,16 @@ class StaffInvites
 
                 $user = User::where('email', $inv->email)->first();
                 abort_if($user?->is_super_admin, 404);
+                // The invite to a live school only travels by email, so opening it proves the address.
+                if ($user?->email_unproven && ! $inv->school->is_demo) {
+                    abort_if(blank($password), 422);
+                    $user->replaceCredentials($password);
+                }
                 $user ??= User::create([
                     'name' => $name ?: ($inv->name ?: $inv->email),
                     'email' => $inv->email,
                     'password' => $password, // hashed by the model cast
+                    'email_unproven' => $inv->link_shown,
                 ]);
 
                 return self::inSchool($inv->school, function () use ($inv, $user) {
@@ -147,9 +153,21 @@ class StaffInvites
         }
     }
 
-    private static function screenLink(School $school, string $token, bool $sent): ?string
+    /** Records whether the link went on screen: an account made from it has not proven its email. */
+    private static function screenLink(StaffInvitation $inv, School $school, string $token, bool $sent): ?string
     {
-        return $school->is_demo && ! $sent ? url('/invite/'.$token) : null;
+        $shown = $school->is_demo && ! $sent;
+        $inv->forceFill(['link_shown' => $shown])->save();
+
+        return $shown ? url('/invite/'.$token) : null;
+    }
+
+    /** A new account needs a password. So does one with an unproven email that a live school now invites. */
+    public static function needsPassword(StaffInvitation $inv): bool
+    {
+        $user = User::where('email', $inv->email)->first();
+
+        return ! $user || ($user->email_unproven && ! $inv->school->is_demo);
     }
 
     private static function issueToken(StaffInvitation $inv): string

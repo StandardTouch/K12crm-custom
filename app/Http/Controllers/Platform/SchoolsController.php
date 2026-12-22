@@ -197,7 +197,8 @@ class SchoolsController extends Controller
         SupportMode::record($request, $actor, 'school.create', $school, ['country' => $country, 'name' => $school->name, 'admin' => $data['admin_email'], 'is_demo' => $isDemo]);
 
         // Someone with an account already (confirmed above) is added straight away and told about it.
-        if ($existing) {
+        // An unproven account is not attached to a live school: it gets the emailed invite like a new person.
+        if ($existing && ($school->is_demo || ! $existing->email_unproven)) {
             $this->addExistingAdmin($school, $existing, $role);
 
             return redirect('/platform/schools')->with('success', __('schools.created', ['name' => $school->name]));

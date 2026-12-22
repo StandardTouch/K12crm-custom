@@ -56,6 +56,9 @@ class GroupAdmins
 
     private static function grant(User $user, School $school): void
     {
+        if ($user->email_unproven && ! $school->is_demo) {
+            return; // added again, with an emailed link, from the group's admin list
+        }
         self::withTeam($school->id, function () use ($user, $school) {
             $user->unsetRelation('roles');
 

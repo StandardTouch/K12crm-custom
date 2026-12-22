@@ -111,12 +111,25 @@ class GroupsController extends Controller
         $link = null;
         $notSent = false;
         $user = $existing;
+        // An account made from an on-screen link must prove the email before it reaches a live group.
+        if ($user?->email_unproven && ! $group->is_demo) {
+            if (! PlatformMail::canSend()) {
+                return back()->withErrors(['email' => __('platform.groupAdminNoMail', ['email' => $user->email])]);
+            }
+            $user->replaceCredentials(Str::random(40));
+            if (! $this->emailPasswordLink($user)) {
+                $user->forceFill(['email_unproven' => true])->save();
+
+                return back()->withErrors(['email' => __('platform.groupAdminMailFailed', ['email' => $user->email])]);
+            }
+        }
         if (! $user) {
             $user = User::create(['name' => $data['name'], 'email' => $email, 'password' => Str::random(40)]);
             if (! $this->emailPasswordLink($user)) {
                 // The link goes on screen for demo groups only.
                 if ($group->is_demo) {
                     $link = url('/reset-password/'.Password::createToken($user)).'?email='.urlencode($user->email);
+                    $user->forceFill(['email_unproven' => true])->save();
                 } else {
                     $notSent = true;
                 }

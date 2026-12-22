@@ -21,6 +21,7 @@ class StaffInvitation extends Model
         'expires_at' => 'datetime',
         'accepted_at' => 'datetime',
         'revoked_at' => 'datetime',
+        'link_shown' => 'boolean',
     ];
 
     public function inviter(): BelongsTo

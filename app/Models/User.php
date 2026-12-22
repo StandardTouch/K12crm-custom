@@ -22,6 +22,7 @@ class User extends Authenticatable
         'password' => 'hashed',
         'is_demo' => 'boolean',
         'is_super_admin' => 'boolean',
+        'email_unproven' => 'boolean',
         'two_factor_confirmed_at' => 'datetime',
         'last_login_at' => 'datetime',
     ];
@@ -29,6 +30,19 @@ class User extends Authenticatable
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new StaffResetPasswordNotification($token));
+    }
+
+    /**
+     * For an account whose email was never proven (made from a link shown on a demo school's screen): whoever made
+     * it may know the password, so every way in is replaced before a live school trusts the account.
+     */
+    public function replaceCredentials(string $password): void
+    {
+        $this->forceFill([
+            'password' => $password, 'remember_token' => null, 'email_unproven' => false,
+            'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null,
+        ])->save();
+        \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $this->id)->delete();
     }
 
     /** Active memberships only. Use allSchools() for writes and for checks that must see inactive rows. */
