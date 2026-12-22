@@ -100,4 +100,27 @@ class Finance
 
         return $payment;
     }
+
+    /** What the parent pays now: the open balance after payments and credit notes, or only the next instalment when a plan exists. Never negative. */
+    public static function balanceDue(Invoice $invoice): int
+    {
+        $outstanding = CreditNotes::balance($invoice);
+        if ($outstanding <= 0) {
+            return 0;
+        }
+        $plan = $invoice->installments()->get();
+        if ($plan->isEmpty()) {
+            return $outstanding;
+        }
+        $received = (int) $invoice->payments()->where('status', 'Succeeded')->sum('amount_minor');
+        $covered = 0;
+        foreach ($plan as $i) {
+            $covered += (int) $i->amount_minor;
+            if ($received < $covered) {
+                return min($covered - $received, $outstanding);
+            }
+        }
+
+        return $outstanding;
+    }
 }

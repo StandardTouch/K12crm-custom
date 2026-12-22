@@ -49,7 +49,11 @@ class FinanceController extends Controller
     public function feeStore(Request $request)
     {
         $this->must('invoices.create');
-        $data = $request->validate(['name' => 'required|string|max:120', 'amount' => 'required|numeric|min:0']);
+        $cur = Tenant::school()->currency;
+        $data = $request->validate(
+            ['name' => 'required|string|max:120', 'amount' => ['required', 'numeric', 'min:0', Money::rule($cur)]],
+            ['amount.decimal' => __('payments.amount_decimals', ['decimals' => Money::decimals($cur), 'currency' => $cur])]
+        );
         FeeItem::create(['name' => $data['name'], 'amount_minor' => Money::toMinor($data['amount'], Tenant::school()->currency)]);
 
         return $this->ok('Fee added.');
@@ -81,10 +85,13 @@ class FinanceController extends Controller
     public function manualPayment(Request $request, Invoice $invoice)
     {
         $this->must('payments.create');
+        $cur = Tenant::school()->currency;
         $data = $request->validate([
             'method' => 'required|in:cash,bank_transfer,card',
             'reference' => 'required|string|max:60',
-            'amount' => 'nullable|numeric|min:0.01',
+            'amount' => ['nullable', 'numeric', 'min:0.001', Money::rule($cur)],
+        ], [
+            'amount.decimal' => __('payments.amount_decimals', ['decimals' => Money::decimals($cur), 'currency' => $cur]),
         ]);
 
         // No amount means the whole balance (the old behaviour). A part payment cannot go over what is owed.

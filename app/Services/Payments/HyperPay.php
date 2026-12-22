@@ -46,13 +46,20 @@ class HyperPay
         return ['ok' => $ok, 'checkout_id' => $json['id'] ?? null, 'error' => $ok ? null : ($json['result']['description'] ?? 'hyperpay_http_'.$res->status())];
     }
 
-    /** @return array{ok: bool, paid: bool, error: ?string} */
+    /** @return array{ok: bool, paid: bool, error: ?string, amount: ?string, currency: ?string, merchant_transaction_id: ?string} */
     public function paymentStatus(string $checkoutId): array
     {
         $res = Http::withToken($this->token)->timeout(15)->get($this->baseUrl().'/v1/checkouts/'.$checkoutId.'/payment', ['entityId' => $this->entityId]);
         $code = $res->json('result.code') ?? '';
         $paid = $res->successful() && preg_match(self::SUCCESS, $code) === 1;
 
-        return ['ok' => $res->successful(), 'paid' => $paid, 'error' => $paid ? null : ($res->json('result.description') ?? 'not_paid')];
+        return [
+            'ok' => $res->successful(),
+            'paid' => $paid,
+            'error' => $paid ? null : ($res->json('result.description') ?? 'not_paid'),
+            'amount' => $res->json('amount'),
+            'currency' => $res->json('currency'),
+            'merchant_transaction_id' => $res->json('merchantTransactionId'),
+        ];
     }
 }

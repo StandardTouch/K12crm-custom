@@ -26,7 +26,7 @@ defineProps({ year: Number, rows: Array });
                         <td class="td">{{ r.enrolled }}</td>
                         <td class="td">{{ r.conversion }}%</td>
                         <td class="td">{{ r.seats_used }}%</td>
-                        <td class="td">{{ r.currency }} {{ (r.outstanding / 100).toFixed(2) }}</td>
+                        <td class="td">{{ r.outstanding_display }}</td>
                         <td class="td" :class="r.tickets_breached ? 'font-semibold text-red-700' : ''">{{ r.tickets_breached }}</td>
                     </tr>
                 </tbody>

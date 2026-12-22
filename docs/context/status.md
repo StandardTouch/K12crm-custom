@@ -52,3 +52,8 @@ Answered already: calendar OAuth apps belong to each school (per-school credenti
 - Email send path fix above.
 - Super admin: plan tiers confirmed by Hamzah, then enforce caps.
 - Live-site checks for the phase 2 super admin screens.
+
+## Payments integrity (branch claude/payments-integrity)
+
+- Built: payment_attempts, balance due, fake pay demo-only, HyperPay return checks against the attempt, MoneyInput for 3-decimal currencies, dashboard money with currency and decimals.
+- Open: HyperPay server-to-server webhook (see integrations.md). Settings > Integrations still lets a school admin save `fake` on a live school; the resolver ignores it.
