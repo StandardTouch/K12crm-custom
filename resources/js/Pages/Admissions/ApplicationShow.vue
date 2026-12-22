@@ -308,7 +308,7 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button v-if="!offers.length" class="btn-primary" @click="post(`/applications/${app.id}/offer`)">{{ $t('admissions.show.draftOffer') }}</button>
-                        <button v-if="!invoices.length" class="btn-ghost" @click="post(`/applications/${app.id}/invoice`)">{{ $t('admissions.show.createInvoice') }}</button>
+                        <button v-if="!invoices.some((i) => i.kind === 'fee')" class="btn-ghost" @click="post(`/applications/${app.id}/invoice`)">{{ $t('admissions.show.createInvoice') }}</button>
                     </div>
                     <div v-for="i in invoices" :key="i.id" class="flex justify-between text-sm"><span>{{ i.number }}</span><span>{{ i.total }} · {{ tr('invoiceStatus', i.status) }}</span></div>
                 </div>

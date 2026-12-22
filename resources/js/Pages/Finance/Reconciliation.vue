@@ -2,13 +2,20 @@
 import AppLayout from '../../Components/AppLayout.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import { ref } from 'vue';
+import { reactive, ref } from 'vue';
 
 const { t } = useI18n();
 const props = defineProps({ currency: String, lines: Array, openInvoices: Array });
 
 const upload = useForm({ file: null });
 const picks = ref({});
+// Line id -> rows of { invoice_id, amount } while a split is being entered.
+const splits = reactive({});
+const decimals = ['OMR', 'BHD', 'KWD'].includes(props.currency) ? 3 : 2;
+const factor = 10 ** decimals;
+const money = (minor) => `${props.currency} ${(minor / factor).toFixed(decimals)}`;
+const allocated = (line) => (splits[line.id] ?? []).reduce((sum, r) => sum + Math.round((Number(r.amount) || 0) * factor), 0);
+const canSaveSplit = (line) => allocated(line) === line.amount_minor && splits[line.id].every((r) => r.invoice_id && Number(r.amount) > 0);
 
 function submitFile(event) {
     upload.file = event.target.files[0] ?? null;
@@ -24,8 +31,24 @@ function match(line) {
     router.post(`/finance/reconciliation/${line.id}/match`, { invoice_id: invoiceId }, { preserveScroll: true });
 }
 
+function toggleSplit(line) {
+    if (splits[line.id]) delete splits[line.id];
+    else splits[line.id] = [{ invoice_id: '', amount: '' }];
+}
+
+function addRow(line) {
+    splits[line.id].push({ invoice_id: '', amount: '' });
+}
+
+function saveSplit(line) {
+    const allocations = splits[line.id].map((r) => ({ invoice_id: r.invoice_id, amount: String(r.amount) }));
+    router.post(`/finance/reconciliation/${line.id}/match`, { allocations }, { preserveScroll: true, onSuccess: () => delete splits[line.id] });
+}
+
 function ignore(line) {
-    router.post(`/finance/reconciliation/${line.id}/ignore`, {}, { preserveScroll: true });
+    const reason = window.prompt(t('reconciliation.ignoreReasonPrompt'));
+    if (reason === null) return;
+    router.post(`/finance/reconciliation/${line.id}/ignore`, { reason }, { preserveScroll: true });
 }
 </script>
 
@@ -60,12 +83,27 @@ function ignore(line) {
                             <div v-if="l.status === 'Unmatched'" class="flex flex-wrap items-center gap-2">
                                 <select v-model="picks[l.id]" class="input text-xs">
                                     <option :value="undefined">{{ t('reconciliation.pickInvoice') }}</option>
-                                    <option v-for="i in openInvoices" :key="i.id" :value="i.id" :disabled="i.balance_minor !== l.amount_minor">
+                                    <option v-for="i in openInvoices" :key="i.id" :value="i.id">
                                         {{ i.number }} · {{ i.student }} · {{ i.balance }}
                                     </option>
                                 </select>
                                 <button class="btn-ghost text-xs" :disabled="!picks[l.id]" @click="match(l)">{{ t('reconciliation.match') }}</button>
+                                <button class="btn-ghost text-xs" :aria-expanded="!!splits[l.id]" @click="toggleSplit(l)">{{ t('reconciliation.split') }}</button>
                                 <button class="btn-ghost text-xs" @click="ignore(l)">{{ t('reconciliation.ignore') }}</button>
+                            </div>
+                            <div v-if="l.status === 'Unmatched' && splits[l.id]" class="mt-2 space-y-2 rounded-lg border border-line p-2 text-start">
+                                <div v-for="(row, n) in splits[l.id]" :key="n" class="flex flex-wrap items-center gap-2">
+                                    <select v-model="row.invoice_id" class="input text-xs" :aria-label="t('reconciliation.pickInvoice')">
+                                        <option value="">{{ t('reconciliation.pickInvoice') }}</option>
+                                        <option v-for="i in openInvoices" :key="i.id" :value="i.id">{{ i.number }} · {{ i.student }} · {{ i.balance }}</option>
+                                    </select>
+                                    <input v-model="row.amount" type="number" min="0" :step="1 / factor" class="input w-28 text-xs" dir="ltr" :aria-label="t('reconciliation.amount')" />
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button class="btn-ghost text-xs" @click="addRow(l)">{{ t('reconciliation.addInvoice') }}</button>
+                                    <span class="text-xs text-muted">{{ t('reconciliation.allocated', { allocated: money(allocated(l)), amount: l.amount }) }}</span>
+                                    <button class="btn-primary ms-auto text-xs" :disabled="!canSaveSplit(l)" @click="saveSplit(l)">{{ t('reconciliation.saveSplit') }}</button>
+                                </div>
                             </div>
                         </td>
                     </tr>

@@ -147,7 +147,7 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
                                 <div class="font-semibold">{{ i.number }}</div><div class="text-xs text-muted">{{ i.status }}</div>
                                 <div v-for="r in i.receipts" :key="r.id" class="text-xs"><a :href="`/parent/payments/${r.id}/receipt.pdf`" class="text-brand-primary underline">{{ $t('parentPortal.dashboard.receipt') }}</a> · {{ r.amount }} · {{ r.paid_at }}</div>
                             </div>
-                            <div class="flex items-center gap-2"><span class="font-semibold">{{ i.total }}</span><span v-if="i.payable" class="text-xs text-muted">{{ $t('parentPortal.dashboard.dueNow') }}: {{ i.dueNow }}</span><Link v-if="i.payable" :href="`/parent/invoices/${i.id}/pay`" class="btn-accent text-xs">{{ $t('parentPortal.dashboard.payNow') }}</Link><span v-if="paymentsPending && i.status === 'Unpaid'" class="text-xs text-muted">{{ $t('parentPortal.dashboard.paymentsPending') }}</span></div>
+                            <div class="flex items-center gap-2"><span class="font-semibold">{{ i.total }}</span><span v-if="i.payable" class="text-xs text-muted">{{ $t('parentPortal.dashboard.dueNow') }}: {{ i.dueNow }}</span><Link v-if="i.payable" :href="`/parent/invoices/${i.id}/pay`" class="btn-accent text-xs">{{ $t('parentPortal.dashboard.payNow') }}</Link><span v-if="paymentsPending && ['Unpaid', 'PartiallyRefunded'].includes(i.status)" class="text-xs text-muted">{{ $t('parentPortal.dashboard.paymentsPending') }}</span></div>
                         </div>
                     </div>
                 </div>

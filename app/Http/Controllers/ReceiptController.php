@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use App\Services\CreditNotes;
+use App\Services\Finance;
 use App\Services\Pdf;
 use App\Services\Receipts;
 use App\Support\Tenant;
@@ -27,7 +28,7 @@ class ReceiptController extends Controller
 
     private function render(Payment $payment)
     {
-        abort_unless($payment->status === 'Succeeded', 404);
+        abort_unless(in_array($payment->status, Payment::REFUNDABLE, true), 404);
 
         $payment->load('invoice.application.student');
         $invoice = $payment->invoice;
@@ -51,7 +52,7 @@ class ReceiptController extends Controller
             'vatRate' => $school->vat_basis_points / 100,
             'vatIncluded' => Receipts::vatIncluded($payment),
             'invoiceTotal' => $invoice->total_minor,
-            'paidToDate' => (int) $invoice->payments()->where('status', 'Succeeded')->sum('amount_minor'),
+            'paidToDate' => Finance::paidNet($invoice),
             'balance' => CreditNotes::balance($invoice),
         ], $number.'.pdf');
     }

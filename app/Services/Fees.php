@@ -6,6 +6,7 @@ use App\Models\DiscountRule;
 use App\Models\Family;
 use App\Models\Installment;
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Student;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -71,16 +72,41 @@ class Fees
     {
         return DB::transaction(function () use ($invoice, $count, $firstDue, $everyMonths) {
             if ($invoice->status !== 'Unpaid') {
-                abort(422, 'Only unpaid invoices can be split into instalments.');
+                abort(422, __('finance.plan_open_only'));
             }
+            if ($invoice->payments()->whereIn('status', Payment::COUNTED)->exists()) {
+                abort(422, __('finance.plan_locked'));
+            }
+            $old = Installment::where('invoice_id', $invoice->id)->count();
             Installment::where('invoice_id', $invoice->id)->delete();
-            $rows = self::split($invoice->total_minor, $count, $firstDue, $everyMonths);
+            $rows = self::split(CreditNotes::balance($invoice), $count, $firstDue, $everyMonths);
             foreach ($rows as $row) {
                 Installment::create($row + ['invoice_id' => $invoice->id, 'status' => 'Due']);
             }
+            InstalmentPayments::sync($invoice);
+            InvoiceHistory::record($invoice, 'plan', (string) $old, (string) $count);
 
             return $rows;
         });
+    }
+
+    /** Takes an amount off the plan, starting with the last instalment not yet paid. */
+    public static function shrinkPlan(Invoice $invoice, int $byMinor): void
+    {
+        $rows = Installment::where('invoice_id', $invoice->id)->where('status', '!=', 'Paid')->orderByDesc('sequence')->get();
+        foreach ($rows as $row) {
+            if ($byMinor <= 0) {
+                break;
+            }
+            $cut = min((int) $row->amount_minor, $byMinor);
+            if ($cut === (int) $row->amount_minor) {
+                $row->delete();
+            } else {
+                $row->update(['amount_minor' => $row->amount_minor - $cut]);
+            }
+            $byMinor -= $cut;
+        }
+        InstalmentPayments::sync($invoice);
     }
 
     /** Marks instalments past their due date as overdue. Run daily. */
@@ -89,6 +115,7 @@ class Fees
         $late = Installment::where('status', 'Due')->where('due_on', '<', now()->toDateString())->get();
         foreach ($late as $installment) {
             $installment->update(['status' => 'Overdue']);
+            InvoiceHistory::record($installment, 'status', 'Due', 'Overdue');
             Automation::fire('invoice.overdue', $installment, ['event' => 'overdue']);
         }
 

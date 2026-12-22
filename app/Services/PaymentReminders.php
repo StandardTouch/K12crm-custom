@@ -30,7 +30,7 @@ class PaymentReminders
         $sent = 0;
 
         $invoices = Invoice::with(['application.student', 'application.family', 'installments'])
-            ->where('status', 'Unpaid')->get();
+            ->open()->get();
 
         foreach ($invoices as $invoice) {
             $application = $invoice->application;
@@ -92,7 +92,7 @@ class PaymentReminders
             'invoice.due_date' => $due->format('d M Y'),
         ], ['en', 'ar']);
 
-        $idemKey = "pay-reminder:{$invoice->id}:{$sequence}:{$label}:{$channel}";
+        $idemKey = "pay-reminder:{$invoice->id}:{$sequence}:{$due->toDateString()}:{$label}:{$channel}";
 
         return Messaging::send($channel, $application, $to, $message['subject'], $message['body'], $idemKey) ? 1 : 0;
     }

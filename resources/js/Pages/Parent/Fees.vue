@@ -16,15 +16,15 @@ defineProps({ schoolName: String, invoices: Array, paymentsPending: Boolean });
 
             <div v-for="i in invoices" :key="i.id" class="card space-y-2">
                 <div class="flex justify-between font-semibold"><span>{{ i.number }} · {{ i.child }}</span><span>{{ i.total }}</span></div>
-                <div class="text-sm" :class="i.status === 'Paid' ? 'text-green-700' : ''">{{ i.status === 'Paid' ? $t('parentPages.paid') : $t('parentPages.due') }}</div>
-                <div v-if="i.status === 'Unpaid'" class="text-sm text-muted">{{ $t('parentPages.balance') }}: {{ i.balance }} · {{ $t('parentPages.dueNow') }}: {{ i.dueNow }}</div>
+                <div class="text-sm" :class="i.status === 'Paid' ? 'text-green-700' : ''">{{ i.status === 'Paid' ? $t('parentPages.paid') : $te(`finance.status.${i.status}`) && i.status !== 'Unpaid' ? $t(`finance.status.${i.status}`) : $t('parentPages.due') }}</div>
+                <div v-if="['Unpaid', 'PartiallyRefunded'].includes(i.status)" class="text-sm text-muted">{{ $t('parentPages.balance') }}: {{ i.balance }} · {{ $t('parentPages.dueNow') }}: {{ i.dueNow }}</div>
                 <ul v-if="i.plan.length" class="space-y-1 text-sm">
                     <li v-for="p in i.plan" :key="p.sequence" class="flex justify-between">
                         <span>{{ p.due }} · {{ p.status }}</span><span>{{ p.amount }}</span>
                     </li>
                 </ul>
                 <button v-if="i.payable" class="btn-primary w-full" @click="router.get(`/parent/invoices/${i.id}/pay`)">{{ $t('parentPages.pay') }}</button>
-                <p v-if="paymentsPending && i.status === 'Unpaid'" class="text-sm text-muted">{{ $t('parentPages.paymentsPending') }}</p>
+                <p v-if="paymentsPending && ['Unpaid', 'PartiallyRefunded'].includes(i.status)" class="text-sm text-muted">{{ $t('parentPages.paymentsPending') }}</p>
             </div>
         </main>
     </div>

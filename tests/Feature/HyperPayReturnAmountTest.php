@@ -44,7 +44,7 @@ it('refuses a checkout id created for another invoice', function () {
     [$school, $parent, $invoiceA] = payInvoiceFor('hp-amt-2');
     setPaymentDriver($school, 'hyperpay', ['entity_id' => 'ent', 'access_token' => 'tok', 'mode' => 'test']);
     $invoiceB = inSchool($school, fn () => Invoice::create([
-        'application_id' => $invoiceA->application_id, 'number' => 'INV-B-'.random_int(1, 999999), 'currency' => 'AED',
+        'application_id' => $invoiceA->application_id, 'kind' => null, 'number' => 'INV-B-'.random_int(1, 999999), 'currency' => 'AED',
         'subtotal_minor' => 10500, 'vat_minor' => 0, 'total_minor' => 10500, 'status' => 'Unpaid',
     ]));
     fakeHyperPay('CHK-A', paidStatus($invoiceA, '105.00'));

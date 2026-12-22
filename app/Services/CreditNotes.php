@@ -35,6 +35,7 @@ class CreditNotes
         }
 
         return DB::transaction(function () use ($invoice, $reason, $lines, $subtotal, $vat, $total, $userId) {
+            Invoice::whereKey($invoice->id)->lockForUpdate()->first();
             $note = CreditNote::create([
                 'invoice_id' => $invoice->id, 'number' => Sequences::next('CN'), 'reason' => $reason,
                 'subtotal_minor' => $subtotal, 'vat_minor' => $vat, 'total_minor' => $total,
@@ -44,6 +45,10 @@ class CreditNotes
                 $note->lines()->create(['description' => $line['description'], 'amount_minor' => $line['amount_minor']]);
             }
             Activities::log($invoice->application, 'system', "Credit note {$note->number} issued against {$invoice->number}: {$reason}", $userId);
+            if ($invoice->installments()->exists()) {
+                Fees::shrinkPlan($invoice, $total);
+            }
+            Finance::recalculate($invoice, 'credit:'.$note->number, $reason, $userId);
 
             return $note;
         });
@@ -57,7 +62,7 @@ class CreditNotes
     /** What the family still owes on the invoice: total, less payments, less credit notes. Never negative. */
     public static function balance(Invoice $invoice): int
     {
-        $paid = (int) $invoice->payments()->where('status', 'Succeeded')->sum('amount_minor');
+        $paid = Finance::paidNet($invoice);
 
         return max(0, $invoice->total_minor - $paid - self::creditedTotal($invoice));
     }

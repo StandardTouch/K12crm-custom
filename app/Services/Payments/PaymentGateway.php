@@ -24,6 +24,16 @@ class PaymentGateway
         return ($driver === 'fake' && $school?->is_demo) ? 'fake' : 'null';
     }
 
+    /** Where card refunds go. No driver set up means "Configuration pending". */
+    public static function refunder(): RefundGateway
+    {
+        return match (self::driver()) {
+            'hyperpay' => new HyperPayRefundGateway(self::hyperPay()),
+            'fake' => new FakeRefundGateway(),
+            default => new NullRefundGateway(),
+        };
+    }
+
     public static function hyperPay(): HyperPay
     {
         return HyperPay::fromConfig(IntegrationSetting::where('service', 'payments')->first()?->config ?? []);

@@ -49,7 +49,7 @@ class ParentPagesController extends Controller
                 'status' => $i->status, 'total' => Money::format((int) $i->total_minor, $i->currency),
                 'balance' => Money::format(\App\Services\CreditNotes::balance($i), $i->currency),
                 'dueNow' => Money::format($due, $i->currency),
-                'payable' => $online && $i->status === 'Unpaid' && $due > 0,
+                'payable' => $online && $i->isOpen() && $due > 0,
                 'plan' => $i->installments->map(fn ($p) => [
                     'sequence' => $p->sequence, 'due' => $p->due_on->format('d M Y'),
                     'amount' => Money::format((int) $p->amount_minor, $i->currency), 'status' => $p->status,

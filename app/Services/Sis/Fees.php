@@ -36,7 +36,7 @@ class Fees
             ->get();
 
         $billed = (int) $invoices->sum('total_minor');
-        $paid = (int) $invoices->sum(fn (Invoice $i) => $i->payments->where('status', 'Succeeded')->sum('amount_minor'));
+        $paid = (int) $invoices->sum(fn (Invoice $i) => $i->payments->whereIn('status', Payment::COUNTED)->sum(fn ($p) => $p->amount_minor - $p->refunded_minor));
         $verified = FeeVerification::where('student_id', $student->id)->get()->keyBy('payment_id');
 
         $now = now();

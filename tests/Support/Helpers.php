@@ -139,3 +139,28 @@ function setPaymentDriver(School $school, string $driver, array $config = []): v
         ['service' => 'payments'], ['driver' => $driver, 'config' => $config]
     ));
 }
+
+/**
+ * A school with staff, one family and one application, and a fee item when $fee > 0.
+ * Returns an object: school, admin, session, family, guardian, app. No tenant is left set.
+ */
+function ledgerFixture(string $slug, int $fee = 100000): object
+{
+    $school = makeSchool($slug);
+    $admin = staffIn($school, 'School administrator');
+    [$family, $guardian, $student] = familyIn($school, 'Led'.random_int(1, 99999));
+    $app = inSchool($school, function () use ($family, $student, $fee) {
+        if ($fee > 0) {
+            \App\Models\FeeItem::create(['name' => 'Tuition', 'amount_minor' => $fee]);
+        }
+
+        return \App\Models\Application::create([
+            'ref_no' => 'APP-L-'.random_int(1, 999999), 'student_id' => $student->id, 'family_id' => $family->id,
+            'campus_id' => \App\Models\Campus::first()->id, 'grade_id' => \App\Models\Grade::first()->id,
+            'academic_year' => '2027', 'stage' => 'Offer Sent',
+        ]);
+    });
+
+    return (object) ['school' => $school, 'admin' => $admin, 'session' => ['school_id' => $school->id],
+        'family' => $family, 'guardian' => $guardian, 'app' => $app];
+}

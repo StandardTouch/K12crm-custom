@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DiscountRule;
 use App\Models\Invoice;
 use App\Services\Fees;
-use Carbon\Carbon;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -22,7 +22,7 @@ class FeeRulesController extends Controller
                 'percent' => $r->percent_bp / 100, 'needs_approval' => $r->needs_approval, 'active' => $r->is_active,
             ]),
             'kinds' => DiscountRule::KINDS,
-            'invoices' => Invoice::where('status', 'Unpaid')->latest('id')->limit(100)->get(['id', 'number', 'total_minor', 'currency']),
+            'invoices' => Invoice::open()->latest('id')->limit(100)->get(['id', 'number', 'total_minor', 'currency']),
             'canEdit' => (bool) auth('web')->user()?->can('invoices.edit'),
         ]);
     }

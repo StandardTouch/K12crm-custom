@@ -57,3 +57,7 @@ Answered already: calendar OAuth apps belong to each school (per-school credenti
 
 - Built: payment_attempts, balance due, fake pay demo-only, HyperPay return checks against the attempt, MoneyInput for 3-decimal currencies, dashboard money with currency and decimals.
 - Open: HyperPay server-to-server webhook (see integrations.md). Settings > Integrations still lets a school admin save `fake` on a live school; the resolver ignores it.
+
+## Invoice ledger (branch claude/finance-ledger)
+
+- Invoice status is worked out from payments, credit notes and refunds. Staff see changes at GET /invoices/{invoice}/history.

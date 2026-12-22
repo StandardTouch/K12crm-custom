@@ -66,7 +66,8 @@
       "unpaid": "غير مدفوعة",
       "paid": "مدفوعة",
       "refunded": "مستردة",
-      "overdue": "متأخرة"
+      "overdue": "متأخرة",
+      "partiallyrefunded": "مستردة جزئيًا"
     },
     "show": {
       "dob": "تاريخ الميلاد",

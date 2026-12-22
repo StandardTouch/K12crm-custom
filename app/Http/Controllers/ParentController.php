@@ -57,7 +57,7 @@ class ParentController extends Controller
                     'checklist' => $this->checklist($a),
                     'documents' => $a->documents->reject(fn ($d) => $d->documentType?->is_confidential)->map(fn ($d) => ['id' => $d->id, 'type' => $d->documentType->name, 'status' => $d->status, 'reason' => $d->reason, 'requires_expiry' => (bool) $d->documentType->requires_expiry, 'expires_at' => $d->expires_at?->toDateString()]),
                     'offers' => $a->offers->map(fn ($o) => ['id' => $o->id, 'status' => $o->status, 'body' => $o->body_en, 'conditions' => $o->conditions->map(fn ($c) => $c->text_en.($c->due_on ? ' (by '.$c->due_on->format('d M Y').')' : ''))->values()]),
-                    'invoices' => $a->invoices->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status, 'dueNow' => Money::format(Finance::balanceDue($i), $i->currency), 'payable' => $online && $i->status === 'Unpaid' && Finance::balanceDue($i) > 0, 'receipts' => $i->payments()->where('status', 'Succeeded')->get()->map(fn ($p) => ['id' => $p->id, 'amount' => Tenant::school()->formatMoney($p->amount_minor), 'paid_at' => $p->paid_at?->format('d M Y')])->values()]),
+                    'invoices' => $a->invoices->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status, 'dueNow' => Money::format(Finance::balanceDue($i), $i->currency), 'payable' => $online && $i->isOpen() && Finance::balanceDue($i) > 0, 'receipts' => $i->payments()->whereIn('status', Payment::REFUNDABLE)->get()->map(fn ($p) => ['id' => $p->id, 'amount' => Tenant::school()->formatMoney($p->amount_minor), 'paid_at' => $p->paid_at?->format('d M Y')])->values()]),
                     'nextStep' => $this->nextStep($a),
                     'correction' => $this->correction($a),
                 ]),
@@ -188,8 +188,9 @@ class ParentController extends Controller
             $offer->update(['status' => 'Accepted', 'responded_at' => now()]);
             Pipeline::move($offer->application, 'Offer Accepted', null, 'Parent accepted the offer');
             Pipeline::move($offer->application, 'Payment Pending', null, 'Waiting for registration fee');
-            Finance::invoiceFor($offer->application);
+            // Deposit first, so the fee invoice comes after it and can be credited once it is paid.
             Deposits::invoiceOnAcceptance($offer->application);
+            Finance::invoiceFor($offer->application);
         } else {
             $offer->update(['status' => 'Declined', 'responded_at' => now()]);
             Pipeline::move($offer->application, 'Withdrawn', null, 'Parent declined the offer');
@@ -202,7 +203,7 @@ class ParentController extends Controller
     {
         $this->ensureOwnsInvoice($invoice);
         $due = Finance::balanceDue($invoice);
-        if ($invoice->status !== 'Unpaid' || $due <= 0) {
+        if (! $invoice->isOpen() || $due <= 0) {
             return redirect('/parent')->with('success', __('payments.already_paid'));
         }
 
@@ -295,7 +296,7 @@ class ParentController extends Controller
             FailureLog::record('payments', 'Paid amount differs from amount asked', 'amount_mismatch', ['attempt_id' => $attempt->id, 'invoice_id' => $invoice->id, 'asked' => $attempt->amount_minor, 'paid' => $paid]);
         }
 
-        $payment = $this->settle($invoice, $attempt, $paid);
+        $payment = $this->settle($invoice, $attempt, $paid, $status['payment_id'] ?? null);
         if (! $payment) {
             return redirect('/parent')->withErrors(['payment' => __('payments.already_paid')]);
         }
@@ -323,7 +324,7 @@ class ParentController extends Controller
             return redirect('/parent')->withErrors(['payment' => __('payments.declined')]);
         }
 
-        $payment = $this->settle($invoice, $attempt, (int) $attempt->amount_minor);
+        $payment = $this->settle($invoice, $attempt, (int) $attempt->amount_minor, $attempt->checkout_id);
         if (! $payment) {
             return redirect('/parent')->withErrors(['payment' => __('payments.already_paid')]);
         }
@@ -338,9 +339,9 @@ class ParentController extends Controller
      * requests cannot both read the balance before either commits. Fake payments never exceed
      * what is owed now. HyperPay payments are recorded at the amount the gateway confirmed.
      */
-    private function settle(Invoice $invoice, PaymentAttempt $attempt, int $amount): ?Payment
+    private function settle(Invoice $invoice, PaymentAttempt $attempt, int $amount, ?string $gatewayPaymentId = null): ?Payment
     {
-        return DB::transaction(function () use ($invoice, $attempt, $amount) {
+        return DB::transaction(function () use ($invoice, $attempt, $amount, $gatewayPaymentId) {
             $lockedInvoice = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
             $locked = PaymentAttempt::whereKey($attempt->id)->lockForUpdate()->first();
 
@@ -353,13 +354,13 @@ class ParentController extends Controller
 
             if ($locked->driver === 'fake') {
                 $owed = CreditNotes::balance($lockedInvoice);
-                if ($lockedInvoice->status !== 'Unpaid' || $owed <= 0) {
+                if (! $lockedInvoice->isOpen() || $owed <= 0) {
                     return null;
                 }
                 $amount = min($amount, $owed);
             }
 
-            $p = Finance::recordPayment($lockedInvoice, $amount, 'card', $locked->checkout_id);
+            $p = Finance::recordPayment($lockedInvoice, $amount, 'card', $locked->checkout_id, ['gateway_payment_id' => $gatewayPaymentId]);
             $locked->update(['status' => 'Succeeded', 'paid_minor' => $amount, 'payment_id' => $p->id]);
 
             return $p;

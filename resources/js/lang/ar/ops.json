@@ -162,7 +162,34 @@
     "colMethod": "الطريقة",
     "colReference": "المرجع",
     "refund": "استرداد",
-    "refundConfirm": "هل تريد استرداد هذه الدفعة؟"
+    "refundConfirm": "هل تريد استرداد هذه الدفعة؟",
+    "status": {
+      "Unpaid": "غير مدفوعة",
+      "Paid": "مدفوعة",
+      "PartiallyRefunded": "مستردة جزئيًا",
+      "Refunded": "مستردة"
+    },
+    "paymentStatus": {
+      "Succeeded": "مستلمة",
+      "PartiallyRefunded": "مستردة جزئيًا",
+      "Refunded": "مستردة",
+      "Failed": "فشلت"
+    },
+    "refundReasonPrompt": "ما سبب استرداد هذه الدفعة؟ (3 أحرف على الأقل)",
+    "refundAmountPrompt": "المبلغ المراد استرداده، حتى {max}. اتركه فارغًا لاسترداد المبلغ كله.",
+    "refunded": "تم استرداد {amount}",
+    "dueReasonPrompt": "سبب تغيير تاريخ الاستحقاق (اختياري)",
+    "history": "السجل",
+    "historyEmpty": "لا توجد تغييرات مسجلة بعد.",
+    "system": "النظام",
+    "historyFields": {
+      "status": "الحالة",
+      "due_on": "تاريخ الاستحقاق",
+      "plan": "خطة الأقساط"
+    },
+    "filterAll": "كل الفواتير",
+    "prev": "السابق",
+    "next": "التالي"
   },
   "seats": {
     "title": "المقاعد {year}",

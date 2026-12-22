@@ -10,6 +10,13 @@ class Invoice extends Model
 {
     use BelongsToSchool;
 
+    public const KIND_FEE = 'fee';
+
+    public const KIND_DEPOSIT = 'deposit';
+
+    /** Statuses that are still being collected. */
+    public const OPEN = ['Unpaid', 'PartiallyRefunded'];
+
     protected $guarded = [];
 
     protected $casts = ['issued_at' => 'datetime', 'due_on' => 'date'];
@@ -32,6 +39,41 @@ class Invoice extends Model
     public function application()
     {
         return $this->belongsTo(Application::class);
+    }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class);
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(InvoiceStatusHistory::class)->latest('id');
+    }
+
+    public function scopeOpen($query)
+    {
+        return $query->whereIn('status', self::OPEN);
+    }
+
+    public function scopeWithLedgerSums($query)
+    {
+        $counted = fn ($p) => $p->whereIn('status', Payment::COUNTED);
+
+        return $query->withSum(['payments as paid_gross_minor' => $counted], 'amount_minor')
+            ->withSum(['payments as paid_refunded_minor' => $counted], 'refunded_minor')
+            ->withSum('creditNotes as credited_minor', 'total_minor');
+    }
+
+    /** Balance from the sums loaded by withLedgerSums(). */
+    public function loadedBalance(): int
+    {
+        return max(0, $this->total_minor - ((int) $this->paid_gross_minor - (int) $this->paid_refunded_minor) - (int) $this->credited_minor);
+    }
+
+    public function isOpen(): bool
+    {
+        return in_array($this->status, self::OPEN, true);
     }
 
     public function installments()

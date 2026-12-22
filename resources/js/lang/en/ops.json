@@ -166,7 +166,34 @@
     "colMethod": "Method",
     "colReference": "Reference",
     "refund": "Refund",
-    "refundConfirm": "Refund this payment?"
+    "refundConfirm": "Refund this payment?",
+    "status": {
+      "Unpaid": "Unpaid",
+      "Paid": "Paid",
+      "PartiallyRefunded": "Partly refunded",
+      "Refunded": "Refunded"
+    },
+    "paymentStatus": {
+      "Succeeded": "Received",
+      "PartiallyRefunded": "Partly refunded",
+      "Refunded": "Refunded",
+      "Failed": "Failed"
+    },
+    "refundReasonPrompt": "Why is this payment being refunded? (at least 3 characters)",
+    "refundAmountPrompt": "Amount to refund, up to {max}. Leave blank to refund all of it.",
+    "refunded": "Refunded {amount}",
+    "dueReasonPrompt": "Reason for the new due date (optional)",
+    "history": "History",
+    "historyEmpty": "No changes recorded yet.",
+    "system": "System",
+    "historyFields": {
+      "status": "Status",
+      "due_on": "Due date",
+      "plan": "Instalment plan"
+    },
+    "filterAll": "All invoices",
+    "prev": "Previous",
+    "next": "Next"
   },
   "seats": {
     "title": "Seats {year}",
