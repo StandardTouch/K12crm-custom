@@ -8,6 +8,12 @@
 - **Phase 5 (SIS):** all of SIS-01 to SIS-42, plus A09 and A11, merged in PRs 71 to 77. 746 tests passed. Gaps list is in the Phase 5 status note (see phase-history.md).
 - **Super admin area:** create school with first admin, support mode with audit log, CRM and SIS switches per school, tenant health, platform audit log with CSV export, plans and per-school usage (PRs 97 to 124). Alerts for failures and inactivity added in PR #124.
 
+## Permissions hardening (branch `claude/permissions-hardening`, commit 12e4ecd, not yet merged)
+
+- Done in this bundle: PSA-04 (Principal no longer gets group.view through `*.view`), SISOPS-03 (safeguarding, clinic and support plans need their own permissions), PSA-10 (support mode has a reason, a time limit, a `support.write` audit row for each write, and a log on the school's access log page), SISOPS-06 (API keys and retention need `sis_integrations.manage`, and lowering retention is confirmed and audited), CAR-20 (reports split into admissions, finance and staff permissions).
+- PSA-15 is partly done. The hard rule ships behind `AUTH_REQUIRE_TWO_FACTOR` (off by default): super admin, and School administrators of non-demo schools. Still open: a per-school setting for which roles must use two-factor, and an active-sessions list with sign-out.
+- Before merging to `main`, run the full test suite and check the new env names on the server (see `deploy-and-live-site.md`). A merge to `main` deploys to the live test site.
+
 ## Known limits (from the phase notes)
 
 - Parent upload screen has no expiry field. Correction is only possible from the "Application submitted" stage.
