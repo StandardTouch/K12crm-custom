@@ -40,9 +40,9 @@ it('shows only the own school inquiries on the dashboard', function () {
         ->assertInertia(fn (AssertableInertia $p) => $p->where('recent', fn ($rows) => collect($rows)->pluck('id')->all() === [$own->id]));
 });
 
-it('lets a super admin with no school open the dashboard', function () {
+it('sends a super admin with no school to the platform', function () {
     $super = new User;
     $super->forceFill(['name' => 'Platform', 'email' => 'dash-super@standardtouch.test', 'password' => bcrypt('x'), 'is_super_admin' => true])->save();
 
-    $this->actingAs($super)->get('/')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Dashboard/Welcome'));
+    $this->actingAs($super)->get('/')->assertRedirect('/platform');
 });

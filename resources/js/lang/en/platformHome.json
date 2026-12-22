@@ -1,0 +1,23 @@
+{
+    "platformHome": {
+        "brand": "Standard Touch",
+        "brandLine": "Platform administration",
+        "nav": "Dashboard",
+        "title": "Platform dashboard",
+        "subtitle": "All education groups and schools.",
+        "groups": "Groups",
+        "schools": "Schools",
+        "active": "Active",
+        "suspended": "Suspended",
+        "demo": "Demo",
+        "integrations": "Integrations",
+        "email": "Email settings",
+        "audit": "Audit log",
+        "security": "Security",
+        "attention": "Schools that need a look",
+        "attentionEmpty": "Every school looks fine.",
+        "invites": "First administrator invites not accepted",
+        "invitesEmpty": "No invites are waiting.",
+        "seeAll": "See all"
+    }
+}
