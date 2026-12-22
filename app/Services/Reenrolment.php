@@ -148,7 +148,7 @@ class Reenrolment
         Activities::log($cycle, 'system', 'Re-enrolment window '.$from.' → Open', $userId);
     }
 
-    public static function confirm(ReenrolmentRecord $record, bool $needsTransport, ?string $note, ?int $byUserId = null): ReenrolmentRecord
+    public static function confirm(ReenrolmentRecord $record, bool $needsTransport, ?string $note, ?int $guardianId = null, ?int $byUserId = null): ReenrolmentRecord
     {
         return self::respond($record, function (ReenrolmentRecord $r) use ($needsTransport, $note, $byUserId) {
             $r->update([
