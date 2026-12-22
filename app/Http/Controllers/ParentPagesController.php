@@ -83,15 +83,15 @@ class ParentPagesController extends Controller
         $data = $request->validate(['preferred_channel' => 'required|in:whatsapp,sms,email']);
         $needsPhone = in_array($data['preferred_channel'], ['whatsapp', 'sms'], true);
         if ($needsPhone && ! $family->primary_phone) {
-            return back()->withErrors(['preferred_channel' => 'Add a phone number at the school first.']);
+            return back()->withErrors(['preferred_channel' => __('ui.parent.add_a_phone_number_at')]);
         }
         if (! $needsPhone && ! $family->primary_email) {
-            return back()->withErrors(['preferred_channel' => 'Add an email address at the school first.']);
+            return back()->withErrors(['preferred_channel' => __('ui.parent.add_an_email_address_at')]);
         }
 
         $family->update(['preferred_channel' => $data['preferred_channel']]);
 
-        return back()->with('success', 'Saved. We will use this from now on.');
+        return back()->with('success', __('ui.parent.saved_we_will_use_this'));
     }
 
     public function tickets(Request $request)

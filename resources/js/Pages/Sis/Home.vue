@@ -24,7 +24,7 @@ const tiles = computed(() => (page.props.sis?.nav ?? []).filter((item) => !item.
             <div class="text-xs font-semibold uppercase tracking-wide text-muted">{{ $t('sis_home.year') }}</div>
             <div v-if="year" class="mt-1 text-lg font-semibold">
                 {{ year.name }}
-                <span class="text-sm font-normal text-muted">{{ year.starts_on }} to {{ year.ends_on }}</span>
+                <span class="text-sm font-normal text-muted">{{ year.starts_on }} {{ $t('ui.common.to') }} {{ year.ends_on }}</span>
             </div>
             <p v-else class="mt-1 text-sm text-muted">{{ $t('sis_home.no_year') }}</p>
         </div>

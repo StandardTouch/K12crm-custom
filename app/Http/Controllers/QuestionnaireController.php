@@ -45,14 +45,14 @@ class QuestionnaireController extends Controller
             $questionnaire = Questionnaire::findOrFail($data['id']);
             // Answers already recorded depend on the questions, so editing a published one is blocked.
             if ($questionnaire->status === 'Published' && $questionnaire->responses()->exists()) {
-                return back()->withErrors(['name' => 'This questionnaire already has answers. Make a new one instead.']);
+                return back()->withErrors(['name' => __('ui.questionnaire.this_questionnaire_already_has_answers')]);
             }
             $questionnaire->update(['name' => $data['name'], 'questions' => $questions]);
         } else {
             Questionnaire::create(['name' => $data['name'], 'questions' => $questions, 'status' => 'Draft']);
         }
 
-        return back()->with('success', 'Questionnaire saved.');
+        return back()->with('success', __('ui.questionnaire.questionnaire_saved'));
     }
 
     public function publish(Questionnaire $questionnaire)
@@ -60,7 +60,7 @@ class QuestionnaireController extends Controller
         $this->must('forms.publish');
         $questionnaire->update(['status' => 'Published']);
 
-        return back()->with('success', 'Published. Staff can now record answers.');
+        return back()->with('success', __('ui.questionnaire.published_staff_can_now_record'));
     }
 
     public function fill(Questionnaire $questionnaire, Application $application)
@@ -81,6 +81,6 @@ class QuestionnaireController extends Controller
         $data = $request->validate(['answers' => 'present|array']);
         Questionnaires::record($questionnaire, $application, $data['answers'], $request->user()?->id);
 
-        return redirect("/questionnaires/{$questionnaire->id}/applications/{$application->id}")->with('success', 'Answers saved.');
+        return redirect("/questionnaires/{$questionnaire->id}/applications/{$application->id}")->with('success', __('ui.questionnaire.answers_saved'));
     }
 }

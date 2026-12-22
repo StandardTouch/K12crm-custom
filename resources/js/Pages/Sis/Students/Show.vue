@@ -126,7 +126,7 @@ const statusTone = { active: 'ok', pending: 'info', withdrawn: 'quiet', transfer
                     <li v-for="e in history.enrollments" :key="e.id" class="py-2">
                         <div class="font-medium">{{ e.year }} · {{ e.grade }} · {{ e.campus }}</div>
                         <div class="text-xs text-muted">
-                            <span dir="ltr">{{ e.startsOn }}</span><span v-if="e.endsOn" dir="ltr"> to {{ e.endsOn }}</span>
+                            <span dir="ltr">{{ e.startsOn }}</span><span v-if="e.endsOn" dir="ltr"> {{ $t('ui.common.to') }} {{ e.endsOn }}</span>
                             · {{ $t('sis_students.status.' + e.status) }} · {{ $t('sis_students.source.' + e.source) }}
                             <span v-if="e.applicationRef" class="font-mono"> · {{ e.applicationRef }}</span>
                         </div>
@@ -139,7 +139,7 @@ const statusTone = { active: 'ok', pending: 'info', withdrawn: 'quiet', transfer
                 <ul class="divide-y divide-line text-sm">
                     <li v-for="p in history.placements" :key="p.id" class="py-2">
                         <div class="font-medium">{{ p.section }}</div>
-                        <div class="text-xs text-muted"><span dir="ltr">{{ p.startsOn }}</span><span v-if="p.endsOn" dir="ltr"> to {{ p.endsOn }}</span></div>
+                        <div class="text-xs text-muted"><span dir="ltr">{{ p.startsOn }}</span><span v-if="p.endsOn" dir="ltr"> {{ $t('ui.common.to') }} {{ p.endsOn }}</span></div>
                     </li>
                     <li v-if="!history.placements.length" class="py-2 text-muted">{{ $t('sis_students.not_placed') }}</li>
                 </ul>

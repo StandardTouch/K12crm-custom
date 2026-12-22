@@ -17,7 +17,7 @@ class OfferConditionController extends Controller
         ]);
         OfferConditions::add($offer, $data['text_en'], $data['text_ar'] ?? null, $data['due_on'] ?? null, $request->user()->id);
 
-        return $this->ok('Condition added to the offer.');
+        return $this->ok(__('ui.offer_condition.condition_added_to_the_offer'));
     }
 
     public function met(Request $request, OfferCondition $condition)
@@ -30,7 +30,7 @@ class OfferConditionController extends Controller
         }
         OfferConditions::markMet($condition, $request->user()->id, $docId);
 
-        return $this->ok('Condition marked as met.');
+        return $this->ok(__('ui.offer_condition.condition_marked_as_met'));
     }
 
     /** Waiving a condition is a decision, so it needs approval rights and a reason. */
@@ -40,6 +40,6 @@ class OfferConditionController extends Controller
         $data = $request->validate(['reason' => 'required|string|min:5|max:300']);
         OfferConditions::waive($condition, $data['reason'], $request->user()->id);
 
-        return $this->ok('Condition waived. The reason is in the activity log.');
+        return $this->ok(__('ui.offer_condition.condition_waived_the_reason_is'));
     }
 }

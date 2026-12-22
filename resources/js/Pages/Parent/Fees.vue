@@ -1,6 +1,8 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
+import { useDataLabel } from '../../labels';
 
+const dataLabel = useDataLabel();
 defineProps({ schoolName: String, invoices: Array, paymentsPending: Boolean });
 </script>
 
@@ -25,7 +27,7 @@ defineProps({ schoolName: String, invoices: Array, paymentsPending: Boolean });
                 <div v-if="['Unpaid', 'PartiallyRefunded'].includes(i.status)" class="text-sm text-muted">{{ $t('parentPages.balance') }}: {{ i.balance }} · {{ $t('parentPages.dueNow') }}: {{ i.dueNow }}</div>
                 <ul v-if="i.plan.length" class="space-y-1 text-sm">
                     <li v-for="p in i.plan" :key="p.sequence" class="flex justify-between">
-                        <span>{{ p.due }} · {{ p.status }}</span><span>{{ p.amount }}</span>
+                        <span>{{ p.due }} · {{ dataLabel('installmentStatuses', p.status) }}</span><span>{{ p.amount }}</span>
                     </li>
                 </ul>
                 <button v-if="i.payable" class="btn-primary w-full" @click="router.get(`/parent/invoices/${i.id}/pay`)">{{ $t('parentPages.pay') }}</button>

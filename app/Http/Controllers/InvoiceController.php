@@ -95,7 +95,7 @@ class InvoiceController extends Controller
 
         return response()->json([
             'lines' => collect($quote['lines'])->map(fn ($l) => [
-                'description' => $l['description'], 'amount' => $format($l['amount_minor']), 'status' => $l['status'],
+                'description' => \App\Support\LineText::show($l['description']), 'amount' => $format($l['amount_minor']), 'status' => $l['status'],
                 'taxable' => $l['taxable'], 'kind' => $l['kind'],
             ])->values(),
             'totals' => collect($totals)->map(fn ($v) => $format($v)),

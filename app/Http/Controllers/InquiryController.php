@@ -184,7 +184,7 @@ class InquiryController extends Controller
             }
         }
 
-        return $this->ok('Logged.');
+        return $this->ok(__('ui.inquiry.logged'));
     }
 
     public function task(Request $request, Inquiry $inquiry)
@@ -197,7 +197,7 @@ class InquiryController extends Controller
             'title' => $data['title'], 'due_at' => $data['due_at'] ?? now()->addDay(),
         ]);
 
-        return $this->ok('Task added.');
+        return $this->ok(__('ui.inquiry.task_added'));
     }
 
     public function completeTask(Task $task)
@@ -205,7 +205,7 @@ class InquiryController extends Controller
         $this->must('inquiries.edit');
         $task->update(['done_at' => now()]);
 
-        return $this->ok('Task done.');
+        return $this->ok(__('ui.inquiry.task_done'));
     }
 
     public function status(Request $request, Inquiry $inquiry)
@@ -218,7 +218,7 @@ class InquiryController extends Controller
         ]);
         InquiryService::changeStatus($inquiry, $data['status'], $request->user()->id, $data['lost_reason'] ?? null, $data['lost_note'] ?? null);
 
-        return $this->ok('Status updated.');
+        return $this->ok(__('ui.inquiry.status_updated'));
     }
 
     public function assign(Request $request, Inquiry $inquiry)
@@ -232,7 +232,7 @@ class InquiryController extends Controller
         }
         Activities::log($inquiry, 'system', 'Reassigned to '.(User::find($data['assignee_id'] ?? 0)?->name ?? 'nobody'), $request->user()->id);
 
-        return $this->ok('Assigned.');
+        return $this->ok(__('ui.inquiry.assigned'));
     }
 
     /** Turns an inquiry into a student and an application in the Application Started stage. */
@@ -297,7 +297,7 @@ class InquiryController extends Controller
             \App\Services\Guardians::invite($g, 'start', auth()->id());
         }
 
-        return redirect('/applications/'.$app->id)->with('success', 'Application started.');
+        return redirect('/applications/'.$app->id)->with('success', __('ui.inquiry.application_started'));
     }
 
     private function row(Inquiry $i, bool $full = false): array

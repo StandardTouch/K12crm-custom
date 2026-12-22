@@ -20,7 +20,7 @@ class ApplicationForms
         foreach (self::formFor($app)?->schema['steps'] ?? [] as $step) {
             foreach ($step['fields'] ?? [] as $field) {
                 if (! empty($field['required']) && empty($app->answers[$field['key']] ?? null)) {
-                    $missing[] = $field['label'];
+                    $missing[] = \App\Support\FormText::label($field);
                 }
             }
         }

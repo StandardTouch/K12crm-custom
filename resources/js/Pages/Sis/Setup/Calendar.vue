@@ -253,7 +253,7 @@ function cellLabel(cell) {
                                 <div class="font-medium">{{ isAr && s.name_ar ? s.name_ar : s.name_en }}</div>
                                 <div class="text-xs text-muted">
                                     {{ $t('sis_calendar.kinds.' + s.kind) }} ·
-                                    <span v-if="s.effective_from">{{ s.effective_from }} to {{ s.effective_to }}</span>
+                                    <span v-if="s.effective_from">{{ s.effective_from }} {{ $t('ui.common.to') }} {{ s.effective_to }}</span>
                                     <span v-else>{{ $t('sis_calendar.no_range') }}</span>
                                     <span v-if="s.is_default"> · {{ $t('sis_calendar.default_badge') }}</span>
                                 </div>

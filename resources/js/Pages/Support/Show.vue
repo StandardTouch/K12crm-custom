@@ -1,8 +1,10 @@
 <script setup>
+import { useDataLabel } from '../../labels';
 import AppLayout from '../../Components/AppLayout.vue';
 import { Link, useForm, router } from '@inertiajs/vue3';
 import ReplyPicker from '../../Components/ReplyPicker.vue';
 
+const dataLabel = useDataLabel();
 const props = defineProps({ ticket: Object, messages: Array, survey: Object, canEdit: Boolean, assignees: Array, canAssign: Boolean, me: Number, history: Array });
 const form = useForm({ body: '' });
 const assignForm = useForm({ assignee_id: props.ticket.assignee_id ?? null });
@@ -30,7 +32,7 @@ function resolve() {
         <div class="card space-y-1">
             <div class="text-sm text-muted">{{ ticket.ref }} · {{ ticket.family }}</div>
             <h1 class="text-xl font-bold">{{ ticket.subject }}</h1>
-            <div class="text-sm">{{ ticket.priority }} · {{ ticket.status }} · {{ ticket.sla_note || ticket.sla_due }}</div>
+            <div class="text-sm">{{ dataLabel('priorities', ticket.priority) }} · {{ dataLabel('ticketStatuses', ticket.status) }} · {{ ticket.sla_note || ticket.sla_due }}</div>
             <div class="text-sm text-muted">{{ $t('support.assignee') }}: {{ ticket.assignee || $t('support.unassigned') }}</div>
             <form v-if="canAssign" class="flex flex-wrap items-center gap-2" @submit.prevent="assign">
                 <label class="text-sm">{{ $t('support.assignTo') }}</label>
@@ -54,7 +56,7 @@ function resolve() {
         <div class="card space-y-2">
             <div class="font-semibold">{{ $t('support.history') }}</div>
             <div v-for="(h, i) in history" :key="i" class="text-sm">
-                {{ h.from || '-' }} → {{ h.to }} · {{ h.actor || $t('support.actor_' + h.actor_type) }} · {{ h.at }}
+                {{ h.from ? dataLabel('ticketStatuses', h.from) : '-' }} <span class="inline-block rtl:rotate-180">→</span> {{ dataLabel('ticketStatuses', h.to) }} · {{ h.actor || $t('support.actor_' + h.actor_type) }} · {{ h.at }}
                 <div v-if="h.reason" class="text-xs text-muted">{{ h.reason }}</div>
             </div>
             <div v-if="!history.length" class="text-sm text-muted">{{ $t('support.historyEmpty') }}</div>

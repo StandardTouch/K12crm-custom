@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'error_unexpected' => 'This row could not be imported. Check the values and try again, or ask support to look at the log.',
     'type' => [
         'results' => 'Past results',
         'attendance' => 'Past attendance',

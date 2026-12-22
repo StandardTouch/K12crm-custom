@@ -281,7 +281,7 @@ class Timetable
             return [];
         }
 
-        $slots = TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en', 'room:id,name', 'teacher:id,name'])
+        $slots = TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en,name_ar', 'room:id,name', 'teacher:id,name'])
             ->whereIn('class_group_id', $groupIds)
             ->whereHas('version', fn ($q) => $q->coveringDate($day->toDateString()))
             ->get();
@@ -296,14 +296,14 @@ class Timetable
         $day = Carbon::parse($date)->startOfDay();
         $iso = $day->toDateString();
 
-        $own = TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en', 'room:id,name', 'teacher:id,name'])
+        $own = TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en,name_ar', 'room:id,name', 'teacher:id,name'])
             ->where('user_id', $user->id)
             ->whereHas('version', fn ($q) => $q->coveringDate($iso))
             ->get();
         $absentFor = CoverAssignment::where('absent_user_id', $user->id)->whereDate('date', $iso)->pluck('slot_id')->all();
         $rows = self::entries($own->reject(fn (TimetableSlot $s) => in_array($s->id, $absentFor, true))->values(), $day);
 
-        $covering = CoverAssignment::with(['slot.version', 'slot.period', 'slot.classGroup.course.subject:id,name_en', 'slot.room:id,name', 'slot.teacher:id,name'])
+        $covering = CoverAssignment::with(['slot.version', 'slot.period', 'slot.classGroup.course.subject:id,name_en,name_ar', 'slot.room:id,name', 'slot.teacher:id,name'])
             ->where('cover_user_id', $user->id)->whereDate('date', $iso)->get();
         foreach (self::entries($covering->pluck('slot')->filter()->values(), $day) as $entry) {
             $entry['cover'] = true;
@@ -338,7 +338,7 @@ class Timetable
         Sis::assertEnabled();
         $day = $date->copy()->startOfDay();
 
-        return self::entries(TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en', 'room:id,name', 'teacher:id,name'])
+        return self::entries(TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en,name_ar', 'room:id,name', 'teacher:id,name'])
             ->whereHas('version', fn ($q) => $q->coveringDate($day->toDateString()))->get(), $day);
     }
 
@@ -631,7 +631,7 @@ class Timetable
             $period = self::periodFor($slot->period, $date, $version->campus_id);
             $out[] = [
                 'slot_id' => $slot->id, 'day' => (int) $slot->day, 'class_group_id' => $slot->class_group_id,
-                'class_group' => $slot->classGroup?->name, 'subject' => $slot->classGroup?->course?->subject?->name_en,
+                'class_group' => $slot->classGroup?->name, 'subject' => $slot->classGroup?->course?->subject?->displayName(),
                 'period_id' => $period->id, 'period' => $period->name,
                 'starts_at' => substr((string) $period->starts_at, 0, 5), 'ends_at' => substr((string) $period->ends_at, 0, 5),
                 'room_id' => $slot->room_id, 'room' => $slot->room?->name, 'user_id' => $slot->user_id, 'teacher' => $slot->teacher?->name,

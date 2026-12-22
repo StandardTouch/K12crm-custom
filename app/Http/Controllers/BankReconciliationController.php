@@ -40,7 +40,7 @@ class BankReconciliationController extends Controller
 
         $stats = BankReconciliation::import(file_get_contents($request->file('file')->getRealPath()));
 
-        return back()->with('success', "Imported {$stats['imported']} lines, matched {$stats['matched']}, skipped {$stats['skipped']}, already here {$stats['duplicates']}.");
+        return back()->with('success', __('ui.reconciliation.imported_lines_matched_skipped_already', $stats));
     }
 
     public function match(Request $request, BankTransaction $transaction)
@@ -73,6 +73,6 @@ class BankReconciliationController extends Controller
         $transaction->update(['status' => 'Ignored']);
         InvoiceHistory::record($transaction, 'status', 'Unmatched', 'Ignored', $data['reason'] ?? null);
 
-        return back()->with('success', 'Line ignored.');
+        return back()->with('success', __('ui.reconciliation.line_ignored'));
     }
 }

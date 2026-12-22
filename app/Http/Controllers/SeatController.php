@@ -74,7 +74,7 @@ class SeatController extends Controller
         );
         Seats::notifyWaitlistIfSeatFree($cap);
 
-        return $this->ok('Capacity saved.');
+        return $this->ok(__('ui.seats.capacity_saved'));
     }
 
     /** Sets the same capacity on many grade and campus cells. An empty selection means all. */
@@ -159,6 +159,6 @@ class SeatController extends Controller
         $this->must('seats.edit');
         $n = Seats::releaseExpired();
 
-        return $this->ok("Released {$n} expired reservation(s).");
+        return $this->ok(__('ui.seats.released_expired_reservation_s', ['count' => $n]));
     }
 }

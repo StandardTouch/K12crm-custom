@@ -61,11 +61,11 @@ class CalendarController extends Controller
             ->when($data['assignee_id'] ?? null, fn ($q, $id) => $q->where('assignee_id', $id))
             ->exists();
         if ($conflict) {
-            return back()->withErrors(['starts_at' => 'That slot clashes with another booking. Pick another time.'])->withInput();
+            return back()->withErrors(['starts_at' => __('ui.calendar.that_slot_clashes_with_another')])->withInput();
         }
         $assigneeId = $data['assignee_id'] ?? $request->user()->id;
         if (CalendarSync::busy($assigneeId, $start, $start->copy()->addMinutes($data['duration_minutes']))) {
-            return back()->withErrors(['starts_at' => 'That person is busy in their own calendar at this time.'])->withInput();
+            return back()->withErrors(['starts_at' => __('ui.calendar.that_person_is_busy_in')])->withInput();
         }
 
         $app = !empty($data['application_id']) ? Application::findOrFail($data['application_id']) : null;
@@ -111,7 +111,7 @@ class CalendarController extends Controller
             Activities::log($subject, 'visit', __('admissions_flow.appointment_marked', ['title' => $appointment->title, 'status' => $data['status']], 'en'), $u->id);
         }
 
-        return $this->ok('Marked as '.$data['status'].'.');
+        return $this->ok(__('ui.calendar.marked_as', ['status' => $data['status']]));
     }
 
     /** Drag or resize on the calendar. The same clash check as booking applies. */

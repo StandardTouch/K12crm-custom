@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'line' => 'السطر :n',
     'saved' => 'تم الحفظ.',
     'paper_saved' => 'تم حفظ المادة.',
     'candidates_added' => 'تمت إضافة :count مرشح.',

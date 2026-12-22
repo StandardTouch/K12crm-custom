@@ -1,4 +1,5 @@
 <script setup>
+import LanguageSwitch from '../../Components/LanguageSwitch.vue';
 import { computed } from 'vue';
 import { useForm, usePage } from '@inertiajs/vue3';
 
@@ -19,15 +20,18 @@ function submit() {
 <template>
     <div class="min-h-screen bg-canvas" :style="style" :dir="page.props.dir">
         <header class="bg-white px-4 py-4 shadow-sm">
-            <div class="mx-auto max-w-2xl font-bold">{{ schoolName }}</div>
+            <div class="mx-auto flex max-w-2xl items-center justify-between gap-2">
+                <div class="font-bold">{{ schoolName }}</div>
+                <LanguageSwitch />
+            </div>
         </header>
         <main class="mx-auto max-w-2xl space-y-4 p-4">
             <div v-if="ok" class="rounded-xl bg-white p-4 text-sm font-medium text-brand-primary shadow-sm">{{ ok }}</div>
             <div v-if="err" class="rounded-xl bg-white p-4 text-sm text-red-700 shadow-sm">{{ err }}</div>
             <div class="card space-y-4">
                 <div>
-                    <h1 class="text-xl font-bold">Reference for {{ studentName }}</h1>
-                    <p class="text-sm text-muted">Dear {{ refereeName }}, thank you for taking the time. Your answers are confidential: the family does not see them. The link works until {{ expires }}.</p>
+                    <h1 class="text-xl font-bold">{{ $t('ui.reference.reference_for', { name: studentName }) }}</h1>
+                    <p class="text-sm text-muted">{{ $t('ui.reference.dear_thank_you_for_taking', { name: refereeName, date: expires }) }}</p>
                 </div>
                 <form class="space-y-4" @submit.prevent="submit">
                     <div v-for="q in questions" :key="q.key">
@@ -36,11 +40,11 @@ function submit() {
                         <textarea :id="`ref-${q.key}`" v-model="form.answers[q.key]" class="input" rows="3" required />
                     </div>
                     <div>
-                        <label class="label" for="ref-letter">Letter (optional, PDF, JPG or PNG, up to 10 MB)</label>
+                        <label class="label" for="ref-letter">{{ $t('ui.reference.letter_optional_pdf_jpg_or') }}</label>
                         <input id="ref-letter" type="file" accept=".pdf,.jpg,.jpeg,.png" @change="form.letter = $event.target.files[0]" />
                     </div>
                     <div v-if="Object.keys(form.errors).length" class="text-sm text-brand-danger">{{ Object.values(form.errors)[0] }}</div>
-                    <button class="btn-primary" :disabled="form.processing">Send reference</button>
+                    <button class="btn-primary" :disabled="form.processing">{{ $t('ui.reference.send_reference') }}</button>
                 </form>
             </div>
         </main>

@@ -25,7 +25,7 @@ class Autopilot
     public static function enable(Inquiry $lead, string $channel, int $userId, ?string $goal = null): AutopilotChannel
     {
         $contact = $channel === 'whatsapp' ? $lead->phone : $lead->email;
-        abort_if(blank($contact), 422, 'This lead has no '.$channel.' contact.');
+        abort_if(blank($contact), 422, __('ui.autopilot.this_lead_has_no_contact', ['channel' => $channel]));
         if (! Ai::feature('autopilot')) {
             throw new \App\Exceptions\FeatureOff('autopilot');
         }

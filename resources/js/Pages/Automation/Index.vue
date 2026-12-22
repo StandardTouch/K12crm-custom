@@ -65,7 +65,7 @@ async function test(w) {
         const { data } = await axios.post(`/automation/${w.id}/dry-run`, {});
         testResults.value = { ...testResults.value, [w.id]: data };
     } catch (e) {
-        testResults.value = { ...testResults.value, [w.id]: { error: e.response?.data?.message ?? 'Could not test this workflow.' } };
+        testResults.value = { ...testResults.value, [w.id]: { error: e.response?.data?.message ?? t('ui.automation_screen.could_not_test_this_workflow') } };
     } finally {
         testing.value = null;
     }
@@ -87,7 +87,7 @@ async function test(w) {
                         <tr class="border-t border-line">
                             <td class="td font-semibold">{{ w.name }}</td><td class="td">{{ w.trigger_label }}</td><td class="td">{{ w.actions }}</td><td class="td">{{ w.runs }}</td>
                             <td class="td"><button class="badge" :class="w.active ? 'bg-brand-primary text-white' : 'bg-canvas'" :disabled="!canEdit" @click="toggle(w)">{{ w.active ? $t('automation.on') : $t('automation.off') }}</button></td>
-                            <td class="td"><button class="btn-ghost text-xs" :disabled="testing === w.id" @click="test(w)">Test on latest record</button>
+                            <td class="td"><button class="btn-ghost text-xs" :disabled="testing === w.id" @click="test(w)">{{ $t('ui.automation_screen.test_on_latest_record') }}</button>
                                 <template v-if="canEdit">
                                     <button class="btn-ghost text-xs" @click="edit(w)">{{ $t('messaging.automation.edit') }}</button>
                                     <button class="btn-ghost text-xs" @click="remove(w)">{{ $t('messaging.automation.delete') }}</button>
@@ -98,12 +98,12 @@ async function test(w) {
                             <td class="td text-xs" colspan="6">
                                 <div v-if="testResults[w.id].error" class="text-brand-danger">{{ testResults[w.id].error }}</div>
                                 <template v-else>
-                                    <div class="font-semibold">Dry run on {{ testResults[w.id].subject }}. Nothing is sent.</div>
+                                    <div class="font-semibold">{{ $t('ui.automation_screen.dry_run_on_nothing_is', { subject: testResults[w.id].subject }) }}</div>
                                     <div v-for="d in testResults[w.id].decisions" :key="d" class="text-muted">{{ d }}</div>
                                     <ol class="list-decimal ps-5">
                                         <li v-for="(s, i) in testResults[w.id].steps" :key="i">{{ s }}</li>
                                     </ol>
-                                    <div v-if="!testResults[w.id].steps.length" class="text-muted">No steps would run for this record.</div>
+                                    <div v-if="!testResults[w.id].steps.length" class="text-muted">{{ $t('ui.automation_screen.no_steps_would_run_for') }}</div>
                                 </template>
                             </td>
                         </tr>
@@ -120,7 +120,7 @@ async function test(w) {
                 <select v-model="trigger" class="input"><option v-for="(label, key) in triggers" :key="key" :value="key">{{ label }}</option></select>
                 <StepEditor :steps="steps" :actions="actions" />
 
-                <label class="flex items-center gap-2 text-sm font-semibold"><input v-model="useBranch" type="checkbox" /> Add a branch at the end</label>
+                <label class="flex items-center gap-2 text-sm font-semibold"><input v-model="useBranch" type="checkbox" /> {{ $t('ui.automation_screen.add_a_branch_at_the') }}</label>
                 <div v-if="useBranch" class="space-y-2 rounded-lg bg-canvas p-3 text-sm">
                     <div class="flex flex-wrap items-center gap-2">
                         <span>{{ $t('messaging.automation.branch') }}</span>
@@ -130,7 +130,7 @@ async function test(w) {
                         <select v-model="branch.op" class="input">
                             <option v-for="o in operators" :key="o" :value="o">{{ o.replace('_', ' ') }}</option>
                         </select>
-                        <input v-if="branch.op === 'equals' || branch.op === 'not_equals'" v-model="branch.value" class="input" placeholder="value" />
+                        <input v-if="branch.op === 'equals' || branch.op === 'not_equals'" v-model="branch.value" class="input" :placeholder="$t('ui.automation_screen.value')" />
                     </div>
                     <div class="text-xs text-muted">{{ $t('messaging.automation.yes') }}</div>
                     <StepEditor :steps="branch.yes" :actions="actions" />

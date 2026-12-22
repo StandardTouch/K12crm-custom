@@ -102,7 +102,7 @@ class InboxController extends Controller
             $message->update(['status' => $next]);
         }
 
-        return $this->ok('Status: '.$message->fresh()->status);
+        return $this->ok(__('ui.inbox.status', ['status' => $message->fresh()->status]));
     }
 
     /** Admins switch after-hours AI replies on or off. Off by default. */
@@ -135,7 +135,7 @@ class InboxController extends Controller
         }
         AiWhatsAppApprovals::approve($data, $request->user()?->id);
 
-        return $this->ok('Approval saved.');
+        return $this->ok(__('ui.inbox.approval_saved'));
     }
 
     public function revokeAi(Request $request, string $approval)
@@ -143,7 +143,7 @@ class InboxController extends Controller
         $this->must('settings.edit');
         AiWhatsAppApprovals::revoke($approval);
 
-        return $this->ok('Approval removed.');
+        return $this->ok(__('ui.inbox.approval_removed'));
     }
 
     public function aiReplies(Request $request)
@@ -162,7 +162,7 @@ class InboxController extends Controller
         abort_unless($message->direction === 'in', 422);
         $ticket = Tickets::fromMessage($message, auth('web')->id());
 
-        return redirect('/support/'.$ticket->id)->with('success', 'Ticket '.$ticket->ref_no.' opened from this message.');
+        return redirect('/support/'.$ticket->id)->with('success', __('ui.inbox.ticket_opened_from_this_message', ['ref' => $ticket->ref_no]));
     }
 
     /** Dev panel: simulate an incoming WhatsApp message. Creates or matches an inquiry. */
@@ -187,7 +187,7 @@ class InboxController extends Controller
             Activities::log($existing, 'whatsapp', 'Parent: '.$data['body']);
         }
 
-        return $this->ok('Incoming WhatsApp message handled.');
+        return $this->ok(__('ui.inbox.incoming_whatsapp_message_handled'));
     }
 
     /** Dev panel: a missed call from an unknown number becomes an inquiry with a callback task. */
@@ -229,6 +229,6 @@ class InboxController extends Controller
             'utm_campaign' => $data['campaign'], 'message' => 'Lead form', 'language' => 'en',
         ], $data['source']);
 
-        return $this->ok('Lead created from '.ucfirst($data['source']).'.');
+        return $this->ok(__('ui.inbox.lead_created_from', ['source' => ucfirst($data['source'])]));
     }
 }

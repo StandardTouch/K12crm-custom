@@ -58,7 +58,7 @@ function pickPhoto(e) {
             <div class="grid gap-4 md:grid-cols-[240px_1fr]">
                 <aside class="card space-y-2">
                     <form class="flex gap-2" @submit.prevent="doSearch">
-                        <input v-model="search" class="input" :placeholder="$t('sis_engagement.search')" aria-label="search">
+                        <input v-model="search" class="input" :placeholder="$t('sis_engagement.search')" :aria-label="$t('sis_engagement.search')">
                         <button class="btn-ghost text-sm" type="submit">{{ $t('sis_engagement.search') }}</button>
                     </form>
                     <ul class="max-h-96 divide-y divide-line overflow-auto text-sm">
@@ -151,7 +151,7 @@ function pickPhoto(e) {
                             </form>
                             <h3 class="pt-2 text-sm font-medium">{{ $t('sis_engagement.houses.competitions') }}</h3>
                             <ul class="text-sm">
-                                <li v-for="c in competitions" :key="c.id" class="py-1"><span class="font-medium">{{ c.name }}</span> <span class="font-mono text-xs text-muted" dir="ltr">{{ c.startsOn }} to {{ c.endsOn }}</span></li>
+                                <li v-for="c in competitions" :key="c.id" class="py-1"><span class="font-medium">{{ c.name }}</span> <span class="font-mono text-xs text-muted" dir="ltr">{{ c.startsOn }} {{ $t('ui.common.to') }} {{ c.endsOn }}</span></li>
                             </ul>
                             <form class="grid gap-2 md:grid-cols-4" @submit.prevent="submit(competitionForm, '/engagement/competitions', { reset: true })">
                                 <input v-model="competitionForm.name" class="input" :placeholder="$t('sis_engagement.houses.name')" required maxlength="120">

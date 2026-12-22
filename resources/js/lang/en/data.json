@@ -1,21 +1,102 @@
 {
-  "data": {
-    "statuses": {
-      "New": "New", "Contacted": "Contacted", "Follow-up": "Follow-up", "Tour Booked": "Tour booked",
-      "Application Started": "Application started", "Waitlisted": "Waitlisted", "Lost": "Lost", "Enrolled": "Enrolled"
-    },
-    "sources": {
-      "website": "Website", "whatsapp": "WhatsApp", "google": "Google", "meta": "Meta", "messenger": "Messenger",
-      "referral": "Referral", "walk-in": "Walk-in", "open day": "Open day", "call": "Call"
-    },
-    "stages": {
-      "New Inquiry": "New inquiry", "Contacted": "Contacted", "Follow-up": "Follow-up",
-      "School Visit Booked": "School visit booked", "Application Started": "Application started",
-      "Application Submitted": "Application submitted", "Documents Pending": "Documents pending",
-      "Assessment Scheduled": "Assessment scheduled", "Under Review": "Under review",
-      "Admission Approved": "Admission approved", "Offer Sent": "Offer sent",
-      "Offer Accepted": "Offer accepted", "Payment Pending": "Payment pending",
-      "Registration Pending": "Registration pending", "Enrolled": "Enrolled"
+    "data": {
+        "statuses": {
+            "New": "New",
+            "Contacted": "Contacted",
+            "Follow-up": "Follow-up",
+            "Tour Booked": "Tour booked",
+            "Application Started": "Application started",
+            "Waitlisted": "Waitlisted",
+            "Lost": "Lost",
+            "Enrolled": "Enrolled"
+        },
+        "sources": {
+            "website": "Website",
+            "whatsapp": "WhatsApp",
+            "google": "Google",
+            "meta": "Meta",
+            "messenger": "Messenger",
+            "referral": "Referral",
+            "walk-in": "Walk-in",
+            "open day": "Open day",
+            "call": "Call"
+        },
+        "stages": {
+            "New Inquiry": "New inquiry",
+            "Contacted": "Contacted",
+            "Follow-up": "Follow-up",
+            "School Visit Booked": "School visit booked",
+            "Application Started": "Application started",
+            "Application Submitted": "Application submitted",
+            "Documents Pending": "Documents pending",
+            "Assessment Scheduled": "Assessment scheduled",
+            "Under Review": "Under review",
+            "Admission Approved": "Admission approved",
+            "Offer Sent": "Offer sent",
+            "Offer Accepted": "Offer accepted",
+            "Payment Pending": "Payment pending",
+            "Registration Pending": "Registration pending",
+            "Enrolled": "Enrolled"
+        },
+        "documentStatuses": {
+            "Pending": "Pending",
+            "Verified": "Verified",
+            "Rejected": "Rejected",
+            "Expired": "Expired"
+        },
+        "offerStatuses": {
+            "Draft": "Draft",
+            "Pending approval": "Pending approval",
+            "Sent": "Sent",
+            "Accepted": "Accepted",
+            "Declined": "Declined",
+            "Expired": "Expired"
+        },
+        "invoiceStatuses": {
+            "Unpaid": "Unpaid",
+            "Paid": "Paid",
+            "PartiallyRefunded": "Partially refunded",
+            "Refunded": "Refunded"
+        },
+        "paymentStatuses": {
+            "Succeeded": "Succeeded",
+            "Failed": "Failed",
+            "PartiallyRefunded": "Partially refunded",
+            "Refunded": "Refunded"
+        },
+        "paymentMethods": {
+            "card": "Card",
+            "bank_transfer": "Bank transfer",
+            "cash": "Cash"
+        },
+        "installmentStatuses": {
+            "Due": "Due",
+            "Overdue": "Overdue",
+            "Paid": "Paid"
+        },
+        "ticketStatuses": {
+            "Open": "Open",
+            "Waiting on parent": "Waiting on parent",
+            "Resolved": "Resolved",
+            "Closed": "Closed"
+        },
+        "ticketCategories": {
+            "general": "General",
+            "documents": "Documents",
+            "fees": "Fees",
+            "admissions": "Admissions",
+            "transport": "Transport",
+            "other": "Other"
+        },
+        "priorities": {
+            "urgent": "urgent",
+            "normal": "normal",
+            "low": "low"
+        },
+        "importStatuses": {
+            "New": "New",
+            "Duplicate": "Duplicate",
+            "Rejected": "Rejected"
+        }
     }
-  }
 }

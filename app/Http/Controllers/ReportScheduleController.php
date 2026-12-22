@@ -63,7 +63,7 @@ class ReportScheduleController extends Controller
 
         $allowed = $this->recipientOptions($p)->pluck('id')->all();
         $recipients = array_values(array_intersect($data['recipients'], $allowed));
-        abort_unless($recipients, 422, 'Pick at least one staff member in this school.');
+        abort_unless($recipients, 422, __('ui.schedules.pick_at_least_one_staff'));
 
         $dayOfWeek = $data['frequency'] === 'weekly' ? (int) ($data['day_of_week'] ?? 0) : null;
         $dayOfMonth = $data['frequency'] === 'monthly' ? (int) ($data['day_of_month'] ?? 1) : null;
@@ -77,7 +77,7 @@ class ReportScheduleController extends Controller
             'next_run_at' => ReportSchedules::nextRun($data['frequency'], $dayOfWeek, $dayOfMonth, $data['time_of_day'], now(), $school->timezone),
         ]);
 
-        return back()->with('success', 'Schedule saved.');
+        return back()->with('success', __('ui.schedules.schedule_saved'));
     }
 
     public function toggle(ReportSchedule $schedule)
@@ -85,7 +85,7 @@ class ReportScheduleController extends Controller
         $this->must('reports.schedule');
         $schedule->update(['is_active' => ! $schedule->is_active]);
 
-        return back()->with('success', 'Schedule '.($schedule->is_active ? 'on' : 'paused').'.');
+        return back()->with('success', __($schedule->is_active ? 'ui.schedules.schedule_on' : 'ui.schedules.schedule_paused'));
     }
 
     public function destroy(ReportSchedule $schedule)
@@ -93,7 +93,7 @@ class ReportScheduleController extends Controller
         $this->must('reports.schedule');
         $schedule->delete();
 
-        return back()->with('success', 'Schedule removed.');
+        return back()->with('success', __('ui.schedules.schedule_removed'));
     }
 
     /** Downloads a run's file. Needs a login with reports.export, and the run must be in this school. */

@@ -13,7 +13,7 @@ class XlsxReader
     public static function toCsv(string $path): string
     {
         $zip = new ZipArchive;
-        abort_unless($zip->open($path) === true, 422, 'That file is not a readable Excel workbook.');
+        abort_unless($zip->open($path) === true, 422, __('ui.xlsx.that_file_is_not_a'));
 
         $shared = [];
         if (($xml = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
@@ -25,7 +25,7 @@ class XlsxReader
 
         $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
         $zip->close();
-        abort_if($sheet === false, 422, 'The workbook has no first sheet.');
+        abort_if($sheet === false, 422, __('ui.xlsx.the_workbook_has_no_first'));
 
         $ws = simplexml_load_string($sheet, \SimpleXMLElement::class, LIBXML_NONET);
         $out = fopen('php://temp', 'r+');

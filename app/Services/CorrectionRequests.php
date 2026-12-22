@@ -29,7 +29,7 @@ class CorrectionRequests
         $out = [];
         foreach ($form?->schema['steps'] ?? [] as $step) {
             foreach ($step['fields'] ?? [] as $field) {
-                $out[] = ['key' => $field['key'], 'label' => $field['label'] ?? $field['key']];
+                $out[] = ['key' => $field['key'], 'label' => \App\Support\FormText::label($field) ?? $field['key']];
             }
         }
 
@@ -44,12 +44,12 @@ class CorrectionRequests
         $fields = array_values(array_unique(array_intersect($fields, $known)));
         $documentIds = array_values(array_unique(array_map('intval', $documentIds)));
         if (! $fields && ! $documentIds) {
-            throw ValidationException::withMessages(['fields' => 'Pick at least one field or document.']);
+            throw ValidationException::withMessages(['fields' => __('ui.corrections.pick_at_least_one_field')]);
         }
 
         $docs = Document::where('application_id', $application->id)->whereIn('id', $documentIds)->get();
         if ($docs->count() !== count($documentIds)) {
-            throw ValidationException::withMessages(['documents' => 'A document does not belong to this application.']);
+            throw ValidationException::withMessages(['documents' => __('ui.corrections.a_document_does_not_belong')]);
         }
 
         return DB::transaction(function () use ($application, $fields, $docs, $note, $userId, $answers) {
@@ -90,7 +90,7 @@ class CorrectionRequests
             }
         }
         if ($missing) {
-            throw ValidationException::withMessages(['answers' => 'Please answer: '.implode(', ', $missing)]);
+            throw ValidationException::withMessages(['answers' => __('ui.corrections.please_answer', ['fields' => implode(', ', $missing)])]);
         }
 
         $stale = [];
@@ -101,7 +101,7 @@ class CorrectionRequests
             }
         }
         if ($stale) {
-            throw ValidationException::withMessages(['documents' => 'Please upload every document that was asked for.']);
+            throw ValidationException::withMessages(['documents' => __('ui.corrections.please_upload_every_document_that')]);
         }
 
         $sent = array_intersect_key($newAnswers, array_flip($request->fields));

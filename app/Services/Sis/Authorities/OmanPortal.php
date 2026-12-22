@@ -10,11 +10,6 @@ class OmanPortal extends AuthorityLayout
         return 'oman_portal';
     }
 
-    public function label(): string
-    {
-        return 'Oman (MoE Educational Portal)';
-    }
-
     public function requiredFields(): array
     {
         return ['national_id', 'dob', 'grade'];

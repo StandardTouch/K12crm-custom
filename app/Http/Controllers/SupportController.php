@@ -106,7 +106,7 @@ class SupportController extends Controller
             'priority' => $t->priority, 'channel' => $t->channel, 'status' => $t->status,
             'family_id' => $t->family_id, 'family' => $t->family?->name, 'assignee' => $t->assignee?->name, 'assignee_id' => $t->assignee_id,
             'sla_due' => $t->sla_due_at?->format('d M H:i'), 'sla_breached' => (bool) $t->sla_breached,
-            'sla_note' => $t->resolved_at ? 'Resolved' : ($t->first_response_at ? 'Responded' : $dueIn),
+            'sla_note' => $t->resolved_at ? __('ui.support.resolved') : ($t->first_response_at ? __('ui.support.responded') : $dueIn),
             'created' => $t->created_at->format('d M H:i'),
         ];
     }

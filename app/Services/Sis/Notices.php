@@ -379,10 +379,13 @@ class Notices
             return NoticeDelivery::create($base + [
                 'status' => $status,
                 'provider_id' => $message?->provider_message_id,
-                'error' => $error,
+                // A code, so the screen can show it in the reader's language.
+                'error' => $error === null ? null : ($error === 'not_configured' ? $error : 'provider_refused'),
             ]);
         } catch (Throwable $e) {
-            return NoticeDelivery::create($base + ['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 255)]);
+            \Illuminate\Support\Facades\Log::warning('sis.notice.send_failed', ['error' => $e->getMessage()]);
+
+            return NoticeDelivery::create($base + ['status' => 'failed', 'error' => 'send_failed']);
         }
     }
 

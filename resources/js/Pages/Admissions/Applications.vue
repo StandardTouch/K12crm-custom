@@ -22,7 +22,7 @@ function apply() {
 <template>
     <AppLayout>
         <h1 class="text-2xl font-bold">{{ $t('nav.applications') }}</h1>
-        <a href="/documents/expiry" class="text-sm font-medium text-brand-primary underline">Document expiry</a>
+        <a href="/documents/expiry" class="text-sm font-medium text-brand-primary underline">{{ $t('ui.applications.document_expiry') }}</a>
         <form class="card grid gap-3 md:grid-cols-4" @submit.prevent="apply">
             <input v-model="search" class="input md:col-span-2" :placeholder="$t('admissions.list.search')" />
             <select v-model="stage" class="input" @change="apply"><option value="">{{ $t('admissions.list.allStages') }}</option><option v-for="s in stages" :key="s" :value="s">{{ stageName(s) }}</option></select>

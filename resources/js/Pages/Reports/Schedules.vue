@@ -21,82 +21,82 @@ function toggle(s) {
     router.post(`/reports/schedules/${s.id}/toggle`, {}, { preserveScroll: true });
 }
 function remove(s) {
-    if (confirm('Remove this schedule?')) router.delete(`/reports/schedules/${s.id}`, { preserveScroll: true });
+    if (confirm(t('ui.schedules.remove_this_schedule'))) router.delete(`/reports/schedules/${s.id}`, { preserveScroll: true });
 }
 </script>
 
 <template>
     <AppLayout>
         <div>
-            <h1 class="text-2xl font-bold">Scheduled reports</h1>
-            <p class="text-sm text-muted">A saved report sent on a schedule to staff in this school. It runs with the owner's access, so it stops if the owner can no longer export. Recipients get a link to the file, which works for 7 days and needs a login.</p>
+            <h1 class="text-2xl font-bold">{{ $t('ui.schedules.scheduled_reports') }}</h1>
+            <p class="text-sm text-muted">{{ $t('ui.schedules.a_saved_report_sent_on') }}</p>
         </div>
 
         <div class="card overflow-x-auto p-0">
             <table class="w-full text-sm">
-                <thead class="bg-canvas"><tr><th class="th">Report</th><th class="th">When</th><th class="th">Format</th><th class="th">To</th><th class="th">Next run</th><th class="th">Last run</th><th class="th">Files</th><th class="th"></th></tr></thead>
+                <thead class="bg-canvas"><tr><th class="th">{{ $t('ui.schedules.report') }}</th><th class="th">{{ $t('ui.schedules.when') }}</th><th class="th">{{ $t('ui.schedules.format') }}</th><th class="th">{{ $t('ui.schedules.to') }}</th><th class="th">{{ $t('ui.schedules.next_run') }}</th><th class="th">{{ $t('ui.schedules.last_run') }}</th><th class="th">{{ $t('ui.schedules.files') }}</th><th class="th"></th></tr></thead>
                 <tbody>
                     <tr v-for="s in schedules" :key="s.id" class="border-t border-line">
                         <td class="td font-semibold">{{ s.report }}</td>
-                        <td class="td">{{ s.frequency }} {{ s.when }}</td>
+                        <td class="td">{{ $te('ui.freq.' + s.frequency) ? $t('ui.freq.' + s.frequency) : s.frequency }} {{ s.when }}</td>
                         <td class="td">{{ s.format }}</td>
                         <td class="td">{{ s.recipients }}</td>
-                        <td class="td">{{ s.active ? s.next : 'Paused' }}</td>
+                        <td class="td">{{ s.active ? s.next : $t('ui.schedules.paused') }}</td>
                         <td class="td">{{ s.last ?? '—' }}</td>
-                        <td class="td text-xs">{{ s.runs.map((r) => r.at + ' (' + r.rows + ' rows)').join(' · ') || '—' }}</td>
+                        <td class="td text-xs">{{ s.runs.map((r) => r.at + ' (' + $t('ui.schedules.rows', { count: r.rows }) + ')').join(' · ') || '—' }}</td>
                         <td class="td text-end">
-                            <button class="btn-ghost text-xs" @click="toggle(s)">{{ s.active ? 'Pause' : 'Resume' }}</button>
-                            <button class="btn-ghost text-xs" @click="remove(s)">Remove</button>
+                            <button class="btn-ghost text-xs" @click="toggle(s)">{{ s.active ? $t('ui.schedules.pause') : $t('ui.schedules.resume') }}</button>
+                            <button class="btn-ghost text-xs" @click="remove(s)">{{ $t('ui.schedules.remove') }}</button>
                         </td>
                     </tr>
-                    <tr v-if="!schedules.length"><td class="td text-muted" colspan="8">No scheduled reports yet.</td></tr>
+                    <tr v-if="!schedules.length"><td class="td text-muted" colspan="8">{{ $t('ui.schedules.no_scheduled_reports_yet') }}</td></tr>
                 </tbody>
             </table>
         </div>
 
         <form class="card grid gap-3 md:grid-cols-3" @submit.prevent="save">
-            <div class="font-semibold md:col-span-3">New schedule</div>
+            <div class="font-semibold md:col-span-3">{{ $t('ui.schedules.new_schedule') }}</div>
             <div>
-                <label class="label" for="sr">Saved report</label>
+                <label class="label" for="sr">{{ $t('ui.schedules.saved_report') }}</label>
                 <select id="sr" v-model="form.saved_report_id" class="input">
                     <option v-for="r in reports" :key="r.id" :value="r.id">{{ r.name }}</option>
                 </select>
             </div>
             <div>
-                <label class="label" for="sf">How often</label>
+                <label class="label" for="sf">{{ $t('ui.schedules.how_often') }}</label>
                 <select id="sf" v-model="form.frequency" class="input">
-                    <option v-for="f in frequencies" :key="f" :value="f">{{ f }}</option>
+                    <option v-for="f in frequencies" :key="f" :value="f">{{ $te('ui.freq.' + f) ? $t('ui.freq.' + f) : f }}</option>
                 </select>
             </div>
             <div>
-                <label class="label" for="st">Time (school time zone)</label>
+                <label class="label" for="st">{{ $t('ui.schedules.time_school_time_zone') }}</label>
                 <input id="st" v-model="form.time_of_day" class="input" placeholder="08:00" />
             </div>
             <div v-if="form.frequency === 'weekly'">
-                <label class="label" for="sw">Day of week</label>
+                <label class="label" for="sw">{{ $t('ui.schedules.day_of_week') }}</label>
                 <select id="sw" v-model.number="form.day_of_week" class="input">
                     <option v-for="(d, i) in dayNames" :key="d" :value="i">{{ d }}</option>
                 </select>
             </div>
             <div v-if="form.frequency === 'monthly'">
-                <label class="label" for="sm">Day of month</label>
+                <label class="label" for="sm">{{ $t('ui.schedules.day_of_month') }}</label>
                 <input id="sm" v-model.number="form.day_of_month" type="number" min="1" max="31" class="input" />
             </div>
             <div>
-                <label class="label" for="sx">Format</label>
+                <label class="label" for="sx">{{ $t('ui.schedules.format') }}</label>
                 <select id="sx" v-model="form.format" class="input">
-                    <option value="csv">CSV (opens in Excel)</option>
-                    <option value="xlsx">Excel (.xlsx)</option>
+                    <option value="csv">{{ $t('ui.schedules.csv_opens_in_excel') }}</option>
+                    <option value="xlsx">{{ $t('ui.schedules.excel_xlsx') }}</option>
                     <option value="pdf">PDF</option>
                 </select>
             </div>
             <fieldset class="md:col-span-3">
-                <legend class="label">Send to</legend>
+                <legend class="label">{{ $t('ui.schedules.send_to') }}</legend>
                 <div class="flex flex-wrap gap-3 text-sm">
                     <label v-for="u in staff" :key="u.id" class="flex items-center gap-1"><input v-model="form.recipients" type="checkbox" :value="u.id" /> {{ u.name }}</label>
                 </div>
             </fieldset>
-            <button class="btn-primary md:col-span-3" :disabled="form.processing || !form.recipients.length">Save schedule</button>
+            <button class="btn-primary md:col-span-3" :disabled="form.processing || !form.recipients.length">{{ $t('ui.schedules.save_schedule') }}</button>
         </form>
     </AppLayout>
 </template>

@@ -104,7 +104,7 @@ function toggleRoom(id) {
                 </div>
             </form>
             <span v-if="session" class="text-sm text-muted">
-                {{ session.starts_on }} to {{ session.ends_on }}<span v-if="session.board"> · {{ session.board }}</span>
+                {{ session.starts_on }} {{ $t('ui.common.to') }} {{ session.ends_on }}<span v-if="session.board"> · {{ session.board }}</span>
             </span>
         </div>
 
@@ -149,7 +149,7 @@ function toggleRoom(id) {
                                 <Link :href="base + '/sis/exams?session=' + session.id + '&paper=' + p.id" class="font-medium">{{ p.name || p.subject }}</Link>
                                 <div class="text-xs text-muted">{{ p.subject }} <span v-if="p.paper_code">· {{ p.paper_code }}</span></div>
                             </td>
-                            <td class="td" dir="ltr">{{ p.date }} {{ p.starts_at }} · {{ p.duration }} min</td>
+                            <td class="td" dir="ltr">{{ p.date }} {{ p.starts_at }} · {{ p.duration }} {{ $t('ui.common.min') }}</td>
                             <td class="td">{{ p.candidates }} <span class="text-xs text-muted">({{ $t('sis_exams.seated', { count: p.seated }) }})</span></td>
                             <td class="td text-xs">
                                 <span v-if="results[p.id]">{{ $t('sis_exams.result_counts', results[p.id]) }}</span>

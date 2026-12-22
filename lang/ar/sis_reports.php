@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'fallback' => [
+        'subject' => ':name يعمل على مادة :subject',
+        'subject_m' => ':name يعمل على مادة :subject',
+        'subject_f' => ':name تعمل على مادة :subject',
+        'band' => ' وهو حاليا في مستوى :band.',
+        'band_m' => ' وهو حاليا في مستوى :band.',
+        'band_f' => ' وهي حاليا في مستوى :band.',
+        'general' => ':name حقق فصلا دراسيا جيدا حتى الآن.',
+        'general_m' => ':name حقق فصلا دراسيا جيدا حتى الآن.',
+        'general_f' => ':name حققت فصلا دراسيا جيدا حتى الآن.',
+    ],
+    'attendance_sentence' => 'نسبة الحضور: :percent%.',
     'card_title' => 'بطاقة التقرير الدراسي',
     'card_title_ar' => 'Student Report Card',
     'student' => 'Student',

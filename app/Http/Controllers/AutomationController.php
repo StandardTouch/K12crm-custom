@@ -23,6 +23,34 @@ class AutomationController extends Controller
 
     public const ACTIONS = ['assign' => 'Assign to officer', 'create_task' => 'Create task', 'send_email' => 'Send email', 'send_whatsapp' => 'Send WhatsApp', 'send_sms' => 'Send SMS', 'notify_manager' => 'Notify manager', 'wait' => 'Wait (hours)'];
 
+    /** TRIGGERS and ACTIONS keep the keys; these are the names in the user's language. */
+    public static function triggerLabels(): array
+    {
+        return [
+            'inquiry.created' => __('ui.triggers.new_inquiry_created'),
+            'application.stage_changed' => __('ui.triggers.application_changes_stage'),
+            'document.rejected' => __('ui.triggers.document_rejected'),
+            'payment.received' => __('ui.triggers.invoice_paid'),
+            'application.created' => __('ui.triggers.application_started'),
+            'ticket.sla_breached' => __('ui.triggers.support_ticket_past_its_sla'),
+            'offer.expiring' => __('ui.triggers.offer_expires_soon'),
+            'invoice.overdue' => __('ui.triggers.instalment_overdue'),
+        ];
+    }
+
+    public static function actionLabels(): array
+    {
+        return [
+            'assign' => __('ui.actions.assign_to_officer'),
+            'create_task' => __('ui.actions.create_task'),
+            'send_email' => __('ui.actions.send_email'),
+            'send_whatsapp' => __('ui.actions.send_whatsapp'),
+            'send_sms' => __('ui.actions.send_sms'),
+            'notify_manager' => __('ui.actions.notify_manager'),
+            'wait' => __('ui.actions.wait_hours'),
+        ];
+    }
+
     public function index()
     {
         $this->must('automation.view');
@@ -30,15 +58,19 @@ class AutomationController extends Controller
         return Inertia::render('Automation/Index', [
             'workflows' => Workflow::orderBy('id')->get()->map(fn ($w) => [
                 'id' => $w->id, 'name' => $w->name, 'trigger' => $w->trigger,
-                'trigger_label' => self::TRIGGERS[$w->trigger] ?? $w->trigger, 'active' => $w->is_active,
+                'trigger_label' => self::triggerLabels()[$w->trigger] ?? $w->trigger, 'active' => $w->is_active,
                 'actions' => collect($w->actions)->map(fn ($a) => ($a['type'] ?? '') === 'condition'
-                    ? 'If '.Automation::describe($a).' → '.collect($a['yes'] ?? [])->map(fn ($x) => self::ACTIONS[$x['type']] ?? $x['type'])->implode(', ').' / else '.collect($a['no'] ?? [])->map(fn ($x) => self::ACTIONS[$x['type']] ?? $x['type'])->implode(', ')
-                    : (self::ACTIONS[$a['type']] ?? $a['type']))->implode(' → '),
+                    ? __('ui.automation_flow.if_else', [
+                        'if' => Automation::describe($a),
+                        'yes' => collect($a['yes'] ?? [])->map(fn ($x) => self::actionLabels()[$x['type']] ?? $x['type'])->implode(', '),
+                        'no' => collect($a['no'] ?? [])->map(fn ($x) => self::actionLabels()[$x['type']] ?? $x['type'])->implode(', '),
+                    ])
+                    : (self::actionLabels()[$a['type']] ?? $a['type']))->implode(' → '),
                 'runs' => WorkflowRun::where('workflow_id', $w->id)->count(),
                 'steps' => $w->actions,
             ]),
-            'triggers' => self::TRIGGERS,
-            'actions' => self::ACTIONS,
+            'triggers' => self::triggerLabels(),
+            'actions' => self::actionLabels(),
             'runs' => WorkflowRun::with('workflow')->latest()->limit(20)->get()->map(fn ($r) => [
                 'id' => $r->id, 'workflow' => $r->workflow->name, 'subject' => class_basename($r->subject_type).' #'.$r->subject_id,
                 'status' => $r->status, 'at' => $r->created_at->format('d M H:i'), 'log' => $r->log ?? [],
@@ -58,7 +90,7 @@ class AutomationController extends Controller
             'name' => $data['name'], 'trigger' => $data['trigger'], 'is_active' => true, 'actions' => self::buildSteps($data),
         ]);
 
-        return $this->ok('Workflow created.');
+        return $this->ok(__('ui.automation_flow.workflow_created'));
     }
 
     /** Runs already waiting keep their stored plan, so an edit only affects new runs. */
@@ -171,12 +203,12 @@ class AutomationController extends Controller
         $this->must('automation.view');
 
         $model = self::subjectClass($workflow->trigger);
-        abort_unless($model, 422, 'This trigger has no sample records to test on.');
+        abort_unless($model, 422, __('ui.automation_flow.this_trigger_has_no_sample'));
 
         $subject = $request->filled('subject_id')
             ? $model::findOrFail($request->integer('subject_id'))
             : $model::latest('id')->first();
-        abort_unless($subject, 422, 'There is no record to test on yet.');
+        abort_unless($subject, 422, __('ui.automation_flow.there_is_no_record_to'));
 
         $result = Automation::dryRun($workflow, $subject);
 
@@ -206,6 +238,6 @@ class AutomationController extends Controller
         $this->must('automation.edit');
         $workflow->update(['is_active' => !$workflow->is_active]);
 
-        return $this->ok('Workflow '.($workflow->is_active ? 'on' : 'off').'.');
+        return $this->ok(__($workflow->is_active ? 'ui.automation_flow.workflow_on' : 'ui.automation_flow.workflow_off'));
     }
 }

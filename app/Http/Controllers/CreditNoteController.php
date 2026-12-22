@@ -28,7 +28,7 @@ class CreditNoteController extends Controller
 
         $note = CreditNotes::issue($invoice, $data['reason'], $lines, $request->user()->id);
 
-        return $this->ok('Credit note '.$note->number.' issued.');
+        return $this->ok(__('ui.finance.credit_note_issued', ['number' => $note->number]));
     }
 
     public function pdf(CreditNote $creditNote)

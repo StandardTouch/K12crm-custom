@@ -48,7 +48,7 @@ class ChoicesSection implements Slot
                 'closesOn' => $w->closes_on->toDateString(),
                 'options' => $w->options->map(fn ($o) => [
                     'courseId' => $o->course_id,
-                    'name' => $o->course?->subject?->name_en ?? ('#'.$o->course_id),
+                    'name' => $o->course?->subject?->displayName() ?? ('#'.$o->course_id),
                     'full' => $o->capacity !== null && SubjectChoice::where('window_id', $w->id)->where('course_id', $o->course_id)
                         ->where('status', 'chosen')->count() >= $o->capacity,
                 ])->values(),

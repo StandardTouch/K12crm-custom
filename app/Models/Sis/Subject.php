@@ -30,4 +30,10 @@ class Subject extends Model
     {
         return $this->hasMany(Course::class, 'subject_id');
     }
+
+    /** The name in the user's language. */
+    public function displayName(): string
+    {
+        return app()->getLocale() === 'ar' && filled($this->name_ar) ? $this->name_ar : $this->name_en;
+    }
 }

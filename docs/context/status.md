@@ -149,3 +149,7 @@ Open: a `null` integration driver still falls back to the fake driver at send ti
 
 - Built: intake-year handoff with history, bulk section placement, setup checklist, term presets, grouped SIS menu and profile tabs, rollover stop and resume, grading period unlock.
 - Open: check the new screens in Arabic on the live site, then run `demo:reset` after deploy to add the draft 2027-2028 year.
+
+## Bilingual polish
+
+Done: staff, parent, public and SIS screens go through translation keys (lang/*/ui.php and resources/js/lang/*/polish.json). LangParityTest and HardCodedStringsTest guard them. Not translated: report builder dataset and column codes, activity log lines, demo content.

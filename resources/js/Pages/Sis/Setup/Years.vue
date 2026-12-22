@@ -37,7 +37,7 @@ const base = computed(() => page.props.schoolBase ?? '');
                     <tr v-for="y in years" :key="y.id" class="border-t border-line">
                         <td class="td font-medium">{{ y.name }}</td>
                         <td class="td">{{ y.campus ?? $t('sis_setup.all_campuses') }}</td>
-                        <td class="td">{{ y.starts_on }} to {{ y.ends_on }}</td>
+                        <td class="td">{{ y.starts_on }} {{ $t('ui.common.to') }} {{ y.ends_on }}</td>
                         <td class="td"><span class="badge">{{ $t('sis_setup.status.' + y.status) }}</span></td>
                         <td class="td">{{ y.terms }}</td>
                         <td class="td text-end">

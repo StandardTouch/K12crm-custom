@@ -10,11 +10,6 @@ class Noor extends AuthorityLayout
         return 'noor';
     }
 
-    public function label(): string
-    {
-        return 'Noor (Saudi Arabia)';
-    }
-
     public function requiredFields(): array
     {
         return ['national_id', 'name_ar', 'dob', 'grade'];

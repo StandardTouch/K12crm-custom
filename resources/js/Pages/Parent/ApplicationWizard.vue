@@ -4,10 +4,12 @@ import FieldInput from '../../Components/FieldInput.vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useLocalized } from '../../labels';
 
 const props = defineProps({ student: Object, form: Object, suggestedGrade: Object, grades: Array, campuses: Array, current: Object });
 
 const { t } = useI18n();
+const { text } = useLocalized();
 const meta = useForm({ grade_id: props.current?.grade_id ?? props.suggestedGrade?.id ?? '', campus_id: props.current?.campus_id ?? props.campuses[0]?.id ?? '' });
 const answers = ref({ ...(props.current?.answers ?? {}) });
 const message = ref('');
@@ -15,7 +17,7 @@ const message = ref('');
 // Step 1 is grade and campus. Each form step after it can be skipped when optional.
 const steps = computed(() => [
     { id: 'school', title: t('parentPortal.wizard.gradeAndCampus'), optional: false },
-    ...(props.form?.steps ?? []).map((s) => ({ id: s.id, title: s.title, optional: !!s.optional, fields: s.fields })),
+    ...(props.form?.steps ?? []).map((s) => ({ id: s.id, title: text(s, 'title'), optional: !!s.optional, fields: s.fields })),
 ]);
 
 function saveDraft() {

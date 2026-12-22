@@ -1,7 +1,9 @@
 <script setup>
+import { useDataLabel } from '../../labels';
 import AppLayout from '../../Components/AppLayout.vue';
 import { Link, router } from '@inertiajs/vue3';
 
+const dataLabel = useDataLabel();
 const props = defineProps({ status: String, tickets: Array, counts: Object, canEdit: Boolean });
 const tabs = [
     { key: 'open', label: 'support.open' },
@@ -44,8 +46,8 @@ function go(key) {
                     <tr v-for="t in tickets" :key="t.id" class="border-t border-line">
                         <td class="td"><Link :href="`/support/${t.id}`" class="font-semibold text-brand-primary">{{ t.ref }}</Link><div class="text-sm">{{ t.subject }}</div></td>
                         <td class="td">{{ t.family }}</td>
-                        <td class="td">{{ t.priority }}</td>
-                        <td class="td">{{ t.status }}</td>
+                        <td class="td">{{ dataLabel('priorities', t.priority) }}</td>
+                        <td class="td">{{ dataLabel('ticketStatuses', t.status) }}</td>
                         <td class="td" :class="t.sla_breached ? 'font-semibold text-red-700' : ''">{{ t.sla_note || t.sla_due }}</td>
                     </tr>
                     <tr v-if="!tickets.length"><td class="td text-muted" colspan="5">{{ $t('support.empty') }}</td></tr>

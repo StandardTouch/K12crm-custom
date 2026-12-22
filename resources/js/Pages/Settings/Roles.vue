@@ -1,8 +1,10 @@
 <script setup>
+import { useI18n } from 'vue-i18n';
 import AppLayout from '../../Components/AppLayout.vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
+const { t: tt } = useI18n();
 const props = defineProps({ roles: Array, permissions: Array, canGrant: Array });
 
 // Matrix: one row per module, one column per action.
@@ -49,7 +51,7 @@ function createNew() {
     newName.post('/settings/roles', { preserveScroll: true, onSuccess: () => newName.reset() });
 }
 function remove() {
-    if (!window.confirm(`Delete ${selected.value.name}?`)) return;
+    if (!window.confirm(tt('ui.common.delete_named', { name: selected.value.name }))) return;
     router.post(`/settings/roles/${selected.value.id}/delete`, {}, { preserveScroll: true });
 }
 </script>

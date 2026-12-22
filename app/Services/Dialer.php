@@ -24,7 +24,7 @@ class Dialer
     public static function dial(User $user, string $number, ?Model $subject): Call
     {
         $e164 = LeadIntake::normalisePhone($number);
-        abort_unless($e164, 422, 'That is not a valid phone number.');
+        abort_unless($e164, 422, __('ui.calls.that_is_not_a_valid'));
 
         $setting = IntegrationSetting::where('service', 'telephony')->first();
         $driver = $setting?->driver ?? (\App\Support\Tenant::school()?->is_demo ? 'fake' : 'null');
@@ -32,7 +32,7 @@ class Dialer
 
         abort_if($driver === 'null', 422, __('messaging.flash.not_configured'));
         if ($driver === 'ziwo' && ! $user->telephony_agent) {
-            abort(422, 'Ask an admin to set your phone extension first.');
+            abort(422, __('ui.calls.ask_an_admin_to_set'));
         }
 
         $providerCallId = $driver === 'ziwo'
@@ -62,12 +62,12 @@ class Dialer
     private static function ziwoDial(array $cfg, string $agent, string $number): string
     {
         $base = rtrim((string) ($cfg['base_url'] ?? ''), '/');
-        abort_unless($base && ! empty($cfg['api_key']), 422, 'The phone system is not connected yet.');
+        abort_unless($base && ! empty($cfg['api_key']), 422, __('ui.calls.the_phone_system_is_not'));
 
         $response = Http::withToken($cfg['api_key'])->acceptJson()->timeout(15)
             ->post($base.($cfg['dial_path'] ?? self::DEFAULT_DIAL_PATH), ['agent' => $agent, 'number' => $number]);
 
-        abort_unless($response->successful(), 502, 'The phone system did not start the call.');
+        abort_unless($response->successful(), 502, __('ui.calls.the_phone_system_did_not'));
 
         return (string) ($response->json('call_id') ?? $response->json('id') ?? 'ziwo-'.Str::uuid());
     }

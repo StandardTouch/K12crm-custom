@@ -28,8 +28,9 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'locale' => app()->getLocale(),
-            'dir' => app()->getLocale() === 'ar' ? 'rtl' : 'ltr',
+            // Read late: public pages set the school's language after this middleware runs.
+            'locale' => fn () => app()->getLocale(),
+            'dir' => fn () => app()->getLocale() === 'ar' ? 'rtl' : 'ltr',
             'auth' => [
                 'user' => $user ? ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'roles' => $user->getRoleNames()->values(), 'is_super_admin' => (bool) $user->is_super_admin] : null,
                 'guardian' => $guardian ? ['id' => $guardian->id, 'name' => $guardian->name, 'family' => $guardian->family?->name] : null,

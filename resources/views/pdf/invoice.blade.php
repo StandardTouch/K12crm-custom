@@ -19,7 +19,7 @@
                 </tr>
                 @foreach($lines as $line)
                     <tr>
-                        <td>{{ \App\Services\Pdf::shape($line->description) }}</td>
+                        <td>{{ \App\Services\Pdf::shape(\App\Support\LineText::show($line->description)) }}</td>
                         <td>{{ \App\Services\Pdf::shape($t['labels'][$line->taxable ? 'taxable' : 'exempt']) }}</td>
                         <td class="num">{{ $money((int) $line->amount_minor) }}</td>
                         <td class="num">{{ $line->taxable ? $vatRate : 0 }}%</td>

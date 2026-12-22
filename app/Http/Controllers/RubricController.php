@@ -64,12 +64,13 @@ class RubricController extends Controller
             'grade_id' => ['nullable', 'integer', new SchoolExists('grades')],
             'criteria' => 'required|array|min:1|max:12',
             'criteria.*.label' => 'required|string|max:60',
+            'criteria.*.label_ar' => 'nullable|string|max:60',
             'criteria.*.max' => 'required|numeric|gt:0|max:100',
             'criteria.*.weight' => 'required|numeric|gt:0|max:10',
         ]);
         $criteria = [];
         foreach (array_values($data['criteria']) as $i => $c) {
-            $criteria[] = ['key' => 'c'.($i + 1), 'label' => $c['label'], 'max' => (float) $c['max'], 'weight' => (float) $c['weight']];
+            $criteria[] = ['key' => 'c'.($i + 1), 'label' => $c['label'], 'label_ar' => $c['label_ar'] ?? null, 'max' => (float) $c['max'], 'weight' => (float) $c['weight']];
         }
 
         return ['name' => $data['name'], 'grade_id' => $data['grade_id'] ?? null, 'pass_percent' => $data['pass_percent'], 'criteria' => $criteria];

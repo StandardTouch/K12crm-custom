@@ -1,21 +1,102 @@
 {
-  "data": {
-    "statuses": {
-      "New": "جديد", "Contacted": "تم التواصل", "Follow-up": "متابعة", "Tour Booked": "جولة مجدولة",
-      "Application Started": "بدأ الطلب", "Waitlisted": "قائمة انتظار", "Lost": "مفقود", "Enrolled": "مسجّل"
-    },
-    "sources": {
-      "website": "الموقع الإلكتروني", "whatsapp": "واتساب", "google": "جوجل", "meta": "ميتا", "messenger": "ماسنجر",
-      "referral": "إحالة", "walk-in": "زيارة مباشرة", "open day": "يوم الأبواب المفتوحة", "call": "مكالمة"
-    },
-    "stages": {
-      "New Inquiry": "استفسار جديد", "Contacted": "تم التواصل", "Follow-up": "متابعة",
-      "School Visit Booked": "زيارة مدرسية مجدولة", "Application Started": "بدأ الطلب",
-      "Application Submitted": "تم تقديم الطلب", "Documents Pending": "المستندات معلقة",
-      "Assessment Scheduled": "تقييم مجدول", "Under Review": "قيد المراجعة",
-      "Admission Approved": "تم قبول الطلب", "Offer Sent": "تم إرسال العرض",
-      "Offer Accepted": "تم قبول العرض", "Payment Pending": "الدفع معلق",
-      "Registration Pending": "التسجيل معلق", "Enrolled": "مسجّل"
+    "data": {
+        "statuses": {
+            "New": "جديد",
+            "Contacted": "تم التواصل",
+            "Follow-up": "متابعة",
+            "Tour Booked": "جولة مجدولة",
+            "Application Started": "بدأ الطلب",
+            "Waitlisted": "قائمة انتظار",
+            "Lost": "مفقود",
+            "Enrolled": "مسجّل"
+        },
+        "sources": {
+            "website": "الموقع الإلكتروني",
+            "whatsapp": "واتساب",
+            "google": "جوجل",
+            "meta": "ميتا",
+            "messenger": "ماسنجر",
+            "referral": "إحالة",
+            "walk-in": "زيارة مباشرة",
+            "open day": "يوم الأبواب المفتوحة",
+            "call": "مكالمة"
+        },
+        "stages": {
+            "New Inquiry": "استفسار جديد",
+            "Contacted": "تم التواصل",
+            "Follow-up": "متابعة",
+            "School Visit Booked": "زيارة مدرسية مجدولة",
+            "Application Started": "بدأ الطلب",
+            "Application Submitted": "تم تقديم الطلب",
+            "Documents Pending": "المستندات معلقة",
+            "Assessment Scheduled": "تقييم مجدول",
+            "Under Review": "قيد المراجعة",
+            "Admission Approved": "تم قبول الطلب",
+            "Offer Sent": "تم إرسال العرض",
+            "Offer Accepted": "تم قبول العرض",
+            "Payment Pending": "الدفع معلق",
+            "Registration Pending": "التسجيل معلق",
+            "Enrolled": "مسجّل"
+        },
+        "documentStatuses": {
+            "Pending": "قيد الانتظار",
+            "Verified": "تم التحقق",
+            "Rejected": "مرفوض",
+            "Expired": "منتهي"
+        },
+        "offerStatuses": {
+            "Draft": "مسودة",
+            "Pending approval": "بانتظار الموافقة",
+            "Sent": "مرسل",
+            "Accepted": "مقبول",
+            "Declined": "مرفوض",
+            "Expired": "منتهي"
+        },
+        "invoiceStatuses": {
+            "Unpaid": "غير مدفوعة",
+            "Paid": "مدفوعة",
+            "PartiallyRefunded": "مستردة جزئيا",
+            "Refunded": "مستردة"
+        },
+        "paymentStatuses": {
+            "Succeeded": "ناجحة",
+            "Failed": "فاشلة",
+            "PartiallyRefunded": "مستردة جزئيا",
+            "Refunded": "مستردة"
+        },
+        "paymentMethods": {
+            "card": "بطاقة",
+            "bank_transfer": "تحويل بنكي",
+            "cash": "نقدا"
+        },
+        "installmentStatuses": {
+            "Due": "مستحقة",
+            "Overdue": "متأخرة",
+            "Paid": "مدفوعة"
+        },
+        "ticketStatuses": {
+            "Open": "مفتوحة",
+            "Waiting on parent": "بانتظار ولي الأمر",
+            "Resolved": "محلولة",
+            "Closed": "مغلقة"
+        },
+        "ticketCategories": {
+            "general": "عام",
+            "documents": "المستندات",
+            "fees": "الرسوم",
+            "admissions": "القبول",
+            "transport": "النقل",
+            "other": "أخرى"
+        },
+        "priorities": {
+            "urgent": "عاجلة",
+            "normal": "عادية",
+            "low": "منخفضة"
+        },
+        "importStatuses": {
+            "New": "جديد",
+            "Duplicate": "مكرر",
+            "Rejected": "مرفوض"
+        }
     }
-  }
 }

@@ -95,7 +95,7 @@ class References
             }
         }
         if ($missing) {
-            throw ValidationException::withMessages(['answers' => 'Please answer every question.']);
+            throw ValidationException::withMessages(['answers' => __('ui.references.please_answer_every_question')]);
         }
 
         return DB::transaction(function () use ($request, $answers, $letter) {

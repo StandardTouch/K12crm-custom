@@ -21,7 +21,7 @@ class CreditNotes
     {
         $lines = array_values(array_filter($lines, fn ($l) => $l['amount_minor'] > 0 && trim($l['description']) !== ''));
         if (! $lines) {
-            throw ValidationException::withMessages(['lines' => 'Add at least one line with an amount.']);
+            throw ValidationException::withMessages(['lines' => __('ui.finance.add_at_least_one_line')]);
         }
 
         $subtotal = array_sum(array_column($lines, 'amount_minor'));
@@ -30,8 +30,7 @@ class CreditNotes
 
         $remaining = $invoice->total_minor - self::creditedTotal($invoice);
         if ($total > $remaining) {
-            throw ValidationException::withMessages(['lines' => 'The credit is more than the invoice still allows ('
-                .Money::format($remaining, Tenant::school()->currency).' left).']);
+            throw ValidationException::withMessages(['lines' => __('ui.finance.the_credit_is_more_than', ['amount' => Money::format($remaining, Tenant::school()->currency)])]);
         }
 
         return DB::transaction(function () use ($invoice, $reason, $lines, $subtotal, $vat, $total, $userId) {

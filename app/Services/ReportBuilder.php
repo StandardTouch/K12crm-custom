@@ -50,18 +50,18 @@ class ReportBuilder
     public static function run(array $definition): array
     {
         $dataset = $definition['dataset'] ?? '';
-        abort_unless(isset(self::DATASETS[$dataset]), 422, 'Unknown dataset.');
+        abort_unless(isset(self::DATASETS[$dataset]), 422, __('ui.report.unknown_dataset'));
         [$model, $allowedColumns, $allowedFilters] = self::DATASETS[$dataset];
 
         $columns = array_values(array_unique($definition['columns'] ?? []));
-        abort_if(!$columns, 422, 'Choose at least one column.');
+        abort_if(!$columns, 422, __('ui.report.choose_at_least_one_column'));
         foreach ($columns as $c) {
-            abort_unless(in_array($c, $allowedColumns, true), 422, 'Column not allowed: '.$c);
+            abort_unless(in_array($c, $allowedColumns, true), 422, __('ui.report.column_not_allowed', ['name' => $c]));
         }
 
         $query = $model::query()->select($columns)->limit(5000);
         foreach ($definition['filters'] ?? [] as $col => $value) {
-            abort_unless(in_array($col, $allowedFilters, true), 422, 'Filter not allowed: '.$col);
+            abort_unless(in_array($col, $allowedFilters, true), 422, __('ui.report.filter_not_allowed', ['name' => $col]));
             if ($value !== '' && $value !== null) {
                 $query->where($col, $value);
             }

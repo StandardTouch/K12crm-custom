@@ -1,12 +1,14 @@
 <script setup>
+import { useI18n } from 'vue-i18n';
 import AppLayout from '../../Components/AppLayout.vue';
 import { Link, router } from '@inertiajs/vue3';
 
+const { t: tt } = useI18n();
 defineProps({ pairs: Array, recent: Array });
 
 // Keeps one lead and folds the other into it. Blank fields on the kept lead are filled from the other.
 function merge(winner, loser) {
-    if (!window.confirm(`${winner.ref} will stay. ${loser.ref} will be merged into it. You can undo this for 7 days.`)) return;
+    if (!window.confirm(tt('ui.common.merge_confirm', { winner: winner.ref, loser: loser.ref }))) return;
     router.post('/inquiries/merge', { winner_id: winner.id, loser_id: loser.id, picks: {} }, { preserveScroll: true });
 }
 function undo(m) {

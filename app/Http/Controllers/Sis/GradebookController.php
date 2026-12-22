@@ -36,7 +36,7 @@ class GradebookController extends Controller
 
         $payload = [
             'classGroups' => $groups->map(fn (ClassGroup $g) => [
-                'id' => $g->id, 'name' => $g->name, 'course' => $g->course?->subject?->name_en,
+                'id' => $g->id, 'name' => $g->name, 'course' => $g->course?->subject?->displayName(),
                 'section' => $g->section?->name,
             ])->values(),
             'periods' => $periods->map(fn (GradingPeriod $p) => ['id' => $p->id, 'name' => $p->name])->values(),

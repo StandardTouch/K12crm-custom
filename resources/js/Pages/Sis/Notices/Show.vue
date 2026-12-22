@@ -52,7 +52,7 @@ const tone = { sent: 'ok', portal: 'info', failed: 'bad', skipped_opt_out: 'quie
                             <td class="td">{{ d.student ?? '—' }}</td>
                             <td class="td">{{ $t('sis_notices.channel_types.' + d.channel) }}</td>
                             <td class="td">
-                                <StatusChip :tone="tone[d.status] ?? 'info'" :label="$t('sis_notices.delivery_status.' + d.status)" :title="d.error || ''" />
+                                <StatusChip :tone="tone[d.status] ?? 'info'" :label="$t('sis_notices.delivery_status.' + d.status)" :title="d.error ? ($te('ui.notice_errors.' + d.error) ? $t('ui.notice_errors.' + d.error) : d.error) : ''" />
                             </td>
                             <td class="td">{{ d.readAt ?? '—' }}</td>
                             <td class="td"><span dir="ltr">{{ d.at }}</span></td>

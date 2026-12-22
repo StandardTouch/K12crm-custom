@@ -54,7 +54,7 @@ class ParentController extends Controller
             ->push($family->primary_email, $family->primary_phone)->filter()->unique()->values();
 
         return Inertia::render('Parent/Dashboard', [
-            'applicationsForBooking' => $apps->map(fn ($a) => ['id' => $a->id, 'label' => $a->ref_no.' · '.$a->stage])->values(),
+            'applicationsForBooking' => $apps->map(fn ($a) => ['id' => $a->id, 'label' => $a->ref_no.' · '.(\App\Services\AdmissionStages::labels()[$a->stage] ?? $a->stage)])->values(),
             'thread' => Message::where('subject_type', (new Application)->getMorphClass())->whereIn('subject_id', $apps->pluck('id'))
                 ->whereIn('channel', ['email', 'whatsapp', 'sms'])
                 ->where(fn ($q) => $q->where('direction', 'in')->orWhereIn('to_address', $familyAddresses))
@@ -71,10 +71,10 @@ class ParentController extends Controller
                 'sisUrl' => \App\Services\Sis\Sis::enabled() && filled($s->student_no) ? '/parent/sis/children/'.$s->id : null,
                 'canApply' => $s->applications->isEmpty(),
                 'applications' => $s->applications->map(fn ($a) => [
-                    'id' => $a->id, 'ref' => $a->ref_no, 'stage' => $a->stage, 'grade' => $a->grade->name, 'campus' => $a->campus->name,
+                    'id' => $a->id, 'ref' => $a->ref_no, 'stage' => $a->stage, 'stageLabel' => \App\Services\AdmissionStages::labels()[$a->stage] ?? $a->stage, 'grade' => $a->grade->name, 'campus' => $a->campus->name,
                     'checklist' => $this->checklist($a),
                     'documents' => $a->documents->reject(fn ($d) => $d->documentType?->is_confidential)->map(fn ($d) => ['id' => $d->id, 'type' => $d->documentType->name, 'status' => $d->status, 'reason' => $d->reason, 'requires_expiry' => (bool) $d->documentType->requires_expiry, 'expires_at' => $d->expires_at?->toDateString()]),
-                    'offers' => $a->offers->map(fn ($o) => ['id' => $o->id, 'status' => $o->status, 'expires_label' => $o->expires_on?->format('d M Y'), 'days_left' => $o->expires_on ? (int) today()->diffInDays($o->expires_on, false) : null, 'body' => $o->body_en, 'conditions' => $o->conditions->map(fn ($c) => $c->text_en.($c->due_on ? ' (by '.$c->due_on->format('d M Y').')' : ''))->values()]),
+                    'offers' => $a->offers->map(fn ($o) => ['id' => $o->id, 'status' => $o->status, 'expires_label' => $o->expires_on?->format('d M Y'), 'days_left' => $o->expires_on ? (int) today()->diffInDays($o->expires_on, false) : null, 'body' => app()->getLocale() === 'ar' && filled($o->body_ar) ? $o->body_ar : $o->body_en, 'conditions' => $o->conditions->map(fn ($c) => $this->conditionText($c))->values()]),
                     'invoices' => $a->invoices->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status, 'dueNow' => Money::format(Finance::balanceDue($i), $i->currency), 'payable' => $online && $i->isOpen() && Finance::balanceDue($i) > 0, 'receipts' => $i->payments()->whereIn('status', Payment::REFUNDABLE)->get()->map(fn ($p) => ['id' => $p->id, 'amount' => Tenant::school()->formatMoney($p->amount_minor), 'paid_at' => $p->paid_at?->format('d M Y')])->values()]),
                     'nextStep' => $this->nextStep($a),
                     'correction' => $this->correction($a),
@@ -282,7 +282,7 @@ class ParentController extends Controller
             }
         });
 
-        return redirect('/parent')->with('success', $data['decision'] === 'accept' ? 'Offer accepted. Please pay the registration fee.' : 'Offer declined.');
+        return redirect('/parent')->with('success', $data['decision'] === 'accept' ? __('ui.parent.offer_accepted_please_pay_the') : __('ui.parent.offer_declined'));
     }
 
     public function checkout(Invoice $invoice)
@@ -491,15 +491,23 @@ class ParentController extends Controller
         return $req->map(fn ($d) => ['item' => $d->documentType->name, 'done' => $d->status === 'Verified'])->values()->all();
     }
 
+    /** A condition in the parent's language, with its due date. */
+    private function conditionText($c): string
+    {
+        $text = app()->getLocale() === 'ar' && filled($c->text_ar) ? $c->text_ar : $c->text_en;
+
+        return $c->due_on ? __('ui.parent.by', ['text' => $text, 'date' => $c->due_on->locale(app()->getLocale())->translatedFormat('d M Y')]) : $text;
+    }
+
     private function nextStep(Application $a): string
     {
         return match ($a->stage) {
-            'Application Started' => 'Finish and submit your application',
-            'Documents Pending' => 'Upload the documents we asked for',
-            'Offer Sent' => 'Review and accept your offer',
-            'Payment Pending' => 'Pay the registration fee',
-            'Enrolled' => 'Welcome. You are enrolled.',
-            default => 'Nothing needed from you right now',
+            'Application Started' => 'finish_application',
+            'Documents Pending' => 'upload_documents',
+            'Offer Sent' => 'review_offer',
+            'Payment Pending' => 'pay_registration',
+            'Enrolled' => 'enrolled',
+            default => 'nothing',
         };
     }
 

@@ -20,7 +20,10 @@ abstract class AuthorityLayout
 
     abstract public function key(): string;
 
-    abstract public function label(): string;
+    public function label(): string
+    {
+        return __('ui.authority.'.$this->key());
+    }
 
     /** Field keys that must be filled before the student can be reported. */
     abstract public function requiredFields(): array;

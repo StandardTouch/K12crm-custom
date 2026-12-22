@@ -142,3 +142,9 @@ A suspended school (schools.suspended_at, suspended_reason) keeps all its data. 
 
 - `sis_handoffs.error_code` (string 30, nullable): short code of the last failure (`no_year`, `rule`, `unexpected`). The handoff queue links `no_year` to Setup, Academic years. Migration `2026_12_24_100000_add_error_code_to_sis_handoffs`.
 - New permission `sis_grades.unlock` (School administrator, Principal), granted to existing SIS schools by migration `2026_12_24_100100_grant_sis_grades_unlock`.
+
+## Bilingual fields (no migration)
+
+- application_forms.schema may hold step.title_ar, field.label_ar and field.options_ar (same order as options).
+- rubrics.criteria may hold label_ar.
+- sis_notice_deliveries.error now holds a code (provider_refused, send_failed, not_configured).

@@ -38,12 +38,12 @@ class ApplicationExport
                     continue;
                 }
                 $rows[] = [
-                    'label' => $field['label'] ?? $key,
+                    'label' => \App\Support\FormText::label($field) ?: $key,
                     'value' => self::value($application, $key, $answers[$key], isset($sensitive[$key]), $canSee, $ip),
                 ];
             }
             if ($rows) {
-                $steps[] = ['title' => $step['title'] ?? $step['label'] ?? '', 'rows' => $rows];
+                $steps[] = ['title' => \App\Support\FormText::stepTitle($step) ?: ($step['label'] ?? ''), 'rows' => $rows];
             }
         }
         // Answers that no current form step lists still belong in the file.

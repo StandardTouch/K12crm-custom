@@ -10,11 +10,6 @@ class Khda extends AuthorityLayout
         return 'khda';
     }
 
-    public function label(): string
-    {
-        return 'KHDA (Dubai)';
-    }
-
     public function requiredFields(): array
     {
         return ['national_id', 'nationality', 'dob', 'grade', 'enrolment_date'];

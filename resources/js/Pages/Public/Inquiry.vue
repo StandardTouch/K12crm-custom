@@ -1,4 +1,5 @@
 <script setup>
+import LanguageSwitch from '../../Components/LanguageSwitch.vue';
 import { useForm, usePage } from '@inertiajs/vue3';
 import PhoneInput from '../../Components/PhoneInput.vue';
 import AiAssistant from '../../Components/AiAssistant.vue';
@@ -6,7 +7,7 @@ import { ref, computed } from 'vue';
 
 const props = defineProps({ slug: String, schoolName: String, campuses: Array, grades: Array, themeColors: Object, phoneCountries: Array, country: String });
 const page = usePage();
-const form = useForm({ parent_name: '', child_name: '', child_dob: '', phone: '', phone_country: props.country ?? 'AE', email: '', campus_id: '', grade_id: '', language: 'en', message: '', consent: false, website: '' });
+const form = useForm({ parent_name: '', child_name: '', child_dob: '', phone: '', phone_country: props.country ?? 'AE', email: '', campus_id: '', grade_id: '', language: usePage().props.locale === 'ar' ? 'ar' : 'en', message: '', consent: false, website: '' });
 const showAssistant = ref(false);
 const ok = computed(() => page.props.flash?.success);
 const err = computed(() => page.props.flash?.error);
@@ -27,7 +28,10 @@ function submit() {
         <header class="bg-white px-4 py-4 shadow-sm">
             <div class="mx-auto flex max-w-2xl items-center justify-between">
                 <div class="font-bold">{{ schoolName }}</div>
-                <button class="btn-accent" @click="showAssistant = true">{{ $t('publicForm.ask') }}</button>
+                <div class="flex gap-2">
+                    <LanguageSwitch />
+                    <button class="btn-accent" @click="showAssistant = true">{{ $t('publicForm.ask') }}</button>
+                </div>
             </div>
         </header>
         <main class="mx-auto max-w-2xl space-y-4 p-4">
@@ -53,6 +57,10 @@ function submit() {
                     <div>
                         <label class="label" for="pcp">{{ $t('publicForm.campus') }}</label>
                         <select id="pcp" v-model="form.campus_id" class="input"><option value="">{{ $t('publicForm.any') }}</option><option v-for="c in campuses" :key="c.id" :value="c.id">{{ c.name }}</option></select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="label" for="plg">{{ $t('ui.public_inquiry.preferred_language_for_messages') }}</label>
+                        <select id="plg" v-model="form.language" class="input"><option value="en">{{ $t('ui.public_inquiry.english') }}</option><option value="ar">{{ $t('ui.public_inquiry.arabic') }}</option></select>
                     </div>
                     <div class="md:col-span-2"><label class="label" for="pms">{{ $t('publicForm.message') }}</label><textarea id="pms" v-model="form.message" class="input" rows="3" /></div>
                     <label class="md:col-span-2 flex items-start gap-2 text-xs text-muted">

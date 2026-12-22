@@ -17,6 +17,6 @@ class ParentCorrectionController extends Controller
         $data = $request->validate(['answers' => 'array', 'answers.*' => 'nullable|string|max:2000']);
         CorrectionRequests::resubmit($correction, $data['answers'] ?? []);
 
-        return redirect('/parent')->with('success', 'Thank you. Your corrections have been sent.');
+        return redirect('/parent')->with('success', __('ui.corrections.thank_you_your_corrections_have'));
     }
 }

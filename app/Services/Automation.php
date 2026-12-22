@@ -152,10 +152,10 @@ class Automation
     public static function describe(array $condition): string
     {
         $op = match ($condition['op'] ?? 'equals') {
-            'not_equals' => 'is not',
-            'is_empty' => 'is empty',
-            'is_not_empty' => 'is set',
-            default => 'is',
+            'not_equals' => __('ui.dry_run.is_not'),
+            'is_empty' => __('ui.dry_run.is_empty'),
+            'is_not_empty' => __('ui.dry_run.is_set'),
+            default => __('ui.dry_run.is'),
         };
         $value = in_array($condition['op'] ?? '', ['is_empty', 'is_not_empty'], true) ? '' : ' '.($condition['value'] ?? '');
 
@@ -174,12 +174,12 @@ class Automation
 
         $lines = array_map(function (array $step) use ($subject) {
             return match ($step['type'] ?? '') {
-                'assign' => 'Assign to an officer (if not already assigned)',
-                'create_task' => 'Create task: '.($step['title'] ?? 'Follow up').', due in '.(int) ($step['due_hours'] ?? 24).' hour(s)',
-                'send_email', 'send_whatsapp', 'send_sms' => 'Send '.(self::channelFor($step['type'])).' with subject "'.self::merge($step['subject_en'] ?? $step['subject'] ?? 'Update', $subject).'": '.self::body($step, $subject),
-                'wait' => 'Wait '.max(1, min(24 * 90, (int) ($step['hours'] ?? 24))).' hour(s), then continue',
-                'notify_manager' => 'Notify the managers: '.self::merge($step['body_en'] ?? $step['body'] ?? '', $subject),
-                default => 'Unknown step: '.($step['type'] ?? '?'),
+                'assign' => __('ui.dry_run.assign_to_an_officer_if'),
+                'create_task' => __('ui.dry_run.create_task_due_in_hour', ['title' => $step['title'] ?? __('ui.dry_run.follow_up'), 'hours' => (int) ($step['due_hours'] ?? 24)]),
+                'send_email', 'send_whatsapp', 'send_sms' => __('ui.dry_run.send_with_subject', ['channel' => self::channelFor($step['type']), 'subject' => self::merge($step['subject_en'] ?? $step['subject'] ?? 'Update', $subject), 'body' => self::body($step, $subject)]),
+                'wait' => __('ui.dry_run.wait_hour_s_then_continue', ['hours' => max(1, min(24 * 90, (int) ($step['hours'] ?? 24)))]),
+                'notify_manager' => __('ui.dry_run.notify_the_managers', ['body' => self::merge($step['body_en'] ?? $step['body'] ?? '', $subject)]),
+                default => __('ui.dry_run.unknown_step', ['type' => $step['type'] ?? '?']),
             };
         }, $steps);
 

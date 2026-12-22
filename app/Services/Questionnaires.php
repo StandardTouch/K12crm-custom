@@ -34,12 +34,12 @@ class Questionnaires
             $options = array_values(array_filter(array_map(fn ($o) => trim((string) $o), (array) ($q['options'] ?? []))));
             $type = in_array($q['type'] ?? '', self::TYPES, true) ? $q['type'] : 'text';
             if ($type === 'choice' && count($options) < 2) {
-                throw ValidationException::withMessages(['questions' => "The choice question \"{$label}\" needs at least two options."]);
+                throw ValidationException::withMessages(['questions' => __('ui.questionnaire.the_choice_question_needs_at', ['label' => $label])]);
             }
             $out[] = ['key' => $key, 'label' => $label, 'type' => $type, 'required' => (bool) ($q['required'] ?? false), 'options' => $type === 'choice' ? $options : []];
         }
         if (! $out) {
-            throw ValidationException::withMessages(['questions' => 'Add at least one question.']);
+            throw ValidationException::withMessages(['questions' => __('ui.questionnaire.add_at_least_one_question')]);
         }
 
         return $out;
@@ -85,7 +85,7 @@ class Questionnaires
     public static function record(Questionnaire $questionnaire, Application $application, array $answers, ?int $userId): QuestionnaireResponse
     {
         if ($questionnaire->status !== 'Published') {
-            throw ValidationException::withMessages(['questionnaire' => 'Publish the questionnaire before recording answers.']);
+            throw ValidationException::withMessages(['questionnaire' => __('ui.questionnaire.publish_the_questionnaire_before_recording')]);
         }
         $clean = self::checkAnswers($questionnaire, $answers);
 

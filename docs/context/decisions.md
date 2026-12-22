@@ -226,3 +226,10 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - A section placement must match the enrolment's grade, campus and year. Placing over capacity needs a reason.
 - Year-end rollover runs in queued chunks of 25 and can be stopped and resumed.
 - A grading period can be unlocked by the School administrator and Principal, with a reason.
+
+## 2026-12-22: bilingual polish
+
+- Stored values (stages, statuses, payment methods, invoice line text, form option values) stay in English and are translated only when shown.
+- On public pages the visitor's language choice beats the school default.
+- Activity log lines stay in English (staff audit trail).
+- label_ar, options_ar and title_ar are display only.

@@ -30,6 +30,6 @@ class DocumentExpiryController extends Controller
         $data = $request->validate(['expires_at' => 'nullable|date|after:today']);
         $document->update(['expires_at' => $data['expires_at'] ?? null]);
 
-        return $this->ok('Expiry date saved.');
+        return $this->ok(__('ui.documents.expiry_date_saved'));
     }
 }

@@ -76,7 +76,7 @@ class SavedReplies
             ->when($scope === 'personal', fn (Builder $q) => $q->where('owner_id', $userId))
             ->exists();
         if ($taken) {
-            throw ValidationException::withMessages(['shortcut' => 'That shortcut is already used.']);
+            throw ValidationException::withMessages(['shortcut' => __('ui.replies.that_shortcut_is_already_used')]);
         }
     }
 }

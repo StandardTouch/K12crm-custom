@@ -1,4 +1,5 @@
 <script setup>
+import LanguageSwitch from '../../Components/LanguageSwitch.vue';
 import { computed, onMounted, onBeforeUnmount, reactive, ref } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
@@ -206,7 +207,8 @@ onBeforeUnmount(() => {
                     <div class="font-bold">{{ schoolName }}</div>
                     <div class="text-xs text-muted">{{ eventName }}<span v-if="eventDate"> · {{ eventDate }}</span></div>
                 </div>
-                <div class="text-end text-xs">
+                <div class="flex items-center gap-2 text-end text-xs">
+                    <LanguageSwitch />
                     <span v-if="pending" class="badge">{{ $t('kiosk.unsent', { count: pending }) }}</span>
                 </div>
             </div>

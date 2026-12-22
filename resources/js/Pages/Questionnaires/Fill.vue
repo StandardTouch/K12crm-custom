@@ -16,7 +16,7 @@ function save() {
             <div>
                 <div class="text-xs text-muted">{{ application.ref }} · {{ application.student }}</div>
                 <h1 class="text-2xl font-bold">{{ questionnaire.name }}</h1>
-                <p v-if="questionnaire.status !== 'Published'" class="text-sm text-brand-danger">This questionnaire is not published yet, so answers cannot be saved.</p>
+                <p v-if="questionnaire.status !== 'Published'" class="text-sm text-brand-danger">{{ $t('ui.qfill.this_questionnaire_is_not_published') }}</p>
             </div>
             <form class="card space-y-3" @submit.prevent="save">
                 <div v-for="q in questionnaire.questions" :key="q.key" class="space-y-1">
@@ -25,7 +25,7 @@ function save() {
                     <input v-else-if="q.type === 'number'" :id="q.key" v-model="form.answers[q.key]" type="number" class="input" />
                     <select v-else-if="q.type === 'yes_no' || q.type === 'choice'" :id="q.key" v-model="form.answers[q.key]" class="input">
                         <option value="">—</option>
-                        <option v-for="o in (q.type === 'yes_no' ? ['yes', 'no'] : q.options)" :key="o" :value="o">{{ o }}</option>
+                        <option v-for="o in (q.type === 'yes_no' ? ['yes', 'no'] : q.options)" :key="o" :value="o">{{ q.type === 'yes_no' ? $t(o === 'yes' ? 'ui.qfill.yes' : 'ui.qfill.no') : o }}</option>
                     </select>
                     <select v-else-if="q.type === 'scale'" :id="q.key" v-model="form.answers[q.key]" class="input">
                         <option value="">—</option>
@@ -34,7 +34,7 @@ function save() {
                     <input v-else :id="q.key" v-model="form.answers[q.key]" class="input" />
                     <div v-if="form.errors[q.key]" class="err">{{ form.errors[q.key] }}</div>
                 </div>
-                <button class="btn-primary" :disabled="form.processing || questionnaire.status !== 'Published'">Save answers</button>
+                <button class="btn-primary" :disabled="form.processing || questionnaire.status !== 'Published'">{{ $t('ui.qfill.save_answers') }}</button>
             </form>
         </div>
     </AppLayout>

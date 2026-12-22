@@ -2,9 +2,11 @@
 import AppLayout from '../../Components/AppLayout.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { useLocalized } from '../../labels';
+const { text } = useLocalized();
 
 defineProps({ rubrics: Array, grades: Array, canEdit: Boolean });
-const blank = () => ({ label: '', max: 10, weight: 1 });
+const blank = () => ({ label: '', label_ar: '', max: 10, weight: 1 });
 const editing = ref(null);
 const form = useForm({ name: '', grade_id: '', pass_percent: 60, criteria: [blank()] });
 
@@ -22,7 +24,7 @@ function edit(r) {
     form.name = r.name;
     form.grade_id = r.grade_id ?? '';
     form.pass_percent = r.pass;
-    form.criteria = r.criteria.map((c) => ({ label: c.label, max: c.max, weight: c.weight }));
+    form.criteria = r.criteria.map((c) => ({ label: c.label, label_ar: c.label_ar ?? '', max: c.max, weight: c.weight }));
 }
 function save() {
     form.post(editing.value ? `/rubrics/${editing.value}` : '/rubrics', { preserveScroll: true, onSuccess: reset });
@@ -44,7 +46,7 @@ const toggle = (r) => router.post(`/rubrics/${r.id}/toggle`, {}, { preserveScrol
                     <tr v-for="r in rubrics" :key="r.id" class="border-t border-line">
                         <td class="td font-semibold">{{ r.name }} <span v-if="!r.is_active" class="badge bg-canvas">{{ $t('admissions.rubrics.inactive') }}</span></td>
                         <td class="td text-sm">{{ r.grade ?? $t('admissions.rubrics.allGrades') }}</td>
-                        <td class="td text-sm">{{ r.criteria.map((c) => `${c.label} (${c.max} × ${c.weight})`).join(' · ') }}</td>
+                        <td class="td text-sm">{{ r.criteria.map((c) => `${text(c, 'label')} (${c.max} × ${c.weight})`).join(' · ') }}</td>
                         <td class="td">{{ r.pass }}%</td>
                         <td class="td">
                             <div v-if="canEdit" class="flex gap-3 text-xs">
@@ -68,7 +70,10 @@ const toggle = (r) => router.post(`/rubrics/${r.id}/toggle`, {}, { preserveScrol
                 <span class="col-span-3">{{ $t('admissions.rubrics.criterion') }}</span><span>{{ $t('admissions.rubrics.max') }}</span><span>{{ $t('admissions.rubrics.weight') }}</span>
             </div>
             <div v-for="(c, i) in form.criteria" :key="i" class="grid grid-cols-6 gap-2">
-                <input v-model="c.label" class="input col-span-3" maxlength="60" :aria-label="$t('admissions.rubrics.criterion')" required />
+                <div class="col-span-3 space-y-1">
+                    <input v-model="c.label" class="input" maxlength="60" :aria-label="$t('admissions.rubrics.criterion')" required />
+                    <input v-model="c.label_ar" class="input" dir="rtl" maxlength="60" :placeholder="$t('forms.labelAr')" :aria-label="$t('forms.labelAr')" />
+                </div>
                 <input v-model="c.max" type="number" min="0.1" max="100" step="any" class="input" :aria-label="$t('admissions.rubrics.max')" required />
                 <input v-model="c.weight" type="number" min="0.1" max="10" step="any" class="input" :aria-label="$t('admissions.rubrics.weight')" required />
                 <button type="button" class="text-xs font-semibold text-brand-danger" :disabled="form.criteria.length === 1" @click="form.criteria.splice(i, 1)">{{ $t('admissions.rubrics.remove') }}</button>

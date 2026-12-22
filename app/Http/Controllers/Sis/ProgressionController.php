@@ -37,9 +37,9 @@ class ProgressionController extends Controller
             ->orderBy('first_name')->limit(200)->get(['id', 'first_name', 'last_name', 'student_no']);
         $student = $students->firstWhere('id', (int) $request->query('student'));
 
-        $windows = $year ? SubjectWindow::with('options.course.subject:id,name_en')->where('academic_year_id', $year->id)->orderBy('opens_on')->get() : collect();
-        $subjects = Course::with('subject:id,name_en')->orderBy('id')->get()->map(fn (Course $c) => [
-            'id' => $c->id, 'name' => $c->subject?->name_en ?? ('#'.$c->id), 'credits' => $c->credits,
+        $windows = $year ? SubjectWindow::with('options.course.subject:id,name_en,name_ar')->where('academic_year_id', $year->id)->orderBy('opens_on')->get() : collect();
+        $subjects = Course::with('subject:id,name_en,name_ar')->orderBy('id')->get()->map(fn (Course $c) => [
+            'id' => $c->id, 'name' => $c->subject?->displayName() ?? ('#'.$c->id), 'credits' => $c->credits,
         ])->values();
 
         return Inertia::render('Sis/Progression/Index', [
@@ -50,32 +50,32 @@ class ProgressionController extends Controller
                 'opensOn' => $w->opens_on->toDateString(), 'closesOn' => $w->closes_on->toDateString(),
                 'open' => $w->opens_on->lte(now()) && $w->closes_on->gte(now()),
                 'options' => $w->options->map(fn (SubjectWindowOption $o) => [
-                    'courseId' => $o->course_id, 'name' => $o->course?->subject?->name_en, 'capacity' => $o->capacity,
+                    'courseId' => $o->course_id, 'name' => $o->course?->subject?->displayName(), 'capacity' => $o->capacity,
                     'chosen' => SubjectChoice::where('window_id', $w->id)->where('course_id', $o->course_id)->where('status', 'chosen')->count(),
                 ])->values(),
             ])->values(),
             'subjects' => $subjects,
             'curricula' => \App\Models\Curriculum::orderBy('name_en')->get(['id', 'name_en'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->name_en])->values(),
-            'requirements' => GraduationRequirement::with('subject:id,name_en')->orderBy('area')->get()->map(fn ($r) => [
-                'id' => $r->id, 'area' => $r->area, 'subject' => $r->subject?->name_en, 'credits' => (float) $r->credits_required,
+            'requirements' => GraduationRequirement::with('subject:id,name_en,name_ar')->orderBy('area')->get()->map(fn ($r) => [
+                'id' => $r->id, 'area' => $r->area, 'subject' => $r->subject?->displayName(), 'credits' => (float) $r->credits_required,
                 'curriculumId' => $r->curriculum_id,
             ])->values(),
             'years' => $year ? [['id' => $year->id, 'name' => $year->name]] : [],
             'progress' => $student ? [
                 'eligibility' => Progression::eligibility($student),
                 'history' => Progression::history($student),
-                'interventions' => Intervention::with('owner:id,name', 'subject:id,name_en')->where('student_id', $student->id)->orderByDesc('starts_on')->get()
+                'interventions' => Intervention::with('owner:id,name', 'subject:id,name_en,name_ar')->where('student_id', $student->id)->orderByDesc('starts_on')->get()
                     ->map(fn (Intervention $i) => [
                         'id' => $i->id, 'title' => $i->title, 'plan' => $i->plan, 'status' => $i->status, 'outcome' => $i->outcome,
-                        'owner' => $i->owner?->name, 'subject' => $i->subject?->name_en,
+                        'owner' => $i->owner?->name, 'subject' => $i->subject?->displayName(),
                         'startsOn' => $i->starts_on?->toDateString(), 'endsOn' => $i->ends_on?->toDateString(),
                     ])->values(),
-                'choices' => SubjectChoice::with('course.subject:id,name_en', 'window:id,name')->where('student_id', $student->id)->get()
-                    ->map(fn (SubjectChoice $c) => ['id' => $c->id, 'window' => $c->window?->name, 'subject' => $c->course?->subject?->name_en, 'status' => $c->status])->values(),
+                'choices' => SubjectChoice::with('course.subject:id,name_en,name_ar', 'window:id,name')->where('student_id', $student->id)->get()
+                    ->map(fn (SubjectChoice $c) => ['id' => $c->id, 'window' => $c->window?->name, 'subject' => $c->course?->subject?->displayName(), 'status' => $c->status])->values(),
             ] : null,
-            'prerequisites' => CoursePrerequisite::with('course.subject:id,name_en', 'requires.subject:id,name_en')->orderBy('id')->get()
+            'prerequisites' => CoursePrerequisite::with('course.subject:id,name_en,name_ar', 'requires.subject:id,name_en,name_ar')->orderBy('id')->get()
                 ->map(fn (CoursePrerequisite $p) => [
-                    'id' => $p->id, 'course' => $p->course?->subject?->name_en, 'requires' => $p->requires?->subject?->name_en,
+                    'id' => $p->id, 'course' => $p->course?->subject?->displayName(), 'requires' => $p->requires?->subject?->displayName(),
                     'minPercent' => (float) $p->min_percent,
                 ])->values(),
             'periods' => $year ? GradingPeriod::whereHas('term', fn ($q) => $q->where('academic_year_id', $year->id))->orderBy('starts_on')->get(['id', 'name'])

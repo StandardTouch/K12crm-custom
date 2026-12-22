@@ -56,7 +56,7 @@ class CampaignController extends Controller
             'spend_minor' => Money::toMinor((string) ($data['spend'] ?? '0'), Tenant::school()->currency),
         ]);
 
-        return $this->ok('Campaign saved.');
+        return $this->ok(__('ui.campaign.campaign_saved'));
     }
 
     /** Counts who would get the message. Sends nothing. */

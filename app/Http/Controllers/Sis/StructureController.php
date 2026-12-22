@@ -212,8 +212,8 @@ class StructureController extends Controller
 
     private function courses()
     {
-        return Course::with(['subject:id,code,name_en', 'grade:id,name'])->orderBy('grade_id')->get()->map(fn (Course $c) => [
-            'id' => $c->id, 'subject_id' => $c->subject_id, 'subject' => $c->subject?->name_en, 'grade_id' => $c->grade_id,
+        return Course::with(['subject:id,code,name_en,name_ar', 'grade:id,name'])->orderBy('grade_id')->get()->map(fn (Course $c) => [
+            'id' => $c->id, 'subject_id' => $c->subject_id, 'subject' => $c->subject?->displayName(), 'grade_id' => $c->grade_id,
             'grade' => $c->grade?->name, 'curriculum_id' => $c->curriculum_id, 'credits' => $c->credits,
             'is_mandatory' => $c->is_mandatory, 'is_elective' => $c->is_elective,
         ])->values();
@@ -222,18 +222,18 @@ class StructureController extends Controller
     /** Class groups of the year, and the selected group with its members, candidates and assignments. */
     private function groupsPayload(Request $request, ?\App\Models\Sis\AcademicYear $year): array
     {
-        $groups = ClassGroup::with(['course.subject:id,name_en', 'section:id,name', 'campus:id,name'])
+        $groups = ClassGroup::with(['course.subject:id,name_en,name_ar', 'section:id,name', 'campus:id,name'])
             ->withCount(['members as members_count' => fn ($q) => $q->onDate(Carbon::today()->toDateString())])
             ->when($year, fn ($q) => $q->where('academic_year_id', $year->id))
             ->orderBy('name')->get()->map(fn (ClassGroup $g) => [
-                'id' => $g->id, 'name' => $g->name, 'code' => $g->code, 'subject' => $g->course?->subject?->name_en,
+                'id' => $g->id, 'name' => $g->name, 'code' => $g->code, 'subject' => $g->course?->subject?->displayName(),
                 'section' => $g->section?->name, 'campus' => $g->campus?->name, 'campus_id' => $g->campus_id,
                 'members' => $g->members_count, 'course_id' => $g->course_id,
             ])->values();
 
         $detail = null;
         if ($request->query('group')) {
-            $group = ClassGroup::with('course.subject:id,name_en')->find($request->query('group'));
+            $group = ClassGroup::with('course.subject:id,name_en,name_ar')->find($request->query('group'));
             if ($group) {
                 $detail = $this->groupDetail($group, (string) $request->query('q', ''));
             }
@@ -274,7 +274,7 @@ class StructureController extends Controller
             ])->values();
 
         return [
-            'id' => $group->id, 'name' => $group->name, 'course' => $group->course?->subject?->name_en,
+            'id' => $group->id, 'name' => $group->name, 'course' => $group->course?->subject?->displayName(),
             'members' => $members, 'candidates' => $candidates, 'assignments' => $assignments,
             'query' => $q,
         ];

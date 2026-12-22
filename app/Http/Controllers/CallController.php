@@ -30,11 +30,11 @@ class CallController extends Controller
 
         $subject = self::SUBJECTS[$data['subject_type']]::findOrFail($data['subject_id']);
         $number = ($data['number'] ?? null) ?: $this->phoneFor($subject);
-        abort_unless($number, 422, 'There is no phone number for this record.');
+        abort_unless($number, 422, __('ui.calls.there_is_no_phone_number'));
 
         $call = Dialer::dial($request->user(), $number, $subject);
 
-        return back()->with('success', 'Calling '.$call->from_number.'. The phone rings first at your extension.');
+        return back()->with('success', __('ui.calls.calling_the_phone_rings_first', ['number' => $call->from_number]));
     }
 
     /** Streams a recording through the app, so the provider's link is never shown. Each play is logged. */
@@ -44,7 +44,7 @@ class CallController extends Controller
         abort_unless($call->recording_path && str_starts_with($call->recording_path, 'https://'), 404);
 
         $response = Http::timeout(30)->get($call->recording_path);
-        abort_unless($response->successful(), 502, 'The recording is not available right now.');
+        abort_unless($response->successful(), 502, __('ui.calls.the_recording_is_not_available'));
 
         Activities::log($call, 'recording', 'Recording played by '.$request->user()->name, $request->user()->id);
 

@@ -14,7 +14,7 @@
     <table>
         <tr><th>Description</th><th class="num">Amount ({{ $currency }})</th></tr>
         @foreach($note->lines as $line)
-            <tr><td>{{ \App\Services\Pdf::shape($line->description) }}</td><td class="num">{{ $money($line->amount_minor) }}</td></tr>
+            <tr><td>{{ \App\Services\Pdf::shape(\App\Support\LineText::show($line->description)) }}</td><td class="num">{{ $money($line->amount_minor) }}</td></tr>
         @endforeach
         <tr><th>Subtotal</th><td class="num">{{ $money($note->subtotal_minor) }}</td></tr>
         <tr><th>VAT ({{ $vatRate }}%)</th><td class="num">{{ $money($note->vat_minor) }}</td></tr>

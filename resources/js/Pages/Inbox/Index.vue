@@ -135,25 +135,25 @@ function tick(m) {
                 <button v-if="aiReplies.canToggle" class="btn" @click="toggleAiReplies">{{ aiReplies.enabled ? $t('replies.aiOff') : $t('replies.aiOn') }}</button>
 
                 <div class="border-t border-line pt-2 text-sm">
-                    <div class="font-semibold">Autopilot approval</div>
-                    <p class="text-xs text-muted">AI only answers the contacts an approval covers. Nothing is answered without one.</p>
+                    <div class="font-semibold">{{ $t('ui.inbox_screen.autopilot_approval') }}</div>
+                    <p class="text-xs text-muted">{{ $t('ui.inbox_screen.ai_only_answers_the_contacts') }}</p>
                     <div v-for="a in aiReplies.approvals" :key="a.id" class="flex items-center justify-between gap-2 text-xs">
-                        <span>{{ a.label }} · approved {{ a.approved_at.slice(0, 10) }}</span>
-                        <button v-if="aiReplies.canToggle" class="btn-ghost text-xs" @click="revokeApproval(a)">Remove</button>
+                        <span>{{ a.label }} · {{ $t('ui.inbox_screen.approved', { date: a.approved_at.slice(0, 10) }) }}</span>
+                        <button v-if="aiReplies.canToggle" class="btn-ghost text-xs" @click="revokeApproval(a)">{{ $t('ui.inbox_screen.remove') }}</button>
                     </div>
-                    <div v-if="!aiReplies.approvals.length" class="text-xs text-muted">No approvals yet.</div>
+                    <div v-if="!aiReplies.approvals.length" class="text-xs text-muted">{{ $t('ui.inbox_screen.no_approvals_yet') }}</div>
                     <form v-if="aiReplies.canToggle" class="mt-2 space-y-2" @submit.prevent="approve">
                         <select v-model="approval.scope" class="input">
-                            <option value="all">Every conversation</option>
-                            <option value="after">Leads created since a date</option>
-                            <option value="source">Leads from chosen sources</option>
-                            <option value="lead">Individual leads (IDs)</option>
+                            <option value="all">{{ $t('ui.inbox_screen.every_conversation') }}</option>
+                            <option value="after">{{ $t('ui.inbox_screen.leads_created_since_a_date') }}</option>
+                            <option value="source">{{ $t('ui.inbox_screen.leads_from_chosen_sources') }}</option>
+                            <option value="lead">{{ $t('ui.inbox_screen.individual_leads_ids') }}</option>
                         </select>
                         <input v-if="approval.scope === 'after'" v-model="approval.after" type="date" class="input" required />
                         <input v-if="approval.scope === 'source'" v-model="approval.sources" class="input" placeholder="instagram, facebook, tiktok, snapchat, website, whatsapp" required />
                         <input v-if="approval.scope === 'lead'" v-model="approval.lead_ids" class="input" placeholder="12, 40, 77" required />
-                        <label class="flex items-center gap-2 text-xs"><input v-model="approval.new_contacts" type="checkbox" /> Also reply to brand new contacts</label>
-                        <button class="btn-primary w-full">Approve</button>
+                        <label class="flex items-center gap-2 text-xs"><input v-model="approval.new_contacts" type="checkbox" /> {{ $t('ui.inbox_screen.also_reply_to_brand_new') }}</label>
+                        <button class="btn-primary w-full">{{ $t('ui.inbox_screen.approve') }}</button>
                     </form>
                 </div>
             </div>
@@ -161,7 +161,7 @@ function tick(m) {
             <div class="card space-y-2">
                 <div class="font-semibold">{{ $t('inbox.calls') }}</div>
                 <div v-for="c in calls" :key="c.id" class="rounded-lg bg-canvas p-2 text-xs">
-                    <div class="font-semibold">{{ c.direction === 'out' ? 'Outbound' : 'Inbound' }} · {{ c.from }} · {{ c.outcome }}</div>
+                    <div class="font-semibold">{{ c.direction === 'out' ? $t('ui.inbox_screen.outbound') : $t('ui.inbox_screen.inbound') }} · {{ c.from }} · {{ c.outcome }}</div>
                     <div class="text-muted">{{ c.department }} · {{ c.language }} · {{ c.at }}</div>
                     <audio v-if="c.recording" controls preload="none" class="mt-1 w-full" :src="`/calls/${c.id}/recording`"></audio>
                 </div>

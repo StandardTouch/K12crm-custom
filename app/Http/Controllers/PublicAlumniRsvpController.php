@@ -51,10 +51,10 @@ class PublicAlumniRsvpController extends Controller
                 'registered_at' => $invite->registered_at ?? now(), 'declined_at' => null,
                 'guests' => $data['guests'] ?? 0,
             ]);
-            $message = 'Thank you. We look forward to seeing you.';
+            $message = __('ui.public.thank_you_we_look_forward');
         } else {
             $invite->update(['declined_at' => now(), 'registered_at' => null, 'guests' => 0]);
-            $message = 'Thank you for letting us know.';
+            $message = __('ui.public.thank_you_for_letting_us');
         }
 
         return redirect("/s/{$school}/alumni/rsvp/{$token}")->with('success', $message);

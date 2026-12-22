@@ -134,7 +134,7 @@ const windowOptions = computed(() => props.windows.find((w) => String(w.id) === 
                     <ul class="space-y-2 text-sm">
                         <li v-for="i in progress.interventions" :key="i.id" class="flex flex-wrap items-center gap-2">
                             <span class="font-semibold">{{ i.title }}</span>
-                            <span class="text-muted">{{ i.subject ?? '' }} · {{ i.owner ?? '' }} · {{ i.startsOn }}<template v-if="i.endsOn"> to {{ i.endsOn }}</template></span>
+                            <span class="text-muted">{{ i.subject ?? '' }} · {{ i.owner ?? '' }} · {{ i.startsOn }}<template v-if="i.endsOn"> {{ $t('ui.common.to') }} {{ i.endsOn }}</template></span>
                             <StatusChip :tone="i.status === 'done' ? 'ok' : i.status === 'cancelled' ? 'quiet' : 'info'" :label="$t('sis_progression.status.' + i.status)" />
                             <template v-if="can.interventions && i.status !== 'done' && i.status !== 'cancelled'">
                                 <button class="btn-secondary" type="button" @click="setStatus(i.id, 'active')">{{ $t('sis_progression.start') }}</button>

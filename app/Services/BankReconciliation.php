@@ -37,7 +37,7 @@ class BankReconciliation
 
         if ($dateCol === null || $amountCol === null) {
             fclose($handle);
-            abort(422, 'The file needs a date column and an amount column.');
+            abort(422, __('ui.reconciliation.the_file_needs_a_date'));
         }
 
         $stats = ['imported' => 0, 'duplicates' => 0, 'skipped' => 0, 'matched' => 0];

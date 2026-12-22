@@ -23,7 +23,7 @@ const steps = computed(() => schema.value.steps ?? []);
 const currentStep = computed(() => steps.value[activeStep.value]);
 
 function addStep() {
-    steps.value.push({ id: 'step_' + (steps.value.length + 1), title: tr('forms.newStep'), optional: true, fields: [] });
+    steps.value.push({ id: 'step_' + (steps.value.length + 1), title: tr('forms.newStep'), title_ar: '', optional: true, fields: [] });
     activeStep.value = steps.value.length - 1;
 }
 function removeStep(i) {
@@ -50,6 +50,9 @@ function moveField(i, dir) {
 function setOptions(field, text) {
     field.options = text.split(',').map((s) => s.trim()).filter(Boolean);
 }
+function setOptionsAr(field, text) {
+    field.options_ar = text.split(/[,،]/).map((s) => s.trim()).filter(Boolean);
+}
 function save() {
     router.put(`/forms/${props.form.id}`, { schema: schema.value }, {
         preserveScroll: true,
@@ -73,7 +76,7 @@ const conditionalFields = computed(() => currentStep.value?.fields.filter((f) =>
     <AppLayout>
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <div class="text-xs text-muted">{{ form.audience_label }} · v{{ form.version }} · <span class="capitalize">{{ form.status }}</span></div>
+                <div class="text-xs text-muted">{{ $t('forms.audiences.' + form.audience) }} · v{{ form.version }} · <span>{{ $t('forms.statuses.' + form.status) }}</span></div>
                 <h1 class="text-2xl font-bold">{{ form.name }}</h1>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -106,7 +109,7 @@ const conditionalFields = computed(() => currentStep.value?.fields.filter((f) =>
                 <div>
                     <div class="mb-2 text-xs font-semibold uppercase text-muted">{{ $t('forms.addField') }}</div>
                     <div class="grid grid-cols-2 gap-1">
-                        <button v-for="t in fieldTypes" :key="t" class="btn-ghost text-xs" :disabled="locked || !currentStep" @click="addField(t)">{{ t }}</button>
+                        <button v-for="t in fieldTypes" :key="t" class="btn-ghost text-xs" :disabled="locked || !currentStep" @click="addField(t)">{{ $t('forms.fieldTypes.' + t) }}</button>
                     </div>
                 </div>
                 <div class="text-xs text-muted">{{ $t('forms.conditionHint') }}</div>
@@ -122,11 +125,12 @@ const conditionalFields = computed(() => currentStep.value?.fields.filter((f) =>
                 <template v-if="currentStep">
                     <div class="flex gap-2">
                         <input v-model="currentStep.title" class="input font-semibold" :disabled="locked" />
+ <input v-model="currentStep.title_ar" dir="rtl" class="input" :placeholder="$t('forms.stepTitleAr')" :aria-label="$t('forms.stepTitleAr')" :disabled="locked" />
                         <label class="flex items-center gap-1 whitespace-nowrap text-xs"><input v-model="currentStep.optional" type="checkbox" :disabled="locked" /> {{ $t('forms.optional') }}</label>
                     </div>
                     <div v-for="(f, i) in currentStep.fields" :key="f.key" class="rounded-lg border p-3" :class="selectedField?.key === f.key ? 'border-brand-primary' : 'border-line'" @click="selectedField = f">
                         <div class="flex items-center justify-between gap-2">
-                            <div class="text-sm font-semibold">{{ f.label }} <span class="text-xs text-muted">· {{ f.type }}<span v-if="f.required"> · {{ $t('forms.required') }}</span><span v-if="f.sensitive"> · {{ $t('forms.private') }}</span></span></div>
+                            <div class="text-sm font-semibold">{{ f.label }} <span class="text-xs text-muted">· {{ $t('forms.fieldTypes.' + f.type) }}<span v-if="f.required"> · {{ $t('forms.required') }}</span><span v-if="f.sensitive"> · {{ $t('forms.private') }}</span></span></div>
                             <div v-if="!locked" class="flex gap-1 text-xs"><button @click.stop="moveField(i, -1)">↑</button><button @click.stop="moveField(i, 1)">↓</button><button class="text-brand-danger" @click.stop="removeField(i)">{{ $t('forms.remove') }}</button></div>
                         </div>
                         <div class="mt-2 text-sm text-muted">
@@ -146,6 +150,8 @@ const conditionalFields = computed(() => currentStep.value?.fields.filter((f) =>
                 <template v-if="selectedField">
                     <label class="label" for="flabel">{{ $t('forms.label') }}</label>
                     <input id="flabel" v-model="selectedField.label" class="input" :disabled="locked" />
+ <label class="label" for="flabelar">{{ $t('forms.labelAr') }}</label>
+ <input id="flabelar" v-model="selectedField.label_ar" dir="rtl" class="input" :disabled="locked" />
                     <label class="label" for="fkey">{{ $t('forms.key') }}</label>
                     <input id="fkey" v-model="selectedField.key" class="input font-mono text-xs" :disabled="locked" />
                     <label class="flex items-center gap-2 text-sm"><input v-model="selectedField.required" type="checkbox" :disabled="locked" /> {{ $t('forms.requiredCheck') }}</label>
@@ -153,6 +159,8 @@ const conditionalFields = computed(() => currentStep.value?.fields.filter((f) =>
                     <template v-if="['select', 'radio'].includes(selectedField.type)">
                         <label class="label" for="fopts">{{ $t('forms.optionsComma') }}</label>
                         <input id="fopts" :value="(selectedField.options ?? []).join(', ')" class="input" :disabled="locked" @input="setOptions(selectedField, $event.target.value)" />
+ <label class="label" for="foptsar">{{ $t('forms.optionsArComma') }}</label>
+ <input id="foptsar" :value="(selectedField.options_ar ?? []).join('، ')" dir="rtl" class="input" :disabled="locked" @change="setOptionsAr(selectedField, $event.target.value)" />
                     </template>
                     <label class="label" for="fcond">{{ $t('forms.showOnlyWhen') }}</label>
                     <div class="grid grid-cols-2 gap-1">

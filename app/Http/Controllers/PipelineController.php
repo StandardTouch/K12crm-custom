@@ -303,7 +303,7 @@ class PipelineController extends Controller
         // reason goes into the stage history and the activity log, so the override can be audited.
         $overridesFamily = $data['stage'] === 'Offer Accepted' && $application->stage === 'Offer Sent';
         if ($overridesFamily && mb_strlen(trim((string) ($data['reason'] ?? ''))) < 10) {
-            return back()->withErrors(['reason' => 'Give a reason of at least 10 characters. It is recorded with this override.']);
+            return back()->withErrors(['reason' => __('ui.pipeline.give_a_reason_of_at')]);
         }
 
         try {
@@ -326,7 +326,7 @@ class PipelineController extends Controller
             return back()->withErrors(['stage' => $e->getMessage()]);
         }
 
-        $done = $this->ok('Moved to '.$data['stage'].'.');
+        $done = $this->ok(__('ui.pipeline.moved_to', ['stage' => \App\Services\AdmissionStages::labels()[$data['stage']] ?? $data['stage']]));
         if ($withdraws && Sis::enabled() && Handoff::where('application_id', $application->id)->exists()) {
             $done->with('warning', __('admissions_flow.withdraw_sis_note'));
         }
@@ -345,7 +345,7 @@ class PipelineController extends Controller
         }
         Activities::log($application, 'system', 'Reassigned to '.(User::find($data['assignee_id'] ?? 0)?->name ?? 'nobody'));
 
-        return $this->ok('Assigned.');
+        return $this->ok(__('ui.pipeline.assigned'));
     }
 
     public function updateChecklist(Request $request, Application $application)
@@ -387,7 +387,7 @@ class PipelineController extends Controller
             );
             Activities::log($application, 'note', 'Review submitted: '.$data['recommendation'].' ('.$result['percent'].'% on '.$rubric->name.')');
 
-            return $this->ok('Review saved.');
+            return $this->ok(__('ui.pipeline.review_saved'));
         }
 
         $data = $request->validate([
@@ -404,7 +404,7 @@ class PipelineController extends Controller
         );
         Activities::log($application, 'note', 'Review submitted: '.$data['recommendation'].' ('.array_sum($scores).'/30)');
 
-        return $this->ok('Review saved.');
+        return $this->ok(__('ui.pipeline.review_saved'));
     }
 
     /** Printable offer letter (bilingual). Print to PDF from the browser. Needs permission to view applications. */
@@ -479,7 +479,7 @@ class PipelineController extends Controller
             return back()->withErrors(['decision' => $e->getMessage()]);
         }
 
-        return $this->ok('Decision recorded: '.$map[$data['decision']].'.');
+        return $this->ok(__('ui.pipeline.decision_recorded', ['decision' => \App\Services\AdmissionStages::labels()[$map[$data['decision']]] ?? $map[$data['decision']]]));
     }
 
     public function documentReview(Request $request, Document $document)
@@ -502,7 +502,7 @@ class PipelineController extends Controller
             Automation::fire('document.rejected', $document, ['event' => 'v'.$document->version]);
         }
 
-        return $this->ok('Document '.$data['status'].'.');
+        return $this->ok(__($data['status'] === 'Verified' ? 'ui.pipeline.document_verified' : 'ui.pipeline.document_rejected'));
     }
 
     public function offerCreate(Request $request, Application $application)

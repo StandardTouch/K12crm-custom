@@ -56,6 +56,7 @@ class PublicInquiryController extends Controller
             $data['phone'] = Phone::normalise($data['phone'], $phoneCountry);
         }
         unset($data['phone_country']);
+        $data['language'] = $data['language'] ?? app()->getLocale();
 
         $result = Inquiries::create($data, 'website');
 

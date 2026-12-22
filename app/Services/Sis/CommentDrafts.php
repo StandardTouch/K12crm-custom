@@ -52,14 +52,19 @@ class CommentDrafts
             }
         }
 
-        $drafts ??= self::fallback($facts);
+        $drafts ??= self::fallback($facts, $group?->course?->subject?->name_ar, $card->student?->gender);
 
         if ($group === null) {
             // The homeroom comment also gets one attendance sentence (AI when sis_attendance_summary is on).
             $attendance = ReportCards::attendance($card->student, $card->period);
             $sentence = self::attendanceSentence($card->student, $attendance);
-            if ($sentence !== null && $facts['attendance_percent'] !== null && ! str_contains($drafts['en'], 'Attendance')) {
-                $drafts['en'] = trim($drafts['en'].' '.$sentence);
+            if ($sentence !== null && $facts['attendance_percent'] !== null) {
+                if (! str_contains($drafts['en'], 'Attendance')) {
+                    $drafts['en'] = trim($drafts['en'].' '.$sentence['en']);
+                }
+                if (! str_contains($drafts['ar'], 'نسبة الحضور')) {
+                    $drafts['ar'] = trim($drafts['ar'].' '.$sentence['ar']);
+                }
             }
         }
 
@@ -91,41 +96,50 @@ class CommentDrafts
     }
 
     /** Canned sentences when the model is off or fails. Fills in only what is known. */
-    public static function fallback(array $facts): array
+    public static function fallback(array $facts, ?string $subjectAr = null, ?string $gender = null): array
     {
-        $name = $facts['first_name'] ?? '';
-        $subject = $facts['subject'];
-        $band = $facts['band'];
-        $attendance = $facts['attendance_percent'];
+        $g = is_string($gender) && str_starts_with(strtolower($gender), 'f') ? '_f' : '_m';
+        $say = function (string $locale, string $suffix, ?string $subject) use ($facts): string {
+            $name = $facts['first_name'] ?? '';
+            if (! $subject) {
+                return trim(__('sis_reports.fallback.general'.$suffix, ['name' => $name], $locale));
+            }
+            $band = $facts['band'] ? __('sis_reports.fallback.band'.$suffix, ['band' => $facts['band']], $locale) : '.';
 
-        $en = $subject
-            ? trim("{$name} is working on {$subject}".($band ? " and is currently at {$band}." : '.'))
-            : trim("{$name} has had a good term so far.");
+            return trim(__('sis_reports.fallback.subject'.$suffix, ['name' => $name, 'subject' => $subject], $locale).$band);
+        };
 
-        $ar = $subject
-            ? trim("{$name} يعمل على مادة {$subject}".($band ? " وهو حاليا في مستوى {$band}." : '.'))
-            : trim("{$name} حقق فصلا دراسيا جيدا حتى الآن.");
-
-        return ['en' => $en, 'ar' => $ar];
+        return [
+            'en' => $say('en', '', $facts['subject']),
+            'ar' => $say('ar', $g, $facts['subject'] ? ($subjectAr ?: $facts['subject']) : null),
+        ];
     }
 
     /**
-     * One sentence on attendance for the homeroom comment. Uses the AI only when sis_attendance_summary is on.
+     * One sentence on attendance for the homeroom comment. Uses the AI only when sis_attendance_summary is on,
+     * and then only for the English sentence.
+     *
+     * @return ?array{en: string, ar: string}
      */
-    public static function attendanceSentence(Student $student, array $attendance): ?string
+    public static function attendanceSentence(Student $student, array $attendance): ?array
     {
         if ($attendance['percent'] === null) {
             return null;
         }
+        $canned = fn (string $locale) => __('sis_reports.attendance_sentence', ['percent' => $attendance['percent']], $locale);
+        $out = ['en' => $canned('en'), 'ar' => $canned('ar')];
         if (! Ai::feature('sis_attendance_summary')) {
-            return 'Attendance: '.$attendance['percent'].'%.';
+            return $out;
         }
         $reply = Ai::complete(
             'Write one short, neutral sentence about attendance for a parent. Use only the number given.',
             json_encode(['attendance_percent' => $attendance['percent']]),
             60,
         );
+        if (is_string($reply) && trim($reply) !== '') {
+            $out['en'] = trim($reply);
+        }
 
-        return is_string($reply) && trim($reply) !== '' ? trim($reply) : 'Attendance: '.$attendance['percent'].'%.';
+        return $out;
     }
 }

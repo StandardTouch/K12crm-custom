@@ -6,8 +6,10 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import axios from 'axios';
 import { countryName } from '../../countryCodes';
+import { useLocalized } from '../../labels';
 
 const { t, te, locale } = useI18n();
+const { text } = useLocalized();
 const slug = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const tr = (group, v) => (v && te(`admissions.${group}.${slug(v)}`) ? t(`admissions.${group}.${slug(v)}`) : v);
 const stageName = (v) => { const custom = props.stageLabels?.[v]; return custom && custom !== v ? custom : tr('stages', v); };
@@ -54,7 +56,7 @@ function addCondition(o) {
     conditionForm.post(`/offers/${o.id}/conditions`, { preserveScroll: true, onSuccess: () => conditionForm.reset() });
 }
 function waiveCondition(c) {
-    const reason = window.prompt('Why is this condition waived? (at least 5 characters)');
+    const reason = window.prompt(t('ui.application.why_is_this_condition_waived'));
     if (reason && reason.length >= 5) router.post(`/offer-conditions/${c.id}/waive`, { reason }, { preserveScroll: true });
 }
 function sendReference() {
@@ -258,10 +260,10 @@ const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`,
                         <span class="text-xs text-muted">{{ form ? form.name + ' · v' + form.version : $t('admissions.show.noForm') }}</span>
                     </div>
                     <div v-for="step in form?.steps ?? []" :key="step.id" class="space-y-2">
-                        <div class="text-xs font-semibold uppercase tracking-wide text-muted">{{ step.title }}<span v-if="step.optional"> ({{ $t('common.optional') }})</span></div>
+                        <div class="text-xs font-semibold uppercase tracking-wide text-muted">{{ text(step, 'title') }}<span v-if="step.optional"> ({{ $t('common.optional') }})</span></div>
                         <dl class="grid gap-2 md:grid-cols-2">
                             <div v-for="f in step.fields" :key="f.key" class="rounded-lg bg-canvas p-2">
-                                <dt class="text-xs text-muted">{{ f.label }}<span v-if="f.sensitive"> · {{ $t('admissions.show.private') }}</span></dt>
+                                <dt class="text-xs text-muted">{{ text(f, 'label') }}<span v-if="f.sensitive"> · {{ $t('admissions.show.private') }}</span></dt>
                                 <dd class="text-sm">
                                     <template v-if="f.sensitive">
                                         <span v-if="revealed[f.key] !== undefined">{{ revealed[f.key] ?? '—' }}</span>
@@ -278,63 +280,63 @@ const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`,
 
                 <!-- Corrections -->
                 <div class="card space-y-3">
-                    <h2 class="font-semibold">Corrections</h2>
+                    <h2 class="font-semibold">{{ $t('ui.application.corrections') }}</h2>
                     <div v-for="c in corrections" :key="c.id" class="rounded-lg border border-line p-3 text-sm">
-                        <div class="flex flex-wrap justify-between gap-2"><span class="font-semibold">{{ c.status === 'Open' ? 'Open' : 'Resubmitted' }}</span><span class="text-xs text-muted">{{ c.at }}<span v-if="c.resolved"> · resolved {{ c.resolved }}</span></span></div>
+                        <div class="flex flex-wrap justify-between gap-2"><span class="font-semibold">{{ c.status === 'Open' ? $t('ui.application.open') : $t('ui.application.resubmitted') }}</span><span class="text-xs text-muted">{{ c.at }}<span v-if="c.resolved"> · {{ $t('ui.application.resolved', { date: c.resolved }) }}</span></span></div>
                         <div class="mt-1">{{ c.note }}</div>
-                        <div v-if="c.fields.length" class="mt-1 text-xs text-muted">Fields: {{ c.fields.join(', ') }}</div>
-                        <div v-if="c.documents" class="text-xs text-muted">Documents asked again: {{ c.documents }}</div>
+                        <div v-if="c.fields.length" class="mt-1 text-xs text-muted">{{ $t('ui.application.fields') }}: {{ c.fields.join(', ') }}</div>
+                        <div v-if="c.documents" class="text-xs text-muted">{{ $t('ui.application.documents_asked_again') }}: {{ c.documents }}</div>
                     </div>
-                    <div v-if="!corrections.length" class="text-sm text-muted">No correction requests.</div>
+                    <div v-if="!corrections.length" class="text-sm text-muted">{{ $t('ui.application.no_correction_requests') }}</div>
 
                     <form v-if="canEditApplication && (requestable.fields.length || requestable.documents.length)" class="space-y-3 border-t border-line pt-3" @submit.prevent="requestCorrection">
                         <div v-if="requestable.fields.length">
-                            <div class="label">Fields the family should correct</div>
+                            <div class="label">{{ $t('ui.application.fields_the_family_should_correct') }}</div>
                             <div class="grid gap-1 md:grid-cols-2">
                                 <label v-for="f in requestable.fields" :key="f.key" class="flex items-center gap-2 text-sm"><input v-model="correctionForm.fields" type="checkbox" :value="f.key" /> {{ f.label }}</label>
                             </div>
                         </div>
                         <div v-if="requestable.documents.length">
-                            <div class="label">Documents to upload again</div>
+                            <div class="label">{{ $t('ui.application.documents_to_upload_again') }}</div>
                             <div class="grid gap-1 md:grid-cols-2">
                                 <label v-for="d in requestable.documents" :key="d.id" class="flex items-center gap-2 text-sm"><input v-model="correctionForm.documents" type="checkbox" :value="d.id" /> {{ d.type }}</label>
                             </div>
                         </div>
-                        <div><label class="label" for="cnote">What needs to change</label><textarea id="cnote" v-model="correctionForm.note" class="input" rows="2" required /></div>
+                        <div><label class="label" for="cnote">{{ $t('ui.application.what_needs_to_change') }}</label><textarea id="cnote" v-model="correctionForm.note" class="input" rows="2" required /></div>
                         <div v-if="correctionForm.errors.fields || correctionForm.errors.documents" class="text-sm text-brand-danger">{{ correctionForm.errors.fields ?? correctionForm.errors.documents }}</div>
-                        <button class="btn-primary" :disabled="correctionForm.processing || !correctionForm.note">Request correction</button>
+                        <button class="btn-primary" :disabled="correctionForm.processing || !correctionForm.note">{{ $t('ui.application.request_correction') }}</button>
                     </form>
                 </div>
 
                 <!-- References -->
                 <div class="card space-y-3">
-                    <h2 class="font-semibold">Confidential references</h2>
+                    <h2 class="font-semibold">{{ $t('ui.application.confidential_references') }}</h2>
                     <div v-for="r in references" :key="r.id" class="rounded-lg border border-line p-3 text-sm">
-                        <div class="flex flex-wrap justify-between gap-2"><span class="font-semibold">{{ r.name }}</span><span class="badge">{{ r.status === 'Submitted' ? 'Received' : 'Waiting' }}</span></div>
-                        <div class="text-xs text-muted">Sent {{ r.sent }}<span v-if="r.submitted"> · received {{ r.submitted }}</span><span v-else> · link open until {{ r.expires }}</span></div>
+                        <div class="flex flex-wrap justify-between gap-2"><span class="font-semibold">{{ r.name }}</span><span class="badge">{{ r.status === 'Submitted' ? $t('ui.application.received') : $t('ui.application.waiting') }}</span></div>
+                        <div class="text-xs text-muted">{{ $t('ui.application.sent', { date: r.sent }) }}<span v-if="r.submitted"> · {{ $t('ui.application.received_2', { date: r.submitted }) }}</span><span v-else> · {{ $t('ui.application.link_open_until', { date: r.expires }) }}</span></div>
                         <div v-if="r.answers" class="mt-2 space-y-1">
                             <div v-for="(a, k) in r.answers" :key="k" class="whitespace-pre-line text-xs"><span class="font-semibold">{{ k }}:</span> {{ a }}</div>
                         </div>
-                        <div v-else-if="r.status === 'Submitted'" class="mt-1 text-xs text-muted">Answers are visible to users with confidential document access.</div>
+                        <div v-else-if="r.status === 'Submitted'" class="mt-1 text-xs text-muted">{{ $t('ui.application.answers_are_visible_to_users') }}</div>
                     </div>
-                    <div v-if="!references.length" class="text-sm text-muted">No references requested.</div>
+                    <div v-if="!references.length" class="text-sm text-muted">{{ $t('ui.application.no_references_requested') }}</div>
                     <form v-if="canEditApplication" class="grid gap-2 border-t border-line pt-3 md:grid-cols-3" @submit.prevent="sendReference">
-                        <input v-model="referenceForm.referee_name" class="input" placeholder="Referee name" required />
-                        <input v-model="referenceForm.referee_email" type="email" class="input" placeholder="Referee email" required />
-                        <button class="btn-primary" :disabled="referenceForm.processing">Ask for a reference</button>
+                        <input v-model="referenceForm.referee_name" class="input" :placeholder="$t('ui.application.referee_name')" required />
+                        <input v-model="referenceForm.referee_email" type="email" class="input" :placeholder="$t('ui.application.referee_email')" required />
+                        <button class="btn-primary" :disabled="referenceForm.processing">{{ $t('ui.application.ask_for_a_reference') }}</button>
                     </form>
                 </div>
 
                 <!-- Documents -->
                 <div id="documents" class="card space-y-3">
                     <h2 class="font-semibold">{{ $t('admissions.show.documents') }}</h2>
-                    <a :href="`/applications/${app.id}/documents.zip`" class="text-xs font-medium text-brand-primary underline">Download all files (ZIP)</a>
-                    <a :href="`/applications/${app.id}/export.pdf`" class="text-xs font-medium text-brand-primary underline">Export PDF</a>
+                    <a :href="`/applications/${app.id}/documents.zip`" class="text-xs font-medium text-brand-primary underline">{{ $t('ui.application.download_all_files_zip') }}</a>
+                    <a :href="`/applications/${app.id}/export.pdf`" class="text-xs font-medium text-brand-primary underline">{{ $t('ui.application.export_pdf') }}</a>
                     <div v-for="d in documents" :key="d.id" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3">
                         <div>
                             <div class="text-sm font-semibold">{{ d.type }} <span class="text-xs text-muted">v{{ d.version }}</span> <span v-if="d.confidential" class="badge bg-canvas text-xs">{{ $t('admissions.show.confidential') }}</span></div>
                             <div class="text-xs text-muted">{{ d.file }}</div>
-                            <a v-if="d.preview" :href="d.preview" target="_blank" rel="noopener" class="text-xs font-medium text-brand-primary underline">Open file</a>
+                            <a v-if="d.preview" :href="d.preview" target="_blank" rel="noopener" class="text-xs font-medium text-brand-primary underline">{{ $t('ui.application.open_file') }}</a>
                             <div v-if="d.reason" class="text-xs text-brand-danger">{{ d.reason }}</div>
                         </div>
                         <div class="flex items-center gap-2">
@@ -360,8 +362,8 @@ const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`,
                     </div>
                     <div v-if="!reviews.length" class="text-sm text-muted">{{ $t('admissions.show.noReviewers') }}</div>
                     <form v-if="rubric" class="grid gap-2 md:grid-cols-4" @submit.prevent="submitRubricReview">
-                        <div class="md:col-span-4 text-xs text-muted">{{ rubric.name }} · pass mark {{ rubric.pass }}%</div>
-                        <label v-for="c in rubric.criteria" :key="c.key" class="text-xs">{{ c.label }} (0 to {{ c.max }}, weight {{ c.weight }})
+                        <div class="md:col-span-4 text-xs text-muted">{{ rubric.name }} · {{ $t('ui.application.pass_mark', { pass: rubric.pass }) }}</div>
+                        <label v-for="c in rubric.criteria" :key="c.key" class="text-xs">{{ text(c, 'label') }} {{ $t('ui.application.0_to_weight', { max: c.max, weight: c.weight }) }}
                             <input v-model.number="rubricForm.answers[c.key]" type="number" min="0" :max="c.max" step="0.5" class="input" />
                             <span v-if="rubricForm.errors.answers" class="text-brand-danger">{{ rubricForm.errors.answers }}</span>
                         </label>
@@ -408,19 +410,19 @@ const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`,
                             <button class="btn-primary text-xs" :disabled="offerForm.processing">{{ $t('admissions.show.saveOffer') }}</button>
                         </form>
                         <div v-if="o.conditions.length || canEditApplication" class="mt-3 space-y-2 border-t border-line pt-2">
-                            <div class="text-xs font-semibold uppercase text-muted">Conditions</div>
+                            <div class="text-xs font-semibold uppercase text-muted">{{ $t('ui.application.conditions') }}</div>
                             <div v-for="c in o.conditions" :key="c.id" class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span>{{ c.text }}<span v-if="c.due" class="text-muted"> · by {{ c.due }}</span></span>
+                                <span>{{ c.text }}<span v-if="c.due" class="text-muted"> · {{ $t('ui.application.by', { date: c.due }) }}</span></span>
                                 <span class="flex items-center gap-2">
-                                    <span class="badge">{{ c.met ? 'Met' : c.waived ? 'Waived' : 'Open' }}</span>
-                                    <button v-if="!c.satisfied && canEditApplication" class="btn-ghost text-xs" @click="post(`/offer-conditions/${c.id}/met`)">Mark met</button>
-                                    <button v-if="!c.satisfied && canWaive" class="btn-ghost text-xs" @click="waiveCondition(c)">Waive</button>
+                                    <span class="badge">{{ c.met ? $t('ui.application.met') : c.waived ? $t('ui.application.waived') : $t('ui.application.open') }}</span>
+                                    <button v-if="!c.satisfied && canEditApplication" class="btn-ghost text-xs" @click="post(`/offer-conditions/${c.id}/met`)">{{ $t('ui.application.mark_met') }}</button>
+                                    <button v-if="!c.satisfied && canWaive" class="btn-ghost text-xs" @click="waiveCondition(c)">{{ $t('ui.application.waive') }}</button>
                                 </span>
                             </div>
                             <form v-if="canEditApplication" class="grid gap-2 md:grid-cols-4" @submit.prevent="addCondition(o)">
-                                <input v-model="conditionForm.text_en" class="input md:col-span-2" placeholder="New condition (English)" required />
+                                <input v-model="conditionForm.text_en" class="input md:col-span-2" :placeholder="$t('ui.application.new_condition_english')" required />
                                 <input v-model="conditionForm.due_on" type="date" class="input" />
-                                <button class="btn-ghost text-xs">Add condition</button>
+                                <button class="btn-ghost text-xs">{{ $t('ui.application.add_condition') }}</button>
                             </form>
                         </div>
                     </div>

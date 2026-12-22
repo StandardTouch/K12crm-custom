@@ -36,7 +36,7 @@ class AlumniEventController extends Controller
         ]);
         $event = AlumniEvent::create($data);
 
-        return redirect('/alumni/events/'.$event->id)->with('success', 'Event created.');
+        return redirect('/alumni/events/'.$event->id)->with('success', __('ui.alumni.event_created'));
     }
 
     public function show(AlumniEvent $event)
@@ -71,7 +71,7 @@ class AlumniEventController extends Controller
         abort_unless($invite->alumni_event_id === $event->id, 404);
         $invite->update(['attended_at' => $invite->attended_at ?? now()]);
 
-        return $this->ok('Checked in.');
+        return $this->ok(__('ui.alumni.checked_in'));
     }
 
     public static function row(AlumniEvent $e): array

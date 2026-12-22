@@ -17,7 +17,7 @@ class ReportBuilderController extends Controller
     private function mustDataset(string $dataset): void
     {
         $p = ReportBuilder::permissionFor($dataset);
-        abort_if($p === null, 422, 'Unknown dataset.');
+        abort_if($p === null, 422, __('ui.report.unknown_dataset'));
         $this->must($p);
     }
 
@@ -58,7 +58,7 @@ class ReportBuilderController extends Controller
         ReportBuilder::run($definition); // refuses an invalid definition before it is saved
         SavedReport::create(['name' => $data['name'], 'dataset' => $data['dataset'], 'definition' => $definition, 'created_by' => auth('web')->id()]);
 
-        return $this->ok('Report saved.');
+        return $this->ok(__('ui.report.report_saved'));
     }
 
     /** Turns a plain question into a definition and opens it on the builder screen. */

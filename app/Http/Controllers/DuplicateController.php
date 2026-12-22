@@ -40,7 +40,7 @@ class DuplicateController extends Controller
 
         DuplicateMerge::merge($winner, $loser, $data['picks'] ?? [], $request->user()->id);
 
-        return redirect('/inquiries/duplicates')->with('success', 'Leads merged.');
+        return redirect('/inquiries/duplicates')->with('success', __('ui.duplicates.leads_merged'));
     }
 
     public function undo(InquiryMerge $merge, Request $request)
@@ -48,7 +48,7 @@ class DuplicateController extends Controller
         $this->must('inquiries.merge');
         DuplicateMerge::undo($merge, $request->user()->id);
 
-        return redirect('/inquiries/duplicates')->with('success', 'Merge undone.');
+        return redirect('/inquiries/duplicates')->with('success', __('ui.duplicates.merge_undone'));
     }
 
     private function lead(Inquiry $i): array

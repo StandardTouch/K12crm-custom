@@ -124,8 +124,8 @@ class ReportsController extends Controller
             // Say why nothing was made, so the office does not have to guess.
             $placed = \App\Models\Sis\SectionPlacement::onDate($period->ends_on->toDateString())->where('section_id', $section->id)->count();
             $why = $placed === 0
-                ? 'No students were placed in section '.$section->name.' on '.$period->ends_on->format('d M Y').', the end of '.$period->name.'. Check the class start dates, or pick a grading period that is still open on those dates.'
-                : 'Report cards already exist for every student in section '.$section->name.' for '.$period->name.'.';
+                ? __('ui.report_cards.no_students_were_placed_in', ['section' => $section->name, 'date' => $period->ends_on->locale(app()->getLocale())->translatedFormat('d M Y'), 'period' => $period->name])
+                : __('ui.report_cards.report_cards_already_exist_for', ['section' => $section->name, 'period' => $period->name]);
 
             return back()->with('error', $why);
         }
@@ -169,7 +169,7 @@ class ReportsController extends Controller
 
         $groups = ClassGroup::whereIn('id', \App\Models\Sis\TermResult::where('student_id', $card->student_id)
             ->where('grading_period_id', $card->grading_period_id)->select('class_group_id'))
-            ->with('course.subject:id,name_en')->get();
+            ->with('course.subject:id,name_en,name_ar')->get();
         $comments = ReportComment::where('report_card_id', $card->id)->get();
 
         return Inertia::render('Sis/Reports/Card', [
@@ -185,7 +185,7 @@ class ReportsController extends Controller
                 'pdfPath' => '/sis/reports/cards/'.$card->id.'/pdf',
                 'subjects' => $groups->map(fn (ClassGroup $g) => [
                     'id' => $g->id,
-                    'name' => $g->course?->subject?->name_en ?? $g->name,
+                    'name' => $g->course?->subject?->displayName() ?? $g->name,
                     'comment' => $comments->firstWhere('class_group_id', $g->id)?->body_en,
                     'commentAr' => $comments->firstWhere('class_group_id', $g->id)?->body_ar,
                     'canComment' => Gradebook::canGrade($user, $g),
@@ -252,7 +252,7 @@ class ReportsController extends Controller
         $data = $request->validate(['class_group_id' => ['nullable', 'integer']]);
         $group = null;
         if (! empty($data['class_group_id'])) {
-            $group = ClassGroup::with('course.subject:id,name_en')->findOrFail($data['class_group_id']);
+            $group = ClassGroup::with('course.subject:id,name_en,name_ar')->findOrFail($data['class_group_id']);
             if (! Gradebook::canGrade(auth('web')->user(), $group)) {
                 throw new \App\Exceptions\NoAccess('sis_reports.edit');
             }
