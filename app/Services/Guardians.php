@@ -53,7 +53,7 @@ class Guardians
     }
 
     /**
-     * Families are merged by phone number alone, and the public inquiry form takes any phone number.
+     * Older records and staff entry can put a lead in a family by phone number alone.
      * A new email therefore gets no login when the family already holds a different one, or when it
      * holds none but already has enrolled children. Otherwise a stranger who typed a parent's phone
      * number could be invited into that family.

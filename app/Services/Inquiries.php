@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Application;
 use App\Models\Campus;
 use App\Models\Family;
+use App\Models\Guardian;
 use App\Models\Grade;
 use App\Models\Inquiry;
 use App\Models\InquiryStatusHistory;
@@ -20,6 +21,9 @@ use Illuminate\Validation\ValidationException;
  */
 class Inquiries
 {
+    /** Sources where the phone number comes from the carrier or from the school's own file, not from a form. */
+    private const TRUSTED_PHONE_SOURCES = ['whatsapp', 'phone-call', 'import'];
+
     /** @param array{silent?: bool, family_id?: int} $options silent: no acknowledgement and no workflows (connectors, imports). */
     public static function create(array $data, string $source, ?int $userId = null, array $options = []): array
     {
@@ -51,9 +55,12 @@ class Inquiries
 
         $familyData = ['name' => $data['parent_name'], 'primary_phone' => $data['phone'] ?? null, 'primary_email' => $data['email'] ?? null, 'preferred_language' => $language];
         // Siblings share one family: the one given by the caller, else matched on phone, then email.
+        // Anyone can type a phone number into a public form, so there the email has to match as well.
+        $trustPhone = $userId !== null || in_array($source, self::TRUSTED_PHONE_SOURCES, true);
         $family = match (true) {
             ! empty($options['family_id']) => Family::findOrFail($options['family_id']),
-            ! empty($data['phone']) => Family::firstOrCreate(['primary_phone' => $data['phone']], $familyData),
+            ! empty($data['phone']) && $trustPhone => Family::firstOrCreate(['primary_phone' => $data['phone']], $familyData),
+            ! empty($data['phone']) => self::familyByPhoneAndEmail($data['phone'], $data['email'] ?? null) ?? Family::create($familyData),
             ! empty($data['email']) => Family::where('primary_email', $data['email'])->first() ?? Family::create($familyData),
             default => Family::create($familyData),
         };
@@ -99,6 +106,20 @@ class Inquiries
         }
 
         return ['inquiry' => $inquiry, 'duplicate' => false];
+    }
+
+    /** The family with this phone that already holds this email, on the family or on a parent login. */
+    private static function familyByPhoneAndEmail(string $phone, ?string $email): ?Family
+    {
+        $email = Str::lower(trim((string) $email));
+        if ($email === '') {
+            return null;
+        }
+
+        return Family::where('primary_phone', $phone)->orderBy('id')->get()->first(
+            fn (Family $f) => Str::lower(trim((string) $f->primary_email)) === $email
+                || Guardian::where('family_id', $f->id)->get()->contains(fn (Guardian $g) => Str::lower(trim((string) $g->email)) === $email)
+        );
     }
 
     /**
