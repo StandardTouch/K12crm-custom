@@ -14,14 +14,16 @@ it('uses the decimal places each currency has', function () {
 
 it('creates a school with the country VAT default, or the rate the admin typed', function () {
     $home = makeSchool('home');
-    $admin = staffIn($home, 'School administrator');
+    $admin = new App\Models\User;
+    $admin->forceFill(['name' => 'Platform', 'email' => 'platform-vat@standardtouch.test', 'password' => bcrypt('secret-pass-123'), 'is_super_admin' => true])->save();
+    $g = $home->education_group_id;
 
-    $this->actingAs($admin)->withSession(['school_id' => $home->id])
-        ->post('/schools', ['name' => 'Muscat Academy', 'country_choice' => 'OM', 'city' => 'Muscat'])->assertRedirect();
+    $this->actingAs($admin)
+        ->post('/platform/schools', ['name' => 'Muscat Academy', 'country_choice' => 'OM', 'city' => 'Muscat', 'education_group_id' => $g, 'admin_name' => 'Mus Admin', 'admin_email' => 'mus@vat.test'])->assertRedirect();
     expect(App\Models\School::where('slug', 'muscat-academy')->first()->vat_basis_points)->toBe(500);
 
-    $this->actingAs($admin)->withSession(['school_id' => $home->id])
-        ->post('/schools', ['name' => 'Manama Academy', 'country_choice' => 'other', 'gulf_country' => 'BH', 'city' => 'Manama', 'vat_percent' => 7.5, 'currency' => 'bhd'])->assertRedirect();
+    $this->actingAs($admin)
+        ->post('/platform/schools', ['name' => 'Manama Academy', 'country_choice' => 'other', 'gulf_country' => 'BH', 'city' => 'Manama', 'vat_percent' => 7.5, 'currency' => 'bhd', 'education_group_id' => $g, 'admin_name' => 'Man Admin', 'admin_email' => 'man@vat.test'])->assertRedirect();
     $school = App\Models\School::where('slug', 'manama-academy')->first();
     expect($school->vat_basis_points)->toBe(750)->and($school->currency)->toBe('BHD');
 });

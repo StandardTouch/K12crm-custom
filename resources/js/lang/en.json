@@ -102,7 +102,8 @@
     "password": "Password",
     "currentPassword": "Current password",
     "changePassword": "Change password",
-    "idleNote": "You are signed out after {minutes} minutes without activity."
+    "idleNote": "You are signed out after {minutes} minutes without activity.",
+    "twoFactorRequired": "Your role needs two-factor sign-in. Turn it on below to continue."
   },
   "calendar": {
     "title": "Calendar",

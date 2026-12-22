@@ -12,15 +12,15 @@ class Access
 
     public const ROLES = [
         'School administrator' => ['*'],
-        'Principal' => ['*.view', 'applications.approve', 'offers.approve', 'exceptions.approve', 'reports.export', 'sis_reports.approve', 'sis_audit.view'],
-        'Admissions manager' => ['inquiries.*', 'applications.*', 'tickets.*', 'reenrolment.*', 'alumni.*', 'reviews.*', 'documents.*', 'seats.*', 'calendar.*', 'offers.*', 'invoices.view', 'reports.*', 'forms.view', 'forms.edit', 'automation.*', 'inbox.*', 'ai.*', 'tags.*', 'forecast.view', 'settings.view', 'calls.*'],
+        'Principal' => ['*.view', 'sis.access', 'applications.approve', 'offers.approve', 'exceptions.approve', 'reports.export', 'sis_reports.approve', 'sis_audit.view'],
+        'Admissions manager' => ['inquiries.*', 'applications.*', 'tickets.*', 'reenrolment.*', 'alumni.*', 'reviews.*', 'documents.*', 'seats.*', 'calendar.*', 'offers.*', 'invoices.view', 'reports.view', 'reports.export', 'reports.schedule', 'reports.admissions.view', 'reports.staff.view', 'forms.view', 'forms.edit', 'automation.*', 'inbox.*', 'ai.*', 'tags.*', 'forecast.view', 'settings.view', 'calls.*'],
         'Admissions officer' => ['inquiries.view', 'inquiries.create', 'inquiries.edit', 'inquiries.assign', 'applications.view', 'applications.create', 'applications.edit', 'documents.view', 'documents.edit', 'calendar.view', 'calendar.create', 'calendar.sync', 'inbox.view', 'inbox.create', 'ai.use', 'ai.coach', 'ai.assist', 'tags.apply', 'forecast.view', 'calls.dial', 'calls.view'],
-        'Marketing manager' => ['inquiries.view', 'reports.view', 'reports.export', 'marketing.*', 'inbox.view'],
-        'Finance officer' => ['invoices.*', 'payments.*', 'applications.view', 'reports.view', 'reports.export'],
+        'Marketing manager' => ['inquiries.view', 'reports.view', 'reports.export', 'reports.admissions.view', 'marketing.*', 'inbox.view'],
+        'Finance officer' => ['invoices.*', 'payments.*', 'applications.view', 'reports.view', 'reports.export', 'reports.finance.view'],
         'Academic reviewer' => ['applications.view', 'reviews.*', 'documents.view', 'calendar.view', 'calendar.sync'],
         'Parent' => [],
         'Support agent' => ['inbox.view', 'inbox.create', 'inquiries.view', 'tickets.*'],
-        'Group administrator' => ['*.view', 'reports.view', 'reports.export', 'settings.view', 'group.view'],
+        'Group administrator' => ['*.view', 'sis.access', 'reports.export', 'group.view'],
         'Forms designer' => ['forms.view', 'forms.edit', 'forms.publish', 'settings.view'],
         ...SisAccess::ROLES,
     ];
@@ -41,7 +41,7 @@ class Access
             'inbox' => ['view', 'create'],
             'automation' => ['view', 'edit'],
             'marketing' => ['view', 'edit', 'send'],
-            'reports' => ['view', 'export', 'schedule'],
+            'reports' => ['view', 'export', 'schedule', 'admissions.view', 'finance.view', 'staff.view'],
             'forms' => ['view', 'edit', 'publish'],
             'settings' => ['view', 'edit'],
             'users' => ['view', 'edit'],
@@ -90,6 +90,9 @@ class Access
         return $out ?: ['School administrator'];
     }
 
+    /** Never granted by a *.view wildcard; only by name, by module.* or by *. */
+    public const NEED_TO_KNOW = ['group.view', 'sis_safeguarding.view', 'sis_clinic.view', 'sis_support.view'];
+
     /** Expands wildcard grants like inquiries.* and *.view. */
     public static function expand(array $patterns): array
     {
@@ -100,7 +103,7 @@ class Access
                 $out = array_merge($out, $all);
             } elseif (str_starts_with($p, '*.')) {
                 $suffix = substr($p, 2);
-                $out = array_merge($out, array_filter($all, fn ($n) => str_ends_with($n, '.'.$suffix)));
+                $out = array_merge($out, array_filter($all, fn ($n) => str_ends_with($n, '.'.$suffix) && ! in_array($n, self::NEED_TO_KNOW, true)));
             } elseif (str_ends_with($p, '.*')) {
                 $prefix = substr($p, 0, -2);
                 $out = array_merge($out, array_filter($all, fn ($n) => str_starts_with($n, $prefix.'.')));

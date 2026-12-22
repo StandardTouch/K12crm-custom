@@ -40,6 +40,9 @@ return [
     */
     'idle_minutes' => (int) env('SESSION_IDLE_MINUTES', 30),
 
+    /** Support mode ends on its own after this many minutes. */
+    'support_minutes' => (int) env('SUPPORT_MODE_MINUTES', 60),
+
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
     /*

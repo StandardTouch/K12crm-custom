@@ -79,14 +79,10 @@ class ReportSchedules
         ]);
 
         $owner = User::find($schedule->owner_id);
-        if (! $owner || ! self::ownerMayExport($owner)) {
+        $saved = SavedReport::find($schedule->saved_report_id);
+        if (! $owner || ! $saved || ! self::ownerMayExport($owner, (string) $saved->dataset)) {
             $schedule->update(['is_active' => false]);
 
-            return 0;
-        }
-
-        $saved = SavedReport::find($schedule->saved_report_id);
-        if (! $saved) {
             return 0;
         }
 
@@ -119,10 +115,11 @@ class ReportSchedules
         return $sent > 0 || $run ? 1 : 0;
     }
 
-    private static function ownerMayExport(User $owner): bool
+    private static function ownerMayExport(User $owner, string $dataset): bool
     {
         app(PermissionRegistrar::class)->setPermissionsTeamId(Tenant::id());
-        $ok = $owner->can('reports.export') && $owner->can('reports.view');
+        $p = ReportBuilder::permissionFor($dataset);
+        $ok = $owner->can('reports.export') && $owner->can('reports.view') && $p !== null && $owner->can($p);
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
         return $ok;

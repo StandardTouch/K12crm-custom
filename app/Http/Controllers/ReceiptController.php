@@ -20,7 +20,7 @@ class ReceiptController extends Controller
 
     public function parent(Request $request, Payment $payment)
     {
-        abort_unless($payment->invoice->application->family_id === $request->user()->family_id, 404);
+        abort_unless(\App\Services\ParentAccess::canSeeApplication($request->user('parent'), $payment->invoice?->application), 404);
 
         return $this->render($payment);
     }

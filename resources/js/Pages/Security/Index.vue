@@ -6,7 +6,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 
 const canAudit = computed(() => !!usePage().props.auth?.can?.['security.audit']);
 
-const props = defineProps({ twoFactorEnabled: Boolean, sessionIdleMinutes: Number });
+const props = defineProps({ twoFactorEnabled: Boolean, twoFactorRequired: Boolean, sessionIdleMinutes: Number });
 
 const enabled = ref(props.twoFactorEnabled);
 const setup = ref(null); // { svg, secret }
@@ -98,6 +98,8 @@ async function changePassword() {
             <p class="text-sm text-muted">{{ $t('security.subtitle') }}</p>
             <Link v-if="canAudit" href="/security/access-log" class="btn-ghost mt-2 inline-block">{{ $t('accessLog.title') }}</Link>
         </div>
+
+        <p v-if="twoFactorRequired" class="card border-red-300 bg-red-50 text-sm">{{ $t('security.twoFactorRequired') }}</p>
 
         <p v-if="notice" class="rounded-lg bg-brand-info/20 p-3 text-sm">{{ notice }}</p>
         <p v-if="error" class="rounded-lg bg-brand-danger/15 p-3 text-sm text-brand-danger">{{ error }}</p>

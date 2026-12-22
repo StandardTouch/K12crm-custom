@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\PlatformAuditLog;
 use App\Models\SensitiveAccessLog;
 use App\Services\SensitiveAccess;
+use App\Support\Tenant;
 use Inertia\Inertia;
 
 class SensitiveAccessController extends Controller
@@ -35,6 +37,19 @@ class SensitiveAccessController extends Controller
                 'ip' => $l->ip,
             ]);
 
-        return Inertia::render('Security/AccessLog', ['logs' => $logs]);
+        // Standard Touch support visits to this school only. PlatformAuditLog has no school scope, so filter explicitly.
+        $support = PlatformAuditLog::with('actor:id,name')
+            ->where('school_id', Tenant::id())->where('action', 'like', 'support.%')
+            ->latest('id')->limit(200)->get()
+            ->map(fn ($a) => [
+                'id' => $a->id,
+                'at' => $a->created_at?->format('d M Y H:i'),
+                'user' => $a->actor?->name,
+                'action' => trans('platform.action')[$a->action] ?? $a->action,
+                'detail' => $a->details['reason'] ?? null,
+                'route' => isset($a->details['route']) ? ($a->details['method'] ?? '').' /'.$a->details['route'] : null,
+            ]);
+
+        return Inertia::render('Security/AccessLog', ['logs' => $logs, 'support' => $support]);
     }
 }

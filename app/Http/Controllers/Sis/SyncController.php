@@ -8,6 +8,7 @@ use App\Models\Sis\ReconciliationItem;
 use App\Models\Sis\SyncEvent;
 use App\Services\Sis\ApiKeys;
 use App\Services\Sis\OneRoster;
+use App\Services\Sis\SisAudit;
 use App\Services\Sis\SisExportLog;
 use App\Services\Sis\SyncEvents;
 use App\Support\Tenant;
@@ -62,7 +63,7 @@ class SyncController extends Controller
 
     public function issueKey(Request $request)
     {
-        $this->must('sis_integrations.retry');
+        $this->must('sis_integrations.manage');
         $data = $request->validate(['name' => ['required', 'string', 'max:80']]);
         $result = ApiKeys::issue(Tenant::school(), $data['name'], auth('web')->user());
 
@@ -71,7 +72,7 @@ class SyncController extends Controller
 
     public function revokeKey(Request $request)
     {
-        $this->must('sis_integrations.retry');
+        $this->must('sis_integrations.manage');
         $key = ApiKey::findOrFail($request->route('key'));
         ApiKeys::revoke($key, auth('web')->user());
 
@@ -80,12 +81,18 @@ class SyncController extends Controller
 
     public function retention(Request $request)
     {
-        $this->must('sis_integrations.retry');
-        $data = $request->validate(['years' => ['required', 'integer', 'min:1', 'max:30']]);
+        $this->must('sis_integrations.manage');
         $school = Tenant::school();
+        $old = (int) $school->setting('sis.retention_years', 7);
+        $data = $request->validate(['years' => ['required', 'integer', 'min:1', 'max:30'], 'confirm_lower' => ['nullable', 'boolean']]);
+        $new = (int) $data['years'];
+        if ($new < $old && empty($data['confirm_lower'])) {
+            return back()->withErrors(['years' => __('sis_sync.error_confirm_lower', ['old' => $old, 'new' => $new])]);
+        }
         $settings = $school->settings ?? [];
-        data_set($settings, 'sis.retention_years', (int) $data['years']);
+        data_set($settings, 'sis.retention_years', $new);
         $school->forceFill(['settings' => $settings])->save();
+        SisAudit::record('retention.change', $school, ['retention_years' => $old], ['retention_years' => $new]);
 
         return back()->with('success', __('sis_sync.flash_retention_saved'));
     }
@@ -149,6 +156,7 @@ class SyncController extends Controller
             'targets' => SyncEvent::select('target')->distinct()->orderBy('target')->pluck('target')->values(),
             'can' => [
                 'retry' => (bool) auth('web')->user()?->can('sis_integrations.retry'),
+                'manage' => (bool) auth('web')->user()?->can('sis_integrations.manage'),
                 'export' => (bool) auth('web')->user()?->can('sis_registrar.export'),
             ],
         ];

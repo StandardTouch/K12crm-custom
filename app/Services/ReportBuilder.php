@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\Inquiry;
 use App\Models\Payment;
 use App\Models\Ticket;
+use App\Models\User;
 use App\Models\School;
 use App\Support\Tenant;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +25,23 @@ class ReportBuilder
         'payments' => [Payment::class, ['amount_minor', 'method', 'status', 'created_at'], ['method', 'status']],
         'tickets' => [Ticket::class, ['ref_no', 'subject', 'category', 'priority', 'status', 'sla_breached', 'created_at'], ['category', 'priority', 'status']],
     ];
+
+    /** The permission each dataset needs, on top of reports.view. */
+    public const DATASET_PERMISSIONS = [
+        'inquiries' => 'reports.admissions.view', 'applications' => 'reports.admissions.view',
+        'tickets' => 'reports.admissions.view', 'payments' => 'reports.finance.view',
+    ];
+
+    public static function permissionFor(string $dataset): ?string
+    {
+        return self::DATASET_PERMISSIONS[$dataset] ?? null;
+    }
+
+    /** The datasets this user may read. */
+    public static function allowedDatasets(?User $user): array
+    {
+        return array_filter(self::DATASETS, fn ($d, $k) => (bool) $user?->can(self::DATASET_PERMISSIONS[$k] ?? '__none__'), ARRAY_FILTER_USE_BOTH);
+    }
 
     /**
      * @param array{dataset: string, columns: string[], filters?: array<string, string>} $definition

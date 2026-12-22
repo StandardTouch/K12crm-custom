@@ -5,7 +5,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ schoolName: String, kpis: Object, funnel: Array, sources: Array, seats: Array, staff: Array, recent: Array, unread: Number, setup: Array });
+const props = defineProps({ schoolName: String, kpis: Object, funnel: Array, sources: Array, seats: Array, staff: Array, recent: Array, unread: { type: Number, default: null }, setup: Array });
 
 const { t, te } = useI18n();
 const page = usePage();
@@ -47,7 +47,7 @@ const stageLbl = (v) => { const k = 'admissions.stages.' + String(v ?? '').toLow
             <div class="card"><div class="text-xs text-muted">{{ $t('dashboard.offersOut') }}</div><div class="text-2xl font-bold">{{ kpis.offers_out }}</div></div>
             <div class="card"><div class="text-xs text-muted">{{ $t('dashboard.enrolled') }}</div><div class="text-2xl font-bold text-brand-primary">{{ kpis.enrolled }}</div></div>
             <div class="card"><div class="text-xs text-muted">{{ $t('dashboard.conversion') }}</div><div class="text-2xl font-bold">{{ kpis.conversion }}%</div></div>
-            <div class="card"><div class="text-xs text-muted">{{ $t('dashboard.feesCollected') }}</div><div class="text-2xl font-bold">{{ money(kpis.collected) }}</div></div>
+            <div v-if="kpis.collected !== null" class="card"><div class="text-xs text-muted">{{ $t('dashboard.feesCollected') }}</div><div class="text-2xl font-bold">{{ money(kpis.collected) }}</div></div>
         </div>
 
         <div class="grid gap-4 lg:grid-cols-3">
@@ -84,7 +84,7 @@ const stageLbl = (v) => { const k = 'admissions.stages.' + String(v ?? '').toLow
                     </div>
                 </div>
             </div>
-            <div class="card">
+            <div v-if="staff.length" class="card">
                 <h2 class="mb-3 font-semibold">{{ $t('dashboard.officers') }}</h2>
                 <table class="w-full">
                     <thead><tr><th class="th">{{ $t('dashboard.name') }}</th><th class="th">{{ $t('dashboard.inquiries') }}</th><th class="th">{{ $t('dashboard.enrolled') }}</th></tr></thead>
@@ -95,10 +95,10 @@ const stageLbl = (v) => { const k = 'admissions.stages.' + String(v ?? '').toLow
             </div>
         </div>
 
-        <div class="card">
+        <div v-if="can['inquiries.view']" class="card">
             <div class="mb-3 flex items-center justify-between">
                 <h2 class="font-semibold">{{ $t('dashboard.latest') }}</h2>
-                <span class="text-xs text-muted">{{ $t('dashboard.unread', { n: unread }) }}</span>
+                <span v-if="unread !== null" class="text-xs text-muted">{{ $t('dashboard.unread', { n: unread }) }}</span>
             </div>
             <table class="w-full">
                 <thead><tr><th class="th">{{ $t('dashboard.ref') }}</th><th class="th">{{ $t('dashboard.parent') }}</th><th class="th">{{ $t('dashboard.child') }}</th><th class="th">{{ $t('dashboard.source') }}</th><th class="th">{{ $t('dashboard.score') }}</th><th class="th">{{ $t('dashboard.status') }}</th></tr></thead>

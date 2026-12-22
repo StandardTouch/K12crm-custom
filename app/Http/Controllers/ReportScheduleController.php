@@ -56,7 +56,12 @@ class ReportScheduleController extends Controller
             'recipients.*' => 'integer',
         ]);
 
-        $allowed = $this->recipientOptions()->pluck('id')->all();
+        $saved = SavedReport::findOrFail($data['saved_report_id']);
+        $p = \App\Services\ReportBuilder::permissionFor((string) $saved->dataset);
+        abort_if($p === null, 422);
+        $this->must($p);
+
+        $allowed = $this->recipientOptions($p)->pluck('id')->all();
         $recipients = array_values(array_intersect($data['recipients'], $allowed));
         abort_unless($recipients, 422, 'Pick at least one staff member in this school.');
 
@@ -97,6 +102,10 @@ class ReportScheduleController extends Controller
         $this->must('reports.export');
         // Read by name: the prefixed route also carries {school}, and positional binding mixed them up.
         $run = ReportScheduleRun::findOrFail($request->route('run'));
+        $schedule = ReportSchedule::with('savedReport')->find($run->report_schedule_id);
+        $p = \App\Services\ReportBuilder::permissionFor((string) $schedule?->savedReport?->dataset);
+        abort_if($p === null, 404);
+        $this->must($p);
         abort_unless(Storage::disk('local')->exists($run->path), 404);
 
         $name = basename($run->path);
@@ -111,10 +120,10 @@ class ReportScheduleController extends Controller
     }
 
     /** Staff in this school who can view reports (recipients must be able to open the file). */
-    private function recipientOptions()
+    private function recipientOptions(?string $datasetPermission = null)
     {
         app(PermissionRegistrar::class)->setPermissionsTeamId(Tenant::id());
-        $users = User::query()->staffOf(Tenant::id())->orderBy('users.name')->get(['users.id', 'users.name', 'users.email'])->filter(fn ($u) => $u->can('reports.view'))->values();
+        $users = User::query()->staffOf(Tenant::id())->orderBy('users.name')->get(['users.id', 'users.name', 'users.email'])->filter(fn ($u) => $u->can('reports.view') && ($datasetPermission === null || $u->can($datasetPermission)))->values();
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
         return $users;

@@ -25,6 +25,7 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 
 - `users`: added `two_factor_secret`, `two_factor_recovery_codes` (encrypted by Fortify) and `two_factor_confirmed_at`. Migration `2026_12_16_200000_add_two_factor_columns_to_users`.
 - Demo removal (`DemoData::remove`) deletes rows with `is_demo = true` and the rows linked to them by subject (activities, tasks, appointments, messages, calls, workflow runs) and by foreign key. It keeps schools, campuses, grades, forms, fee items, document types, roles, knowledge base, workflows, integrations and real users.
+- Built-in role permissions are re-synced from `Access::ROLES` by migration `2026_12_22_100000_resync_builtin_role_permissions` and by `BuiltInRoles::sync` (no schema change). New names: `reports.admissions.view`, `reports.finance.view`, `reports.staff.view`, `sis_integrations.manage`. A `*.view` grant never includes `Access::NEED_TO_KNOW` (`group.view`, `sis_safeguarding.view`, `sis_clinic.view`, `sis_support.view`).
 
 
 ## AI sales engine (branch ai-enabled)

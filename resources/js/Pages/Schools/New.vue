@@ -45,7 +45,7 @@ const customVat = computed(() => chosen.value && !vatOptions.value.includes(Numb
 
 
 function submit() {
-    form.post(props.platform ? '/platform/schools' : '/schools');
+    form.post('/platform/schools');
 }
 </script>
 

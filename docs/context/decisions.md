@@ -74,3 +74,13 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 
 - Questions come in one batch. While planning, ask at once. While coding, finish and save the questions for the end.
 - Planning and design work goes through the threads in the project. Coding happens in Claude Code sessions on the desktop, with Remote Control from Hamzah's phone.
+
+## Permissions hardening (2026-12-22)
+
+- `*.view` never grants `group.view`, `sis_safeguarding.view`, `sis_clinic.view` or `sis_support.view` (`Access::NEED_TO_KNOW`). Principal and Group administrator get `sis.access`.
+- Reports are split into `reports.admissions.view`, `reports.finance.view` and `reports.staff.view`. Report builder datasets, schedules, schedule downloads and the government export follow the same split.
+- Only the platform creates schools. The school-side create route is gone.
+- Support mode needs a reason, ends after `SUPPORT_MODE_MINUTES` (default 60), logs every write as `support.write`, and the school sees the log on its access log page.
+- Two-factor sign-in stays optional (decision D1). `AUTH_REQUIRE_TWO_FACTOR=true` makes it required for the super admin and for School administrators of live schools. It is off by default.
+- API keys and retention need `sis_integrations.manage`. Lowering retention needs a confirmation and is audited.
+- Parent portal admissions and finance records (documents, bookings, offers, invoices, receipts, statement, re-enrolment, corrections) follow guardian custody restrictions through `ParentAccess`.

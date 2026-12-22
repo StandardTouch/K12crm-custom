@@ -29,6 +29,7 @@ class ReenrolmentParentController extends Controller
 
     private function ownRecord(Request $request, ReenrolmentRecord $record): void
     {
-        abort_unless($record->family_id === $request->user('parent')->family_id, 404);
+        $g = $request->user('parent');
+        abort_unless($record->family_id === $g->family_id && in_array((int) $record->student_id, $g->visibleStudentIds(), true), 404);
     }
 }

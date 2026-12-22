@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureCrmEnabled
 {
     /** First path segments that stay open with the CRM off. */
-    private const OPEN = ['settings', 'security', 'platform', 'sis', 'switch-school', 'locale', 'logout', 'hooks', 'schools', 'parent', 'student', 'notifications'];
+    private const OPEN = ['settings', 'security', 'platform', 'sis', 'switch-school', 'locale', 'logout', 'hooks', 'parent', 'student', 'notifications'];
 
     public function handle(Request $request, Closure $next): Response
     {

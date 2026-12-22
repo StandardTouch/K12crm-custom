@@ -16,7 +16,7 @@ const filter = reactive({ status: props.filters?.status ?? '', target: props.fil
 const applyFilter = () => router.get(`${base.value}/sync`, { ...filter }, { preserveState: true, replace: true });
 const rows = computed(() => props.events?.data ?? []);
 const keyForm = useForm({ name: '' });
-const retention = useForm({ years: props.retentionYears ?? 7 });
+const retention = useForm({ years: props.retentionYears ?? 7, confirm_lower: false });
 const reasonFor = reactive({ oneroster: '' });
 
 function toggle(id) {
@@ -115,7 +115,7 @@ function saveRetention() {
             </ul>
         </div>
 
-        <div v-if="can.retry" class="grid gap-4 lg:grid-cols-2">
+        <div v-if="can.manage" class="grid gap-4 lg:grid-cols-2">
             <div class="card space-y-3">
                 <h2 class="font-semibold">{{ $t('sis_sync.keys') }}</h2>
                 <p class="text-sm text-muted">{{ $t('sis_sync.keys_note') }}</p>
@@ -143,6 +143,11 @@ function saveRetention() {
                     <span class="label">{{ $t('sis_sync.years') }}</span>
                     <input v-model.number="retention.years" type="number" min="1" max="30" class="input max-w-32" required />
                 </label>
+                <label v-if="retention.years < retentionYears" class="flex items-center gap-2 text-sm">
+                    <input v-model="retention.confirm_lower" type="checkbox" />
+                    <span>{{ $t('sis_sync.confirm_lower') }}</span>
+                </label>
+                <p v-if="retention.errors.years" class="text-sm text-red-600">{{ retention.errors.years }}</p>
                 <button class="btn-ghost" type="submit">{{ $t('sis_sync.save') }}</button>
             </form>
         </div>

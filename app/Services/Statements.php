@@ -15,9 +15,9 @@ class Statements
 {
     private const ORDER = ['invoice' => 1, 'credit_note' => 2, 'payment' => 3, 'refund' => 4];
 
-    public static function forFamily(Family $family, ?CarbonInterface $from = null, ?CarbonInterface $to = null): array
+    public static function forFamily(Family $family, ?CarbonInterface $from = null, ?CarbonInterface $to = null, ?array $studentIds = null): array
     {
-        $entries = self::entries($family);
+        $entries = self::entries($family, $studentIds);
 
         $opening = 0;
         $rows = [];
@@ -45,10 +45,11 @@ class Statements
     }
 
     /** @return Collection<int, array> */
-    private static function entries(Family $family): Collection
+    private static function entries(Family $family, ?array $studentIds = null): Collection
     {
         $invoices = Invoice::with(['application.student', 'creditNotes', 'payments'])
             ->whereHas('application', fn ($q) => $q->where('family_id', $family->id))
+            ->when($studentIds !== null, fn ($q) => $q->whereHas('application', fn ($a) => $a->whereIn('student_id', $studentIds)))
             ->get();
 
         $entries = collect();
