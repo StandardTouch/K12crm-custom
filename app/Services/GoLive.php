@@ -24,11 +24,11 @@ use App\Services\Sis\Sis;
  */
 class GoLive
 {
-    /** @return array<int, array{key: string, area: string, label: string, done: bool, href: string}> */
+    /** @return array<int, array{key: string, area: string, label: string, done: bool, href: string, action: string}> */
     public static function checks(School $school): array
     {
         $check = fn (string $key, string $area, bool $done, string $href) => [
-            'key' => $key, 'area' => $area, 'label' => __('settings.golive.'.$key), 'done' => $done, 'href' => $href,
+            'key' => $key, 'area' => $area, 'label' => __('settings.golive.'.$key), 'done' => $done, 'href' => $href, 'action' => __('settings.golive_action.'.$key),
         ];
 
         $checks = [

@@ -91,7 +91,7 @@ function removeDemo() {
                     <div class="text-xs font-semibold uppercase text-muted">{{ $t(`settings.checklist.${g.area}`) }}</div>
                     <ul class="space-y-1 text-sm">
                         <li v-for="c in g.items" :key="c.key" class="flex flex-wrap items-center justify-between gap-2">
-                            <span>{{ c.done ? '✓' : '○' }} {{ c.label }}</span>
+                            <span>{{ c.done ? '✓' : '○' }} {{ c.label }}<span v-if="!c.done" class="block text-xs text-muted">{{ c.action }}</span></span>
                             <Link v-if="!c.done" :href="base + c.href" class="text-xs text-brand-primary">{{ $t('settings.checklist.open') }}</Link>
                         </li>
                     </ul>

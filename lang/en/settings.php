@@ -73,6 +73,21 @@ return [
     'list_titles' => [
         'lost_reason' => 'Reasons a lead is lost',
     ],
+    'golive_action' => [
+        'profile' => 'Save the school profile.',
+        'localisation' => 'Check VAT, time zone and language.',
+        'campuses' => 'Add your first campus.',
+        'grades' => 'Add a grade.',
+        'staff' => 'Invite your staff.',
+        'form' => 'Publish a parent application form.',
+        'seats' => 'Set how many seats each grade has.',
+        'sections' => 'Create a section for a grade on a campus.',
+        'fees' => 'Add a fee item with an amount.',
+        'messages' => 'Set up message templates or a provider.',
+        'academic_year' => 'Create the academic year and make it active.',
+        'grading_periods' => 'Add the grading periods for the year.',
+        'structure' => 'Create class groups and add students to them.',
+    ],
     'golive' => [
         'profile' => 'The school profile is saved',
         'localisation' => 'VAT, time zone and language are checked',
