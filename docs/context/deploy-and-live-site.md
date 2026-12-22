@@ -37,6 +37,8 @@ Two jobs, every minute, set in cPanel *Cron Jobs*:
 
 The full lines are in `docs/deploy-cpanel.md`.
 
+`release-expired-seats` runs school by school through `Seats::releaseExpiredForAllSchools` (same cron line, no cPanel change).
+
 ## Live sites
 
 - **crmst.standardtouch.com:** test site. Deploys from `main`. Testing may change data. Super admin account and demo logins are in seed data and the server `.env`. Do not write them in docs.

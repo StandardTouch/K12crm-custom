@@ -12,7 +12,8 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 | Documents | document_types, documents | Status Pending, Verified, Rejected, Expired. Confidential types flagged. |
 | Assessments | appointments, reviews, offers | Appointments for tours, interviews, assessments, open days. Offers go Draft → Pending approval → Sent → Accepted/Declined. |
 | Seats | seat_capacities, seat_reservations, waitlist_entries | Available = max − enrolled − active reservations. Reservations expire (scheduled daily). |
-| Finance | fee_items, invoices, invoice_lines, payments | VAT from school basis points. Payment reference is the idempotency key. |
+| Finance | fee_items, invoices, invoice_lines, payments | VAT from school basis points. Payment reference is the idempotency key. invoice_lines carry school_id (BelongsToSchool), backfilled from invoices on 2026-12-22. |
+| History | status_changes | Polymorphic who/when/from/to/reason for tickets and re-enrolment records (applications keep application_status_histories). |
 | Comms | messages, calls | Channels email, whatsapp, sms. Idempotency key on automated sends. |
 | Automation | workflows, workflow_runs | workflow_runs idempotency key stops repeats. |
 | Support | knowledge_entries | AI answers come only from these (en and ar). |
@@ -42,3 +43,10 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 - `payment_attempts`: one row per card checkout a parent opens, fake or HyperPay. Columns: `school_id` (BelongsToSchool), `invoice_id`, `driver` (fake or hyperpay), `checkout_id` (up to 100 chars; the idempotency key, and it becomes `payments.reference`), `amount_minor` (asked for at checkout, from `Finance::balanceDue`), `currency` (3 letters), `status` (Pending, Succeeded, Failed or Mismatch), `paid_minor` (the amount the gateway confirmed, nullable), `payment_id` (nullable, the payment it created), timestamps. Unique on (`driver`, `checkout_id`); index on (`invoice_id`, `status`).
 - The row is the audit trail for gateway results: Pending moves to Succeeded, Failed or Mismatch. `SchoolRemoval` picks the table up because it has `school_id`.
 - Migration `2026_12_23_110000_create_payment_attempts_table`. No backfill.
+
+## Admissions integrity (Dec 22, 2026)
+- `inquiry_status_histories` (school_id, inquiry_id, user_id nullable, from_status, to_status, reason, timestamps). One row per inquiry status change, written by `Inquiries::changeStatus`. Migration `2026_12_23_120000`.
+- `offer_status_histories` (school_id, offer_id, user_id nullable, from_status, to_status, reason, timestamps). One row per offer status change (draft, approve, send, accept, decline, expire). Migration `2026_12_23_120100`.
+- `offers.drafted_by` (nullable user id, set null on delete). The approver must differ from the drafter. Offers drafted before this change keep NULL, so the check is skipped for them.
+- Seat backfill (`2026_12_23_120200`, data only): Active reservations of Enrolled applications become `Converted`; one Active reservation per application is kept (the newest), the rest become `Released`; one Waiting or Offered waitlist place per application is kept (lowest position, then lowest id), the rest become `Removed`; pipeline enrolments in grades with no sections are added to `seat_capacities.enrolled`, unless the grade has sections for that campus and year.
+- `seat_capacities.enrolled` now counts pipeline enrolments for grades with no sections. A grade with sections still counts through `sections.enrolled`.

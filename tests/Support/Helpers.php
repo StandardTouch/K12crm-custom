@@ -139,3 +139,17 @@ function setPaymentDriver(School $school, string $driver, array $config = []): v
         ['service' => 'payments'], ['driver' => $driver, 'config' => $config]
     ));
 }
+
+/** Creates an application at the given stage through real models and returns it. */
+function applicationIn(School $school, string $stage = 'Application Started', array $overrides = []): \App\Models\Application
+{
+    return inSchool($school, function () use ($school, $stage, $overrides) {
+        [$family, , $student] = _familyIn($school, 'App'.random_int(1, 99999));
+
+        return \App\Models\Application::create(array_merge([
+            'ref_no' => 'APP-'.uniqid(), 'student_id' => $student->id, 'family_id' => $family->id,
+            'campus_id' => \App\Models\Campus::first()->id, 'grade_id' => \App\Models\Grade::first()->id,
+            'academic_year' => 2027, 'stage' => $stage,
+        ], $overrides));
+    });
+}

@@ -48,7 +48,13 @@ function sendAll() {
                     <tr v-for="r in records" :key="r.id" class="border-t border-line">
                         <td class="td font-semibold">{{ r.student }}<span v-if="r.transport" class="ms-2 text-xs text-muted">{{ $t('reenrolment.transport') }}</span></td>
                         <td class="td">{{ r.family }}</td>
-                        <td class="td">{{ r.status }}</td>
+                        <td class="td">
+                            {{ r.status }}
+                            <details v-if="r.history.length" class="mt-1">
+                                <summary class="cursor-pointer text-xs text-brand-primary">{{ $t('reenrolment.history') }}</summary>
+                                <div v-for="(h, i) in r.history" :key="i" class="text-xs text-muted">{{ h.from || '-' }} → {{ h.to }} · {{ $t('reenrolment.actor.' + h.actor_type) }} · {{ h.at }}</div>
+                            </details>
+                        </td>
                         <td class="td text-sm">{{ r.reason || r.note || '' }}</td>
                         <td class="td"><button v-if="canEdit && r.status === 'Not sent'" class="btn" @click="send(r)">{{ $t('reenrolment.send') }}</button></td>
                     </tr>

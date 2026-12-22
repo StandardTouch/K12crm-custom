@@ -23,6 +23,7 @@ use App\Services\Finance;
 use App\Services\Messaging;
 use App\Services\PaymentReceipts;
 use App\Services\Payments\PaymentGateway;
+use App\Services\Offers;
 use App\Services\Pipeline;
 use App\Services\Sequences;
 use App\Support\Money;
@@ -71,14 +72,16 @@ class ParentController extends Controller
                     'id' => $a->id, 'ref' => $a->ref_no, 'stage' => $a->stage, 'grade' => $a->grade->name, 'campus' => $a->campus->name,
                     'checklist' => $this->checklist($a),
                     'documents' => $a->documents->reject(fn ($d) => $d->documentType?->is_confidential)->map(fn ($d) => ['id' => $d->id, 'type' => $d->documentType->name, 'status' => $d->status, 'reason' => $d->reason, 'requires_expiry' => (bool) $d->documentType->requires_expiry, 'expires_at' => $d->expires_at?->toDateString()]),
-                    'offers' => $a->offers->map(fn ($o) => ['id' => $o->id, 'status' => $o->status, 'body' => $o->body_en, 'conditions' => $o->conditions->map(fn ($c) => $c->text_en.($c->due_on ? ' (by '.$c->due_on->format('d M Y').')' : ''))->values()]),
+                    'offers' => $a->offers->map(fn ($o) => ['id' => $o->id, 'status' => $o->status, 'expires_label' => $o->expires_on?->format('d M Y'), 'days_left' => $o->expires_on ? (int) today()->diffInDays($o->expires_on, false) : null, 'body' => $o->body_en, 'conditions' => $o->conditions->map(fn ($c) => $c->text_en.($c->due_on ? ' (by '.$c->due_on->format('d M Y').')' : ''))->values()]),
                     'invoices' => $a->invoices->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status, 'dueNow' => Money::format(Finance::balanceDue($i), $i->currency), 'payable' => $online && $i->status === 'Unpaid' && Finance::balanceDue($i) > 0, 'receipts' => $i->payments()->where('status', 'Succeeded')->get()->map(fn ($p) => ['id' => $p->id, 'amount' => Tenant::school()->formatMoney($p->amount_minor), 'paid_at' => $p->paid_at?->format('d M Y')])->values()]),
                     'nextStep' => $this->nextStep($a),
                     'correction' => $this->correction($a),
                 ]),
             ]),
-            'slots' => Appointment::where('status', 'Booked')->where('starts_at', '>', now())->orderBy('starts_at')->limit(8)->get()->map(fn ($a) => [
-                'id' => $a->id, 'title' => $a->title, 'when' => $a->starts_at->format('D d M, H:i'), 'capacity' => $a->capacity,
+            // Only open slots, and never a title: a booked slot's title carries another family's child name.
+            'slots' => Appointment::openSlots()->with('campus:id,name')->orderBy('starts_at')->limit(8)->get()->map(fn ($a) => [
+                'id' => $a->id, 'type' => $a->type, 'campus' => $a->campus?->name,
+                'when' => $a->starts_at->format('D d M, H:i'), 'capacity' => $a->capacity,
             ]),
             'paymentsPending' => ! $online,
         ]);
@@ -233,38 +236,54 @@ class ParentController extends Controller
     public function book(Request $request, Application $application)
     {
         abort_unless($application->family_id === $request->user('parent')->family_id, 404);
-        $data = $request->validate(['appointment_id' => 'required|exists:appointments,id']);
-        $appt = Appointment::where('status', 'Booked')->findOrFail($data['appointment_id']);
+        $data = $request->validate(['appointment_id' => ['required', 'integer']]);
         $taken = Appointment::where('subject_type', $application->getMorphClass())->where('subject_id', $application->id)->where('status', 'Booked')->exists();
         if ($taken) {
-            return back()->withErrors(['appointment' => 'You already have a booking for this application.']);
+            return back()->withErrors(['appointment' => __('parent_portal.already_booked')]);
         }
-        $appt->update(['subject_type' => $application->getMorphClass(), 'subject_id' => $application->id]);
+        // One conditional UPDATE claims the slot, so two parents cannot both win it. The builder update keeps
+        // the school scope and the "no application yet" condition.
+        $claimed = Appointment::openSlots()->whereKey($data['appointment_id'])
+            ->update(['subject_type' => $application->getMorphClass(), 'subject_id' => $application->id]);
+        if ($claimed === 0) {
+            return back()->withErrors(['appointment' => __('parent_portal.slot_taken')]);
+        }
+        // A builder update fires no model events; this save triggers the calendar sync hook.
+        $appt = Appointment::findOrFail($data['appointment_id']);
+        $appt->update(['title' => ucfirst(str_replace('_', ' ', $appt->type)).' · '.$application->student->fullName()]);
         Activities::log($application, 'system', 'Parent booked '.$appt->title.' for '.$appt->starts_at->format('d M H:i'), null);
-        if ($application->stage === 'Application Started' || $application->stage === 'Contacted') {
+        // The slot is already claimed, so a refused stage move must not turn the booking into an error.
+        if (($application->stage === 'Application Started' || $application->stage === 'Contacted') && $application->canMoveTo('School Visit Booked')) {
             Pipeline::move($application, 'School Visit Booked', null, 'Visit booked by parent');
         }
 
-        return redirect('/parent')->with('success', 'Booked. See you then.');
+        return redirect('/parent')->with('success', __('parent_portal.booked'));
     }
 
     public function acceptOffer(Request $request, Offer $offer)
     {
         $this->ensureOwnsOffer($offer);
         $data = $request->validate(['decision' => 'required|in:accept,decline']);
-        if ($offer->status !== 'Sent') {
-            return back()->withErrors(['offer' => 'This offer is not open for a response.']);
+        if ($offer->status === 'Sent' && $offer->expires_on && $offer->expires_on->lt(today())) {
+            Offers::expireOne($offer);
+
+            return back()->withErrors(['offer' => __('admissions.offers.expired', ['date' => $offer->expires_on->format('d M Y')])]);
         }
-        if ($data['decision'] === 'accept') {
-            $offer->update(['status' => 'Accepted', 'responded_at' => now()]);
-            Pipeline::move($offer->application, 'Offer Accepted', null, 'Parent accepted the offer');
-            Pipeline::move($offer->application, 'Payment Pending', null, 'Waiting for registration fee');
-            Finance::invoiceFor($offer->application);
-            Deposits::invoiceOnAcceptance($offer->application);
-        } else {
-            $offer->update(['status' => 'Declined', 'responded_at' => now()]);
-            Pipeline::move($offer->application, 'Withdrawn', null, 'Parent declined the offer');
+        if ($offer->status !== 'Sent' || $offer->application->stage !== 'Offer Sent') {
+            return back()->withErrors(['offer' => __('admissions.offers.not_open')]);
         }
+        DB::transaction(function () use ($offer, $data) {
+            if ($data['decision'] === 'accept') {
+                Offers::transition($offer, 'Accepted', null, 'Parent response', ['responded_at' => now()]);
+                Pipeline::move($offer->application, 'Offer Accepted', null, 'Parent accepted the offer');
+                Pipeline::move($offer->application, 'Payment Pending', null, 'Waiting for registration fee');
+                Finance::invoiceFor($offer->application);
+                Deposits::invoiceOnAcceptance($offer->application);
+            } else {
+                Offers::transition($offer, 'Declined', null, 'Parent response', ['responded_at' => now()]);
+                Pipeline::move($offer->application, 'Withdrawn', null, 'Parent declined the offer');
+            }
+        });
 
         return redirect('/parent')->with('success', $data['decision'] === 'accept' ? 'Offer accepted. Please pay the registration fee.' : 'Offer declined.');
     }

@@ -9,6 +9,7 @@ use App\Services\CreditNotes;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
 
 class BankReconciliationController extends Controller
 {
@@ -44,7 +45,7 @@ class BankReconciliationController extends Controller
     public function match(Request $request, BankTransaction $transaction)
     {
         $this->must('payments.create');
-        $data = $request->validate(['invoice_id' => 'required|integer|exists:invoices,id']);
+        $data = $request->validate(['invoice_id' => ['required', 'integer', new SchoolExists('invoices')]]);
         $invoice = Invoice::findOrFail($data['invoice_id']);
 
         BankReconciliation::match($transaction, $invoice, $transaction->amount_minor);

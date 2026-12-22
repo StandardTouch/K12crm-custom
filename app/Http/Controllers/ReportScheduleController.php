@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Rules\SchoolExists;
 
 class ReportScheduleController extends Controller
 {
@@ -45,7 +46,7 @@ class ReportScheduleController extends Controller
     {
         $this->must('reports.schedule');
         $data = $request->validate([
-            'saved_report_id' => 'required|integer|exists:saved_reports,id',
+            'saved_report_id' => ['required', 'integer', new SchoolExists('saved_reports')],
             'frequency' => 'required|in:'.implode(',', ReportSchedules::FREQUENCIES),
             'day_of_week' => 'nullable|integer|between:0,6',
             'day_of_month' => 'nullable|integer|between:1,31',
@@ -113,7 +114,7 @@ class ReportScheduleController extends Controller
     private function recipientOptions()
     {
         app(PermissionRegistrar::class)->setPermissionsTeamId(Tenant::id());
-        $users = User::orderBy('name')->get(['id', 'name', 'email'])->filter(fn ($u) => $u->can('reports.view'))->values();
+        $users = User::query()->staffOf(Tenant::id())->orderBy('users.name')->get(['users.id', 'users.name', 'users.email'])->filter(fn ($u) => $u->can('reports.view'))->values();
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
         return $users;

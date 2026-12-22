@@ -8,6 +8,7 @@ use App\Support\Money;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
 
 /** Settings > Deposits: the amount a family pays on accepting an offer, per grade or for all grades. */
 class DepositRuleController extends Controller
@@ -32,7 +33,7 @@ class DepositRuleController extends Controller
         $this->must('settings.edit');
         $cur = Tenant::school()->currency;
         $data = $request->validate([
-            'grade_id' => 'nullable|exists:grades,id',
+            'grade_id' => ['nullable', 'integer', new SchoolExists('grades')],
             'amount' => ['required', 'numeric', 'min:0', 'max:100000000', Money::rule($cur)],
             'refundable' => 'required|boolean',
         ], [

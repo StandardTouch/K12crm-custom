@@ -213,7 +213,7 @@ class AiSalesController extends Controller
             'leads' => $rows, 'view' => $f['view'] ?? 'board', 'filters' => $f,
             'stages' => ['New', 'Contacted', 'Follow-up', 'Tour Booked', 'Application Started', 'Waitlisted', 'Enrolled', 'Lost'],
             'tags' => Tag::orderBy('name')->get(['id', 'name', 'colour']),
-            'staff' => \App\Models\User::orderBy('name')->get(['id', 'name']),
+            'staff' => \App\Models\User::query()->staffOf(\App\Support\Tenant::id())->orderBy('users.name')->get(['users.id', 'users.name']),
             'engineOn' => Ai::feature('forecast'),
         ]);
     }

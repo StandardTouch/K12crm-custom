@@ -16,7 +16,7 @@ class DuplicateController extends Controller
 
         return Inertia::render('Inquiries/Duplicates', [
             'pairs' => collect(DuplicateMerge::pairs())->map(fn ($p) => [
-                'a' => $this->lead($p['a']), 'b' => $this->lead($p['b']),
+                'a' => $this->lead($p['a']), 'b' => $this->lead($p['b']), 'different_child' => $p['different_child'],
             ])->values(),
             'recent' => InquiryMerge::with(['winner:id,ref_no', 'loser:id,ref_no'])->latest('id')->limit(20)->get()->map(fn ($m) => [
                 'id' => $m->id, 'winner' => $m->winner?->ref_no, 'loser' => $m->loser?->ref_no,

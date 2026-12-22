@@ -25,7 +25,7 @@ it('requires a reason from the list when a lead is marked lost', function () {
 
     $this->actingAs($this->officer)->withSession(['school_id' => $this->alpha->id])
         ->post("/inquiries/{$this->lead->id}/status", ['status' => 'Lost', 'lost_reason' => 'made-up'])
-        ->assertStatus(422);
+        ->assertSessionHasErrors('lost_reason');
 
     expect($this->lead->fresh()->status)->not->toBe('Lost');
 });

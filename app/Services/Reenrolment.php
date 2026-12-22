@@ -47,28 +47,30 @@ class Reenrolment
             "Dear {$record->family->name},\n\nPlease confirm {$name}'s place for next year in the parent portal.",
             'reenrol:'.$record->id, $userId);
 
+        $from = $record->status;
         $record->update(['status' => 'Sent', 'sent_at' => now()]);
+        StatusChanges::record($record, $from, 'Sent', 'staff', $userId);
         Activities::log($record->student, 'system', 'Re-enrolment invitation sent.', $userId);
     }
 
-    public static function confirm(ReenrolmentRecord $record, bool $needsTransport, ?string $note): ReenrolmentRecord
+    public static function confirm(ReenrolmentRecord $record, bool $needsTransport, ?string $note, ?int $guardianId = null): ReenrolmentRecord
     {
         return self::respond($record, function (ReenrolmentRecord $r) use ($needsTransport, $note) {
             $r->update([
                 'status' => 'Confirmed', 'needs_transport' => $needsTransport, 'note' => $note,
                 'deposit_minor' => (int) ($r->cycle->deposit_minor ?? 0),
             ]);
-        });
+        }, $guardianId);
     }
 
-    public static function notReturning(ReenrolmentRecord $record, string $reason): ReenrolmentRecord
+    public static function notReturning(ReenrolmentRecord $record, string $reason, ?int $guardianId = null): ReenrolmentRecord
     {
-        return self::respond($record, fn (ReenrolmentRecord $r) => $r->update(['status' => 'Not returning', 'reason' => mb_substr($reason, 0, 300)]));
+        return self::respond($record, fn (ReenrolmentRecord $r) => $r->update(['status' => 'Not returning', 'reason' => mb_substr($reason, 0, 300)]), $guardianId);
     }
 
-    private static function respond(ReenrolmentRecord $record, callable $change): ReenrolmentRecord
+    private static function respond(ReenrolmentRecord $record, callable $change, ?int $guardianId = null): ReenrolmentRecord
     {
-        return DB::transaction(function () use ($record, $change) {
+        return DB::transaction(function () use ($record, $change, $guardianId) {
             $locked = ReenrolmentRecord::lockForUpdate()->findOrFail($record->id);
             $locked->load('cycle');
             if (in_array($locked->status, ['Confirmed', 'Not returning'], true)) {
@@ -77,8 +79,10 @@ class Reenrolment
             if ($locked->cycle->status !== 'Open') {
                 abort(422, 'The re-enrolment window is closed.');
             }
+            $from = $locked->status;
             $change($locked);
             $locked->update(['responded_at' => now()]);
+            StatusChanges::record($locked, $from, $locked->status, 'parent', $guardianId, $locked->reason);
             Activities::log($locked->student, 'system', 'Re-enrolment answer: '.$locked->fresh()->status.'.', null);
 
             return $locked->fresh();

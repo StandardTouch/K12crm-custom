@@ -15,6 +15,9 @@ use Illuminate\Validation\ValidationException;
  */
 class Pipeline
 {
+    /** Stages that are an admission decision and need the approve permission. */
+    public const APPROVAL_STAGES = ['Admission Approved', 'Rejected', 'Waitlisted'];
+
     public static function move(Application $app, string $to, ?int $userId, ?string $reason = null, bool $system = false): Application
     {
         $from = $app->stage;
@@ -29,12 +32,13 @@ class Pipeline
             ]);
         }
 
+        $section = null;
         if ($to === 'Enrolled') {
             OfferConditions::guardEnrolment($app);
-            Sections::place($app);
+            $section = Sections::place($app);
         }
 
-        $needsApproval = in_array($to, ['Admission Approved', 'Rejected', 'Waitlisted'], true);
+        $needsApproval = in_array($to, self::APPROVAL_STAGES, true);
         if ($needsApproval && !$system && !auth('web')->user()?->can('applications.approve')) {
             throw new AuthorizationException('You need the approve permission for this decision.');
         }
@@ -48,6 +52,13 @@ class Pipeline
             'to_stage' => $to,
             'reason' => $reason,
         ]);
+
+        if ($to === 'Enrolled') {
+            Seats::consumeOnEnrol($app, $section !== null);
+        }
+        if (in_array($to, Application::END_STATUSES, true)) {
+            Seats::releaseFor($app, 'Released', $to !== 'Waitlisted');
+        }
 
         Activities::log($app, 'system', "Stage changed from {$from} to {$to}".($reason ? ": {$reason}" : ''), $userId);
 

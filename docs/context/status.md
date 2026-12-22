@@ -12,6 +12,16 @@
 
 Admissions families get a portal login: invite at application start, with the offer, at SIS handoff and by button, plus the `portal:link-guardians` backfill (no email without `--invite`). The parent wizard allows one application per child.
 
+## Admissions integrity (22 December)
+
+A second child in the same family gets their own lead. Inquiry and offer status changes write history. Enrolment uses a seat in grades without sections, a family holds one seat and one waitlist place, an offer needs a second person to approve it, and an expired offer closes the application and frees the seat.
+
+Follow-ups:
+
+- Waitlist entries marked Offered have no reply deadline.
+- The seat count is not lowered when an enrolled student later withdraws in SIS.
+- A Sent offer is not marked withdrawn when staff move the application to an ended stage.
+
 ## Known limits (from the phase notes)
 
 - Parent upload screen has no expiry field. Correction is only possible from the "Application submitted" stage.

@@ -8,7 +8,7 @@ use App\Support\Tenant;
 /**
  * Creates leads from connectors, imports and calls. Silent by design: no acknowledgement
  * message and no workflows fire, so a bulk import cannot email or WhatsApp hundreds of parents.
- * Two children under one guardian are never merged here; a matching phone or email is reported as a duplicate.
+ * A matching phone or email is a duplicate only when the child also matches; a different child is a new lead in the same family.
  */
 class LeadIntake
 {

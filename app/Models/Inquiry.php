@@ -4,11 +4,20 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Inquiry extends Model
 {
     use BelongsToSchool;
+
+    /**
+     * Statuses staff can choose. 'Closed' is written only by DuplicateMerge for merged leads
+     * and is not a status staff can choose.
+     */
+    public const STATUSES = ['New', 'Contacted', 'Follow-up', 'Tour Booked', 'Application Started', 'Waitlisted', 'Lost', 'Enrolled'];
+
+    public const UNKNOWN_CHILD = 'Not given yet';
 
     protected $guarded = [];
 
@@ -46,5 +55,10 @@ class Inquiry extends Model
     public function tasks(): MorphMany
     {
         return $this->morphMany(Task::class, 'subject');
+    }
+
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(InquiryStatusHistory::class)->latest('id');
     }
 }

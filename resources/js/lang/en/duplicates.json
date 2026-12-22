@@ -8,6 +8,7 @@
     "recent": "Recent merges",
     "undo": "Undo",
     "undone": "undone",
-    "noneRecent": "No merges yet."
+    "noneRecent": "No merges yet.",
+    "likelySiblings": "Different child names: probably siblings"
   }
 }

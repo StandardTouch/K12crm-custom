@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -26,6 +27,23 @@ class User extends Authenticatable
     public function schools()
     {
         return $this->belongsToMany(School::class, 'school_user')->withTimestamps();
+    }
+
+    /** Staff of one school: members with at least one role there that is not Student or Parent. Never the super admin. */
+    public function scopeStaffOf(Builder $q, ?int $schoolId): Builder
+    {
+        if ($schoolId === null) {
+            return $q->whereRaw('1 = 0');
+        }
+
+        return $q->where('users.is_super_admin', false)
+            ->whereHas('schools', fn ($s) => $s->where('schools.id', $schoolId))
+            ->whereExists(fn ($e) => $e->selectRaw('1')->from('model_has_roles as mhr')
+                ->join('roles', 'roles.id', '=', 'mhr.role_id')
+                ->whereColumn('mhr.model_id', 'users.id')
+                ->where('mhr.model_type', (new self)->getMorphClass())
+                ->where('mhr.school_id', $schoolId)
+                ->whereNotIn('roles.name', ['Student', 'Parent']));
     }
 
     /** Campuses this staff user is bound to (SIS). Empty means all campuses. */

@@ -91,7 +91,12 @@
     "importNoteXlsx": "Excel (.xlsx) files work directly. Only the first sheet is read.",
     "chooseReason": "Choose a reason",
     "lostNote": "Tell us more",
-    "saveLost": "Save as lost"
+    "saveLost": "Save as lost",
+    "statusHistory": "Status history",
+    "system": "System",
+    "noStatusHistory": "No status changes yet.",
+    "academicYear": "Academic year",
+    "academicYearDefault": "Next year (default)"
   },
   "dashboard": {
     "overview": "Admissions overview, this year",
