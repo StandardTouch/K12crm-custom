@@ -43,7 +43,8 @@ function refund(p) {
         <div>
             <h1 class="text-2xl font-bold">{{ $t('finance.title') }}</h1>
             <p class="text-sm text-muted">{{ $t('finance.intro', { vat }) }}</p>
-            <a href="/finance/reconciliation" class="text-sm font-semibold text-brand-primary underline">Bank reconciliation</a>
+            <p v-if="$page.props.school?.isDemo" class="text-xs text-muted">{{ $t('finance.introDemo') }}</p>
+            <a href="/finance/reconciliation" class="text-sm font-semibold text-brand-primary underline">{{ $t('finance.reconciliationLink') }}</a>
         </div>
 
         <div class="grid grid-cols-2 gap-3">

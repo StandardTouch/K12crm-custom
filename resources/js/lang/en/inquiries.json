@@ -1,5 +1,19 @@
 {
   "inquiries": {
+    "addChild": "Add another child",
+    "removeChild": "Remove",
+    "gender": "Gender",
+    "genderMale": "Boy",
+    "genderFemale": "Girl",
+    "genderUnset": "Not given",
+    "gradeSuggested": "Suggested from date of birth: {grade}",
+    "importCols": {
+      "line": "Line",
+      "child": "Child",
+      "phone": "Phone",
+      "result": "Result",
+      "reason": "Reason"
+    },
     "title": "Inquiries",
     "new": "New inquiry",
     "searchPlaceholder": "Search name or reference",

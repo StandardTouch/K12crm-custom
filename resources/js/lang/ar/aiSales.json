@@ -104,8 +104,8 @@
       "Needs attention": "يحتاج مراجعة"
     },
     "hermesBase": "عنوان Hermes (https)",
-    "hermesSchoolRef": "معرّف المدرسة في Hermes (يملأ {id} في المسار)",
-    "hermesRoute": "نمط المسار ({id} يُستبدل بمعرّف المدرسة في Hermes)",
+    "hermesSchoolRef": "معرّف المدرسة في Hermes (يملأ {'{id}'} في المسار)",
+    "hermesRoute": "نمط المسار ({'{id}'} يُستبدل بمعرّف المدرسة في Hermes)",
     "hermesAdminKey": "مفتاح المدير (للإعداد)",
     "hermesSchoolKey": "مفتاح المدرسة (اختياري)",
     "hermesCfId": "معرّف عميل Cloudflare Access",
@@ -139,6 +139,7 @@
     "saveSpend": "حفظ المفتاح والحد",
     "editPlaybook": "تعديل",
     "savePlaybook": "حفظ تغييرات دليل العمل",
-    "cancelEdit": "إلغاء التعديل"
+    "cancelEdit": "إلغاء التعديل",
+    "capDefault": "الحد الافتراضي {cap} دولار شهرياً حتى تحدد حدك الخاص. أدخل 0 لإلغاء الحد."
   }
 }

@@ -62,18 +62,18 @@ class Catalogue
     {
         $connected = $school && Hermes::connected($school);
 
-        return self::item('hermes', 'Hermes (AI sales engine)', 'AI', 'Settings > AI > Hermes',
+        return self::item('hermes', __('integrations_hub.names.hermes'), 'AI', __('integrations_hub.where.platform_hermes'),
             $connected ? self::CONNECTED : self::NOT_SET,
-            $connected ? 'Base address and key are saved.' : 'Needs the Hermes address and keys from Standard Touch.');
+            $connected ? __('integrations_hub.details.hermes_saved') : __('integrations_hub.details.hermes_needed'));
     }
 
     private static function openrouter(?School $school): array
     {
         $has = $school && (filled($school->setting('ai_keys.openrouter')) || filled(\App\Services\Integrations\Defaults::effective($school, 'openrouter', 'api_key')));
 
-        return self::item('openrouter', 'OpenRouter', 'AI', 'Settings > AI',
+        return self::item('openrouter', __('integrations_hub.names.openrouter'), 'AI', __('integrations_hub.where.ai'),
             $has ? self::CONNECTED : self::NOT_SET,
-            $has ? 'The school has its own key.' : 'Add a key to route AI calls through OpenRouter.');
+            $has ? __('integrations_hub.details.own_key') : __('integrations_hub.details.add_openrouter'));
     }
 
     private static function claude(?School $school = null): array
@@ -81,17 +81,17 @@ class Catalogue
         $has = (bool) \App\Services\Ai::anthropicKey($school);
         $off = $school && ! Defaults::isEnabled($school, 'anthropic');
 
-        return self::item('claude', 'Claude (Anthropic API)', 'AI', 'Settings > AI',
+        return self::item('claude', __('integrations_hub.names.anthropic'), 'AI', __('integrations_hub.where.ai'),
             $off ? self::DISABLED : ($has ? self::CONNECTED : self::NOT_SET),
-            $has ? 'A server key is set.' : 'No server key is set.');
+            $has ? __('integrations_hub.details.server_key') : __('integrations_hub.details.no_server_key'));
     }
 
     private static function whatsapp(?School $school): array
     {
         $driver = self::driver($school, 'whatsapp');
 
-        return self::item('whatsapp', 'WhatsApp (Meta Cloud, Unifonic, Twilio)', 'Messaging', 'Settings > Integrations',
-            $driver === 'null' ? self::NOT_SET : self::CONNECTED, 'Driver: '.$driver);
+        return self::item('whatsapp', __('integrations_hub.names.whatsapp'), 'Messaging', __('integrations_hub.where.channels'),
+            $driver === 'null' ? self::NOT_SET : self::CONNECTED, __('integrations_hub.details.driver', ['driver' => $driver]));
     }
 
     private static function sms(?School $school): array
@@ -104,69 +104,69 @@ class Catalogue
             $status = self::DISABLED;
         }
 
-        return self::item('sms', 'SMS (Unifonic)', 'Messaging', 'Settings > Integrations or Integrations hub',
-            $status, $driver === 'null' ? ($unifonicKey ? 'Unifonic AppSid is set through the Integrations hub.' : 'Not set.') : 'Driver: '.$driver);
+        return self::item('sms', __('integrations_hub.names.unifonic'), 'Messaging', __('integrations_hub.where.channels_or_hub'),
+            $status, $driver === 'null' ? ($unifonicKey ? __('integrations_hub.details.unifonic_hub') : __('integrations_hub.details.not_set')) : __('integrations_hub.details.driver', ['driver' => $driver]));
     }
 
     private static function email(?School $school): array
     {
         $driver = self::driver($school, 'email');
 
-        return self::item('email', 'Email (SMTP, Google Workspace, Microsoft 365)', 'Email', 'Settings > Integrations',
-            $driver === 'null' ? self::NOT_SET : self::CONNECTED, 'Driver: '.$driver);
+        return self::item('email', __('integrations_hub.names.email'), 'Email', __('integrations_hub.where.channels'),
+            $driver === 'null' ? self::NOT_SET : self::CONNECTED, __('integrations_hub.details.driver', ['driver' => $driver]));
     }
 
     private static function zoho(): array
     {
-        return self::item('zoho', 'Zoho', 'Finance and systems', 'Not built yet',
-            self::NOT_BUILT, 'Planned in piece 3 of the Integrations plan.');
+        return self::item('zoho', __('integrations_hub.names.zoho'), 'Finance and systems', __('integrations_hub.where.not_built'),
+            self::NOT_BUILT, __('integrations_hub.details.planned'));
     }
 
     private static function erpnext(?School $school): array
     {
         $driver = self::driver($school, 'erpnext');
 
-        return self::item('erpnext', 'ERPNext', 'Finance and systems', 'Settings > Integrations',
-            $driver === 'null' ? self::NOT_SET : self::CONNECTED, 'Driver: '.$driver);
+        return self::item('erpnext', __('integrations_hub.names.erpnext'), 'Finance and systems', __('integrations_hub.where.channels'),
+            $driver === 'null' ? self::NOT_SET : self::CONNECTED, __('integrations_hub.details.driver', ['driver' => $driver]));
     }
 
     private static function payments(?School $school): array
     {
         $driver = self::driver($school, 'payments');
 
-        return self::item('payments', 'Online payments (HyperPay)', 'Finance and systems', 'Settings > Integrations',
-            $driver === 'null' ? self::NOT_SET : self::CONNECTED, 'Driver: '.$driver);
+        return self::item('payments', __('integrations_hub.names.payments'), 'Finance and systems', __('integrations_hub.where.channels'),
+            $driver === 'null' ? self::NOT_SET : self::CONNECTED, __('integrations_hub.details.driver', ['driver' => $driver]));
     }
 
     private static function telephony(?School $school): array
     {
         $driver = self::driver($school, 'telephony');
 
-        return self::item('telephony', 'Phone (ZIWO)', 'Other', 'Settings > Integrations',
-            $driver === 'null' ? self::NOT_SET : self::CONNECTED, 'Driver: '.$driver);
+        return self::item('telephony', __('integrations_hub.names.telephony'), 'Other', __('integrations_hub.where.channels'),
+            $driver === 'null' ? self::NOT_SET : self::CONNECTED, __('integrations_hub.details.driver', ['driver' => $driver]));
     }
 
     private static function calendar(?School $school): array
     {
         $driver = self::driver($school, 'calendar');
 
-        return self::item('calendar', 'Calendar (Google, Microsoft)', 'Other', 'Settings > Integrations',
-            $driver === 'null' ? self::NOT_SET : self::CONNECTED, 'Driver: '.$driver);
+        return self::item('calendar', __('integrations_hub.names.calendar'), 'Other', __('integrations_hub.where.channels'),
+            $driver === 'null' ? self::NOT_SET : self::CONNECTED, __('integrations_hub.details.driver', ['driver' => $driver]));
     }
 
     private static function leadAds(?School $school): array
     {
         $driver = self::driver($school, 'lead_ads');
 
-        return self::item('lead_ads', 'Lead ads (Meta, Google)', 'Admissions', 'Settings > Integrations',
-            $driver === 'null' ? self::NOT_SET : self::CONNECTED, 'Driver: '.$driver);
+        return self::item('lead_ads', __('integrations_hub.names.lead_ads'), 'Admissions', __('integrations_hub.where.channels'),
+            $driver === 'null' ? self::NOT_SET : self::CONNECTED, __('integrations_hub.details.driver', ['driver' => $driver]));
     }
 
     private static function sis(?School $school): array
     {
         $driver = self::driver($school, 'sis');
 
-        return self::item('sis', 'SIS export (CSV or webhook)', 'Other', 'Settings > Integrations',
-            $driver === 'null' ? self::NOT_SET : self::CONNECTED, 'Driver: '.$driver);
+        return self::item('sis', __('integrations_hub.names.sis'), 'Other', __('integrations_hub.where.channels'),
+            $driver === 'null' ? self::NOT_SET : self::CONNECTED, __('integrations_hub.details.driver', ['driver' => $driver]));
     }
 }

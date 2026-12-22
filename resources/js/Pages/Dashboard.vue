@@ -12,8 +12,7 @@ const page = usePage();
 const can = computed(() => page.props.auth?.can ?? {});
 const money = (minor) => (minor / 10 ** (page.props.school?.decimals ?? 2)).toLocaleString(undefined, { maximumFractionDigits: 0 });
 const maxFunnel = computed(() => Math.max(1, ...props.funnel.map((f) => f.count)));
-const setupLeft = computed(() => props.setup.filter((s) => !s.done && !s.skipped));
-const setupLabel = (k) => (te(`dashboard.setup.${k}`) ? t(`dashboard.setup.${k}`) : k);
+const setupLeft = computed(() => props.setup);
 const lbl = (group, v) => (te(`inquiries.${group}.${v}`) ? t(`inquiries.${group}.${v}`) : v);
 const stageLbl = (v) => { const k = 'admissions.stages.' + String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); return te(k) ? t(k) : v; };
 </script>
@@ -37,7 +36,7 @@ const stageLbl = (v) => { const k = 'admissions.stages.' + String(v ?? '').toLow
                 <div class="text-sm text-muted">{{ $t('dashboard.stepsLeft', { n: setupLeft.length }) }}</div>
             </div>
             <div class="flex flex-wrap gap-2">
-                <Link v-for="s in setupLeft" :key="s.key" href="/settings" class="btn-ghost">{{ setupLabel(s.key) }}</Link>
+                <Link v-for="s in setupLeft" :key="s.key" :href="(page.props.schoolBase ?? '') + s.href" class="btn-ghost">{{ s.label }}</Link>
             </div>
         </div>
 

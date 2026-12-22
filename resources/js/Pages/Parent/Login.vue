@@ -1,7 +1,8 @@
 <script setup>
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 
-const props = defineProps({ demoParents: Array, schoolChoices: { type: Array, default: null } });
+const props = defineProps({ demoParents: Array, demoPassword: { type: String, default: null }, schoolChoices: { type: Array, default: null } });
+const page = usePage();
 const form = useForm({ email: '', password: '', school: '' });
 
 function openSchool(slug) {
@@ -11,7 +12,7 @@ function openSchool(slug) {
 
 function signIn(email) {
     form.email = email;
-    form.password = 'demo1234';
+    form.password = props.demoPassword ?? '';
     form.post('/parent/login');
 }
 </script>
@@ -20,6 +21,7 @@ function signIn(email) {
     <div class="flex min-h-screen items-center justify-center p-4">
         <div class="card w-full max-w-md space-y-4">
             <h1 class="text-xl font-bold">{{ $t('parentPortal.login.title') }}</h1>
+            <div v-if="page.props.flash?.error" class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ page.props.flash.error }}</div>
             <form class="space-y-3" @submit.prevent="form.post('/parent/login')">
                 <div>
                     <label class="label" for="pemail">{{ $t('parentPortal.login.email') }}</label>
@@ -37,7 +39,7 @@ function signIn(email) {
                 <button class="btn-primary w-full">{{ $t('parentPortal.login.signIn') }}</button>
                 <div class="text-center text-sm"><a href="/parent/forgot" class="text-brand-primary underline">{{ $t('recovery.forgotLink') }}</a></div>
             </form>
-            <div class="border-t border-line pt-3">
+            <div v-if="demoParents?.length && demoPassword" class="border-t border-line pt-3">
                 <div class="mb-2 text-xs text-muted">{{ $t('parentPortal.login.demoParents') }}</div>
                 <button v-for="p in demoParents" :key="p.email" class="btn-ghost mb-1 w-full justify-start" @click="signIn(p.email)">{{ p.name }}</button>
             </div>

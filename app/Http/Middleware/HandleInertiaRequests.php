@@ -51,20 +51,21 @@ class HandleInertiaRequests extends Middleware
                 'crmEnabled' => (bool) $school->crm_enabled,
                 'tagline' => $school->tagline,
                 'timezone' => $school->timezone,
+                'country' => $school->country,
             ] : null,
             'schools' => $user ? ($user->is_super_admin
                 ? \App\Models\School::orderBy('name')->get(['id', 'name', 'slug'])
-                : $user->schools()->orderBy('name')->get(['schools.id', 'schools.name', 'schools.slug'])) : [],
+                : $user->schools()->whereNull('schools.suspended_at')->orderBy('name')->get(['schools.id', 'schools.name', 'schools.slug'])) : [],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                'inviteLink' => fn () => $request->session()->get('inviteLink'),
             ],
             'schoolBase' => $school && ResolveUrlSchool::isStaffUrl($request) ? '/s/'.$school->slug : '',
             'sis' => SisNav::share($user, $school, $school && ResolveUrlSchool::isStaffUrl($request) ? '/s/'.$school->slug : ''),
             'support' => $user?->is_super_admin && $school && (int) \App\Services\SupportMode::active($request) === $school->id
                 ? ['school' => $school->name]
                 : null,
-            'demo' => (bool) config('demo.enabled'),
             'ai' => $school ? array_merge(\App\Services\Ai::aiSettings($school), ['usable' => \App\Services\Ai::usingLlm()]) : null,
         ];
     }

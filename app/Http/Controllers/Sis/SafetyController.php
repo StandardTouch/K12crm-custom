@@ -139,7 +139,7 @@ class SafetyController extends Controller
         $data = $request->validate([
             'type' => ['required', Rule::in(Safety::CONTACT_TYPES)],
             'campus_id' => ['nullable', Rule::exists('campuses', 'id')->where('school_id', Tenant::id())],
-            'user_id' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())],
+            'user_id' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())->where('active', true)],
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30'],
         ]);
@@ -158,7 +158,7 @@ class SafetyController extends Controller
             'description' => ['required', 'string', 'max:5000'],
             'actions' => ['nullable', 'string', 'max:5000'],
             'restricted' => ['boolean'],
-            'escalated_to' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())],
+            'escalated_to' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())->where('active', true)],
         ]);
         Safety::addIncident($student, $data, $request->user('web'));
 

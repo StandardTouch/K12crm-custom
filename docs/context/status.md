@@ -8,6 +8,8 @@
 - **Phase 5 (SIS):** all of SIS-01 to SIS-42, plus A09 and A11, merged in PRs 71 to 77. 746 tests passed. Gaps list is in the Phase 5 status note (see phase-history.md).
 - **Super admin area:** create school with first admin, support mode with audit log, CRM and SIS switches per school, tenant health, platform audit log with CSV export, plans and per-school usage (PRs 97 to 124). Alerts for failures and inactivity added in PR #124.
 
+- **Staff management:** Settings > Staff (invite by email, roles and campuses, turn access off and on, password reset). The platform emails a new school's first administrator an invite link. Still open: resetting 2FA from the Staff screen, and reassigning a deactivated officer's open leads.
+
 ## Permissions hardening (branch `claude/permissions-hardening`, commit 12e4ecd, not yet merged)
 
 - Done in this bundle: PSA-04 (Principal no longer gets group.view through `*.view`), SISOPS-03 (safeguarding, clinic and support plans need their own permissions), PSA-10 (support mode has a reason, a time limit, a `support.write` audit row for each write, and a log on the school's access log page), SISOPS-06 (API keys and retention need `sis_integrations.manage`, and lowering retention is confirmed and audited), CAR-20 (reports split into admissions, finance and staff permissions).
@@ -62,3 +64,26 @@ Answered already: calendar OAuth apps belong to each school (per-school credenti
 - Email send path fix above.
 - Super admin: plan tiers confirmed by Hamzah, then enforce caps.
 - Live-site checks for the phase 2 super admin screens.
+
+## Education groups, platform school page and role homes (2026-12-22)
+
+Built: platform Education groups screens and group administrators, create-school changes, school list filters, a platform page per school (edit, plan, usage, health, demo mark, suspend), role home pages, finance home, care inbox widget, and a fuller group overview.
+
+To do on the live site after deploy: move the real school out of "Standard Touch demo group" into a real group from its platform page, and check it is not marked as demo. Do this before anyone runs demo:reset. The command now refuses until it is done.
+
+- SIS isolation and teaching permissions (PR 3): Haiku steps done on `claude/isolation-sis-data`. Sonnet steps 9 to 12 and 14 (year-edit guard, encryption, attendance window, HoD grading, teaching notices) are still open.
+
+## Live school safety (PR 4, branch `claude/live-school-safety`)
+
+Closes PSA-01, NS-8, POR-19, CAR-03, CAR-04, NS-3, NS-16, NS-14, FN-3, SA-7, FB-2, AD-6, PSA-17, CAR-21, ADM-23, POR-17 and POR-16.
+
+## School settings (branch `claude/school-settings`)
+
+Built: settings split into six tabs, localisation settings, one CRM and SIS go-live checklist, inline campuses and grades, and the Hermes page in the platform area.
+
+Open: a `null` integration driver still falls back to the fake driver at send time. Check the new screens in Arabic in a browser.
+
+## Country packs (branch `claude/country-packs`, not yet merged)
+
+- Phone format, document checklist, ID labels, weekends, registrar authorities and term presets follow the school's country.
+- Still to confirm: the term preset dates in `config/countries.php` are approximate.

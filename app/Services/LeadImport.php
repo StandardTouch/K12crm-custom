@@ -53,6 +53,11 @@ class LeadImport
                 continue;
             }
             $phone = LeadIntake::normalisePhone($data['phone'] ?? null);
+            if (filled($data['phone'] ?? null) && $phone === null) {
+                $out[] = ['line' => $line, 'status' => 'Rejected', 'reason' => __('country_pack.import_phone_invalid')];
+                $counts['Rejected']++;
+                continue;
+            }
             if (empty($phone) && empty($data['email'])) {
                 $out[] = ['line' => $line, 'status' => 'Rejected', 'reason' => __('lead_import.needs_contact')];
                 $counts['Rejected']++;
@@ -103,7 +108,7 @@ class LeadImport
                 continue;
             }
             $seenInFile[$key] = true;
-            $out[] = ['line' => $line, 'status' => 'New', 'reason' => null, 'data' => $data + ['phone' => $phone]];
+            $out[] = ['line' => $line, 'status' => 'New', 'reason' => null, 'data' => array_merge($data, ['phone' => $phone])];
             $counts['New']++;
         }
 

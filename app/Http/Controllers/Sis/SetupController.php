@@ -59,7 +59,12 @@ class SetupController extends Controller
     {
         $this->must('sis_setup.edit');
 
-        return Inertia::render('Sis/Setup/YearForm', ['year' => null, 'campuses' => $this->campuses()]);
+        return Inertia::render('Sis/Setup/YearForm', [
+            'year' => null,
+            'campuses' => $this->campuses(),
+            'preset' => \App\Support\Countries::termPreset(Tenant::school()?->country),
+            'country' => Tenant::school()?->country,
+        ]);
     }
 
     public function storeYear(Request $request)

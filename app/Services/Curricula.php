@@ -51,6 +51,21 @@ class Curricula
         return $age !== null && $age >= $grade->min_age && $age <= $grade->max_age;
     }
 
+    /** The date-of-birth window of each grade for an academic year, highest grade first. Matches fitsGrade(). */
+    public static function gradeDobRanges(int $academicYear): array
+    {
+        return Grade::orderByDesc('sort_order')->get()->map(function (Grade $grade) use ($academicYear) {
+            $cutoff = self::cutoffFor($grade, $academicYear);
+
+            return [
+                'id' => $grade->id,
+                'name' => $grade->name,
+                'dob_from' => $cutoff->copy()->subYears($grade->max_age + 1)->addDay()->toDateString(),
+                'dob_to' => $cutoff->copy()->subYears($grade->min_age)->toDateString(),
+            ];
+        })->values()->all();
+    }
+
     /** Creates the presets for a school that has none yet. */
     public static function seedPresets(): void
     {

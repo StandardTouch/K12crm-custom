@@ -3,9 +3,9 @@ import { computed, ref } from 'vue';
 
 // Generic wizard. Each step: { id, title, optional }. Optional steps show a Skip button.
 // Use the default slot with the current step. Emits 'finish' on the last step.
-const props = defineProps({ steps: { type: Array, required: true }, finishLabel: { type: String, default: '' } });
-const emit = defineEmits(['finish', 'step']);
-const index = ref(0);
+const props = defineProps({ steps: { type: Array, required: true }, finishLabel: { type: String, default: '' }, clickable: { type: Boolean, default: false }, startIndex: { type: Number, default: 0 } });
+const emit = defineEmits(['finish', 'step', 'skip']);
+const index = ref(props.startIndex);
 const skipped = ref([]);
 const current = computed(() => props.steps[index.value]);
 const isLast = computed(() => index.value === props.steps.length - 1);
@@ -23,7 +23,12 @@ function back() {
 }
 function skip() {
     skipped.value.push(current.value.id);
+    emit('skip', current.value.id);
     next();
+}
+function go(i) {
+    index.value = i;
+    emit('step', i);
 }
 defineExpose({ index, next, back });
 </script>
@@ -37,7 +42,9 @@ defineExpose({ index, next, back });
                 class="rounded-full px-3 py-1 font-semibold"
                 :class="i === index ? 'bg-brand-primary text-white' : i < index ? 'bg-brand-primary/15 text-brand-primary' : 'bg-canvas text-muted'"
             >
-                {{ i + 1 }}. {{ s.title }}<span v-if="s.optional" class="ms-1 opacity-70">({{ $t('common.optional') }})</span>
+                <component :is="clickable ? 'button' : 'span'" :type="clickable ? 'button' : undefined" @click="clickable && go(i)">
+                    {{ i + 1 }}. {{ s.title }}<span v-if="s.optional" class="ms-1 opacity-70">({{ $t('common.optional') }})</span>
+                </component>
             </li>
         </ol>
 

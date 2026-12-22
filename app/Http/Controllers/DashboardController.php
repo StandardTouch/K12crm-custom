@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Services\AdmissionStages;
+use App\Services\GoLive;
 use App\Services\Sis\Sis;
 use Illuminate\Http\Request;
 use App\Models\Campus;
@@ -12,6 +13,7 @@ use App\Models\Invoice;
 use App\Models\Message;
 use App\Models\SeatCapacity;
 use App\Models\User;
+use App\Support\RoleHome;
 use App\Support\Tenant;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -22,6 +24,15 @@ class DashboardController extends Controller
     {
         $user = $request->user('web');
         $school = Tenant::school();
+
+        // Each role lands on its own home. Group and school admins can still open this page with ?admissions=1.
+        $home = RoleHome::path($user, $school);
+        if ($home === RoleHome::NONE) {
+            return Inertia::render('Home/NoHome', ['isStudent' => $user->hasRole('Student')]);
+        }
+        if ($home !== null && ! ($request->boolean('admissions') && $user->can('inquiries.view'))) {
+            return redirect(($request->route('school') ? '/s/'.$school->slug : '').$home);
+        }
 
         // Staff without admissions rights (teachers, care roles, forms designers) get a short welcome page.
         // No admissions figure or family name is queried for them.
@@ -87,18 +98,7 @@ class DashboardController extends Controller
             'staff' => $staff,
             'recent' => $recent,
             'unread' => $user->can('inbox.view') ? Message::where('direction', 'in')->where('status', 'Sent')->count() : null,
-            'setup' => $this->setupStatus($school),
+            'setup' => $school ? collect(GoLive::checks($school))->reject(fn ($c) => $c['done'])->values()->all() : [],
         ]);
-    }
-
-    private function setupStatus($school): array
-    {
-        $done = $school?->setting('setup', []) ?? [];
-
-        return collect(['profile', 'campuses', 'grades', 'staff', 'integrations', 'forms'])->map(fn ($k) => [
-            'key' => $k,
-            'done' => (bool) ($done[$k] ?? false),
-            'skipped' => (bool) ($done[$k.'_skipped'] ?? false),
-        ])->all();
     }
 }

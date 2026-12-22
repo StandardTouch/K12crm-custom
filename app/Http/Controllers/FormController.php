@@ -23,7 +23,7 @@ class FormController extends Controller
         'support_agent' => 'Support ticket',
     ];
 
-    public const FIELD_TYPES = ['text', 'textarea', 'number', 'date', 'select', 'phone', 'email', 'file', 'checkbox', 'radio'];
+    public const FIELD_TYPES = ['text', 'textarea', 'number', 'date', 'select', 'phone', 'email', 'file', 'checkbox', 'radio', 'country'];
 
     /** The questions every referee is asked, for this school. Editing needs forms.edit. */
     public function saveReferenceQuestions(Request $request)
@@ -64,6 +64,7 @@ class FormController extends Controller
             'from' => 'nullable|in:blank,template,ai',
             'request' => 'nullable|string|max:300',
         ]);
+        abort_if(($data['from'] ?? null) === 'ai' && ! Ai::enabled(), 403, __('settings.ai_off'));
 
         $schema = match ($data['from'] ?? 'blank') {
             'template' => self::templateFor($data['audience']),
@@ -166,22 +167,34 @@ class FormController extends Controller
 
     public static function templateFor(string $audience): array
     {
+        $country = \App\Support\Tenant::school()?->country;
+
         return match ($audience) {
             'parent' => ['steps' => [
                 ['id' => 'student', 'title' => 'Student', 'fields' => [
                     ['key' => 'student_first_name', 'label' => 'First name', 'type' => 'text', 'required' => true],
                     ['key' => 'student_last_name', 'label' => 'Last name', 'type' => 'text', 'required' => true],
                     ['key' => 'date_of_birth', 'label' => 'Date of birth', 'type' => 'date', 'required' => true],
-                    ['key' => 'nationality', 'label' => 'Nationality', 'type' => 'text', 'required' => true],
+                    ['key' => 'nationality', 'label' => __('country_pack.template.nationality'), 'type' => 'country', 'required' => true],
                 ]],
                 ['id' => 'ids', 'title' => 'Identity', 'optional' => true, 'fields' => [
-                    ['key' => 'national_id', 'label' => 'National ID / Iqama / Emirates ID', 'type' => 'text', 'required' => false, 'sensitive' => true],
+                    ['key' => 'national_id', 'label' => \App\Support\Countries::idFieldLabel($country), 'type' => 'text', 'required' => false, 'sensitive' => true],
                     ['key' => 'passport_no', 'label' => 'Passport number', 'type' => 'text', 'required' => false, 'sensitive' => true],
+                ]],
+                ['id' => 'guardian', 'title' => __('country_pack.template.guardian_step'), 'fields' => [
+                    ['key' => 'guardian_name', 'label' => __('country_pack.template.guardian_name'), 'type' => 'text', 'required' => true],
+                    ['key' => 'guardian_relationship', 'label' => __('country_pack.template.relationship'), 'type' => 'select', 'required' => true,
+                        'options' => [__('country_pack.template.father'), __('country_pack.template.mother'), __('country_pack.template.other_guardian')]],
+                    ['key' => 'guardian_phone', 'label' => __('country_pack.template.guardian_phone'), 'type' => 'phone', 'required' => true],
+                    ['key' => 'guardian_email', 'label' => __('country_pack.template.guardian_email'), 'type' => 'email', 'required' => false],
                 ]],
                 ['id' => 'school', 'title' => 'School history', 'optional' => true, 'fields' => [
                     ['key' => 'previous_school', 'label' => 'Previous school', 'type' => 'text', 'required' => false],
                     ['key' => 'has_sibling', 'label' => 'Does the child have a sibling at this school?', 'type' => 'radio', 'required' => false, 'options' => ['Yes', 'No']],
                     ['key' => 'sibling_name', 'label' => 'Sibling name', 'type' => 'text', 'required' => false, 'condition' => ['key' => 'has_sibling', 'equals' => 'Yes']],
+                ]],
+                ['id' => 'declaration', 'title' => __('country_pack.template.declaration_step'), 'fields' => [
+                    ['key' => 'declaration', 'label' => __('country_pack.template.declaration'), 'type' => 'checkbox', 'required' => true],
                 ]],
             ]],
             'academic_reviewer' => ['steps' => [

@@ -42,14 +42,14 @@ class RoleController extends Controller
         }
         Activities::log(Tenant::school(), 'system', "Custom role created: {$name}");
 
-        return $this->ok("Role {$role->name} created.");
+        return $this->ok(__('settings.role_created', ['name' => $role->name]));
     }
 
     public function update(Request $request, Role $role)
     {
         $this->must('roles.manage');
         $this->ownRole($role);
-        abort_if(CustomRoles::isBuiltIn($role->name), 422, 'Built-in roles cannot be changed. Copy one to make your own.');
+        abort_if(CustomRoles::isBuiltIn($role->name), 422, __('settings.role_builtin_locked'));
 
         $data = $request->validate([
             'name' => 'required|string|min:2|max:60',
@@ -66,21 +66,21 @@ class RoleController extends Controller
         }
         Activities::log(Tenant::school(), 'system', "Custom role changed: {$name}");
 
-        return $this->ok('Role saved.');
+        return $this->ok(__('settings.role_saved'));
     }
 
     public function destroy(Role $role)
     {
         $this->must('roles.manage');
         $this->ownRole($role);
-        abort_if(CustomRoles::isBuiltIn($role->name), 422, 'Built-in roles cannot be deleted.');
-        abort_if($role->users()->exists(), 422, 'Move the people in this role to another role first.');
+        abort_if(CustomRoles::isBuiltIn($role->name), 422, __('settings.role_builtin_delete'));
+        abort_if($role->users()->exists(), 422, __('settings.role_has_people'));
 
         $name = $role->name;
         $role->delete();
         Activities::log(Tenant::school(), 'system', "Custom role deleted: {$name}");
 
-        return $this->ok('Role deleted.');
+        return $this->ok(__('settings.role_deleted'));
     }
 
     /** A role of another school is not found, not refused, so ids cannot be guessed across schools. */
@@ -91,9 +91,9 @@ class RoleController extends Controller
 
     private function checkName(string $name, ?int $ignoreId = null): void
     {
-        abort_if(CustomRoles::isBuiltIn($name), 422, 'That name is used by a built-in role.');
+        abort_if(CustomRoles::isBuiltIn($name), 422, __('settings.role_name_builtin'));
         $taken = Role::where('school_id', Tenant::id())->where('name', $name)
             ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists();
-        abort_if($taken, 422, 'A role with that name already exists.');
+        abort_if($taken, 422, __('settings.role_name_taken'));
     }
 }

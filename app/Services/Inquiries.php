@@ -7,6 +7,7 @@ use App\Models\Family;
 use App\Models\Grade;
 use App\Models\Inquiry;
 use App\Support\Tenant;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -17,12 +18,13 @@ use Illuminate\Support\Str;
  */
 class Inquiries
 {
-    /** @param array{silent?: bool} $options silent: no acknowledgement and no workflows (connectors, imports). */
+    /** @param array{silent?: bool, family_id?: int} $options silent: no acknowledgement and no workflows (connectors, imports). */
     public static function create(array $data, string $source, ?int $userId = null, array $options = []): array
     {
         $silent = (bool) ($options['silent'] ?? false);
         $schoolId = Tenant::id();
-        $dup = self::findDuplicate($data);
+        // A sibling in the same submission only counts as a duplicate when the child matches.
+        $dup = self::findDuplicate(! empty($options['family_id']) ? Arr::only($data, ['child_name', 'child_dob']) : $data);
 
         if ($dup) {
             Activities::log($dup, 'note', 'Possible duplicate: a new inquiry came in from '.$source.' with the same phone or child.', $userId);
@@ -37,9 +39,11 @@ class Inquiries
         $utm = Str::limit((string) ($data['utm_campaign'] ?? ''), 120, '') ?: null;
 
         $familyData = ['name' => $data['parent_name'], 'primary_phone' => $data['phone'] ?? null, 'primary_email' => $data['email'] ?? null, 'preferred_language' => $language];
-        $family = !empty($data['phone'])
-            ? Family::firstOrCreate(['primary_phone' => $data['phone']], $familyData)
-            : Family::create($familyData);
+        $family = match (true) {
+            ! empty($options['family_id']) => Family::findOrFail($options['family_id']),
+            ! empty($data['phone']) => Family::firstOrCreate(['primary_phone' => $data['phone']], $familyData),
+            default => Family::create($familyData),
+        };
 
         $inquiry = Inquiry::create([
             'ref_no' => Sequences::next('INQ'),
@@ -49,6 +53,7 @@ class Inquiries
             'parent_name' => $data['parent_name'],
             'child_name' => $data['child_name'],
             'child_dob' => $data['child_dob'] ?? null,
+            'child_gender' => $data['child_gender'] ?? null,
             'phone' => $data['phone'] ?? null,
             'email' => $data['email'] ?? null,
             'language' => $language,
@@ -63,7 +68,9 @@ class Inquiries
 
         Activities::log($inquiry, 'system', $silent
             ? 'Lead created from '.$source.' (silent: no acknowledgement, no workflows).'
-            : 'Inquiry created from '.$source.' and assigned.', null);
+            : ($inquiry->assignee_id
+                ? 'Inquiry created from '.$source.' and assigned to '.($inquiry->assignee?->name ?? '-').'.'
+                : 'Inquiry created from '.$source.'. No officer was available, so it is unassigned.'), null);
 
         if (!$silent) {
             Messaging::send('email', $inquiry, $inquiry->email, 'We received your inquiry',
@@ -77,6 +84,9 @@ class Inquiries
 
     public static function findDuplicate(array $data): ?Inquiry
     {
+        if (empty($data['phone']) && empty($data['email']) && (empty($data['child_name']) || empty($data['child_dob']))) {
+            return null;
+        }
         $q = Inquiry::query();
         $q->where(function ($w) use ($data) {
             if (!empty($data['phone'])) {

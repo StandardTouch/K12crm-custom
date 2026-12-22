@@ -3,6 +3,7 @@
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\AiSalesController;
 use App\Http\Controllers\AuthController;
+use App\Http\Middleware\EnsureDemoSchool;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
@@ -44,6 +45,8 @@ use App\Http\Controllers\SeatController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SensitiveAccessController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StaffInviteController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\SupportTicketParentController;
 use App\Http\Controllers\ReenrolmentController;
@@ -87,20 +90,26 @@ use Illuminate\Support\Facades\Route;
 // Staff sign-in, MFA, password reset and sign-out are provided by Fortify.
 Route::post('/locale/{locale}', [AuthController::class, 'setLocale']);
 
+// Staff invite links. No login: the token is the key.
+Route::middleware(['guest:web', 'throttle:20,1'])->group(function () {
+    Route::get('/invite/{token}', [StaffInviteController::class, 'show'])->where('token', '[A-Za-z0-9]{64}');
+    Route::post('/invite/{token}', [StaffInviteController::class, 'accept'])->where('token', '[A-Za-z0-9]{64}');
+});
+
 // Public school pages (no login). The school comes from the URL slug.
 Route::prefix('s/{school}')->middleware([SetPublicSchool::class, EnsureCrmEnabled::class])->group(function () {
     Route::get('/apply', [PublicInquiryController::class, 'show']);
-    Route::post('/apply', [PublicInquiryController::class, 'store']);
+    Route::post('/apply', [PublicInquiryController::class, 'store'])->middleware('throttle:public-apply');
     Route::get('/appointments/{appointment}/calendar.ics', [AppointmentCalendarController::class, 'show'])->middleware('signed')->name('appointments.calendar');
     Route::get('/references/{token}', [PublicReferenceController::class, 'show']);
-    Route::post('/references/{token}', [PublicReferenceController::class, 'submit']);
+    Route::post('/references/{token}', [PublicReferenceController::class, 'submit'])->middleware('throttle:public-form');
     Route::get('/event/{code}', [EventKioskController::class, 'show']);
     Route::get('/event/{code}/manifest.webmanifest', [EventKioskController::class, 'manifest']);
-    Route::post('/event/{code}', [EventKioskController::class, 'store']);
-    Route::post('/event/{code}/leave', [EventKioskController::class, 'leave']);
+    Route::post('/event/{code}', [EventKioskController::class, 'store'])->middleware('throttle:kiosk-capture');
+    Route::post('/event/{code}/leave', [EventKioskController::class, 'leave'])->middleware('throttle:kiosk-pin');
     Route::get('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'show']);
-    Route::post('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'submit']);
-    Route::post('/assistant', [AiController::class, 'publicAsk']);
+    Route::post('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'submit'])->middleware('throttle:public-form');
+    Route::post('/assistant', [AiController::class, 'publicAsk'])->middleware('throttle:public-assistant');
     // Provider webhooks. Verified by signature or handshake, not by login.
     Route::get('/hooks/meta-leads', [WebhookController::class, 'metaLeadsVerify']);
     Route::post('/hooks/meta-leads', [WebhookController::class, 'metaLeads']);
@@ -177,11 +186,27 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::get('/schools', [PlatformSchoolsController::class, 'index'])->name('platform.schools.index');
     Route::get('/schools/new', [PlatformSchoolsController::class, 'create'])->name('platform.schools.new');
     Route::post('/schools', [PlatformSchoolsController::class, 'store'])->name('platform.schools.store');
+    Route::get('/schools/{schoolId}', [PlatformSchoolsController::class, 'show'])->whereNumber('schoolId')->name('platform.schools.show');
+    Route::patch('/schools/{schoolId}', [PlatformSchoolsController::class, 'update'])->whereNumber('schoolId')->name('platform.schools.update');
+    Route::post('/schools/{schoolId}/suspend', [PlatformSchoolsController::class, 'suspend'])->whereNumber('schoolId')->name('platform.schools.suspend');
+    Route::post('/schools/{schoolId}/reactivate', [PlatformSchoolsController::class, 'reactivate'])->whereNumber('schoolId')->name('platform.schools.reactivate');
+    Route::post('/schools/{schoolId}/demo-flag', [PlatformSchoolsController::class, 'setDemo'])->whereNumber('schoolId')->name('platform.schools.demoFlag');
+    Route::get('/groups', [\App\Http\Controllers\Platform\GroupsController::class, 'index'])->name('platform.groups.index');
+    Route::post('/groups', [\App\Http\Controllers\Platform\GroupsController::class, 'store'])->name('platform.groups.store');
+    Route::get('/groups/{group}', [\App\Http\Controllers\Platform\GroupsController::class, 'show'])->whereNumber('group')->name('platform.groups.show');
+    Route::patch('/groups/{group}', [\App\Http\Controllers\Platform\GroupsController::class, 'update'])->whereNumber('group')->name('platform.groups.update');
+    Route::post('/groups/{group}/delete', [\App\Http\Controllers\Platform\GroupsController::class, 'destroy'])->whereNumber('group')->name('platform.groups.destroy');
+    Route::post('/groups/{group}/admins', [\App\Http\Controllers\Platform\GroupsController::class, 'addAdmin'])->whereNumber('group')->name('platform.groups.admins.add');
+    Route::post('/groups/{group}/admins/{user}/remove', [\App\Http\Controllers\Platform\GroupsController::class, 'removeAdmin'])->whereNumber(['group', 'user'])->name('platform.groups.admins.remove');
     Route::post('/schools/{schoolId}/sis', [PlatformSchoolsController::class, 'toggle'])->name('platform.schools.sis');
     Route::post('/schools/{schoolId}/crm', [PlatformSchoolsController::class, 'toggleCrm'])->name('platform.schools.crm');
     Route::post('/schools/{schoolId}/plan', [PlatformSchoolsController::class, 'setPlan'])->name('platform.schools.plan');
     Route::post('/schools/{schoolId}/sis-demo', [PlatformSchoolsController::class, 'loadDemo'])->name('platform.schools.demo');
+    Route::get('/schools/{schoolId}/hermes', [\App\Http\Controllers\Platform\HermesController::class, 'show'])->whereNumber('schoolId')->name('platform.schools.hermes');
+    Route::post('/schools/{schoolId}/hermes', [\App\Http\Controllers\Platform\HermesController::class, 'save'])->whereNumber('schoolId');
+    Route::post('/schools/{schoolId}/hermes/provision', [\App\Http\Controllers\Platform\HermesController::class, 'provision'])->whereNumber('schoolId');
     Route::post('/schools/{schoolId}/enter', [PlatformSchoolsController::class, 'enter'])->name('platform.schools.enter');
+    Route::post('/schools/{schoolId}/invites/{invitationId}/resend', [PlatformSchoolsController::class, 'resendInvite'])->whereNumber(['schoolId', 'invitationId'])->name('platform.schools.invite.resend');
     Route::post('/schools/{schoolId}/delete', [PlatformSchoolsController::class, 'destroy'])->name('platform.schools.destroy');
     Route::post('/users/orphans/delete', [PlatformSchoolsController::class, 'destroyOrphans'])->name('platform.users.orphans.delete');
     Route::post('/exit', [PlatformSchoolsController::class, 'exit'])->name('platform.exit');
@@ -197,13 +222,27 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
 // The closure runs for both mounts. The school-prefixed mount gets the name prefix "scoped." (see below).
 $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/', DashboardController::class);
+    Route::get('/home/finance', [\App\Http\Controllers\HomeController::class, 'finance']);
 
-    Route::get('/setup', fn () => redirect('/settings'));
+    Route::get('/setup', fn () => redirect('/settings/setup'));
     Route::get('/security', [SecurityController::class, 'index']);
     Route::get('/security/access-log', [SensitiveAccessController::class, 'index']);
     Route::post('/applications/{application}/sensitive/{field}', [SensitiveAccessController::class, 'reveal']);
     Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
     Route::get('/settings', [SettingsController::class, 'index']);
+    Route::get('/settings/setup', [SettingsController::class, 'setup']);
+    Route::get('/settings/knowledge', [SettingsController::class, 'knowledge']);
+    Route::get('/settings/ai', [SettingsController::class, 'ai']);
+    Route::get('/settings/playbooks', [SettingsController::class, 'playbooks']);
+    Route::get('/settings/custom-fields', [SettingsController::class, 'customFields']);
+    Route::post('/settings/custom-fields', [SettingsController::class, 'saveCustomFields']);
+    Route::post('/settings/localisation', [SettingsController::class, 'saveLocalisation']);
+    Route::post('/settings/campuses', [\App\Http\Controllers\CampusController::class, 'store']);
+    Route::put('/settings/campuses/{campus}', [\App\Http\Controllers\CampusController::class, 'update']);
+    Route::delete('/settings/campuses/{campus}', [\App\Http\Controllers\CampusController::class, 'destroy']);
+    Route::post('/settings/grades', [\App\Http\Controllers\GradeController::class, 'store']);
+    Route::put('/settings/grades/{grade}', [\App\Http\Controllers\GradeController::class, 'update']);
+    Route::delete('/settings/grades/{grade}', [\App\Http\Controllers\GradeController::class, 'destroy']);
     Route::get('/settings/integrations', [IntegrationsController::class, 'index']);
     Route::post('/settings/integrations/{provider}', [IntegrationsController::class, 'saveSchool'])->where('provider', '[a-z]+');
     Route::post('/settings/integrations/{provider}/test', [IntegrationsController::class, 'test'])->where('provider', '[a-z]+');
@@ -228,6 +267,14 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/settings/roles', [RoleController::class, 'store']);
     Route::post('/settings/roles/{role}', [RoleController::class, 'update']);
     Route::post('/settings/roles/{role}/delete', [RoleController::class, 'destroy']);
+    Route::get('/settings/staff', [StaffController::class, 'index']);
+    Route::post('/settings/staff/invite', [StaffController::class, 'invite'])->middleware('throttle:20,1');
+    Route::post('/settings/staff/invites/{invitationId}/resend', [StaffController::class, 'resendInvite'])->whereNumber('invitationId')->middleware('throttle:20,1');
+    Route::post('/settings/staff/invites/{invitationId}/revoke', [StaffController::class, 'revokeInvite'])->whereNumber('invitationId');
+    Route::post('/settings/staff/{userId}', [StaffController::class, 'update'])->whereNumber('userId');
+    Route::post('/settings/staff/{userId}/deactivate', [StaffController::class, 'deactivate'])->whereNumber('userId');
+    Route::post('/settings/staff/{userId}/reactivate', [StaffController::class, 'reactivate'])->whereNumber('userId');
+    Route::post('/settings/staff/{userId}/password-reset', [StaffController::class, 'sendReset'])->whereNumber('userId');
     Route::post('/settings/curricula', [CurriculumController::class, 'save']);
     Route::post('/settings/lists/{list}', [LookupController::class, 'save']);
     Route::post('/settings/theme', [SettingsController::class, 'theme']);
@@ -239,8 +286,6 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/settings/ai/test', [SettingsController::class, 'testAi']);
     Route::post('/settings/channel', [SettingsController::class, 'saveChannel']);
     Route::post('/settings/ai/spend', [SettingsController::class, 'saveAiSpend']);
-    Route::post('/settings/hermes', [SettingsController::class, 'saveHermes']);
-    Route::post('/settings/hermes/provision', [SettingsController::class, 'provisionHermes']);
 
     Route::get('/inquiries', [InquiryController::class, 'index']);
     Route::get('/inquiries/duplicates', [DuplicateController::class, 'index']);
@@ -350,14 +395,17 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
 
     Route::get('/inbox', [InboxController::class, 'index']);
     Route::post('/inbox/send', [InboxController::class, 'send']);
-    Route::post('/inbox/messages/{message}/tick', [InboxController::class, 'tick']);
     Route::post('/inbox/messages/{message}/ticket', [InboxController::class, 'makeTicket']);
     Route::post('/inbox/ai-replies', [InboxController::class, 'aiReplies']);
     Route::post('/inbox/ai-approvals', [InboxController::class, 'approveAi']);
     Route::delete('/inbox/ai-approvals/{approval}', [InboxController::class, 'revokeAi']);
-    Route::post('/dev/whatsapp', [InboxController::class, 'simulateWhatsapp']);
-    Route::post('/dev/call', [InboxController::class, 'simulateCall']);
-    Route::post('/dev/lead', [InboxController::class, 'simulateLead']);
+    // Demo schools only. Live schools get delivery status from provider webhooks, and never see the dev panel routes.
+    Route::middleware(EnsureDemoSchool::class)->group(function () {
+        Route::post('/inbox/messages/{message}/tick', [InboxController::class, 'tick']);
+        Route::post('/dev/whatsapp', [InboxController::class, 'simulateWhatsapp']);
+        Route::post('/dev/call', [InboxController::class, 'simulateCall']);
+        Route::post('/dev/lead', [InboxController::class, 'simulateLead']);
+    });
 
     Route::get('/automation', [AutomationController::class, 'index']);
     Route::post('/automation', [AutomationController::class, 'store']);

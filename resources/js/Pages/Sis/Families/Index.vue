@@ -4,7 +4,7 @@ import StatusChip from '../../../Components/Sis/StatusChip.vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 
-const props = defineProps({ canEdit: Boolean, events: Array, teachers: Array, me: Object, consents: Array, letters: Array, documents: Array, audiences: Object, audienceTypes: Array, schoolName: String });
+const props = defineProps({ canEdit: Boolean, canViewFamilies: Boolean, events: Array, teachers: Array, me: Object, consents: Array, letters: Array, documents: Array, audiences: Object, audienceTypes: Array, schoolName: String });
 const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
 const flash = computed(() => page.props.flash?.success ?? null);
@@ -101,7 +101,7 @@ function chase(c) { router.post(`${base.value}/family-workflows/consents/${c.id}
             </div>
         </section>
 
-        <section v-if="canEdit" class="card space-y-3">
+        <section v-if="canEdit && canViewFamilies" class="card space-y-3">
             <h2 class="font-semibold">{{ $t('sis_families.consents') }}</h2>
             <form class="grid gap-2 md:grid-cols-2" @submit.prevent="submitWith(consent, 'consents')">
                 <input v-model="consent.title" class="input" maxlength="120" :placeholder="$t('sis_families.form_title')" :aria-label="$t('sis_families.form_title')" required />
@@ -123,7 +123,7 @@ function chase(c) { router.post(`${base.value}/family-workflows/consents/${c.id}
             </ul>
         </section>
 
-        <section v-if="canEdit" class="card space-y-3">
+        <section v-if="canEdit && canViewFamilies" class="card space-y-3">
             <h2 class="font-semibold">{{ $t('sis_families.letters_title') }}</h2>
             <form class="grid gap-2 md:grid-cols-2" @submit.prevent="submitWith(letter, 'letters')">
                 <input v-model="letter.title" class="input" maxlength="120" :placeholder="$t('sis_families.letter_title')" :aria-label="$t('sis_families.letter_title')" required />
@@ -140,7 +140,7 @@ function chase(c) { router.post(`${base.value}/family-workflows/consents/${c.id}
             </ul>
         </section>
 
-        <section v-if="canEdit" class="card space-y-3">
+        <section v-if="canEdit && canViewFamilies" class="card space-y-3">
             <h2 class="font-semibold">{{ $t('sis_families.documents_title') }}</h2>
             <form class="grid gap-2 md:grid-cols-2" @submit.prevent="submitWith(docReq, 'documents')">
                 <input v-model="docReq.title" class="input" maxlength="120" :placeholder="$t('sis_families.document_title')" :aria-label="$t('sis_families.document_title')" required />

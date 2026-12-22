@@ -5,21 +5,23 @@ import { useI18n } from 'vue-i18n';
 import AppLayout from '../../../Components/AppLayout.vue';
 import Wizard from '../../../Components/Wizard.vue';
 
-const props = defineProps({ year: Object, campuses: Array });
+const props = defineProps({ year: Object, campuses: Array, preset: Object, country: String });
 const page = usePage();
 const { t } = useI18n();
 const base = computed(() => page.props.schoolBase ?? '');
 const editing = !!props.year;
+// A new year starts from the country's approximate term dates.
+const usePreset = !props.year && !!props.preset;
 
 // Copies, so the form never changes the page props underneath it.
 const copy = (value) => JSON.parse(JSON.stringify(value ?? []));
 const form = useForm({
     campus_id: props.year?.campus_id ?? '',
-    name: props.year?.name ?? '',
-    starts_on: props.year?.starts_on ?? '',
-    ends_on: props.year?.ends_on ?? '',
+    name: props.year?.name ?? (usePreset ? props.preset.name : ''),
+    starts_on: props.year?.starts_on ?? (usePreset ? props.preset.starts_on : ''),
+    ends_on: props.year?.ends_on ?? (usePreset ? props.preset.ends_on : ''),
     status: props.year?.status ?? 'draft',
-    terms: copy(props.year?.terms),
+    terms: copy(props.year?.terms ?? (usePreset ? props.preset.terms : undefined)),
 });
 
 const steps = [
@@ -66,6 +68,7 @@ function save() {
             <template #default="{ step }">
                 <!-- Step 1: the year -->
                 <div v-if="step.id === 'details'" class="grid gap-4 md:grid-cols-2">
+                    <p v-if="usePreset" class="text-xs text-muted md:col-span-2">{{ $t('country_pack.term_preset_note', { country: $t('countries.' + country) }) }}</p>
                     <label class="block">
                         <span class="text-sm font-semibold">{{ $t('sis_setup.name') }}</span>
                         <input v-model="form.name" class="input mt-1 w-full" :placeholder="$t('sis_setup.name_hint')" />

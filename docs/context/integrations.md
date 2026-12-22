@@ -1,6 +1,6 @@
 # Integrations
 
-Every external service sits behind an interface with Fake, Real and Null drivers. A school with no keys shows "Configuration pending". The demo runs on Fake drivers.
+Every external service sits behind an interface with Fake, Real and Null drivers. A school with no keys shows "Configuration pending". The demo runs on Fake drivers, and only demo schools can choose the Fake driver.
 
 | Area | Status | What is needed |
 |---|---|---|
@@ -22,6 +22,7 @@ Every external service sits behind an interface with Fake, Real and Null drivers
 ## Notes
 
 - Claude calls time out after `ANTHROPIC_TIMEOUT` seconds and fall back to the knowledge base or canned text.
+- A school with no spend cap of its own gets the platform default, set by `AI_DEFAULT_SPEND_CAP_USD`.
 - Record text (summaries, reply drafts) goes to the AI provider only when the school ticks the option in Settings > AI. Default is off.
 - AI WhatsApp replies (off by default) answer known leads only, after hours, capped at 5 a day. Hamzah has not yet decided on new contacts.
 - Forecast snapshots and back-tests run from the scheduler (`forecast:snapshot` at 01:30, `forecast:backtest` at 02:00).
@@ -34,3 +35,7 @@ Every external service sits behind an interface with Fake, Real and Null drivers
 - Unifonic WhatsApp test credentials.
 - Hermes live install check (URL and admin key for the test site).
 - Confirmation of the AI WhatsApp rule for new contacts.
+
+## Hermes setup
+
+The Hermes connection is edited by the super admin at `/platform/schools/{id}/hermes`. Schools see only whether it is connected.

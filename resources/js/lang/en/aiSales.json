@@ -104,8 +104,8 @@
       "Needs attention": "Needs attention"
     },
     "hermesBase": "Hermes address (https)",
-    "hermesSchoolRef": "Hermes school ID (fills {id} in the route)",
-    "hermesRoute": "Route pattern ({id} is replaced by the Hermes school ID)",
+    "hermesSchoolRef": "Hermes school ID (fills {'{id}'} in the route)",
+    "hermesRoute": "Route pattern ({'{id}'} is replaced by the Hermes school ID)",
     "hermesAdminKey": "Admin key (for setup)",
     "hermesSchoolKey": "School key (optional)",
     "hermesCfId": "Cloudflare Access client ID",
@@ -139,6 +139,7 @@
     "saveSpend": "Save key and cap",
     "editPlaybook": "Edit",
     "savePlaybook": "Save playbook changes",
-    "cancelEdit": "Cancel edit"
+    "cancelEdit": "Cancel edit",
+    "capDefault": "Default cap of {cap} USD a month until you set your own. Enter 0 for no cap."
   }
 }

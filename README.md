@@ -40,6 +40,6 @@ Set `ANTHROPIC_API_KEY` in `.env` to answer from the knowledge base with Claude.
 
 ## Notes
 
-- Demo mode is on by default (`DEMO_MODE=true`). It shows the dev panel with simulated WhatsApp, calls and leads.
+- Demo behaviour follows each school's demo flag (`schools.is_demo`), not `DEMO_MODE`. The dev panel, demo data, Fake drivers and the demo badge work only in demo schools. `DEMO_MODE=true` only lists the demo accounts on the sign-in pages, and only for demo schools.
 - Colour themes are CSS variables (`resources/css/app.css`) and are set per school in Settings.
 - See `docs/data-model.md` and `docs/progress.md`.

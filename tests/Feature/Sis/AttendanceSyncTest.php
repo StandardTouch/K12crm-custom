@@ -114,7 +114,7 @@ it('refuses a change to a submitted register without a reason, and nothing is sa
     ['school' => $school, 'teacher' => $teacher, 'register' => $register, 'a' => $a] = syncFixture();
     inSchool($school, fn () => Attendance::submit($register->fresh(), $teacher, [['student_id' => $a->id, 'code' => 'A', 'reason' => 'Sick']]));
 
-    $homeroom = staffIn($school, 'Homeroom teacher', 'hr-sync@alpha.test');
+    $homeroom = staffIn($school, 'Registrar', 'hr-sync@alpha.test');
     syncPost($homeroom, $school, $register, [
         'client_id' => 'batch-4', 'base_version' => 1,
         'loaded' => [$a->id => 'A'],

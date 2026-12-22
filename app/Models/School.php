@@ -20,11 +20,28 @@ class School extends Model
         'sis_enabled' => 'boolean',
         'crm_enabled' => 'boolean',
         'sis_enabled_at' => 'datetime',
+        'suspended_at' => 'datetime',
     ];
+
+    /** A demo school (sample data, test sign-ins, dev panel). Real schools are never demo. */
+    public function isDemo(): bool
+    {
+        return (bool) $this->is_demo;
+    }
 
     public function educationGroup()
     {
         return $this->belongsTo(EducationGroup::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 
     /** The staff user who last switched SIS on (phase 5). */
@@ -45,7 +62,7 @@ class School extends Model
 
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'school_user')->withTimestamps();
+        return $this->belongsToMany(User::class, 'school_user')->wherePivot('active', true)->withTimestamps();
     }
 
     public function formatMoney(int $minor): string

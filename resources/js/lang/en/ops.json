@@ -78,12 +78,8 @@
     "saveProfile": "Save profile",
     "logo": "School logo",
     "logoHint": "PNG, JPG or WebP, up to 2 MB. Shown in the sidebar.",
-    "skip": "Skip",
     "current": "Current: {list}",
     "none": "none",
-    "addCampuses": "Add campuses (comma separated)",
-    "campusExample": "e.g. Downtown, Marina",
-    "saveCampuses": "Save campuses",
     "gradesText": "Grades: {list}. Seat capacity is set per grade and campus on the Seats screen.",
     "openSeats": "Open seats",
     "colName": "Name",
@@ -92,11 +88,6 @@
     "rolesNote": "Roles: {list}. Invites by email are a Phase 2 feature in the mock, so this list is read-only.",
     "driversIntro": "Fake drivers behave like the real service. \"Null\" shows the yellow {badge} badge.",
     "configPending": "Configuration pending",
-    "driverFake": "Fake (demo)",
-    "driverReal": "Real",
-    "driverNull": "Not set up",
-    "driverFakeShort": "fake",
-    "driverRealShort": "real",
     "formsText": "Build the parent application, and forms for each role, in the form builder.",
     "openBuilder": "Open form builder",
     "kbTitle": "Knowledge base (AI answers)",
@@ -112,12 +103,10 @@
     "question": "Question",
     "approvedAnswer": "Approved answer",
     "addAnswer": "Add answer",
-    "featureFlags": "Feature flags",
     "on": "On",
     "off": "Off",
     "documentTypes": "Document types",
-    "confidential": "Confidential",
-    "customFields": "Custom fields"
+    "confidential": "Confidential"
   },
   "automation": {
     "title": "Automation",
@@ -143,7 +132,7 @@
   },
   "finance": {
     "title": "Fees and payments",
-    "intro": "VAT is {vat}% on every invoice. Card payments go through the fake checkout in the demo.",
+    "intro": "VAT is {vat}% on every invoice.",
     "collected": "Collected",
     "outstanding": "Outstanding",
     "feeItems": "Fee items",
@@ -166,7 +155,9 @@
     "colMethod": "Method",
     "colReference": "Reference",
     "refund": "Refund",
-    "refundConfirm": "Refund this payment?"
+    "refundConfirm": "Refund this payment?",
+    "introDemo": "This is a demo school, so card payments go through the test checkout.",
+    "reconciliationLink": "Bank reconciliation"
   },
   "seats": {
     "title": "Seats {year}",

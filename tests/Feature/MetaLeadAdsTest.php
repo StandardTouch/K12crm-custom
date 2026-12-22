@@ -50,7 +50,8 @@ it('creates one silent lead per leadgen id, even when Meta resends it', function
 });
 
 it('normalises Saudi and UAE numbers and refuses junk', function () {
-    expect(LeadIntake::normalisePhone('05 0123 4567'))->toBe('+966501234567')
+    expect(LeadIntake::normalisePhone('05 0123 4567', 'SA'))->toBe('+966501234567')
+        ->and(LeadIntake::normalisePhone('05 0123 4567', 'AE'))->toBe('+971501234567')
         ->and(LeadIntake::normalisePhone('+971 50 123 4567'))->toBe('+971501234567')
         ->and(LeadIntake::normalisePhone('0097165551234'))->toBe('+97165551234')
         ->and(LeadIntake::normalisePhone('12'))->toBeNull()

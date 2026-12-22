@@ -14,7 +14,7 @@ class PlanUsage
         $plan = $school->plan_id ? DB::table('plans')->where('id', $school->plan_id)->first() : null;
         $start = now()->startOfMonth();
 
-        $seats = DB::table('school_user')->where('school_id', $school->id)->count();
+        $seats = StaffMembers::activeUserIds($school->id)->count();
         $messages = DB::table('messages')->where('school_id', $school->id)->where('created_at', '>=', $start)->count();
         $ai = DB::table('ai_actions')->where('school_id', $school->id)->where('created_at', '>=', $start)->count();
 

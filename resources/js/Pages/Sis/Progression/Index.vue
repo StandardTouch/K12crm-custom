@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 
-const props = defineProps({ students: Array, selected: Object, windows: Array, subjects: Array, curricula: Array, requirements: Array, years: Array, progress: Object, periods: Array, can: Object });
+const props = defineProps({ students: Array, selected: Object, windows: Array, subjects: Array, curricula: Array, requirements: Array, years: Array, progress: Object, periods: Array, prerequisites: Array, can: Object });
 const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
 
@@ -20,6 +20,10 @@ const busy = ref(false);
 
 function pickStudent(id) {
     router.get(`${base.value}/progression`, { student: id || undefined }, { preserveState: false, preserveScroll: true });
+}
+function removeRow(path) {
+    if (!window.confirm(t('sis_progression.confirm_remove'))) return;
+    router.delete(`${base.value}/progression/${path}`, { preserveScroll: true });
 }
 function post(path, data, onSuccess) {
     busy.value = true;
@@ -183,6 +187,7 @@ const windowOptions = computed(() => props.windows.find((w) => String(w.id) === 
                                 <StatusChip :tone="w.open ? 'ok' : 'quiet'" :label="w.open ? $t('sis_progression.open') : $t('sis_progression.closed')" />
                                 <span class="text-muted" dir="ltr">{{ w.opensOn }} → {{ w.closesOn }}</span>
                                 <span class="text-muted">{{ $t('sis_progression.audience.' + w.audience) }}</span>
+                                <button v-if="can.manage" type="button" class="btn-ghost ms-auto text-xs" @click="removeRow('windows/' + w.id)">{{ $t('sis_progression.remove') }}</button>
                             </div>
                             <ul class="ms-4 text-muted">
                                 <li v-for="o in w.options" :key="o.courseId">{{ o.name }} · <span dir="ltr">{{ o.chosen }}</span><template v-if="o.capacity"> / <span dir="ltr">{{ o.capacity }}</span></template></li>
@@ -211,7 +216,10 @@ const windowOptions = computed(() => props.windows.find((w) => String(w.id) === 
                 <div class="space-y-2 rounded-lg border border-line bg-white p-4">
                     <h2 class="font-semibold">{{ $t('sis_progression.requirements') }}</h2>
                     <ul class="text-sm">
-                        <li v-for="r in requirements" :key="r.id">{{ r.area }} · <span dir="ltr">{{ r.credits }}</span> {{ $t('sis_progression.credits') }}<span v-if="r.subject" class="text-muted"> ({{ r.subject }})</span></li>
+                        <li v-for="r in requirements" :key="r.id" class="flex flex-wrap items-center gap-2">
+                            <span>{{ r.area }} · <span dir="ltr">{{ r.credits }}</span> {{ $t('sis_progression.credits') }}<span v-if="r.subject" class="text-muted"> ({{ r.subject }})</span></span>
+                            <button v-if="can.manage" type="button" class="btn-ghost ms-auto text-xs" @click="removeRow('requirements/' + r.id)">{{ $t('sis_progression.remove') }}</button>
+                        </li>
                         <li v-if="!requirements.length" class="text-muted">{{ $t('sis_progression.no_requirements') }}</li>
                     </ul>
                     <form v-if="can.manage" class="grid grid-cols-2 gap-2 pt-2" @submit.prevent="saveReq">
@@ -223,6 +231,17 @@ const windowOptions = computed(() => props.windows.find((w) => String(w.id) === 
                         </select>
                         <button class="btn-primary col-span-2" type="submit" :disabled="busy">{{ $t('sis_progression.add_requirement') }}</button>
                     </form>
+                </div>
+
+                <div class="space-y-2 rounded-lg border border-line bg-white p-4">
+                    <h2 class="font-semibold">{{ $t('sis_progression.prerequisites_title') }}</h2>
+                    <ul class="text-sm">
+                        <li v-for="p in prerequisites" :key="p.id" class="flex flex-wrap items-center gap-2">
+                            <span>{{ p.course }} ← {{ p.requires }} (<span dir="ltr">{{ p.minPercent }}</span>%)</span>
+                            <button v-if="can.manage" type="button" class="btn-ghost ms-auto text-xs" @click="removeRow('prerequisites/' + p.id)">{{ $t('sis_progression.remove') }}</button>
+                        </li>
+                        <li v-if="!prerequisites.length" class="text-muted">{{ $t('sis_progression.no_prerequisites') }}</li>
+                    </ul>
                 </div>
             </section>
         </div>

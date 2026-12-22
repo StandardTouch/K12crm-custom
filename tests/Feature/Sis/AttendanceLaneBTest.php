@@ -138,7 +138,7 @@ it('keeps a reason and a history for every amended mark, and refuses an amend wi
     lbAs($teacher, $school)->post("/sis/attendance/registers/{$register->id}/submit", ['changes' => [['student_id' => $a->id, 'code' => 'A', 'reason' => 'Sick']]])
         ->assertRedirect();
 
-    $homeroom = staffIn($school, 'Homeroom teacher', 'hr-b@alpha.test');
+    $homeroom = staffIn($school, 'Registrar', 'hr-b@alpha.test');
     lbAs($homeroom, $school)->put("/sis/attendance/registers/{$register->id}/marks", ['changes' => [['student_id' => $a->id, 'code' => 'E']]])
         ->assertSessionHasErrors('changes');
     inSchool($school, fn () => expect(AttendanceMark::where('register_id', $register->id)->first()->code->code)->toBe('A'));

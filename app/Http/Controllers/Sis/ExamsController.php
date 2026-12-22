@@ -38,6 +38,7 @@ class ExamsController extends Controller
             'sessions' => $sessions->map(fn (ExamSession $s) => $this->sessionRow($s))->values(),
             'session' => $session ? $this->sessionRow($session) : null,
             'canEdit' => $canEdit,
+            'canApprove' => (bool) auth('web')->user()?->can('sis_exams.approve'),
             'subjects' => Subject::orderBy('code')->get(['id', 'code', 'name_en'])->map(fn ($s) => ['id' => $s->id, 'label' => $s->code.' '.$s->name_en])->values(),
             'rooms' => Room::with('campus:id,name')->orderBy('name')->get()->map(fn (Room $r) => [
                 'id' => $r->id, 'label' => $r->name, 'capacity' => $r->capacity, 'campus' => $r->campus?->name,
@@ -205,7 +206,7 @@ class ExamsController extends Controller
 
     public function approveResults(Request $request)
     {
-        $this->must('sis_exams.edit');
+        $this->must('sis_exams.approve');
         $session = ExamSession::findOrFail($request->route('session'));
         $count = Exams::approveResults($session, auth('web')->user());
 

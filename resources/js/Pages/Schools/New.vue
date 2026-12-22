@@ -4,8 +4,8 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ choices: Array, gulfOthers: Array, presets: Array, demoSections: Array, platform: Boolean, groups: Array });
-const { t } = useI18n();
+const props = defineProps({ choices: Array, gulfOthers: Array, presets: Array, demoSections: Array, platform: Boolean, groups: Array, existingAdmin: Object });
+const { locale } = useI18n();
 
 const form = useForm({
     education_group_id: props.groups?.[0]?.id ?? '',
@@ -20,6 +20,14 @@ const form = useForm({
     vat_percent: null,
     currency: '',
     demo_sections: [],
+    new_group_name: '',
+    confirm_existing_admin: false,
+    is_demo: false,
+});
+
+// Sample sections only make sense for a demo school. Clearing the tick clears the picks.
+watch(() => form.is_demo, (on) => {
+    if (!on) form.demo_sections = [];
 });
 
 const choiceLabel = {
@@ -28,6 +36,13 @@ const choiceLabel = {
     OM: 'countries.OM',
     other: 'schools.otherGulf',
 };
+
+// A school in a demo group is always a demo school, so the tick is fixed on.
+const groupIsDemo = computed(() => !!props.groups?.find((g) => g.id === form.education_group_id)?.is_demo);
+watch(groupIsDemo, (on) => {
+    if (on) form.is_demo = true;
+    else form.is_demo = false;
+}, { immediate: true });
 
 const chosen = computed(() => {
     const code = form.country_choice === 'other' ? form.gulf_country : form.country_choice;
@@ -45,7 +60,11 @@ const customVat = computed(() => chosen.value && !vatOptions.value.includes(Numb
 
 
 function submit() {
-    form.post('/platform/schools');
+    form.transform((d) => ({
+        ...d,
+        education_group_id: d.education_group_id === '__new' ? null : d.education_group_id,
+        new_group_name: d.education_group_id === '__new' ? d.new_group_name : null,
+    })).post('/platform/schools');
 }
 </script>
 
@@ -57,6 +76,19 @@ function submit() {
         </div>
 
         <form class="card max-w-2xl space-y-5" @submit.prevent="submit">
+            <div v-if="platform">
+                <label class="label" for="sgroup">{{ $t('platform.groupLabel') }}</label>
+                <select id="sgroup" v-model="form.education_group_id" class="input" required>
+                    <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}{{ g.is_demo ? ' · ' + $t('platform.statusDemo') : '' }}</option>
+                    <option value="__new">{{ $t('platform.groupNewOption') }}</option>
+                </select>
+                <div v-if="form.education_group_id === '__new'" class="mt-2">
+                    <label class="label" for="ngroup">{{ $t('platform.groupNewName') }}</label>
+                    <input id="ngroup" v-model="form.new_group_name" class="input" required />
+                    <div v-if="form.errors.new_group_name" class="err">{{ form.errors.new_group_name }}</div>
+                </div>
+                <div v-if="form.errors.education_group_id" class="err">{{ form.errors.education_group_id }}</div>
+            </div>
             <fieldset class="space-y-2">
                 <legend class="label">{{ $t('schools.countryQuestion') }}</legend>
                 <label v-for="c in choices" :key="c" class="flex items-center gap-3 rounded-lg border border-line p-3 text-sm">
@@ -96,13 +128,16 @@ function submit() {
                 <div class="text-xs text-muted md:col-span-3">{{ $t('schools.defaultsNote') }}</div>
             </div>
 
-            <div v-if="platform">
-                <label class="label" for="sgroup">{{ $t('platform.groupLabel') }}</label>
-                <select id="sgroup" v-model="form.education_group_id" class="input" required>
-                    <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
-                </select>
-                <div v-if="form.errors.education_group_id" class="err">{{ form.errors.education_group_id }}</div>
+            <div>
+                <label class="label" for="sname">{{ $t('schools.name') }}</label>
+                <input id="sname" v-model="form.name" class="input" required />
+                <div v-if="form.errors.name" class="err">{{ form.errors.name }}</div>
             </div>
+            <div>
+                <label class="label" for="scity">{{ $t('schools.city') }}</label>
+                <input id="scity" v-model="form.city" class="input" required />
+            </div>
+
             <fieldset v-if="platform" class="space-y-2">
                 <legend class="label">{{ $t('platform.modulesLabel') }}</legend>
                 <label class="flex items-center gap-2 text-sm"><input v-model="form.crm_enabled" type="checkbox" /> {{ $t('platform.crmCheck') }}</label>
@@ -121,23 +156,25 @@ function submit() {
                     <div v-if="form.errors.admin_email" class="err">{{ form.errors.admin_email }}</div>
                 </div>
             </div>
-            <div>
-                <label class="label" for="sname">{{ $t('schools.name') }}</label>
-                <input id="sname" v-model="form.name" class="input" required />
-                <div v-if="form.errors.name" class="err">{{ form.errors.name }}</div>
-            </div>
-            <div>
-                <label class="label" for="scity">{{ $t('schools.city') }}</label>
-                <input id="scity" v-model="form.city" class="input" required />
+            <div v-if="platform && existingAdmin" class="rounded-lg border border-line bg-brand-accent/30 p-3 text-sm">
+                <div class="font-semibold">{{ $t('platform.existingAdminTitle') }}</div>
+                <p>{{ $t('platform.existingAdminBody', { name: existingAdmin.name, email: existingAdmin.email, schools: existingAdmin.schools.join(locale === 'ar' ? '، ' : ', ') }) }}</p>
+                <label class="mt-2 flex items-center gap-2"><input v-model="form.confirm_existing_admin" type="checkbox" /> {{ $t('platform.existingAdminConfirm', { name: existingAdmin.name }) }}</label>
             </div>
 
-            <fieldset class="space-y-2">
+            <div v-if="platform">
+                <label class="flex items-center gap-2 text-sm"><input v-model="form.is_demo" type="checkbox" :disabled="groupIsDemo" /> {{ $t('schools.isDemo') }}</label>
+                <p class="text-xs text-muted">{{ $t('schools.isDemoHelp') }}</p>
+            </div>
+
+            <fieldset v-if="platform && form.is_demo && demoSections?.length" class="space-y-2">
                 <legend class="label">{{ $t('schools.demoQuestion') }}</legend>
                 <p class="text-xs text-muted">{{ $t('schools.demoHelp') }}</p>
                 <label v-for="s in demoSections" :key="s.key" class="flex items-center gap-2 text-sm">
                     <input v-model="form.demo_sections" type="checkbox" :value="s.key" />
                     {{ s.label }}
                 </label>
+                <div v-if="form.errors.demo_sections" class="text-sm text-red-700">{{ form.errors.demo_sections }}</div>
             </fieldset>
 
             <button class="btn-primary" :disabled="form.processing || !form.country_choice">{{ $t('schools.create') }}</button>

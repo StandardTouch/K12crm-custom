@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Link, usePage, router } from '@inertiajs/vue3';
+import { Head, Link, usePage, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import DevPanel from './DevPanel.vue';
 import AiAssistant from './AiAssistant.vue';
@@ -9,6 +9,7 @@ const page = usePage();
 const { t, locale } = useI18n();
 const can = computed(() => page.props.auth?.can ?? {});
 const school = computed(() => page.props.school);
+const pageTitle = computed(() => (school.value ? (school.value.isDemo ? `${school.value.name} · ${t('common.demo')}` : school.value.name) : ''));
 const dir = computed(() => page.props.dir);
 const showAi = ref(false);
 const showThemes = ref(false);
@@ -35,7 +36,8 @@ const themeVars = computed(() => {
 
 const base = computed(() => page.props.schoolBase ?? '');
 const nav = computed(() => [
-    { href: base.value + '/', label: t('nav.dashboard'), show: true },
+    { href: base.value + '/', label: t('nav.home'), show: true },
+    { href: base.value + '/group', label: t('nav.group'), show: can.value['group.view'] },
     { href: base.value + '/inquiries', label: t('nav.inquiries'), show: can.value['inquiries.view'] },
     { href: base.value + '/pipeline', label: t('nav.pipeline'), show: can.value['applications.view'] },
     { href: base.value + '/applications', label: t('nav.applications'), show: can.value['applications.view'] },
@@ -45,6 +47,7 @@ const nav = computed(() => [
     { href: base.value + '/inbox', label: t('nav.inbox'), show: can.value['inbox.view'] },
     { href: base.value + '/finance', label: t('nav.finance'), show: can.value['invoices.view'] },
     { href: base.value + '/reports', label: t('nav.reports'), show: can.value['reports.view'] },
+    { href: base.value + '/marketing', label: t('nav.marketing'), show: can.value['marketing.view'] },
     { href: base.value + '/automation', label: t('nav.automation'), show: can.value['automation.view'] },
     { href: base.value + '/reenrolment', label: t('nav.reenrolment'), show: can.value['reenrolment.view'] },
     { href: base.value + '/support', label: t('nav.support'), show: can.value['tickets.view'] },
@@ -81,6 +84,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
 
 <template>
     <div :dir="dir" :style="themeVars" class="min-h-screen lg:flex">
+        <Head :title="pageTitle" />
         <aside class="w-full bg-sidebar text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto">
             <div class="flex items-center gap-3 px-5 py-4">
                 <img v-if="logoUrl" :src="logoUrl" alt="" class="h-10 w-auto rounded bg-white/90 p-0.5" />
@@ -122,7 +126,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                         <option v-if="!school" value="">{{ t('platform.chooseSchool') }}</option>
                         <option v-for="s in page.props.schools" :key="s.id" :value="s.id">{{ s.name }}</option>
                     </select>
-                    <span v-if="page.props.demo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
+                    <span v-if="school?.isDemo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <Link href="/notifications" class="btn-ghost">{{ t('alerts.bell') }}<span v-if="page.props.alerts?.unread" class="ms-1 badge bg-brand-accent/30 text-ink">{{ page.props.alerts.unread }}</span></Link>

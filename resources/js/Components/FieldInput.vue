@@ -1,4 +1,8 @@
 <script setup>
+import { useI18n } from 'vue-i18n';
+import { COUNTRY_CODES, countryName } from '../countryCodes';
+
+const { locale } = useI18n();
 // One form field. Used by the parent wizard and the builder preview, so both render the same way.
 const props = defineProps({ field: Object, answers: Object });
 
@@ -28,6 +32,10 @@ function visible() {
         <label v-else-if="field.type === 'checkbox'" class="flex items-center gap-2 text-sm">
             <input v-model="answers[field.key]" type="checkbox" /> {{ field.label }}
         </label>
+        <select v-else-if="field.type === 'country'" :id="field.key" v-model="answers[field.key]" class="input">
+            <option value="">—</option>
+            <option v-for="c in COUNTRY_CODES" :key="c" :value="c">{{ countryName(c, locale) }}</option>
+        </select>
         <input
             v-else
             :id="field.key"

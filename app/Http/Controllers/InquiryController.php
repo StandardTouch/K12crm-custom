@@ -11,12 +11,20 @@ use App\Models\Student;
 use App\Models\Family;
 use App\Models\Task;
 use App\Models\User;
+use App\Rules\PhoneNumber;
 use App\Services\Ai;
+use App\Services\Assignment;
 use App\Services\Activities;
 use App\Services\Automation;
 use App\Services\Lookups;
 use App\Services\Inquiries as InquiryService;
 use App\Services\Sequences;
+use App\Services\Curricula;
+use App\Support\Countries;
+use App\Support\Phone;
+use App\Support\Tenant;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Rules\SchoolExists;
@@ -58,32 +66,62 @@ class InquiryController extends Controller
             'campuses' => Campus::orderBy('name')->get(['id', 'name']),
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
             'sources' => ['website', 'whatsapp', 'google', 'meta', 'referral', 'walk-in', 'open day', 'call'],
+            'phoneCountries' => Countries::phoneOptions(),
+            'gradeRanges' => Curricula::gradeDobRanges((int) now()->addYear()->format('Y')),
         ]);
     }
 
     public function store(Request $request)
     {
         $this->must('inquiries.create');
+        // Older payloads send one child at the top level.
+        if (! $request->has('children')) {
+            $request->merge(['children' => [$request->only(['child_name', 'child_dob', 'child_gender', 'grade_id'])]]);
+        }
+        $phoneCountry = $request->input('phone_country') === 'intl' ? null : ($request->input('phone_country') ?: Tenant::school()->country);
         $data = $request->validate([
             'parent_name' => 'required|string|max:120',
-            'child_name' => 'required|string|max:120',
-            'child_dob' => 'nullable|date|before:today',
-            'phone' => 'nullable|string|max:30',
+            'phone' => ['nullable', 'string', 'max:30', new PhoneNumber($phoneCountry)],
+            'phone_country' => ['nullable', Rule::in([...Countries::codes(), 'intl'])],
             'email' => 'nullable|email',
             'campus_id' => ['nullable', 'integer', new SchoolExists('campuses')],
             'grade_id' => ['nullable', 'integer', new SchoolExists('grades')],
             'source' => 'required|string',
             'language' => 'nullable|in:en,ar',
             'message' => 'nullable|string|max:900',
+            'children' => 'required|array|min:1|max:6',
+            'children.*.child_name' => 'required|string|max:120',
+            'children.*.child_dob' => 'nullable|date|before:today',
+            'children.*.child_gender' => 'nullable|in:male,female',
+            'children.*.grade_id' => ['nullable', Rule::exists('grades', 'id')->where('school_id', Tenant::id())],
         ]);
         if (empty($data['phone']) && empty($data['email'])) {
-            return back()->withErrors(['phone' => 'Add a phone or an email so we can reply.'])->withInput();
+            return back()->withErrors(['phone' => __('inquiries.phoneOrEmail')])->withInput();
+        }
+        if (filled($data['phone'] ?? null)) {
+            $data['phone'] = Phone::normalise($data['phone'], $phoneCountry);
         }
 
-        $result = InquiryService::create($data, $data['source'], $request->user()->id);
+        $base = Arr::except($data, ['children', 'phone_country']);
+        $familyId = null;
+        $created = [];
+        foreach ($data['children'] as $child) {
+            $result = InquiryService::create(array_merge($base, $child), $data['source'], $request->user()->id, $familyId ? ['family_id' => $familyId] : []);
+            $familyId ??= $result['inquiry']->family_id;
+            $created[] = $result;
+        }
 
-        return redirect('/inquiries/'.$result['inquiry']->id)
-            ->with('success', $result['duplicate'] ? 'This looks like an existing inquiry, so we linked it.' : 'Inquiry created and assigned.');
+        $inq = $created[0]['inquiry']->fresh('assignee');
+        if (count($created) > 1) {
+            $msg = __('inquiries.created_many', ['count' => count($created)]);
+        } else {
+            $msg = $created[0]['duplicate']
+                ? __('inquiries.linkedExisting')
+                : ($inq->assignee_id ? __('inquiries.createdAssigned', ['name' => $inq->assignee?->name]) : __('inquiries.createdUnassigned'));
+        }
+
+        return redirect('/inquiries/'.$inq->id)
+            ->with('success', $msg);
     }
 
     public function show(Inquiry $inquiry)
@@ -106,7 +144,7 @@ class InquiryController extends Controller
             'siblings' => $siblings,
             'returning' => $returning,
             'application' => $application ? ['id' => $application->id, 'ref' => $application->ref_no, 'stage' => $application->stage] : null,
-            'officers' => User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get(['id', 'name']),
+            'officers' => Assignment::officerQuery(Tenant::id())->orderBy('users.name')->get(['users.id', 'users.name']),
             'aiNext' => Ai::nextSteps($inquiry),
             'statuses' => ['New', 'Contacted', 'Follow-up', 'Tour Booked', 'Application Started', 'Waitlisted', 'Lost', 'Enrolled'],
             'lostReasons' => Lookups::options('lost_reason'),
@@ -228,7 +266,7 @@ class InquiryController extends Controller
             'score' => $i->score, 'campus' => $i->campus?->name, 'assignee' => $i->assignee?->name,
             'assignee_id' => $i->assignee_id, 'created' => $i->created_at->format('d M Y'), 'dob' => $i->child_dob?->format('Y-m-d'),
             'message' => $i->message, 'language' => $i->language, 'campus_id' => $i->campus_id, 'grade_id' => $i->grade_id,
-            'overdue' => $i->overdue_level,
+            'overdue' => $i->overdue_level, 'gender' => $i->child_gender,
         ];
 
         return $base;

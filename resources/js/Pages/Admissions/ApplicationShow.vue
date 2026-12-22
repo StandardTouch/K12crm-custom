@@ -5,13 +5,15 @@ import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import axios from 'axios';
+import { countryName } from '../../countryCodes';
 
-const { t, te } = useI18n();
+const { t, te, locale } = useI18n();
 const slug = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const tr = (group, v) => (v && te(`admissions.${group}.${slug(v)}`) ? t(`admissions.${group}.${slug(v)}`) : v);
 const stageName = (v) => { const custom = props.stageLabels?.[v]; return custom && custom !== v ? custom : tr('stages', v); };
 
 const page = usePage();
+const aiOn = computed(() => !!page.props.ai?.enabled);
 const sisHref = (path) => (page.props.schoolBase || '') + '/sis' + path;
 const canViewSensitive = computed(() => !!page.props.auth?.can?.['students.view_sensitive']);
 const revealed = ref({});
@@ -23,7 +25,7 @@ async function reveal(key) {
 import ClickToCall from '../../Components/ClickToCall.vue';
 
 const props = defineProps({
-    app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
+    regulator: String, app: Object, form: Object, answers: Object, documents: Array, reviews: Array, offers: Array, invoices: Array,
     histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, corrections: Array, requestable: Object, references: Array, transitions: Array,
     canApprove: Boolean, canDial: Boolean, rubric: Object, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
     sis: Object,
@@ -161,7 +163,7 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                                         <span v-else>•••• {{ $t('admissions.show.hidden') }}</span>
                                         <button v-if="canViewSensitive && revealed[f.key] === undefined" type="button" class="btn-ghost ms-2 text-xs" @click="reveal(f.key)">{{ $t('admissions.show.reveal') }}</button>
                                     </template>
-                                    <template v-else>{{ answers[f.key] ?? '—' }}</template>
+                                    <template v-else>{{ f.type === 'country' ? countryName(answers[f.key], locale) : (answers[f.key] ?? '—') }}</template>
                                 </dd>
                             </div>
                         </dl>
@@ -322,7 +324,7 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                     <div class="rounded-lg bg-canvas p-3 text-sm">
                         {{ $t('admissions.show.checklist') }} {{ checklistDone }}/{{ app.checklist.length }}
                         <div v-for="c in app.checklist" :key="c.item" class="mt-1 flex items-center gap-2 text-xs">
-                            <input type="checkbox" :checked="c.done" @change="toggle(c.item, $event.target.checked)" /> {{ c.item }}
+                            <input type="checkbox" :checked="c.done" @change="toggle(c.item, $event.target.checked)" /> {{ c.label }}
                         </div>
                     </div>
                     <div v-if="seat" class="rounded-lg bg-canvas p-3 text-sm">{{ $t('admissions.show.seats', { available: seat.available, max: seat.max, grade: seat.grade }) }}</div>
@@ -335,16 +337,17 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                         <button class="btn-ghost" @click="seatWaitlist">{{ $t('admissions.show.addWaitlist') }}</button>
                         <button v-if="app.stage === 'Registration Pending'" class="btn-accent" :disabled="!canApprove" @click="post(`/applications/${app.id}/enrol`, { checklist_confirmed: true })">{{ $t('admissions.show.markEnrolled') }}</button>
                     </div>
+                    <p v-if="regulator && app.stage === 'Registration Pending'" class="text-xs text-muted">{{ $t('country_pack.regulator_hint', { regulator: $t('country_pack.regulators.' + regulator) }) }}</p>
                     <p v-if="!canApprove" class="text-xs text-muted">{{ $t('admissions.show.needPermission') }}</p>
                 </div>
 
                 <!-- AI assist -->
                 <div class="card space-y-2">
-                    <h2 class="font-semibold">{{ $t('admissions.show.aiAssist') }}</h2>
-                    <div class="whitespace-pre-line text-xs text-muted">{{ summary }}</div>
+                    <h2 class="font-semibold">{{ $t(aiOn ? 'admissions.show.aiAssist' : 'admissions.show.nextStepsTitle') }}</h2>
+                    <div v-if="aiOn && summary" class="whitespace-pre-line text-xs text-muted">{{ summary }}</div>
                     <div class="text-xs">{{ $t('admissions.show.nextSteps') }} {{ aiNext.join(' · ') }}</div>
-                    <button class="btn-ghost w-full text-xs" @click="draftNote">{{ $t('admissions.show.translateNote') }}</button>
-                    <div v-if="draft" class="rounded bg-canvas p-2 text-xs">{{ draft }}</div>
+                    <button v-if="aiOn" class="btn-ghost w-full text-xs" @click="draftNote">{{ $t('admissions.show.translateNote') }}</button>
+                    <div v-if="aiOn && draft" class="rounded bg-canvas p-2 text-xs">{{ draft }}</div>
                 </div>
 
                 <div class="card space-y-2">

@@ -19,7 +19,7 @@ class DepositRuleController extends Controller
 
         return Inertia::render('Settings/Deposits', [
             'rules' => DepositRule::with('grade')->orderBy('id')->get()->map(fn ($r) => [
-                'id' => $r->id, 'grade' => $r->grade?->name ?? 'All grades', 'amount' => Money::format($r->amount_minor, Tenant::school()->currency),
+                'id' => $r->id, 'grade' => $r->grade?->name ?? __('settings.all_grades'), 'amount' => Money::format($r->amount_minor, Tenant::school()->currency),
                 'refundable' => $r->refundable,
             ]),
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
@@ -39,7 +39,7 @@ class DepositRuleController extends Controller
             ['amount_minor' => Money::toMinor((string) $data['amount'], Tenant::school()->currency), 'refundable' => $data['refundable']],
         );
 
-        return $this->ok('Deposit saved.');
+        return $this->ok(__('settings.deposit_saved'));
     }
 
     public function destroy(DepositRule $rule)
@@ -47,6 +47,6 @@ class DepositRuleController extends Controller
         $this->must('settings.edit');
         $rule->delete();
 
-        return $this->ok('Deposit removed.');
+        return $this->ok(__('settings.deposit_removed'));
     }
 }

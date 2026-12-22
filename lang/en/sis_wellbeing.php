@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'care_inbox' => 'Care inbox',
     'tab_behaviour' => 'Behaviour',
     'tab_support' => 'Learning support',
     'tab_safeguarding' => 'Safeguarding',

@@ -1,0 +1,22 @@
+{
+    "home": {
+        "noHomeTitle": "لا توجد صفحة رئيسية لدورك بعد",
+        "noHomeBody": "حسابك يعمل، لكن لا توجد صفحة معدّة لدورك في هذه المدرسة. راجع مدير المدرسة إذا كنت تتوقع غير ذلك.",
+        "studentBody": "يسجّل الطلاب الدخول من صفحة الطلاب.",
+        "studentLink": "الانتقال إلى دخول الطلاب",
+        "linkSecurity": "أمان الحساب",
+        "linkNotifications": "الإشعارات",
+        "financeTitle": "المالية اليوم",
+        "dueToday": "مستحق اليوم",
+        "overdue": "متأخر",
+        "collectedToday": "المحصّل اليوم",
+        "invoicesCount": "عدد الفواتير: {n}",
+        "oldestOverdue": "أقدم الفواتير المتأخرة",
+        "colInvoice": "الفاتورة",
+        "colStudent": "الطالب",
+        "colDueOn": "تاريخ الاستحقاق",
+        "colBalance": "الرصيد",
+        "noOverdue": "لا توجد فواتير متأخرة.",
+        "openFinance": "فتح المالية"
+    }
+}

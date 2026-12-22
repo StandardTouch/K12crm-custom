@@ -1,0 +1,22 @@
+{
+    "home": {
+        "noHomeTitle": "No home page for your role yet",
+        "noHomeBody": "Your account is working, but there is no page set up for your role in this school. Ask your school administrator if you expected more.",
+        "studentBody": "Students sign in on the student page.",
+        "studentLink": "Go to student sign-in",
+        "linkSecurity": "Account security",
+        "linkNotifications": "Notifications",
+        "financeTitle": "Finance today",
+        "dueToday": "Due today",
+        "overdue": "Overdue",
+        "collectedToday": "Collected today",
+        "invoicesCount": "{n} invoices",
+        "oldestOverdue": "Oldest overdue invoices",
+        "colInvoice": "Invoice",
+        "colStudent": "Student",
+        "colDueOn": "Due on",
+        "colBalance": "Balance",
+        "noOverdue": "No overdue invoices.",
+        "openFinance": "Open finance"
+    }
+}

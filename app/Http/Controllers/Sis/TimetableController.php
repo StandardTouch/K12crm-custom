@@ -278,7 +278,7 @@ class TimetableController extends Controller
             'class_group_id' => ['required', 'integer', Rule::exists('sis_class_groups', 'id')->where('school_id', Tenant::id())],
             'room_id' => ['nullable', 'integer', Rule::exists('sis_rooms', 'id')->where('school_id', Tenant::id())],
             'extra_room_ids' => ['nullable', 'array', 'max:5'],
-            'extra_room_ids.*' => ['integer'],
+            'extra_room_ids.*' => ['integer', Rule::exists('sis_rooms', 'id')->where('school_id', Tenant::id())],
             'user_id' => ['nullable', 'integer', Rule::in(Structure::staffOptions()->pluck('id')->all())],
             'is_double' => ['boolean'],
         ]);

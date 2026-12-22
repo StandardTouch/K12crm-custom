@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'care_inbox' => 'صندوق الرعاية',
     'tab_behaviour' => 'السلوك',
     'tab_support' => 'الدعم التعليمي',
     'tab_safeguarding' => 'الحماية',

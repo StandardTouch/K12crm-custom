@@ -152,7 +152,7 @@ function pct(v) {
             <div class="card p-0">
                 <h2 class="px-4 pt-4 font-semibold">{{ $t('sis_leadership.access') }}</h2>
                 <ul class="divide-y divide-line text-sm">
-                    <li v-for="u in access" :key="u.id" class="px-4 py-2">{{ u.name }} <span class="text-muted" dir="ltr">{{ u.email }}</span></li>
+                    <li v-for="u in access" :key="u.id" class="px-4 py-2">{{ u.name }} <span class="text-muted" dir="ltr">{{ u.email }}</span><span v-if="u.roles?.length" class="ms-2 text-xs text-muted">{{ u.roles.join(', ') }}</span></li>
                 </ul>
             </div>
         </template>

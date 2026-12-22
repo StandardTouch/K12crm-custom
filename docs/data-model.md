@@ -4,8 +4,8 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 
 | Group | Tables | Notes |
 | --- | --- | --- |
-| Organisation | education_groups, schools, campuses, grades, school_user | Group → school → campus → grade. School has currency, VAT basis points, theme, settings (setup progress). |
-| Access | users, roles, permissions, model_has_roles, role_has_permissions | spatie in team mode, team = school_id. Roles per school, 10 seeded (plus Group administrator, Forms designer). |
+| Organisation | education_groups, schools, campuses, grades, school_user | Group → school → campus → grade. school_user.active (default true), deactivated_at and deactivated_by mark a deactivated membership. User::schools() returns active memberships only; allSchools() returns all. education_group_admins lists group administrators; schools.suspended_at / suspended_reason mark a suspended school. School has currency, VAT basis points, theme, settings (setup progress). |
+| Access | users, roles, permissions, model_has_roles, role_has_permissions, staff_invitations | spatie in team mode, team = school_id. Roles per school, 10 seeded (plus Group administrator, Forms designer). staff_invitations: hashed single-use token (sha256), 7-day expiry, school_id, roles and campus_ids as JSON. |
 | Families | families, guardians, students | Guardians log in via the `parent` guard. Students hold encrypted national_id and passport_no. |
 | Inquiries | inquiries | ref_no INQ-YY-NNNNNN. Duplicate check on phone, email, or child name + DOB. Score, source, status, lost reason. |
 | Applications | applications, application_forms, application_status_histories, activities, tasks | Unique intake per school + student + year + campus. Stages and TRANSITIONS live on the Application model. History row on every stage change. |
@@ -18,7 +18,7 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 | Automation | workflows, workflow_runs | workflow_runs idempotency key stops repeats. |
 | Support | knowledge_entries | AI answers come only from these (en and ar). |
 | Marketing | marketing_campaigns | Spend in minor units. |
-| Integrations | integration_settings, sis_sync_logs | Driver per service: fake, real, null. SIS log written on Enrolled. |
+| Integrations | integration_settings, sis_sync_logs | Driver per service: null, fake or a provider name. SIS log written on Enrolled. |
 | Audit | sensitive_access_logs | Table ready; view logging is not wired in the mock. |
 
 ## Changes on the full branch (Dec 16, 2026)
@@ -39,3 +39,27 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 - `messages` gains thread_ref, provider_message_id (unique per school), in_reply_to, references, sent_by, ai_action_id, inbound_event_id (unique per school).
 - `inquiries` gains last_parent_contact_at, next_task_at. `integration_settings` gains encrypted `config`.
 - AI settings live in `schools.settings.ai`: enabled (master), features (one switch per feature, all off by default), forecast_days, autopilot limits, provider and model.
+
+## Education groups and suspension (2026-12-22)
+
+Group administrators are stored in education_group_admins (education_group_id, user_id, added_by). The list is the source of truth. It is mirrored as the per-school "Group administrator" role in every school of the group, including schools added later.
+
+A group can only be deleted when it has no schools, because schools.education_group_id cascades on delete.
+
+A suspended school (schools.suspended_at, suspended_reason) keeps all its data. Staff, parents and students cannot sign in, and public pages answer 404.
+
+## Settings keys and integration drivers (school settings)
+
+- `schools.settings.setup.localisation`: set when an administrator saves VAT, time zone and language on Settings > General.
+- `schools.settings.sis.custom_fields`: extra student fields (key, label_en, label_ar, type text/date/select, options), edited on Settings > Custom fields.
+- `integration_settings.driver`: `null`, `fake` (demo schools only) or a provider name. The old value `real` is retired and mapped to `null`.
+- Services listed by the setup wizard and seeded for a new school: whatsapp, email, sms, telephony, payments, lead_ads, sis, erpnext, calendar. Older `llm` and `lead_sources` rows stay but nothing reads them.
+- New permission `settings.admissions.manage` (School administrator, Admissions manager).
+
+## Country packs (Dec 23, 2026)
+
+- `inquiries.child_gender`: `male` or `female`, nullable.
+- Application checklist keys are stable: `birth_certificate`, `passport`, `id_card`, `previous_report`, `transfer_certificate`, `vaccination`. The old English keys are still read.
+- The parent-form field type `country` stores the ISO alpha-2 code.
+- Phones are stored as E.164, normalised with the school's country.
+- The data migration `2026_12_26_000002_backfill_country_pack_data` runs `country-pack:backfill --apply` once. UAE numbers starting +9665 are only logged, because that is a real Saudi prefix. After checking them, run `php artisan country-pack:backfill --apply --fix-ae-mobiles --school=<id>`.

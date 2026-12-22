@@ -129,12 +129,13 @@ class DemoSeeder extends Seeder
         }
 
         // Group administrator: sees all three demo schools.
-        $group = User::create(['name' => 'Group Administrator', 'email' => 'group@demo.test', 'password' => Hash::make(self::PASSWORD), 'is_demo' => true]);
+        $groupAdmin = User::create(['name' => 'Group Administrator', 'email' => 'group@demo.test', 'password' => Hash::make(self::PASSWORD), 'is_demo' => true]);
         foreach ($schools as $school) {
-            $group->schools()->attach($school->id);
+            $groupAdmin->schools()->attach($school->id);
             app(PermissionRegistrar::class)->setPermissionsTeamId($school->id);
-            $group->assignRole(Role::where('name', 'Group administrator')->where('school_id', $school->id)->first());
+            $groupAdmin->assignRole(Role::where('name', 'Group administrator')->where('school_id', $school->id)->first());
         }
+        DB::table('education_group_admins')->insertOrIgnore(['education_group_id' => $group->id, 'user_id' => $groupAdmin->id, 'created_at' => now(), 'updated_at' => now()]);
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         Tenant::clear();
 
@@ -178,7 +179,7 @@ class DemoSeeder extends Seeder
             Grade::create(['name' => $name, 'sort_order' => $i + 1, 'min_age' => $minAge, 'max_age' => $minAge + 1]);
         }
 
-        IntegrationSetting::insert(collect(['whatsapp', 'telephony', 'sms', 'email', 'payments', 'lead_sources', 'calendar', 'sis', 'llm'])
+        IntegrationSetting::insert(collect(\App\Http\Controllers\SettingsController::WIZARD_SERVICES)
             ->map(fn ($s) => ['school_id' => $school->id, 'service' => $s, 'driver' => 'fake', 'created_at' => now(), 'updated_at' => now()])->all());
     }
 
@@ -456,6 +457,9 @@ class DemoSeeder extends Seeder
      */
     public function loadSections(School $school, array $sections): array
     {
+        if (! $school->isDemo()) {
+            throw new \DomainException('Demo data can only be loaded into a demo school.');
+        }
         $wanted = array_flip($sections);
         if (isset($wanted['admissions']) || isset($wanted['capacity']) || isset($wanted['calendar'])) {
             $wanted['structure'] = true;

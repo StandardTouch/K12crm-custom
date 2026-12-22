@@ -28,7 +28,9 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn () => Inertia::render('Auth/Login', [
             'demoAccounts' => self::demoAccounts(),
+            'demoPassword' => self::demoAccounts() ? \Database\Seeders\DemoSeeder::PASSWORD : null,
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
+            'status' => session('status'),
         ]));
 
         Fortify::requestPasswordResetLinkView(fn () => Inertia::render('Auth/ForgotPassword'));
@@ -54,7 +56,9 @@ class FortifyServiceProvider extends ServiceProvider
             return [];
         }
 
-        return User::where('is_demo', true)->orderBy('id')->get(['email', 'name'])
+        return User::where('is_demo', true)
+            ->whereDoesntHave('schools', fn ($q) => $q->where('schools.is_demo', false))
+            ->orderBy('id')->get(['email', 'name'])
             ->map(fn ($u) => ['email' => $u->email, 'name' => $u->name])->all();
     }
 }

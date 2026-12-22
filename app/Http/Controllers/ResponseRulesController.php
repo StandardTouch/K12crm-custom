@@ -17,13 +17,13 @@ class ResponseRulesController extends Controller
         return Inertia::render('Settings/ResponseRules', [
             'rules' => ResponseTime::rules(),
             'days' => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'],
-            'canEdit' => (bool) auth()->user()?->can('settings.edit'),
+            'canEdit' => (bool) (auth('web')->user()?->can('settings.edit') || auth('web')->user()?->can('settings.admissions.manage')),
         ]);
     }
 
     public function save(Request $request)
     {
-        $this->must('settings.edit');
+        $this->mustAny(['settings.edit', 'settings.admissions.manage']);
         $data = $request->validate([
             'first_reply_hours' => 'required|numeric|min:0.5|max:168',
             'follow_up_days' => 'required|integer|min:1|max:60',
@@ -40,6 +40,6 @@ class ResponseRulesController extends Controller
             'weekend' => array_values(array_unique($data['weekend'])),
         ]])]);
 
-        return $this->ok('Response rules saved.');
+        return $this->ok(__('settings.response_saved'));
     }
 }

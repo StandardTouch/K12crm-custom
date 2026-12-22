@@ -2,19 +2,20 @@
 
 namespace App\Services\Sis;
 
-use App\Models\School;
 use App\Models\Sis\DigitalId;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use App\Support\Tenant;
 use Illuminate\Support\Str;
 
 /**
  * Digital IDs (SIS-38) for students and staff. Each issue makes a new version and revokes the old card.
  * The card carries a QR code that opens the verification page: it shows valid or revoked, the holder's name, the school
- * and the version. The link carries an HMAC so a made-up token is not accepted.
+ * and the version. The link carries the school slug and an HMAC, so a made-up token is not accepted. The verifier's
+ * lookup runs inside the school named in the link (the tenant is set first), so the global school scope stays on.
  */
 class DigitalIds
 {
@@ -65,7 +66,7 @@ class DigitalIds
     /** Absolute address the QR code points to. */
     public static function verifyUrl(DigitalId $id): string
     {
-        return route('student.verify', ['token' => $id->token, 's' => self::signature($id)]);
+        return route('student.verify', ['token' => $id->token, 'school' => $id->school->slug, 's' => self::signature($id)]);
     }
 
     /**
@@ -76,22 +77,28 @@ class DigitalIds
      */
     public static function verify(string $token, ?string $signature): array
     {
-        $id = DigitalId::withoutGlobalScope('school')->where('token', $token)->first();
+        $id = DigitalId::where('token', $token)->first();
         if (! $id || ! is_string($signature) || ! hash_equals(self::signature($id), $signature)) {
-            return ['state' => 'unknown', 'name' => null, 'school' => null, 'version' => null];
+            return self::unknown();
         }
 
         return [
             'state' => $id->status === 'active' ? 'valid' : 'revoked',
             'name' => self::holderName($id),
-            'school' => School::withoutGlobalScopes()->find($id->school_id)?->name,
+            'school' => Tenant::school()?->name,
             'version' => (int) $id->version,
         ];
     }
 
+    /** @return array{state: string, name: ?string, school: ?string, version: ?int} */
+    public static function unknown(): array
+    {
+        return ['state' => 'unknown', 'name' => null, 'school' => null, 'version' => null];
+    }
+
     private static function signature(DigitalId $id): string
     {
-        return substr(hash_hmac('sha256', "id|{$id->token}|{$id->version}", (string) config('app.key')), 0, 24);
+        return substr(hash_hmac('sha256', "id|{$id->school_id}|{$id->token}|{$id->version}", (string) config('app.key')), 0, 24);
     }
 
     private static function holderModel(string $type, int $id): ?Model

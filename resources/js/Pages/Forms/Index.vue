@@ -1,8 +1,10 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 const props = defineProps({ forms: Array, audiences: Object, canEdit: Boolean, referenceQuestions: Array });
+const aiOn = computed(() => !!usePage().props.ai?.enabled);
 const form = useForm({ audience: 'parent', name: '', from: 'template', request: '' });
 const refForm = useForm({ questions: props.referenceQuestions.map((q) => ({ en: q.en, ar: q.ar || '' })) });
 function addReferenceQuestion() {
@@ -34,7 +36,7 @@ function create() {
             <input v-model="form.name" class="input md:col-span-2" :placeholder="$t('forms.formName')" />
             <select v-model="form.from" class="input">
                 <option value="template">{{ $t('forms.fromTemplate') }}</option>
-                <option value="ai">{{ $t('forms.draftWithAi') }}</option>
+                <option v-if="aiOn" value="ai">{{ $t('forms.draftWithAi') }}</option>
                 <option value="blank">{{ $t('forms.blank') }}</option>
             </select>
             <button class="btn-primary" :disabled="!canEdit || !form.name" @click="create">{{ $t('forms.create') }}</button>

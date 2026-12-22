@@ -24,6 +24,8 @@ class ResolveUrlSchool
         $school = School::where('slug', $request->route('school'))->first();
         abort_unless($school && $request->user('web')->schools()->where('schools.id', $school->id)->exists(), 404);
 
+        abort_if($school->suspended_at !== null && ! $request->user('web')->is_super_admin, 404);
+
         $request->session()->put('school_id', $school->id);
         Tenant::set($school);
         app()->setLocale($school->default_locale ?? 'en');

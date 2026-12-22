@@ -1,7 +1,7 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
 import FormRenderer from '../../Components/FormRenderer.vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import axios from 'axios';
 import { useI18n } from 'vue-i18n';
@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n';
 const { t: tr } = useI18n();
 
 const props = defineProps({ form: Object, fieldTypes: Array, canEdit: Boolean, canPublish: Boolean, audiences: Object });
+const aiOn = computed(() => !!usePage().props.ai?.enabled);
 
 const schema = ref(JSON.parse(JSON.stringify(props.form.schema ?? { steps: [] })));
 const activeStep = ref(0);
@@ -109,7 +110,7 @@ const conditionalFields = computed(() => currentStep.value?.fields.filter((f) =>
                     </div>
                 </div>
                 <div class="text-xs text-muted">{{ $t('forms.conditionHint') }}</div>
-                <div class="border-t border-line pt-3">
+                <div v-if="aiOn" class="border-t border-line pt-3">
                     <div class="mb-1 text-xs font-semibold uppercase text-muted">{{ $t('forms.draftWithAi') }}</div>
                     <input v-model="aiRequest" class="input text-xs" :placeholder="$t('forms.describeForm')" :disabled="locked" />
                     <button class="btn-accent mt-2 w-full text-xs" :disabled="locked || !aiRequest" @click="draftWithAi">{{ $t('forms.draft') }}</button>

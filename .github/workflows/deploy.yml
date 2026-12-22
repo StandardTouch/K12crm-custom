@@ -75,7 +75,7 @@ jobs:
           DB_PASSWORD: ci-secret
         run: |
           set -euo pipefail
-          php artisan test \
+          php artisan test --configuration=phpunit.mysql.xml \
             tests/Feature/AuthSecurityTest.php \
             tests/Feature/SmokeTest.php \
             tests/Feature/PipelineInquiryStatusTest.php \
@@ -158,7 +158,7 @@ jobs:
           # Every 4th test file, starting at this shard's number. All shards together cover every file once.
           FILES=$(find tests -name '*Test.php' | LC_ALL=C sort | awk -v n=${{ matrix.shard }} 'NR % 4 == n % 4')
           echo "Running $(echo "$FILES" | wc -l) test files"
-          php artisan test $FILES
+          php artisan test --configuration=phpunit.mysql.xml $FILES
 
   deploy:
     needs: smoke

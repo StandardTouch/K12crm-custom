@@ -3,7 +3,9 @@
 namespace App\Services\Sis;
 
 use App\Models\Alumnus;
+use App\Models\Campus;
 use App\Models\Grade;
+use App\Models\Section;
 use App\Models\ReenrolmentCycle;
 use App\Models\ReenrolmentRecord;
 use App\Models\Sis\AcademicYear;
@@ -165,6 +167,26 @@ class Lifecycle
         }
         if ($opens && ! AcademicYear::whereKey($data['academic_year_id'])->exists()) {
             throw new SisRuleException(__('sis_lifecycle.error_target'));
+        }
+        if ($opens) {
+            // Campus, grade and section ids must belong to this school (the models are school-scoped).
+            if (! Campus::whereKey($data['campus_id'])->exists() || ! Grade::whereKey($data['grade_id'])->exists()) {
+                throw new SisRuleException(__('sis_lifecycle.error_target'));
+            }
+            $year = AcademicYear::find($data['academic_year_id']);
+            if ($year->campus_id && (int) $year->campus_id !== (int) $data['campus_id']) {
+                throw new SisRuleException(__('sis_lifecycle.error_target'));
+            }
+            if (! empty($data['section_id'])) {
+                $fits = Section::whereKey($data['section_id'])
+                    ->where('academic_year_id', $data['academic_year_id'])
+                    ->where('campus_id', $data['campus_id'])
+                    ->where('grade_id', $data['grade_id'])
+                    ->exists();
+                if (! $fits) {
+                    throw new SisRuleException(__('sis_lifecycle.error_section_mismatch'));
+                }
+            }
         }
     }
 

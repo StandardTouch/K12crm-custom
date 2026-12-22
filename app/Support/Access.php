@@ -12,8 +12,8 @@ class Access
 
     public const ROLES = [
         'School administrator' => ['*'],
-        'Principal' => ['*.view', 'sis.access', 'applications.approve', 'offers.approve', 'exceptions.approve', 'reports.export', 'sis_reports.approve', 'sis_audit.view'],
-        'Admissions manager' => ['inquiries.*', 'applications.*', 'tickets.*', 'reenrolment.*', 'alumni.*', 'reviews.*', 'documents.*', 'seats.*', 'calendar.*', 'offers.*', 'invoices.view', 'reports.view', 'reports.export', 'reports.schedule', 'reports.admissions.view', 'reports.staff.view', 'forms.view', 'forms.edit', 'automation.*', 'inbox.*', 'ai.*', 'tags.*', 'forecast.view', 'settings.view', 'calls.*'],
+        'Principal' => ['*.view', 'sis.access', 'applications.approve', 'offers.approve', 'exceptions.approve', 'reports.export', 'sis_reports.approve', 'sis_exams.approve', 'sis_audit.view'],
+        'Admissions manager' => ['inquiries.*', 'applications.*', 'tickets.*', 'reenrolment.*', 'alumni.*', 'reviews.*', 'documents.*', 'seats.*', 'calendar.*', 'offers.*', 'invoices.view', 'reports.view', 'reports.export', 'reports.schedule', 'reports.admissions.view', 'reports.staff.view', 'forms.view', 'forms.edit', 'automation.*', 'inbox.*', 'ai.*', 'tags.*', 'forecast.view', 'settings.view', 'settings.admissions.manage', 'calls.*'],
         'Admissions officer' => ['inquiries.view', 'inquiries.create', 'inquiries.edit', 'inquiries.assign', 'applications.view', 'applications.create', 'applications.edit', 'documents.view', 'documents.edit', 'calendar.view', 'calendar.create', 'calendar.sync', 'inbox.view', 'inbox.create', 'ai.use', 'ai.coach', 'ai.assist', 'tags.apply', 'forecast.view', 'calls.dial', 'calls.view'],
         'Marketing manager' => ['inquiries.view', 'reports.view', 'reports.export', 'reports.admissions.view', 'marketing.*', 'inbox.view'],
         'Finance officer' => ['invoices.*', 'payments.*', 'applications.view', 'reports.view', 'reports.export', 'reports.finance.view'],
@@ -43,7 +43,7 @@ class Access
             'marketing' => ['view', 'edit', 'send'],
             'reports' => ['view', 'export', 'schedule', 'admissions.view', 'finance.view', 'staff.view'],
             'forms' => ['view', 'edit', 'publish'],
-            'settings' => ['view', 'edit'],
+            'settings' => ['view', 'edit', 'admissions.manage'],
             'users' => ['view', 'edit'],
             'exceptions' => ['approve'],
             'ai' => ['use', 'coach', 'assist', 'review', 'playbooks.approve', 'autopilot.enable', 'autopilot.manage'],

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Sis\ClassGroup;
 use App\Models\Sis\GradingPeriod;
 use App\Models\Sis\ReportCard;
+use App\Models\Sis\StaffAssignment;
 use App\Models\Student;
 use App\Models\Section;
 use App\Services\Sis\CommentDrafts;
@@ -16,6 +17,7 @@ use App\Services\Sis\SisAudit;
 use App\Services\Sis\SisPolicy;
 use App\Models\Sis\ReportComment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -34,6 +36,10 @@ class ReportsController extends Controller
         $periods = $year ? GradingPeriod::whereHas('term', fn ($q) => $q->where('academic_year_id', $year->id))->orderBy('starts_on')->get() : collect();
         $period = $periods->firstWhere('id', (int) $request->query('period')) ?? $periods->first();
         $sections = $year ? Section::where('academic_year_id', $year->id)->orderBy('name')->get(['id', 'name', 'grade_id']) : collect();
+        // A teacher sees only the sections they teach. Approvers and whole-school staff see all of them.
+        if (! $this->approverSeesAll($user) && ! SisPolicy::seesWholeSchool($user)) {
+            $sections = $sections->filter(fn ($s) => $this->teachesSection($user, $s))->values();
+        }
 
         $cards = collect();
         if ($period) {
@@ -108,6 +114,10 @@ class ReportsController extends Controller
         ]);
         $period = GradingPeriod::findOrFail($data['grading_period_id']);
         $section = Section::findOrFail($data['section_id']);
+        $user = auth('web')->user();
+        if (! $this->approverSeesAll($user) && ! SisPolicy::seesWholeSchool($user) && ! $this->teachesSection($user, $section)) {
+            abort(404);
+        }
         $made = ReportCards::generate($period, $section, auth('web')->user());
 
         if ($made === 0) {
@@ -293,5 +303,14 @@ class ReportsController extends Controller
     private function approverSeesAll(\App\Models\User $user): bool
     {
         return $user->can('sis_reports.approve') || $user->can('sis_reports.publish');
+    }
+
+    /** True when the user has a teaching assignment today in this section, or in one of its class groups. */
+    private function teachesSection(\App\Models\User $user, Section $section): bool
+    {
+        return StaffAssignment::where('user_id', $user->id)->onDate(Carbon::today()->toDateString())
+            ->where(fn ($q) => $q->where('section_id', $section->id)
+                ->orWhereIn('class_group_id', ClassGroup::where('section_id', $section->id)->select('id')))
+            ->exists();
     }
 }

@@ -10,7 +10,9 @@ use App\Models\Grade;
 use App\Models\Section;
 use App\Services\Sis\Rollover;
 use App\Services\Sis\SisRuleException;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -64,8 +66,8 @@ class RolloverController extends Controller
     {
         $this->must('sis_rollover.apply');
         $data = $request->validate([
-            'fromYearId' => ['required', 'integer', 'exists:sis_academic_years,id'],
-            'toYearId' => ['required', 'integer', 'exists:sis_academic_years,id', 'different:fromYearId'],
+            'fromYearId' => ['required', 'integer', Rule::exists('sis_academic_years', 'id')->where('school_id', Tenant::id())],
+            'toYearId' => ['required', 'integer', Rule::exists('sis_academic_years', 'id')->where('school_id', Tenant::id()), 'different:fromYearId'],
         ]);
 
         try {
@@ -86,7 +88,7 @@ class RolloverController extends Controller
             'ids' => ['required', 'array', 'max:2000'],
             'ids.*' => ['integer'],
             'action' => ['nullable', 'string', 'in:'.implode(',', RolloverItem::ACTIONS)],
-            'sectionId' => ['nullable', 'integer'],
+            'sectionId' => ['nullable', 'integer', Rule::exists('sections', 'id')->where('school_id', Tenant::id())->where('academic_year_id', $run->to_year_id)],
         ]);
         if (! in_array($run->status, ['preview', 'failed'], true)) {
             return back()->withErrors(['rollover' => __('sis_rollover.error_not_applicable')]);

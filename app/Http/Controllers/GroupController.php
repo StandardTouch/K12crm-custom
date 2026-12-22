@@ -14,11 +14,21 @@ class GroupController extends Controller
     {
         $this->must('group.view');
         $school = Tenant::school();
-        $year = (int) ($request->query('year') ?: now()->addYear()->year);
+        $default = now()->addYear()->year;
+        $year = (int) $request->query('year', $default);
+        if ($year < now()->year - 3 || $year > now()->year + 2) {
+            $year = $default;
+        }
+        $memberIds = $request->user()->schools()->pluck('schools.id')->all();
+        $rows = GroupDashboard::forGroup($school->education_group_id, $year)
+            ->map(fn (array $r) => $r + ['member' => in_array($r['school_id'], $memberIds)])->values();
 
         return Inertia::render('Group/Index', [
             'year' => $year,
-            'rows' => GroupDashboard::forGroup($school->education_group_id, $year)->values(),
+            'years' => range(now()->year - 2, now()->year + 1),
+            'group' => $school->educationGroup?->name,
+            'rows' => $rows,
+            'totals' => GroupDashboard::totals($rows),
         ]);
     }
 }
