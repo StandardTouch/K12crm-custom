@@ -314,6 +314,9 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/marketing', [CampaignController::class, 'index']);
     Route::post('/marketing', [CampaignController::class, 'store']);
     Route::post('/marketing/{campaign}/broadcast', [CampaignController::class, 'broadcast']);
+    Route::post('/marketing/{campaign}/preview', [CampaignController::class, 'preview']);
+    Route::post('/marketing/{campaign}/test', [CampaignController::class, 'test']);
+    Route::post('/marketing/broadcasts/{broadcast}/cancel', [CampaignController::class, 'cancel']);
     Route::post('/marketing/audiences', [AudienceController::class, 'store']);
     Route::delete('/marketing/audiences/{audience}', [AudienceController::class, 'destroy']);
     Route::get('/marketing/events', [EventController::class, 'index']);
@@ -367,6 +370,8 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/automation', [AutomationController::class, 'store']);
     Route::post('/automation/{workflow}/toggle', [AutomationController::class, 'toggle']);
     Route::post('/automation/{workflow}/dry-run', [AutomationController::class, 'dryRun']);
+    Route::put('/automation/{workflow}', [AutomationController::class, 'update']);
+    Route::delete('/automation/{workflow}', [AutomationController::class, 'destroy']);
 
     Route::get('/reports', [ReportController::class, 'index']);
     Route::get('/report-builder', [ReportBuilderController::class, 'index']);

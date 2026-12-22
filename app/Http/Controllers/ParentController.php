@@ -258,7 +258,7 @@ class ParentController extends Controller
         }
 
         Finance::recordPayment($invoice, $invoice->total_minor, 'card', $data['reference']);
-        Messaging::send('email', $invoice, $invoice->application->family->primary_email, 'Receipt '.$invoice->number, 'Thank you. Your payment for '.$invoice->number.' was received.', 'receipt:'.$invoice->id);
+        Messaging::send('email', $invoice, $invoice->application->family->primary_email, 'Receipt '.$invoice->number, 'Thank you. Your payment for '.$invoice->number.' was received.', 'receipt:'.$invoice->id, purpose: Messaging::TRANSACTIONAL);
 
         return redirect('/parent')->with('success', 'Payment received. Receipt sent by email.');
     }

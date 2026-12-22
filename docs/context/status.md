@@ -28,9 +28,15 @@
 - Arabic wording on the SIS screens was written by the build and has not been checked by a native speaker. Hamzah said Arabic wording on new screens is fine for now.
 - Super admin: health signals that need storing (sign-in times, send failures per school) are only partly available. Plan caps are not enforced. Tier names and caps are placeholders until Hamzah confirms them. Impersonation time limit and read-only support sessions are not built. Announcements to all schools are not built.
 
+## Messaging and notifications (PR 11)
+
+- Messages show their real state. A real school with no provider gets "Not configured", and the inbox has a failed filter and conversation view.
+- Automatic parent messages use editable English and Arabic templates. Staff ticket replies now email the family.
+- Automation has a step editor, broadcasts are previewed and queued or scheduled, notices are sent by a queued job, and the bell shows CRM work.
+- Not checked yet: the new screens in a browser (English and Arabic), and the grouped inbox query on MySQL.
+
 ## Known bugs or checks to run first
 
-- Parent email sends: `Messaging::send('email')` stores parent emails as Sent without calling the mailbox driver. Only autopilot uses the email channel. Fix belongs with the alerts work (plan: `docs/alerts-plan.md`).
 - Live deploys: check the latest Actions run on `main` before you assume a change is live. A run can be blocked by Actions billing or minutes. Hamzah made the repo public on 20 December because Actions minutes had run out.
 - Calendar sync (Google and Microsoft) has been tested only against fake HTTP. It has not been run against live accounts.
 - Hermes has not been tested against a live install in the notes. Confirm before you rely on it.

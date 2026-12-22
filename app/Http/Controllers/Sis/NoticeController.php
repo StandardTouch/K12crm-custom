@@ -95,6 +95,7 @@ class NoticeController extends Controller
         $message = match ($notice->status) {
             'sent' => __('sis_notices.flash_sent', ['count' => $notice->deliveries()->count()]),
             'scheduled' => __('sis_notices.flash_scheduled'),
+            'queued' => __('sis_notices.flash_queued'),
             'pending_approval' => __('sis_notices.flash_waiting'),
             default => __('sis_notices.flash_draft'),
         };
@@ -137,7 +138,7 @@ class NoticeController extends Controller
             return back()->withErrors(['approve' => $e->getMessage()]);
         }
 
-        return back()->with('success', __('sis_notices.flash_approved'));
+        return back()->with('success', $notice->refresh()->status === 'sent' ? __('sis_notices.flash_approved') : __('sis_notices.flash_approved_queued'));
     }
 
     public function settings(Request $request)

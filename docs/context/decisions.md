@@ -93,3 +93,13 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - The default AI spend cap is `AI_DEFAULT_SPEND_CAP_USD` (25). An empty cap means the default, and an explicit 0 means no cap.
 - Public rate limits: apply 5 a minute per school and IP plus 30 an hour per IP; assistant 10 a minute per IP plus 300 an hour per school; reference and RSVP forms 10 a minute; kiosk capture 120 a minute; kiosk PIN 5 a minute and 20 an hour; student sign-in 5 a minute per account plus 20 a minute per IP. The apply form also has a honeypot field.
 - The kiosk keeps queued leads on 419, 429 and server errors. Rejected leads (invalid, or the event closed) stay on the tablet for staff to download.
+
+## Messaging and notifications (22 Dec 2026)
+
+- A real school with no email, WhatsApp or SMS provider gets the Null channel: the message is saved as "Not configured". Demo schools keep the fake driver.
+- Every send has a purpose: conversation, transactional, automated or bulk. Automated and bulk respect opt-outs. Only conversation takes over autopilot and closes reply tasks.
+- Parent-facing stages by default: Application Submitted, Documents Pending, Assessment Scheduled, Waitlisted, Payment Pending, Registration Pending and Enrolled. Schools can change them. Payment Pending and Registration Pending were added because the parent has to act (decision D3).
+- Parents get an email when staff reply to their support ticket (decision D3).
+- Automatic messages use the family's language.
+- A lead gets one broadcast message per campaign.
+- CRM bell notifications are scoped by the school of the record.

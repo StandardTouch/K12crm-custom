@@ -94,6 +94,6 @@ class PaymentReminders
 
         $idemKey = "pay-reminder:{$invoice->id}:{$sequence}:{$label}:{$channel}";
 
-        return Messaging::send($channel, $application, $to, $message['subject'], $message['body'], $idemKey) ? 1 : 0;
+        return Messaging::send($channel, $application, $to, $message['subject'], $message['body'], $idemKey, purpose: Messaging::TRANSACTIONAL) ? 1 : 0;
     }
 }

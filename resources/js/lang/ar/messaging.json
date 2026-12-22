@@ -1,0 +1,88 @@
+{
+    "messaging": {
+        "status": {
+            "queued": "في الانتظار",
+            "sent": "أُرسلت",
+            "delivered": "وصلت",
+            "read": "قُرئت",
+            "failed": "فشلت",
+            "not_configured": "غير مُعدّة",
+            "skipped": "لم تُرسل (إلغاء اشتراك)"
+        },
+        "error": {
+            "no_address": "لا يوجد عنوان مسجل",
+            "opted_out": "ألغى جهة الاتصال الاشتراك",
+            "not_configured": "هذه القناة غير مُعدّة للمدرسة",
+            "provider_error": "رفض مزوّد الخدمة الرسالة"
+        },
+        "inbox": {
+            "conversations": "المحادثات",
+            "filters": {
+                "all": "الكل",
+                "failed": "الفاشلة",
+                "mine": "الخاصة بي",
+                "unlinked": "غير مرتبطة"
+            },
+            "noConversation": "اختاروا محادثة",
+            "linkedTo": "مرتبطة بـ",
+            "unlinked": "غير مرتبطة بسجل",
+            "reply": "رد",
+            "send": "إرسال",
+            "newMessage": "رسالة جديدة",
+            "notConfiguredBanner": "لم تُرسل الرسائل هنا لأن هذه القناة غير مُعدّة. يمكنكم إعدادها من الإعدادات ثم التكاملات.",
+            "older": "الأقدم",
+            "newer": "الأحدث"
+        },
+        "stages": {
+            "notifyParent": "إبلاغ ولي الأمر",
+            "notifyParentHelp": "عند التحديد، تصل الأسرة رسالة بريد بلغتها عندما يبلغ الطلب هذه المرحلة. اتركوا المراحل الداخلية دون تحديد."
+        },
+        "automation": {
+            "addStep": "إضافة خطوة",
+            "moveUp": "نقل لأعلى",
+            "moveDown": "نقل لأسفل",
+            "removeStep": "إزالة",
+            "stepType": "الخطوة",
+            "subjectEn": "العنوان (بالإنجليزية)",
+            "subjectAr": "العنوان (بالعربية)",
+            "bodyEn": "الرسالة (بالإنجليزية)",
+            "bodyAr": "الرسالة (بالعربية)",
+            "taskTitle": "عنوان المهمة",
+            "dueHours": "الاستحقاق خلال (ساعات)",
+            "waitHours": "الانتظار (ساعات)",
+            "managerMessage": "رسالة إلى المدير",
+            "mergeHelp": "يمكنكم استخدام ما يلي في النص:",
+            "edit": "تعديل",
+            "delete": "حذف",
+            "deleteConfirm": "حذف سير العمل هذا وسجل تشغيله؟",
+            "save": "حفظ التغييرات",
+            "cancel": "إلغاء",
+            "log": "السجل",
+            "branch": "إذا",
+            "yes": "عندئذٍ",
+            "no": "وإلا"
+        },
+        "broadcast": {
+            "preview": "معاينة",
+            "recipients": "{count} مستلمًا",
+            "optedOut": "{count} ألغوا الاشتراك",
+            "noContact": "{count} دون وسيلة تواصل",
+            "alreadySent": "{count} استلموا هذه الحملة سابقًا",
+            "sample": "نموذج",
+            "testTo": "إرسال تجربة إلى",
+            "testSend": "إرسال التجربة",
+            "sendAt": "وقت الإرسال (اختياري، بتوقيت المدرسة)",
+            "send": "إرسال",
+            "confirm": "إرسال هذه الرسالة إلى {count} مستلمًا؟",
+            "history": "سجل البث",
+            "progress": "{sent} من {total}",
+            "cancel": "إلغاء",
+            "status": {
+                "scheduled": "مجدول",
+                "sending": "قيد الإرسال",
+                "done": "اكتمل",
+                "cancelled": "ملغى"
+            }
+        }
+    }
+}

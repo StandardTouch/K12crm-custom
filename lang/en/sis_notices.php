@@ -9,5 +9,7 @@ return [
     'flash_draft' => 'Saved as a draft.',
     'flash_approved' => 'Approved and sent.',
     'flash_settings' => 'Saved.',
+    'flash_queued' => 'Notice queued. It goes out in the next few minutes.',
+    'flash_approved_queued' => 'Approved. The notice goes out in the next few minutes.',
     'section_title' => 'School notices',
 ];

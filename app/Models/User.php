@@ -28,6 +28,18 @@ class User extends Authenticatable
         return $this->belongsToMany(School::class, 'school_user')->withTimestamps();
     }
 
+    /** Bell notifications for the school in use. Platform system alerts always show. */
+    public function schoolNotifications()
+    {
+        $query = $this->notifications();
+        $id = \App\Support\Tenant::id();
+        if ($id === null) {
+            return $query;
+        }
+
+        return $query->where(fn ($w) => $w->whereNull('data->school_id')->orWhere('data->school_id', $id)->orWhere('data->kind', 'system.alert'));
+    }
+
     /** Campuses this staff user is bound to (SIS). Empty means all campuses. */
     public function campuses()
     {

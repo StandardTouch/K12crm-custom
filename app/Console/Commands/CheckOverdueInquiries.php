@@ -7,6 +7,7 @@ use App\Models\Inquiry;
 use App\Models\School;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\CrmNotify;
 use App\Services\ResponseTime;
 use App\Support\Tenant;
 use Illuminate\Console\Command;
@@ -95,6 +96,8 @@ class CheckOverdueInquiries extends Command
                 'due_at' => now(),
             ]);
         }
+
+        CrmNotify::inquiryOverdue($inquiry, $level, $assignees);
 
         Activity::create([
             'school_id' => Tenant::id(),

@@ -35,12 +35,13 @@ class AutomationController extends Controller
                     ? 'If '.Automation::describe($a).' → '.collect($a['yes'] ?? [])->map(fn ($x) => self::ACTIONS[$x['type']] ?? $x['type'])->implode(', ').' / else '.collect($a['no'] ?? [])->map(fn ($x) => self::ACTIONS[$x['type']] ?? $x['type'])->implode(', ')
                     : (self::ACTIONS[$a['type']] ?? $a['type']))->implode(' → '),
                 'runs' => WorkflowRun::where('workflow_id', $w->id)->count(),
+                'steps' => $w->actions,
             ]),
             'triggers' => self::TRIGGERS,
             'actions' => self::ACTIONS,
             'runs' => WorkflowRun::with('workflow')->latest()->limit(20)->get()->map(fn ($r) => [
                 'id' => $r->id, 'workflow' => $r->workflow->name, 'subject' => class_basename($r->subject_type).' #'.$r->subject_id,
-                'status' => $r->status, 'at' => $r->created_at->format('d M H:i'),
+                'status' => $r->status, 'at' => $r->created_at->format('d M H:i'), 'log' => $r->log ?? [],
             ]),
             'conditionFields' => Automation::CONDITION_FIELDS,
             'operators' => Automation::OPERATORS,
@@ -51,45 +52,116 @@ class AutomationController extends Controller
     public function store(Request $request)
     {
         $this->must('automation.edit');
-        $data = $request->validate([
-            'name' => 'required|string|max:120',
-            'trigger' => 'required|in:'.implode(',', array_keys(self::TRIGGERS)),
-            'actions' => 'required_without:branch|array',
-            'actions.*' => 'in:'.implode(',', array_keys(self::ACTIONS)),
-            'branch' => 'nullable|array',
-            'branch.field' => 'required_with:branch|in:'.implode(',', Automation::CONDITION_FIELDS),
-            'branch.op' => 'required_with:branch|in:'.implode(',', Automation::OPERATORS),
-            'branch.value' => 'nullable|string|max:120',
-            'branch.yes' => 'nullable|array',
-            'branch.yes.*' => 'in:'.implode(',', array_keys(self::ACTIONS)),
-            'branch.no' => 'nullable|array',
-            'branch.no.*' => 'in:'.implode(',', array_keys(self::ACTIONS)),
-        ]);
-
-        $steps = collect($data['actions'] ?? [])->map(fn ($t) => self::step($t))->all();
-        if (! empty($data['branch'])) {
-            $b = $data['branch'];
-            $steps[] = [
-                'type' => 'condition', 'field' => $b['field'], 'op' => $b['op'], 'value' => $b['value'] ?? '',
-                'yes' => collect($b['yes'] ?? [])->map(fn ($t) => self::step($t))->values()->all(),
-                'no' => collect($b['no'] ?? [])->map(fn ($t) => self::step($t))->values()->all(),
-            ];
-        }
-        abort_unless($steps, 422, 'Add at least one step.');
+        $data = $this->validated($request);
 
         Workflow::create([
-            'name' => $data['name'], 'trigger' => $data['trigger'], 'is_active' => true, 'actions' => $steps,
+            'name' => $data['name'], 'trigger' => $data['trigger'], 'is_active' => true, 'actions' => self::buildSteps($data),
         ]);
 
         return $this->ok('Workflow created.');
     }
 
-    /** The step as it is stored. Wait steps get a default of 24 hours. */
-    private static function step(string $type): array
+    /** Runs already waiting keep their stored plan, so an edit only affects new runs. */
+    public function update(Request $request, Workflow $workflow)
     {
-        return match ($type) {
-            'wait' => ['type' => 'wait', 'hours' => 24],
-            default => ['type' => $type, 'title' => 'Follow up', 'body' => 'Thank you for your message, {parent}. Our team will be in touch.'],
+        $this->must('automation.edit');
+        $data = $this->validated($request);
+        $workflow->update(['name' => $data['name'], 'trigger' => $data['trigger'], 'actions' => self::buildSteps($data)]);
+
+        return $this->ok(__('messaging.flash.workflow_saved'));
+    }
+
+    /** Deletes the workflow and its run history (cascade). */
+    public function destroy(Workflow $workflow)
+    {
+        $this->must('automation.edit');
+        $workflow->delete();
+
+        return $this->ok(__('messaging.flash.workflow_deleted'));
+    }
+
+    private function validated(Request $request): array
+    {
+        $this->normalise($request);
+
+        return $request->validate([
+            'name' => 'required|string|max:120',
+            'trigger' => 'required|in:'.implode(',', array_keys(self::TRIGGERS)),
+            'actions' => 'required_without:branch|array|max:20',
+            'branch' => 'nullable|array',
+            'branch.field' => 'required_with:branch|in:'.implode(',', Automation::CONDITION_FIELDS),
+            'branch.op' => 'required_with:branch|in:'.implode(',', Automation::OPERATORS),
+            'branch.value' => 'nullable|string|max:120',
+        ] + self::stepRules('actions') + self::stepRules('branch.yes') + self::stepRules('branch.no'));
+    }
+
+    /** A plain action name is turned into a step object. */
+    private function normalise(Request $request): void
+    {
+        $toStep = fn ($items) => is_array($items) ? array_map(fn ($i) => is_string($i) ? ['type' => $i] : $i, $items) : $items;
+
+        if ($request->has('actions')) {
+            $request->merge(['actions' => $toStep($request->input('actions'))]);
+        }
+        if (is_array($branch = $request->input('branch'))) {
+            foreach (['yes', 'no'] as $side) {
+                if (isset($branch[$side])) {
+                    $branch[$side] = $toStep($branch[$side]);
+                }
+            }
+            $request->merge(['branch' => $branch]);
+        }
+    }
+
+    private static function stepRules(string $prefix): array
+    {
+        $rules = [
+            $prefix.'.*' => 'array',
+            $prefix.'.*.type' => 'required|in:'.implode(',', array_keys(self::ACTIONS)),
+            $prefix.'.*.title' => 'nullable|string|max:120',
+            $prefix.'.*.due_hours' => 'nullable|integer|min:1|max:2160',
+            $prefix.'.*.hours' => 'nullable|integer|min:1|max:2160',
+        ];
+        if ($prefix !== 'actions') {
+            $rules[$prefix] = 'nullable|array|max:20';
+        }
+        foreach (['en', 'ar'] as $lang) {
+            $rules[$prefix.'.*.subject_'.$lang] = 'nullable|string|max:200';
+            $rules[$prefix.'.*.body_'.$lang] = 'nullable|string|max:2000';
+        }
+
+        return $rules;
+    }
+
+    private static function buildSteps(array $data): array
+    {
+        $steps = array_values(array_map(fn ($s) => self::step($s), $data['actions'] ?? []));
+        if (! empty($data['branch'])) {
+            $b = $data['branch'];
+            $steps[] = [
+                'type' => 'condition', 'field' => $b['field'], 'op' => $b['op'], 'value' => $b['value'] ?? '',
+                'yes' => array_values(array_map(fn ($s) => self::step($s), $b['yes'] ?? [])),
+                'no' => array_values(array_map(fn ($s) => self::step($s), $b['no'] ?? [])),
+            ];
+        }
+        abort_unless($steps, 422, __('messaging.automation.no_steps'));
+
+        return $steps;
+    }
+
+    /** The step as it is stored. */
+    private static function step(array $s): array
+    {
+        return match ($s['type']) {
+            'wait' => ['type' => 'wait', 'hours' => (int) ($s['hours'] ?? 24)],
+            'create_task' => ['type' => 'create_task', 'title' => ($s['title'] ?? '') ?: __('messaging.automation.default_task', [], 'en'), 'due_hours' => (int) ($s['due_hours'] ?? 24)],
+            'assign' => ['type' => 'assign'],
+            'notify_manager' => ['type' => 'notify_manager', 'body_en' => $s['body_en'] ?? ''],
+            default => [
+                'type' => $s['type'], 'subject_en' => $s['subject_en'] ?? null, 'subject_ar' => $s['subject_ar'] ?? null,
+                'body_en' => ($s['body_en'] ?? '') ?: __('messaging.automation.default_body', [], 'en'),
+                'body_ar' => ($s['body_ar'] ?? '') ?: __('messaging.automation.default_body', [], 'ar'),
+            ],
         };
     }
 

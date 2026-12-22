@@ -101,8 +101,23 @@ class Tickets
             $updates['first_response_at'] = now();
         }
         $ticket->update($updates);
+        self::emailReply($ticket, $message);
 
         return $message;
+    }
+
+    /** The family hears by email when staff answer their ticket. */
+    private static function emailReply(Ticket $ticket, TicketMessage $reply): void
+    {
+        $family = $ticket->family;
+        if (! $family?->primary_email) {
+            return;
+        }
+        $m = MessageTemplates::forRecipient('support.ticket.reply', [
+            'family.name' => $family->name, 'ticket.ref' => $ticket->ref_no, 'ticket.subject' => $ticket->subject,
+            'ticket.reply' => $reply->body, 'school.name' => Tenant::school()?->name ?? '',
+        ], $family);
+        Messaging::send('email', $ticket, $family->primary_email, $m['subject'], $m['body'], 'ticket-reply:'.$reply->id, purpose: Messaging::TRANSACTIONAL);
     }
 
     public static function resolve(Ticket $ticket): void
@@ -124,6 +139,7 @@ class Tickets
             ->get()->each(function (Ticket $t) use (&$newly) {
                 $t->update(['sla_breached' => true]);
                 $newly[] = $t;
+                CrmNotify::ticketSlaBreached($t);
                 Automation::fire('ticket.sla_breached', $t, ['event' => 'sla']);
             });
 

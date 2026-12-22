@@ -16,6 +16,7 @@ use App\Models\Sis\StaffAssignment;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\AppointmentReminders;
+use App\Services\MessageTemplates;
 use App\Services\Pdf;
 use App\Support\Tenant;
 use Illuminate\Http\UploadedFile;
@@ -177,8 +178,8 @@ class FamilyWorkflows
                 if (Notices::addressFor($channel, $guardian, null) === null) {
                     $channel = 'email';
                 }
-                $body = 'Please sign the consent form "'.$title.'" for '.$student->fullName().'. You can sign it in the parent portal.';
-                Notices::deliver('consent', $channel, $guardian, $student->id, null, 'Consent needed: '.$title, $body, 'consent:'.$response->id.':'.$today.':'.$guardian->id);
+                $m = MessageTemplates::forRecipient('sis.consent.reminder', ['consent.title' => $title, 'student.name' => $student->fullName(), 'family.name' => $family?->name ?? ''], $family ?? $guardian);
+                Notices::deliver('consent', $channel, $guardian, $student->id, null, $m['subject'], $m['body'], 'consent:'.$response->id.':'.$today.':'.$guardian->id);
                 $sent++;
             }
             $response->forceFill(['last_chased_at' => now()])->save();

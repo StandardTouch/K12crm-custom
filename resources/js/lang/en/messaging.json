@@ -1,0 +1,88 @@
+{
+    "messaging": {
+        "status": {
+            "queued": "Queued",
+            "sent": "Sent",
+            "delivered": "Delivered",
+            "read": "Read",
+            "failed": "Failed",
+            "not_configured": "Not configured",
+            "skipped": "Not sent (opted out)"
+        },
+        "error": {
+            "no_address": "No address on file",
+            "opted_out": "The contact opted out",
+            "not_configured": "This channel is not set up for the school",
+            "provider_error": "The provider refused the message"
+        },
+        "inbox": {
+            "conversations": "Conversations",
+            "filters": {
+                "all": "All",
+                "failed": "Failed",
+                "mine": "Mine",
+                "unlinked": "Not linked"
+            },
+            "noConversation": "Pick a conversation",
+            "linkedTo": "Linked to",
+            "unlinked": "Not linked to a record",
+            "reply": "Reply",
+            "send": "Send",
+            "newMessage": "New message",
+            "notConfiguredBanner": "Messages here were not sent because this channel is not set up. Set it up in Settings, Integrations.",
+            "older": "Older",
+            "newer": "Newer"
+        },
+        "stages": {
+            "notifyParent": "Tell the parent",
+            "notifyParentHelp": "When ticked, the family gets an email in their language when an application reaches this stage. Leave internal stages unticked."
+        },
+        "automation": {
+            "addStep": "Add step",
+            "moveUp": "Move up",
+            "moveDown": "Move down",
+            "removeStep": "Remove",
+            "stepType": "Step",
+            "subjectEn": "Subject (English)",
+            "subjectAr": "Subject (Arabic)",
+            "bodyEn": "Message (English)",
+            "bodyAr": "Message (Arabic)",
+            "taskTitle": "Task title",
+            "dueHours": "Due in (hours)",
+            "waitHours": "Wait (hours)",
+            "managerMessage": "Message to the manager",
+            "mergeHelp": "You can use these in the text:",
+            "edit": "Edit",
+            "delete": "Delete",
+            "deleteConfirm": "Delete this workflow and its run history?",
+            "save": "Save changes",
+            "cancel": "Cancel",
+            "log": "Log",
+            "branch": "If",
+            "yes": "Then",
+            "no": "Otherwise"
+        },
+        "broadcast": {
+            "preview": "Preview",
+            "recipients": "{count} recipients",
+            "optedOut": "{count} opted out",
+            "noContact": "{count} without a contact",
+            "alreadySent": "{count} already got this campaign",
+            "sample": "Sample",
+            "testTo": "Send a test to",
+            "testSend": "Send test",
+            "sendAt": "Send at (optional, school time)",
+            "send": "Send",
+            "confirm": "Send this message to {count} recipients?",
+            "history": "Broadcast history",
+            "progress": "{sent} of {total}",
+            "cancel": "Cancel",
+            "status": {
+                "scheduled": "Scheduled",
+                "sending": "Sending",
+                "done": "Done",
+                "cancelled": "Cancelled"
+            }
+        }
+    }
+}

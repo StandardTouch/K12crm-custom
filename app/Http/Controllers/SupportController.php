@@ -63,7 +63,11 @@ class SupportController extends Controller
     {
         $this->must('tickets.assign');
         $data = $request->validate(['assignee_id' => 'nullable|exists:users,id']);
+        $old = (int) $ticket->assignee_id;
         $ticket->update(['assignee_id' => $data['assignee_id'] ?? null]);
+        if ((int) $ticket->assignee_id !== $old) {
+            \App\Services\CrmNotify::ticketAssigned($ticket, auth()->id());
+        }
 
         return $this->ok('Ticket assigned.');
     }

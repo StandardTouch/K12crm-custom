@@ -9,5 +9,7 @@ return [
     'flash_draft' => 'تم الحفظ كمسودة.',
     'flash_approved' => 'تمت الموافقة والإرسال.',
     'flash_settings' => 'تم الحفظ.',
+    'flash_queued' => 'تمت جدولة الإشعار للإرسال خلال دقائق.',
+    'flash_approved_queued' => 'تمت الموافقة. يُرسل الإشعار خلال دقائق.',
     'section_title' => 'إشعارات المدرسة',
 ];

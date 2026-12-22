@@ -70,7 +70,7 @@ class AppointmentReminders
         ]);
 
         $key = "appt:{$appointment->id}:{$label}";
-        $message = Messaging::send($channel, $application, $to, $message['subject'], $message['body'], $key.':'.$channel);
+        $message = Messaging::send($channel, $application, $to, $message['subject'], $message['body'], $key.':'.$channel, purpose: Messaging::TRANSACTIONAL);
 
         return $message ? 1 : 0;
     }

@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Application;
 use App\Models\ApplicationStatusHistory;
+use App\Models\Message;
+use App\Support\Tenant;
 use App\Services\Sis\Handoffs;
 use App\Services\Sis\Sis;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -41,7 +43,7 @@ class Pipeline
 
         $app->update(['stage' => $to, 'decision_reason' => in_array($to, ['Rejected', 'Waitlisted', 'Withdrawn'], true) ? $reason : $app->decision_reason]);
 
-        ApplicationStatusHistory::create([
+        $history = ApplicationStatusHistory::create([
             'application_id' => $app->id,
             'user_id' => $userId,
             'from_stage' => $from,
@@ -51,8 +53,7 @@ class Pipeline
 
         Activities::log($app, 'system', "Stage changed from {$from} to {$to}".($reason ? ": {$reason}" : ''), $userId);
 
-        Messaging::send('email', $app, $app->family->primary_email, 'Application update: '.$to,
-            "Your application {$app->ref_no} is now at stage: {$to}.", 'stage:'.$app->id.':'.$to, $userId);
+        self::notifyParent($app, $to, $history->id, $userId);
 
         Automation::fire('application.stage_changed', $app, ['event' => $to]);
 
@@ -62,5 +63,31 @@ class Pipeline
         }
 
         return $app->refresh();
+    }
+
+    /**
+     * Emails the family when the stage is one the school marks as parent-facing. The key uses the
+     * history row, so a repeat move sends again and a retry of the same move does not.
+     */
+    public static function notifyParent(Application $app, string $to, int $historyId, ?int $userId): ?Message
+    {
+        $stage = AdmissionStages::all()->firstWhere('key', $to);
+        $family = $app->family;
+        if (! $stage?->notify_parent || ! $family?->primary_email) {
+            return null;
+        }
+        $lang = MessageTemplates::languageOf($family);
+        $template = match ($to) {
+            'Rejected' => 'admissions.decision.rejected',
+            'Waitlisted' => 'admissions.decision.waitlisted',
+            default => 'admissions.stage.update',
+        };
+        $m = MessageTemplates::render($template, [
+            'family.name' => $family->name, 'student.name' => $app->student?->fullName() ?? '', 'application.ref' => $app->ref_no,
+            'stage.name' => ($lang === 'ar' && $stage->label_ar) ? $stage->label_ar : $stage->label_en,
+            'school.name' => Tenant::school()?->name ?? '',
+        ], [$lang]);
+
+        return Messaging::send('email', $app, $family->primary_email, $m['subject'], $m['body'], 'stage:'.$app->id.':'.$historyId, $userId, purpose: Messaging::TRANSACTIONAL);
     }
 }

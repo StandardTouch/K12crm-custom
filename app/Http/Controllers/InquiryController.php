@@ -181,7 +181,11 @@ class InquiryController extends Controller
     {
         $this->must('inquiries.assign');
         $data = $request->validate(['assignee_id' => 'nullable|exists:users,id']);
+        $old = (int) $inquiry->assignee_id;
         $inquiry->update(['assignee_id' => $data['assignee_id'] ?? null]);
+        if ((int) $inquiry->assignee_id !== $old) {
+            \App\Services\CrmNotify::leadAssigned($inquiry, auth()->id());
+        }
         Activities::log($inquiry, 'system', 'Reassigned to '.(User::find($data['assignee_id'] ?? 0)?->name ?? 'nobody'));
 
         return $this->ok('Assigned.');

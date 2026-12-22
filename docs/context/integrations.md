@@ -35,3 +35,7 @@ Every external service sits behind an interface with Fake, Real and Null drivers
 - Unifonic WhatsApp test credentials.
 - Hermes live install check (URL and admin key for the test site).
 - Confirmation of the AI WhatsApp rule for new contacts.
+
+## Null driver for email, WhatsApp and SMS
+
+A real school with no provider (or a saved "fake" driver) uses the Null driver, and messages are stored as "Not configured". Demo schools keep the fake driver.

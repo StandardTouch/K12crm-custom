@@ -41,11 +41,8 @@ class Reenrolment
             return;
         }
         $email = $record->family->primary_email;
-        $name = $record->student->first_name;
-        Messaging::send('email', $record->student, $email,
-            'Confirm '.$name.'\'s place next year',
-            "Dear {$record->family->name},\n\nPlease confirm {$name}'s place for next year in the parent portal.",
-            'reenrol:'.$record->id, $userId);
+        $m = MessageTemplates::forRecipient('reenrolment.invite', ['family.name' => $record->family->name, 'student.name' => $record->student->first_name], $record->family);
+        Messaging::send('email', $record->student, $email, $m['subject'], $m['body'], 'reenrol:'.$record->id, $userId, purpose: Messaging::BULK);
 
         $record->update(['status' => 'Sent', 'sent_at' => now()]);
         Activities::log($record->student, 'system', 'Re-enrolment invitation sent.', $userId);

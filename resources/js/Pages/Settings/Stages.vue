@@ -19,11 +19,11 @@ function toggleMove(from, to) {
 function addStage() {
     const name = newRow.value.label_en.trim();
     if (!name) return;
-    rows.value.push({ key: null, label_en: name, label_ar: newRow.value.label_ar.trim() || null, sort: (rows.value.length + 1) * 10, colour: null, is_system: false, ended: newRow.value.ended, active: true, applications: 0 });
+    rows.value.push({ key: null, label_en: name, label_ar: newRow.value.label_ar.trim() || null, sort: (rows.value.length + 1) * 10, colour: null, is_system: false, ended: newRow.value.ended, active: true, notify_parent: false, applications: 0 });
     newRow.value = { label_en: '', label_ar: '', ended: false };
 }
 function save() {
-    form.stages = rows.value.map((s) => ({ key: s.key, label_en: s.label_en, label_ar: s.label_ar, sort: Number(s.sort), colour: s.colour, ended: !!s.ended, active: !!s.active }));
+    form.stages = rows.value.map((s) => ({ key: s.key, label_en: s.label_en, label_ar: s.label_ar, sort: Number(s.sort), colour: s.colour, ended: !!s.ended, active: !!s.active, notify_parent: !!s.notify_parent }));
     form.transitions = Object.entries(moves.value).flatMap(([from, tos]) => tos.map((to) => ({ from, to })));
     form.post('/settings/stages', { preserveScroll: true });
 }
@@ -35,6 +35,7 @@ function save() {
             <div>
                 <h1 class="text-2xl font-bold">Admission stages</h1>
                 <p class="text-sm text-muted">Rename stages, change their order, and set which moves are allowed. Built-in stages can be renamed but not turned off. A custom stage can be turned off once no application is in it.</p>
+                <p class="text-sm text-muted text-start">{{ $t('messaging.stages.notifyParentHelp') }}</p>
             </div>
             <button v-if="canEdit" class="btn-primary" :disabled="form.processing" @click="save">Save stages</button>
         </div>
@@ -45,7 +46,7 @@ function save() {
 
         <div class="card overflow-x-auto p-0">
             <table class="w-full">
-                <thead class="bg-canvas"><tr><th class="th">Key</th><th class="th">Label (English)</th><th class="th">Label (Arabic)</th><th class="th">Order</th><th class="th">Ends the process</th><th class="th">Active</th><th class="th">Applications</th></tr></thead>
+                <thead class="bg-canvas"><tr><th class="th">Key</th><th class="th">Label (English)</th><th class="th">Label (Arabic)</th><th class="th">Order</th><th class="th">Ends the process</th><th class="th">Active</th><th class="th">{{ $t('messaging.stages.notifyParent') }}</th><th class="th">Applications</th></tr></thead>
                 <tbody>
                     <tr v-for="s in rows" :key="s.key ?? s.label_en" class="border-t border-line">
                         <td class="td text-muted">{{ s.key ?? 'new' }}<span v-if="s.is_system" class="badge ms-2">Built-in</span></td>
@@ -54,6 +55,7 @@ function save() {
                         <td class="td"><input v-model.number="s.sort" type="number" min="0" class="input w-24" :disabled="!canEdit" /></td>
                         <td class="td"><input v-model="s.ended" type="checkbox" :disabled="!canEdit || s.is_system" /></td>
                         <td class="td"><input v-model="s.active" type="checkbox" :disabled="!canEdit || s.is_system" /></td>
+                        <td class="td"><input v-model="s.notify_parent" type="checkbox" :disabled="!canEdit" /></td>
                         <td class="td">{{ s.applications }}</td>
                     </tr>
                 </tbody>

@@ -38,3 +38,10 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 - `messages` gains thread_ref, provider_message_id (unique per school), in_reply_to, references, sent_by, ai_action_id, inbound_event_id (unique per school).
 - `inquiries` gains last_parent_contact_at, next_task_at. `integration_settings` gains encrypted `config`.
 - AI settings live in `schools.settings.ai`: enabled (master), features (one switch per feature, all off by default), forecast_days, autopilot limits, provider and model.
+
+## Messaging and notifications
+
+- `messages.error` (nullable): why a message was not sent. Statuses: Queued, Sent, Delivered, Read, Failed, Not configured, Skipped. Index `messages_school_channel_status_idx`.
+- `admission_stages.notify_parent`: whether reaching the stage emails the family.
+- `campaign_broadcasts`: one row per broadcast (audience or source, body, status scheduled, sending, done or cancelled, send time, counts, who created or cancelled it).
+- `sis_notices.status` can also be `queued`.
