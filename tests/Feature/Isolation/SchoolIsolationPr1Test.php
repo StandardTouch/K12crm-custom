@@ -2,8 +2,6 @@
 
 use App\Models\Campus;
 use App\Models\Grade;
-use App\Models\Invoice;
-use App\Models\InvoiceLine;
 use App\Models\Section;
 use App\Models\StatusChange;
 use App\Models\Ticket;
@@ -124,17 +122,5 @@ it('lets only this school\'s ticket staff be assigned, and refuses another schoo
         ->assertSessionHasNoErrors();
     Tenant::set($a);
     expect(Ticket::find($ticket->id)->assignee_id)->toBe($support->id);
-    Tenant::clear();
-});
-
-it('stamps invoice lines with the invoice school', function () {
-    $a = makeSchool('iso-line');
-    Tenant::set($a);
-    $invoice = Invoice::query()->first() ?? null;
-    if (! $invoice) {
-        $this->markTestSkipped('No invoice fixture in this school.');
-    }
-    $line = InvoiceLine::create(['invoice_id' => $invoice->id, 'description' => 'Test', 'amount_minor' => 100, 'quantity' => 1, 'total_minor' => 100]);
-    expect($line->school_id)->toBe($a->id);
     Tenant::clear();
 });

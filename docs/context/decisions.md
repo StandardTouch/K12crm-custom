@@ -65,6 +65,11 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - Parent-bookable visit slots are calendar appointments of type tour, open day or interview with no application attached. One family per slot for now.
 - The parent portal never shows an appointment title, because a booked slot's title carries a child name.
 
+## Group reports and id checks (2026-12-22)
+
+- Group reports cover only the schools in the current school's education group, the same filter the group dashboard uses.
+- `App\Rules\SchoolExists`, `App\Rules\SchoolStaff` and `User::staffOf()` are the standard way to check a submitted id and to list staff. Do not use a raw `exists:` rule for school-owned ids.
+
 ## Process
 
 - Questions come in one batch. While planning, ask at once. While coding, finish and save the questions for the end.
