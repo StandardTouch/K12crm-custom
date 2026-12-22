@@ -130,9 +130,9 @@ class BankReconciliation
             abort_unless(array_sum(array_column($allocations, 'amount_minor')) === (int) $line->amount_minor, 422, __('finance.allocation_total', $total));
             abort_if(count($ids) !== count(array_unique($ids)), 422, __('finance.allocation_twice'));
 
-            $invoices = Invoice::whereIn('id', $ids)->with('application')->lockForUpdate()->get()->keyBy('id');
+            $invoices = Invoice::whereIn('id', $ids)->lockForUpdate()->get()->keyBy('id');
             abort_if($invoices->count() !== count($ids), 404);
-            abort_if($invoices->pluck('application.family_id')->unique()->count() > 1, 422, __('finance.allocation_family'));
+            abort_if($invoices->pluck('family_id')->unique()->count() > 1, 422, __('finance.allocation_family'));
             foreach ($allocations as $a) {
                 $invoice = $invoices[$a['invoice_id']];
                 abort_unless($invoice->isOpen(), 422, __('finance.invoice_not_open'));

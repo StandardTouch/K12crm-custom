@@ -1,18 +1,36 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, reactive } from 'vue';
+import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ cycle: Object, summary: Object, records: Array, canEdit: Boolean, school: String });
-const form = useForm({ academic_year: new Date().getFullYear() + 1, opens_on: '', closes_on: '', deposit: 0 });
+const props = defineProps({ cycle: Object, summary: Object, records: Array, canEdit: Boolean, school: String, grades: Array, decimals: Number });
+const { t } = useI18n();
+const page = usePage();
+const base = computed(() => page.props.schoolBase ?? '');
+const form = useForm({ academic_year: new Date().getFullYear() + 1, opens_on: '', closes_on: '', deposit: 0, grade_ids: props.grades.filter((g) => !g.isFinal).map((g) => g.id) });
+const answers = reactive({});
 
 function open() {
-    form.post('/reenrolment/open', { preserveScroll: true });
+    form.post(`${base.value}/reenrolment/open`, { preserveScroll: true });
 }
 function send(r) {
-    router.post(`/reenrolment/records/${r.id}/send`, {}, { preserveScroll: true });
+    router.post(`${base.value}/reenrolment/records/${r.id}/send`, {}, { preserveScroll: true });
 }
 function sendAll() {
-    router.post(`/reenrolment/cycles/${props.cycle.id}/send-all`, {}, { preserveScroll: true });
+    router.post(`${base.value}/reenrolment/cycles/${props.cycle.id}/send-all`, {}, { preserveScroll: true });
+}
+function cycleAction(action, data = {}) {
+    router.post(`${base.value}/reenrolment/cycles/${props.cycle.id}/${action}`, data, { preserveScroll: true });
+}
+function toggleAnswer(r) {
+    answers[r.id] = answers[r.id] ? null : { status: 'Confirmed', reason: '', note: '', needs_transport: false };
+}
+function saveAnswer(r) {
+    router.post(`${base.value}/reenrolment/records/${r.id}/answer`, answers[r.id], { preserveScroll: true, onSuccess: () => (answers[r.id] = null) });
+}
+function removeRecord(r) {
+    if (confirm(t('reenrolment.removeConfirm'))) router.delete(`${base.value}/reenrolment/records/${r.id}`, { preserveScroll: true });
 }
 </script>
 
@@ -24,12 +42,18 @@ function sendAll() {
         </div>
 
         <div v-if="cycle" class="card space-y-2">
-            <div class="font-semibold">{{ $t('reenrolment.year') }} {{ cycle.year }} · {{ cycle.status }}</div>
+            <div class="font-semibold">{{ $t('reenrolment.year') }} {{ cycle.year }} · {{ cycle.accepting ? $t('reenrolment.accepting') : $t('reenrolment.notAccepting') }}</div>
+            <div v-if="cycle.closed_at" class="text-sm text-muted">{{ $t('reenrolment.closedOn', { date: cycle.closed_at }) }}</div>
             <div class="text-sm text-muted">{{ $t('reenrolment.opens') }}: {{ cycle.opens || '—' }} · {{ $t('reenrolment.closes') }}: {{ cycle.closes || '—' }} · {{ $t('reenrolment.deposit') }}: {{ cycle.deposit }}</div>
             <div class="flex flex-wrap gap-2 text-sm">
-                <span v-for="(n, s) in summary" :key="s" class="badge bg-canvas">{{ s }}: {{ n }}</span>
+                <span v-for="(n, s) in summary" :key="s" class="badge bg-canvas">{{ $t(`reenrolment.status.${s}`) }}: {{ n }}</span>
             </div>
-            <button v-if="canEdit" class="btn-primary" @click="sendAll">{{ $t('reenrolment.sendAll') }}</button>
+            <div v-if="canEdit" class="flex flex-wrap gap-2">
+                <button class="btn-primary" @click="sendAll">{{ $t('reenrolment.sendAll') }}</button>
+                <button class="btn-ghost" @click="cycleAction('remind')">{{ $t('reenrolment.remind') }}</button>
+                <button v-if="cycle.status === 'Open'" class="btn-ghost" @click="cycleAction('close')">{{ $t('reenrolment.close') }}</button>
+                <button v-else class="btn-ghost" @click="cycleAction('reopen')">{{ $t('reenrolment.reopen') }}</button>
+            </div>
         </div>
         <div v-else class="card text-sm text-muted">{{ $t('reenrolment.noCycle') }}</div>
 
@@ -45,22 +69,51 @@ function sendAll() {
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="r in records" :key="r.id" class="border-t border-line">
+                    <template v-for="r in records" :key="r.id">
+                    <tr class="border-t border-line">
                         <td class="td font-semibold">{{ r.student }}<span v-if="r.transport" class="ms-2 text-xs text-muted">{{ $t('reenrolment.transport') }}</span></td>
                         <td class="td">{{ r.family }}</td>
-                        <td class="td">{{ r.status }}</td>
+                        <td class="td">{{ $t(`reenrolment.status.${r.status}`) }}
+                            <div v-if="r.answered_by_staff" class="text-xs text-muted">{{ $t('reenrolment.byStaff') }}</div>
+                            <div v-if="r.invoice" class="text-xs text-muted">{{ $t('reenrolment.invoice') }}: {{ r.invoice.number }} · {{ $t(`finance.status.${r.invoice.status}`) }}</div>
+                        </td>
                         <td class="td text-sm">{{ r.reason || r.note || '' }}</td>
-                        <td class="td"><button v-if="canEdit && r.status === 'Not sent'" class="btn" @click="send(r)">{{ $t('reenrolment.send') }}</button></td>
+                        <td class="td">
+                            <template v-if="canEdit">
+                                <button v-if="r.status === 'Not sent'" class="btn" @click="send(r)">{{ $t('reenrolment.send') }}</button>
+                                <button v-if="r.status === 'Not sent'" class="btn-ghost text-xs" @click="removeRecord(r)">{{ $t('reenrolment.remove') }}</button>
+                                <button v-if="!['Confirmed', 'Not returning'].includes(r.status)" class="btn-ghost text-xs" @click="toggleAnswer(r)">{{ $t('reenrolment.recordAnswer') }}</button>
+                            </template>
+                        </td>
                     </tr>
+                    <tr v-if="answers[r.id]">
+                        <td class="td" colspan="5">
+                            <form class="flex flex-wrap items-center gap-2" @submit.prevent="saveAnswer(r)">
+                                <select v-model="answers[r.id].status" class="input w-auto"><option value="Confirmed">{{ $t('reenrolment.answerConfirmed') }}</option><option value="Not returning">{{ $t('reenrolment.answerNotReturning') }}</option></select>
+                                <input v-if="answers[r.id].status === 'Not returning'" v-model="answers[r.id].reason" class="input w-auto" :placeholder="$t('reenrolment.reason')" required />
+                                <label v-else class="flex items-center gap-1 text-sm"><input v-model="answers[r.id].needs_transport" type="checkbox" /> {{ $t('reenrolment.transport') }}</label>
+                                <input v-model="answers[r.id].note" class="input w-auto" :placeholder="$t('reenrolment.note')" />
+                                <button class="btn-primary text-xs">{{ $t('reenrolment.save') }}</button>
+                                <button type="button" class="btn-ghost text-xs" @click="answers[r.id] = null">{{ $t('reenrolment.cancel') }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </template>
                 </tbody>
             </table>
         </div>
 
-        <form v-if="canEdit && !cycle" class="card grid gap-2 md:grid-cols-2" @submit.prevent="open">
+        <form v-if="canEdit && (!cycle || cycle.year < form.academic_year)" class="card grid gap-2 md:grid-cols-2" @submit.prevent="open">
             <input v-model="form.academic_year" type="number" class="input" :placeholder="$t('reenrolment.year')" required />
-            <input v-model="form.deposit" type="number" step="0.001" class="input" :placeholder="$t('reenrolment.deposit') + ' (' + school + ')'" />
+            <input v-model="form.deposit" type="number" min="0" :step="1 / 10 ** decimals" class="input" :placeholder="$t('reenrolment.deposit') + ' (' + school + ')'" />
             <input v-model="form.opens_on" type="date" class="input" />
             <input v-model="form.closes_on" type="date" class="input" />
+            <fieldset class="md:col-span-2">
+                <legend class="text-sm font-semibold">{{ $t('reenrolment.grades') }}</legend>
+                <p class="text-xs text-muted">{{ $t('reenrolment.gradesHint') }}</p>
+                <label v-for="g in grades" :key="g.id" class="me-3 inline-flex items-center gap-1 text-sm"><input v-model="form.grade_ids" type="checkbox" :value="g.id" /> {{ g.name }} <span v-if="g.isFinal" class="text-xs text-muted">{{ $t('reenrolment.finalGrade') }}</span></label>
+                <p v-if="form.errors.grade_ids" class="text-sm text-brand-danger">{{ form.errors.grade_ids }}</p>
+            </fieldset>
             <button class="btn-primary md:col-span-2" :disabled="form.processing">{{ $t('reenrolment.open') }}</button>
         </form>
     </AppLayout>

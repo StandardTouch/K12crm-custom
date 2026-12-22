@@ -21,7 +21,7 @@ class ReceiptController extends Controller
 
     public function parent(Request $request, Payment $payment)
     {
-        abort_unless(\App\Services\ParentAccess::canSeeApplication($request->user('parent'), $payment->invoice?->application), 404);
+        abort_unless(\App\Services\ParentAccess::canSeeInvoice($request->user('parent'), $payment->invoice), 404);
 
         return $this->render($payment);
     }
@@ -30,7 +30,7 @@ class ReceiptController extends Controller
     {
         abort_unless(in_array($payment->status, Payment::REFUNDABLE, true), 404);
 
-        $payment->load('invoice.application.student');
+        $payment->load('invoice.student');
         $invoice = $payment->invoice;
         $school = Tenant::school();
         $number = Receipts::numberFor($payment);
@@ -45,7 +45,7 @@ class ReceiptController extends Controller
         return Pdf::render('pdf.receipt', [
             'sections' => $sections,
             'receipt' => $payment,
-            'student' => $invoice->application->student->fullName(),
+            'student' => (string) $invoice->student?->fullName(),
             'invoiceNumber' => $invoice->number,
             'money' => fn (int $minor) => $school->formatMoney($minor),
             'vatNumber' => $school->settings['vat_number'] ?? null,

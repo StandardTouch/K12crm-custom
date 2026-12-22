@@ -59,3 +59,13 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 - `bank_transactions.fingerprint`: the second and later identical lines in one file add an occurrence suffix before hashing.
 - `deposits.applied_minor` is gross (VAT included).
 - Invoice status: Refunded if refunds exist and nothing is kept, else Paid if the balance is 0, else PartiallyRefunded if any refund, else Unpaid.
+
+## Fees and re-enrolment (Dec 2026)
+
+- `fee_items`: `grade_id` and `academic_year` (null = every one), `frequency` (label only), `is_mandatory`, `is_active`, `sort_order`. `taxable` is applied per line.
+- `invoices`: `application_id` is now nullable; `student_id`, `family_id`, `academic_year`, `source_key` (unique per school); `kind` can also be `reenrolment`.
+- `invoice_lines`: `fee_item_id`, `kind` (fee, discount, deposit_credit), `taxable`, `vat_minor` (deposit credit lines only), `discount_rule_id`, `status` (applied, pending, rejected), `decided_by`, `decided_at`, `decision_reason`. Totals use applied lines only.
+- `deposits`: `application_id` is now nullable; `student_id`, `academic_year`.
+- `reenrolment_cycles`: `grade_ids`, `closed_at`, `closed_by`. `reenrolment_records`: `invoice_id`, `last_reminded_at`, `answered_by`.
+- `alumni`: `contact_phone`, `consent_at`, `consent_by`, `consent_source`.
+- New permission `discounts.approve` (Principal, School administrator). Finance officer gets `inbox.view` and `inbox.create`. Deposit rules moved to Finance under `invoices.view` and `invoices.edit`.

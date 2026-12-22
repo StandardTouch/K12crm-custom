@@ -11,9 +11,14 @@ class ReenrolmentRecord extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['sent_at' => 'datetime', 'responded_at' => 'datetime', 'needs_transport' => 'boolean'];
+    protected $casts = ['sent_at' => 'datetime', 'responded_at' => 'datetime', 'last_reminded_at' => 'datetime', 'needs_transport' => 'boolean'];
 
     public const STATUSES = ['Not sent', 'Sent', 'Confirmed', 'Not returning', 'Undecided'];
+
+    public function invoice()
+    {
+        return $this->belongsTo(Invoice::class);
+    }
 
     public function student()
     {

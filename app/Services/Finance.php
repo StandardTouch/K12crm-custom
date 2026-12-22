@@ -3,9 +3,7 @@
 namespace App\Services;
 
 use App\Models\Application;
-use App\Models\FeeItem;
 use App\Models\Invoice;
-use App\Models\InvoiceLine;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Services\Payments\PaymentGateway;
@@ -28,40 +26,19 @@ class Finance
             return $existing;
         }
 
-        $school = Tenant::school();
-        $items = FeeItem::where('amount_minor', '>', 0)->orderBy('id')->get();
-        if ($items->isEmpty()) {
+        $ids = InvoiceBuilder::defaultItemIds($app->grade_id, $app->academic_year);
+        if (! $ids) {
             return null;
         }
 
         try {
-            return DB::transaction(function () use ($app, $school, $items) {
-                $subtotal = $items->sum('amount_minor');
-                $vatRate = $school->vat_basis_points;
-                $vat = (int) round($subtotal * $vatRate / 10000);
-
-                $invoice = Invoice::create([
-                    'application_id' => $app->id,
-                    'kind' => Invoice::KIND_FEE,
-                    'number' => Sequences::next('INV'),
-                    'currency' => $school->currency,
-                    'subtotal_minor' => $subtotal,
-                    'vat_minor' => $vat,
-                    'total_minor' => $subtotal + $vat,
-                    'status' => 'Unpaid',
-                    'issued_at' => now(),
-                    'due_on' => now()->addDays(PaymentReminders::TERM_DAYS)->toDateString(),
-                ]);
-
-                foreach ($items as $item) {
-                    InvoiceLine::create(['invoice_id' => $invoice->id, 'description' => $item->name, 'amount_minor' => $item->amount_minor]);
-                }
-
-                // A deposit that is already paid comes off this invoice.
-                Deposits::creditTo($invoice, $app);
-
-                return $invoice->refresh();
-            });
+            return InvoiceBuilder::issue([
+                'student' => $app->student,
+                'application' => $app,
+                'academic_year' => $app->academic_year,
+                'fee_item_ids' => $ids,
+                'discount_rule_ids' => InvoiceBuilder::suggestedRuleIds($app->student),
+            ], auth('web')->id());
         } catch (UniqueConstraintViolationException $e) {
             return self::feeInvoice($app) ?? throw $e;
         }
@@ -210,7 +187,7 @@ class Finance
             InvoiceHistory::record($p, 'status', $old, $new, $reason, $userId);
             InstalmentPayments::sync($invoice);
             self::recalculate($invoice, 'refund:'.$refund->id, $reason, $userId);
-            Activities::log($invoice->application, 'system', 'Refund of '.Money::format($amount, $invoice->currency).' on '.$invoice->number.($reason ? ': '.$reason : ''), $userId);
+            Activities::log($invoice->application ?? $invoice->student, 'system', 'Refund of '.Money::format($amount, $invoice->currency).' on '.$invoice->number.($reason ? ': '.$reason : ''), $userId);
             $payment->refresh();
 
             return $refund;

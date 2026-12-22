@@ -152,7 +152,7 @@ function loadDemo() {
             <Link href="/settings/integrations" class="btn-ghost mt-2 ms-2 inline-block">Integrations</Link>
             <Link href="/settings/curricula" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('curricula.title') }}</Link>
             <Link href="/settings/stages" class="btn-ghost mt-2 ms-2 inline-block">Admission stages</Link>
-            <Link href="/settings/deposits" class="btn-ghost mt-2 ms-2 inline-block">Deposits</Link>
+            <Link v-if="$page.props.auth.can['invoices.view']" :href="`${$page.props.schoolBase ?? ''}/finance/deposits`" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('finance.tabs.deposits') }}</Link>
             <Link href="/settings/templates" class="btn-ghost mt-2 ms-2 inline-block">Message templates</Link>
             <Link href="/settings/telephony/phone-menu" class="btn-ghost mt-2 ms-2 inline-block">Phone menu</Link>
             <Link href="/settings/roles" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('roles.title') }}</Link>

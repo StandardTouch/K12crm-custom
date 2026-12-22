@@ -30,7 +30,7 @@ class Audiences
                 $query->whereHas('applications', fn ($q) => $q->where('stage', $filters['stage']));
             }
             if (! empty($filters['outstanding'])) {
-                $query->whereHas('applications.invoices', fn ($q) => $q->whereIn('status', \App\Models\Invoice::OPEN));
+                $query->whereHas('invoices', fn ($q) => $q->whereIn('status', \App\Models\Invoice::OPEN));
             }
 
             return $query;

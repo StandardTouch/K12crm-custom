@@ -9,6 +9,10 @@ it('adds a leaver to alumni without contact consent', function () {
     $school = makeSchool('alumni-leave');
     [$family] = familyIn($school, 'Alpha');
     Tenant::set($school);
+    App\Models\Application::create([
+        'ref_no' => 'APP-AL-1', 'student_id' => App\Models\Student::where('family_id', $family->id)->value('id'), 'family_id' => $family->id,
+        'campus_id' => App\Models\Campus::first()->id, 'grade_id' => App\Models\Grade::first()->id, 'academic_year' => 2026, 'stage' => 'Enrolled',
+    ]);
     $cycle = Reenrolment::openCycle(2027, null, null, 0);
     $record = $cycle->records()->where('family_id', $family->id)->first();
     Reenrolment::notReturning($record, 'Moving');

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
-use App\Models\FeeItem;
 use App\Models\Invoice;
 use App\Models\InvoiceStatusHistory;
 use App\Models\Payment;
@@ -13,6 +12,7 @@ use App\Services\Pipeline;
 use App\Support\Money;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
@@ -25,17 +25,16 @@ class FinanceController extends Controller
         $status = in_array(request('status'), ['Unpaid', 'Paid', 'PartiallyRefunded', 'Refunded'], true) ? request('status') : null;
 
         return Inertia::render('Finance/Index', [
-            'fees' => FeeItem::orderBy('id')->get()->map(fn ($f) => [
-                'id' => $f->id, 'name' => $f->name, 'amount' => $school->formatMoney($f->amount_minor), 'amount_minor' => $f->amount_minor,
-            ]),
             'vat' => $school->vat_basis_points / 100,
             'currency' => $school->currency,
-            'invoices' => Invoice::with(['application.student', 'creditNotes'])->withLedgerSums()->latest('id')
+            'today' => now($school->timezone)->toDateString(),
+            'invoices' => Invoice::with(['application', 'student', 'family', 'creditNotes'])->withLedgerSums()->latest('id')
                 ->when($status, fn ($q) => $q->where('status', $status))
                 ->paginate(50)->withQueryString()->through(fn ($i) => [
-                    'id' => $i->id, 'number' => $i->number, 'student' => $i->application->student->fullName(),
-                    'ref' => $i->application->ref_no, 'total' => $school->formatMoney($i->total_minor), 'status' => $i->status,
-                    'vat' => $school->formatMoney($i->vat_minor), 'app_id' => $i->application_id, 'family_id' => $i->application->family_id,
+                    'id' => $i->id, 'number' => $i->number, 'student' => (string) $i->student?->fullName(),
+                    'ref' => $i->application?->ref_no, 'total' => $school->formatMoney($i->total_minor), 'status' => $i->status,
+                    'vat' => $school->formatMoney($i->vat_minor), 'app_id' => $i->application_id, 'family_id' => $i->family_id,
+                    'family_channel' => $i->family?->preferred_channel ?? 'email',
                     'balance' => $school->formatMoney($i->loadedBalance()),
                     'open' => $i->isOpen() && $i->loadedBalance() > 0,
                     'kind' => $i->kind,
@@ -45,7 +44,7 @@ class FinanceController extends Controller
             'filters' => ['status' => $status],
             'payments' => Payment::with('invoice')->latest()->limit(50)->get()->map(fn ($p) => [
                 'id' => $p->id, 'invoice' => $p->invoice->number, 'amount' => $school->formatMoney($p->amount_minor),
-                'method' => $p->method, 'status' => $p->status, 'reference' => $p->reference,
+                'method' => $p->method, 'paid_on' => $p->paid_at?->toDateString(), 'status' => $p->status, 'reference' => $p->reference,
                 'receipt' => in_array($p->status, Payment::REFUNDABLE, true),
                 'refunded' => $p->refunded_minor > 0 ? $school->formatMoney($p->refunded_minor) : null,
                 'refundable' => $school->formatMoney($p->remainingRefundable()), 'refundable_minor' => $p->remainingRefundable(),
@@ -57,32 +56,18 @@ class FinanceController extends Controller
         ]);
     }
 
-    public function feeStore(Request $request)
-    {
-        $this->must('invoices.create');
-        $cur = Tenant::school()->currency;
-        $data = $request->validate(
-            ['name' => 'required|string|max:120', 'amount' => ['required', 'numeric', 'min:0', Money::rule($cur)]],
-            ['amount.decimal' => __('payments.amount_decimals', ['decimals' => Money::decimals($cur), 'currency' => $cur])]
-        );
-        FeeItem::create(['name' => $data['name'], 'amount_minor' => Money::toMinor($data['amount'], Tenant::school()->currency)]);
-
-        return $this->ok('Fee added.');
-    }
-
     public function invoice(Application $application)
     {
         $this->must('invoices.create');
 
-        // With no fee items there is nothing to invoice. Stop here with a clear message.
-        if (! FeeItem::where('amount_minor', '>', 0)->exists()) {
-            return back()->with('error', __('finance.no_fee_items'));
-        }
         if ($existing = Invoice::where('application_id', $application->id)->where('kind', Invoice::KIND_FEE)->first()) {
             return back()->with('error', __('finance.invoice_exists', ['number' => $existing->number]));
         }
 
-        Finance::invoiceFor($application);
+        // With no billable items for the grade there is nothing to invoice. Stop with a clear message.
+        if (! Finance::invoiceFor($application)) {
+            return back()->with('error', __('finance.no_fee_items'));
+        }
 
         return $this->ok(__('finance.invoice_created'));
     }
@@ -111,7 +96,9 @@ class FinanceController extends Controller
     {
         $this->must('payments.create');
         $cur = Tenant::school()->currency;
+        $tz = Tenant::school()->timezone;
         $data = $request->validate([
+            'paid_on' => ['nullable', 'date', 'before_or_equal:'.now($tz)->toDateString()],
             'method' => 'required|in:cash,bank_transfer,card',
             'reference' => 'required|string|max:60',
             'amount' => ['nullable', 'numeric', 'min:0.001', Money::rule($cur)],
@@ -122,25 +109,26 @@ class FinanceController extends Controller
         // No amount means the whole balance (the old behaviour). A part payment cannot go over what is owed.
         $balance = CreditNotes::balance($invoice);
         if ($balance <= 0) {
-            return back()->with('error', 'This invoice has nothing left to pay.');
+            return back()->with('error', __('finance.nothing_left'));
         }
         $minor = filled($data['amount'] ?? null)
             ? Money::toMinor($data['amount'], Tenant::school()->currency)
             : $balance;
         if ($minor > $balance) {
-            return back()->with('error', 'The amount is more than the balance due ('.Money::format($balance, Tenant::school()->currency).').');
+            return back()->with('error', __('finance.over_balance', ['balance' => Money::format($balance, Tenant::school()->currency)]));
         }
 
         if (! $invoice->isOpen()) {
             return back()->with('error', __('finance.invoice_not_open'));
         }
 
-        $payment = Finance::recordPayment($invoice, $minor, $data['method'], $data['reference']);
+        $payment = $paidAt = filled($data['paid_on'] ?? null) ? Carbon::parse($data['paid_on'], $tz)->setTimeFrom(now($tz))->utc() : null;
+        $payment = Finance::recordPayment($invoice, $minor, $data['method'], $data['reference'], ['paid_at' => $paidAt]);
         if (! $payment->wasRecentlyCreated) {
             return back()->with('error', __('finance.duplicate_payment', ['amount' => Money::format($minor, Tenant::school()->currency), 'reference' => $data['reference']]));
         }
 
-        return $this->ok($minor < $balance ? 'Part payment recorded. The balance is still open.' : 'Payment recorded.');
+        return $this->ok($minor < $balance ? __('finance.part_payment_recorded') : __('finance.payment_recorded'));
     }
 
     public function refund(Request $request, Payment $payment)

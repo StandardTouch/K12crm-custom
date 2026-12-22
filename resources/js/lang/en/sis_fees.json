@@ -19,6 +19,9 @@
             "Paid": "Paid",
             "Refunded": "Refunded"
         },
-        "due": "Due {date}"
+        "due": "Due {date}",
+        "amount": "Total {total} · Balance {balance}",
+        "pay": "Pay",
+        "downloadPdf": "Download PDF"
     }
 }

@@ -54,4 +54,9 @@ class Student extends Model
     {
         return $this->hasMany(\App\Models\Sis\SectionPlacement::class)->orderByDesc('starts_on');
     }
+
+    public function invoices()
+    {
+        return $this->hasMany(Invoice::class);
+    }
 }

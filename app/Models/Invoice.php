@@ -14,12 +14,37 @@ class Invoice extends Model
 
     public const KIND_DEPOSIT = 'deposit';
 
+    public const KIND_REENROLMENT = 'reenrolment';
+
     /** Statuses that are still being collected. */
     public const OPEN = ['Unpaid', 'PartiallyRefunded'];
 
     protected $guarded = [];
 
     protected $casts = ['issued_at' => 'datetime', 'due_on' => 'date'];
+
+    /** Invoices made from an application carry its student, family and year. */
+    protected static function booted(): void
+    {
+        static::creating(function (Invoice $i) {
+            if ($i->application_id && (! $i->student_id || ! $i->family_id || ! $i->academic_year)) {
+                $app = Application::find($i->application_id);
+                $i->student_id ??= $app?->student_id;
+                $i->family_id ??= $app?->family_id;
+                $i->academic_year ??= $app?->academic_year;
+            }
+        });
+    }
+
+    public function student()
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function family()
+    {
+        return $this->belongsTo(Family::class);
+    }
 
     public function lines(): HasMany
     {

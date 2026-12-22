@@ -33,4 +33,9 @@ class Family extends Model
     {
         return $this->hasMany(Inquiry::class);
     }
+
+    public function invoices()
+    {
+        return $this->hasMany(Invoice::class);
+    }
 }

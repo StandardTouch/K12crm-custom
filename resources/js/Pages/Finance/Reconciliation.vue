@@ -1,4 +1,5 @@
 <script setup>
+import FinanceTabs from '../../Components/FinanceTabs.vue';
 import AppLayout from '../../Components/AppLayout.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
@@ -54,6 +55,7 @@ function ignore(line) {
 
 <template>
     <AppLayout>
+        <FinanceTabs />
         <div>
             <h1 class="text-2xl font-bold">{{ t('reconciliation.title') }}</h1>
             <p class="text-sm text-muted">{{ t('reconciliation.intro') }}</p>

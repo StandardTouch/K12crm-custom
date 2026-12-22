@@ -153,7 +153,7 @@
     "colStatus": "الحالة",
     "vat": "الضريبة {vat}",
     "recordManual": "تسجيل دفعة يدوية",
-    "noInvoices": "لا توجد فواتير بعد. أنشئ فاتورة من طلب تقديم.",
+    "noInvoices": "لا توجد فواتير بعد. استخدم «فاتورة جديدة» لإصدار واحدة.",
     "manualMethod": "طريقة الدفع اليدوي والمرجع:",
     "bankTransfer": "تحويل بنكي",
     "cash": "نقداً",
@@ -187,11 +187,19 @@
     "historyFields": {
       "status": "الحالة",
       "due_on": "تاريخ الاستحقاق",
-      "plan": "خطة الأقساط"
+      "plan": "خطة الأقساط",
+      "discount": "الخصم"
     },
     "filterAll": "كل الفواتير",
     "prev": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "creditNote": "إشعار دائن",
+    "familyStatement": "كشف حساب الأسرة",
+    "dueLine": "الاستحقاق {due} · الرصيد {balance}",
+    "creditReasonPrompt": "سبب الإشعار الدائن (3 أحرف على الأقل)",
+    "creditAmountPrompt": "المبلغ الدائن على الفاتورة {number} قبل الضريبة",
+    "dueDateFor": "تاريخ استحقاق الفاتورة {number}",
+    "receipt": "إيصال"
   },
   "seats": {
     "title": "المقاعد {year}",

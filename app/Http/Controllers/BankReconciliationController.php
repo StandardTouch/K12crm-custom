@@ -25,8 +25,8 @@ class BankReconciliationController extends Controller
                 'amount_minor' => $l->amount_minor, 'reference' => $l->reference, 'status' => $l->status,
                 'invoice' => $l->invoice?->number,
             ]),
-            'openInvoices' => Invoice::open()->withLedgerSums()->with('application.student')->latest('id')->limit(300)->get()->map(fn ($i) => [
-                'id' => $i->id, 'number' => $i->number, 'student' => $i->application->student->fullName(),
+            'openInvoices' => Invoice::open()->withLedgerSums()->with('student')->latest('id')->limit(300)->get()->map(fn ($i) => [
+                'id' => $i->id, 'number' => $i->number, 'student' => (string) $i->student?->fullName(),
                 'balance' => $school->formatMoney($i->loadedBalance()), 'balance_minor' => $i->loadedBalance(),
             ]),
         ]);

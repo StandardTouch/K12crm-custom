@@ -44,7 +44,7 @@ class CreditNotes
             foreach ($lines as $line) {
                 $note->lines()->create(['description' => $line['description'], 'amount_minor' => $line['amount_minor']]);
             }
-            Activities::log($invoice->application, 'system', "Credit note {$note->number} issued against {$invoice->number}: {$reason}", $userId);
+            Activities::log($invoice->application ?? $invoice->student, 'system', "Credit note {$note->number} issued against {$invoice->number}: {$reason}", $userId);
             if ($invoice->installments()->exists()) {
                 Fees::shrinkPlan($invoice, $total);
             }

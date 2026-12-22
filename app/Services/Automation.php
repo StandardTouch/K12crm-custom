@@ -218,12 +218,17 @@ class Automation
             $subject instanceof \App\Models\Installment => $subject->invoice?->application,
             default => null,
         };
-        $family = $subject instanceof \App\Models\Ticket ? $subject->family : $application?->family;
+        $invoice = match (true) {
+            $subject instanceof \App\Models\Invoice => $subject,
+            $subject instanceof \App\Models\Installment => $subject->invoice,
+            default => null,
+        };
+        $family = $subject instanceof \App\Models\Ticket ? $subject->family : ($application?->family ?? $invoice?->family);
 
         return [
             'email' => $family?->primary_email, 'phone' => $family?->primary_phone,
             'language' => MessageTemplates::languageOf($family),
-            'name' => (string) $family?->name, 'child' => (string) $application?->student?->fullName(),
+            'name' => (string) $family?->name, 'child' => (string) ($application?->student ?? $invoice?->student)?->fullName(),
         ];
     }
 

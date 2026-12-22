@@ -49,7 +49,8 @@ class Deposits
         InvoiceLine::create(['invoice_id' => $invoice->id, 'description' => $label, 'amount_minor' => $rule->amount_minor]);
 
         return Deposit::create([
-            'application_id' => $app->id, 'invoice_id' => $invoice->id, 'amount_minor' => $rule->amount_minor,
+            'application_id' => $app->id, 'student_id' => $app->student_id, 'academic_year' => $app->academic_year,
+            'invoice_id' => $invoice->id, 'amount_minor' => $rule->amount_minor,
             'refundable' => $rule->refundable, 'status' => 'Invoiced',
         ]);
     }
@@ -65,12 +66,12 @@ class Deposits
      * Credits a paid, not yet used deposit to a fee invoice. The credit includes VAT: subtotal and VAT go down
      * in the deposit's own proportion. The credit never takes an invoice below zero. Returns the gross credit.
      */
-    public static function creditTo(Invoice $invoice, Application $app): int
+    public static function creditTo(Invoice $invoice): int
     {
         if ($invoice->kind !== Invoice::KIND_FEE) {
             return 0;
         }
-        $deposit = Deposit::where('application_id', $app->id)->where('status', 'Paid')->orderBy('id')->first();
+        $deposit = self::usable($invoice->student_id, $invoice->application_id, $invoice->academic_year);
         if (! $deposit || $deposit->invoice_id === $invoice->id) {
             return 0;
         }
@@ -91,7 +92,8 @@ class Deposits
         $creditVat = min($creditVat, (int) $invoice->vat_minor);
         $creditNet = $credit - $creditVat;
 
-        InvoiceLine::create(['invoice_id' => $invoice->id, 'description' => 'Deposit credit', 'amount_minor' => -$creditNet]);
+        InvoiceLine::create(['invoice_id' => $invoice->id, 'description' => 'Deposit credit', 'amount_minor' => -$creditNet,
+            'kind' => 'deposit_credit', 'taxable' => $creditVat > 0, 'vat_minor' => $creditVat]);
         $invoice->update([
             'subtotal_minor' => $invoice->subtotal_minor - $creditNet,
             'vat_minor' => $invoice->vat_minor - $creditVat,
@@ -110,13 +112,44 @@ class Deposits
     /** When a deposit invoice is paid, take it off the open fee invoice if there is one. */
     public static function applyPaidDeposit(Invoice $paid): void
     {
-        if ($paid->kind !== Invoice::KIND_DEPOSIT) {
+        if (! in_array($paid->kind, [Invoice::KIND_DEPOSIT, Invoice::KIND_REENROLMENT], true)) {
             return;
         }
-        $fee = Invoice::where('application_id', $paid->application_id)->where('kind', Invoice::KIND_FEE)->open()->lockForUpdate()->first();
+        $fee = Invoice::where('kind', Invoice::KIND_FEE)->open()
+            ->when($paid->kind === Invoice::KIND_DEPOSIT,
+                fn ($q) => $q->where('application_id', $paid->application_id),
+                fn ($q) => $q->where('student_id', $paid->student_id)->where('academic_year', $paid->academic_year))
+            ->orderBy('id')->lockForUpdate()->first();
         if ($fee) {
-            self::creditTo($fee, $paid->application);
+            self::creditTo($fee);
         }
+    }
+
+    /** A paid deposit for this application, or a re-enrolment deposit for the same student and year. */
+    private static function usable(?int $studentId, ?int $applicationId, ?int $year): ?Deposit
+    {
+        if (! $applicationId && ! ($studentId && $year)) {
+            return null;
+        }
+
+        return Deposit::where('status', 'Paid')->where(function ($q) use ($studentId, $applicationId, $year) {
+            $q->whereRaw('1 = 0');
+            if ($applicationId) {
+                $q->orWhere('application_id', $applicationId);
+            }
+            if ($studentId && $year) {
+                $q->orWhere(fn ($x) => $x->whereNull('application_id')->where('student_id', $studentId)->where('academic_year', $year));
+            }
+        })->orderBy('id')->first();
+    }
+
+    /** How much of a paid deposit would come off a new fee invoice. */
+    public static function availableFor(int $studentId, ?int $applicationId, ?int $year): int
+    {
+        $deposit = self::usable($studentId, $applicationId, $year);
+        $invoice = $deposit ? Invoice::find($deposit->invoice_id) : null;
+
+        return $invoice ? max(0, min((int) $invoice->total_minor, Finance::paidNet($invoice)) - (int) $deposit->applied_minor) : 0;
     }
 
     /** A non-refundable deposit, or one already taken off the fee invoice, cannot be refunded. */
@@ -127,7 +160,8 @@ class Deposits
             throw ValidationException::withMessages(['refund' => __('finance.deposit_non_refundable')]);
         }
         if ($deposit && $deposit->applied_minor > 0) {
-            $number = Invoice::where('application_id', $deposit->application_id)->where('kind', Invoice::KIND_FEE)->value('number');
+            $number = Invoice::where('kind', Invoice::KIND_FEE)->where('student_id', $deposit->student_id)
+                ->where('academic_year', $deposit->academic_year)->value('number');
             throw ValidationException::withMessages(['refund' => __('finance.deposit_credited', ['number' => $number ?? '-'])]);
         }
     }

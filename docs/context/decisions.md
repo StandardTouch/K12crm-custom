@@ -117,3 +117,11 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - A fully refunded invoice is closed (Refunded) and is not collected.
 - One fee invoice and one deposit invoice per application.
 - Card refunds go through the payments driver. With no driver set up the refund is refused with "Configuration pending".
+
+## 2026-12-23: Fees and re-enrolment
+
+- A discount marked "needs approval" needs a second person (`discounts.approve`).
+- Discounts add up on the gross, never compound, and are capped at 100%.
+- VAT follows the taxable flag of each line.
+- The re-enrolment deposit is a non-refundable advance, credited to the fee invoice of the same student and year. VAT applies to it.
+- Fee frequency is a label only.

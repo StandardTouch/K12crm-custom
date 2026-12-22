@@ -72,3 +72,8 @@ Closes PSA-01, NS-8, POR-19, CAR-03, CAR-04, NS-3, NS-16, NS-14, FN-3, SA-7, FB-
 ## Invoice ledger (branch claude/finance-ledger)
 
 - Invoice status is worked out from payments, credit notes and refunds. Staff see changes at GET /invoices/{invoice}/history.
+
+## Fees and re-enrolment (branch claude/fees-reenrolment)
+
+- Built: fee items per grade and year, invoices raised from Finance with discounts and preview, bilingual tax invoice PDF, deposits under Finance, re-enrolment window controls and deposit invoice, alumni consent.
+- Open: ZATCA QR and Phase 2, alumni self-consent link, CSV import of graduates, seats per grade in bulk, SIS terms preset. Arabic screens not yet checked in a browser. MySQL 8 migration run is left to CI.

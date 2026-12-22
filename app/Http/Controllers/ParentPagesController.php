@@ -18,13 +18,15 @@ class ParentPagesController extends Controller
     public function reenrolment(Request $request)
     {
         $family = $request->user('parent')->family_id;
-        $records = ReenrolmentRecord::where('family_id', $family)->whereIn('student_id', $request->user('parent')->visibleStudentIds())->with(['student:id,first_name', 'cycle:id,academic_year,deposit_minor,status'])->get();
+        $records = ReenrolmentRecord::where('family_id', $family)->whereIn('student_id', $request->user('parent')->visibleStudentIds())->with(['student:id,first_name', 'cycle:id,academic_year,deposit_minor,status,opens_on,closes_on', 'invoice:id,number,status'])->get();
 
         return Inertia::render('Parent/Reenrolment', [
             'schoolName' => Tenant::school()->name,
             'records' => $records->map(fn ($r) => [
                 'id' => $r->id, 'student' => $r->student->first_name, 'year' => $r->cycle->academic_year,
-                'status' => $r->status, 'open' => $r->cycle->status === 'Open',
+                'status' => $r->status, 'open' => $r->cycle->acceptsAnswers(),
+                'closes' => $r->cycle->closes_on?->format('d M Y'),
+                'invoice' => $r->invoice ? ['id' => $r->invoice->id, 'number' => $r->invoice->number, 'status' => $r->invoice->status, 'payable' => $r->invoice->isOpen()] : null,
                 'deposit' => Money::format((int) $r->cycle->deposit_minor, Tenant::school()->currency),
             ])->values(),
         ]);
@@ -34,8 +36,8 @@ class ParentPagesController extends Controller
     {
         $family = $request->user('parent')->family_id;
         $school = Tenant::school();
-        $invoices = Invoice::whereHas('application', fn ($q) => $q->where('family_id', $family)->whereIn('student_id', $request->user('parent')->visibleStudentIds()))
-            ->with(['application.student:id,first_name', 'installments'])->latest('id')->get();
+        $invoices = Invoice::where('family_id', $family)->whereIn('student_id', $request->user('parent')->visibleStudentIds())
+            ->with(['student:id,first_name', 'installments'])->latest('id')->get();
         $online = \App\Services\Payments\PaymentGateway::driver() !== 'null';
 
         return Inertia::render('Parent/Fees', [
@@ -45,7 +47,10 @@ class ParentPagesController extends Controller
                 $due = \App\Services\Finance::balanceDue($i);
 
                 return [
-                'id' => $i->id, 'number' => $i->number, 'child' => $i->application?->student?->first_name,
+                'id' => $i->id, 'number' => $i->number, 'child' => $i->student?->first_name,
+                'kind' => $i->kind,
+                'due' => $i->due_on?->format('d M Y'),
+                'pdf' => '/parent/invoices/'.$i->id.'/pdf',
                 'status' => $i->status, 'total' => Money::format((int) $i->total_minor, $i->currency),
                 'balance' => Money::format(\App\Services\CreditNotes::balance($i), $i->currency),
                 'dueNow' => Money::format($due, $i->currency),

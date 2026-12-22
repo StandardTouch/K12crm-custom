@@ -157,7 +157,7 @@
     "colStatus": "Status",
     "vat": "VAT {vat}",
     "recordManual": "Record manual payment",
-    "noInvoices": "No invoices yet. Create one from an application.",
+    "noInvoices": "No invoices yet. Use New invoice to raise one.",
     "manualMethod": "Manual payment method and reference:",
     "bankTransfer": "Bank transfer",
     "cash": "Cash",
@@ -191,11 +191,19 @@
     "historyFields": {
       "status": "Status",
       "due_on": "Due date",
-      "plan": "Instalment plan"
+      "plan": "Instalment plan",
+      "discount": "Discount"
     },
     "filterAll": "All invoices",
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "creditNote": "Credit note",
+    "familyStatement": "Family statement",
+    "dueLine": "Due {due} · Balance {balance}",
+    "creditReasonPrompt": "Reason for the credit note (at least 3 characters)",
+    "creditAmountPrompt": "Amount to credit on {number}, before VAT",
+    "dueDateFor": "Due date for {number}",
+    "receipt": "Receipt"
   },
   "seats": {
     "title": "Seats {year}",

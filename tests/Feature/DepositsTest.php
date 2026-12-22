@@ -95,8 +95,8 @@ it('invoices nothing extra when the school has no deposit', function () {
     expect(inSchool($this->school, fn () => Deposit::count()))->toBe(0);
 });
 
-it('lets only settings editors change deposits', function () {
-    $this->actingAs($this->officer)->withSession($this->session)->post('/settings/deposits', ['amount' => 1000, 'refundable' => true])->assertForbidden();
-    $this->actingAs($this->admin)->withSession($this->session)->post('/settings/deposits', ['amount' => 1000, 'refundable' => true])->assertRedirect();
+it('lets only finance editors change deposits', function () {
+    $this->actingAs($this->officer)->withSession($this->session)->post('/finance/deposits', ['amount' => 1000, 'refundable' => true])->assertForbidden();
+    $this->actingAs($this->admin)->withSession($this->session)->post('/finance/deposits', ['amount' => 1000, 'refundable' => true])->assertRedirect();
     expect(inSchool($this->school, fn () => DepositRule::whereNull('grade_id')->value('amount_minor')))->toBe(100000);
 });

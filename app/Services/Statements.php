@@ -48,15 +48,15 @@ class Statements
     /** @return Collection<int, array> */
     private static function entries(Family $family, ?array $studentIds = null): Collection
     {
-        $invoices = Invoice::with(['application.student', 'creditNotes', 'payments', 'refunds.payment'])
-            ->whereHas('application', fn ($q) => $q->where('family_id', $family->id))
-            ->when($studentIds !== null, fn ($q) => $q->whereHas('application', fn ($a) => $a->whereIn('student_id', $studentIds)))
+        $invoices = Invoice::with(['student', 'creditNotes', 'payments', 'refunds.payment'])
+            ->where('family_id', $family->id)
+            ->when($studentIds !== null, fn ($q) => $q->whereIn('student_id', $studentIds))
             ->get();
 
         $entries = collect();
 
         foreach ($invoices as $inv) {
-            $student = $inv->application->student->fullName();
+            $student = (string) $inv->student?->fullName();
 
             $entries->push(self::row($inv->issued_at, 'invoice', $inv->number, $student, $inv->total_minor, 0));
 

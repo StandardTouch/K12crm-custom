@@ -18,6 +18,11 @@ class Deposit extends Model
         return $this->belongsTo(Invoice::class);
     }
 
+    public function student()
+    {
+        return $this->belongsTo(Student::class);
+    }
+
     public function application()
     {
         return $this->belongsTo(Application::class);

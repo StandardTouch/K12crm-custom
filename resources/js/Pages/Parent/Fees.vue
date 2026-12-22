@@ -16,6 +16,11 @@ defineProps({ schoolName: String, invoices: Array, paymentsPending: Boolean });
 
             <div v-for="i in invoices" :key="i.id" class="card space-y-2">
                 <div class="flex justify-between font-semibold"><span>{{ i.number }} · {{ i.child }}</span><span>{{ i.total }}</span></div>
+                <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
+                    <span class="badge bg-canvas">{{ $t(`parentPages.kind.${i.kind || 'fee'}`) }}</span>
+                    <span v-if="i.due">{{ $t('parentPages.dueOn', { date: i.due }) }}</span>
+                    <a :href="i.pdf" class="text-brand-primary underline">{{ $t('parentPages.downloadPdf') }}</a>
+                </div>
                 <div class="text-sm" :class="i.status === 'Paid' ? 'text-green-700' : ''">{{ i.status === 'Paid' ? $t('parentPages.paid') : $te(`finance.status.${i.status}`) && i.status !== 'Unpaid' ? $t(`finance.status.${i.status}`) : $t('parentPages.due') }}</div>
                 <div v-if="['Unpaid', 'PartiallyRefunded'].includes(i.status)" class="text-sm text-muted">{{ $t('parentPages.balance') }}: {{ i.balance }} · {{ $t('parentPages.dueNow') }}: {{ i.dueNow }}</div>
                 <ul v-if="i.plan.length" class="space-y-1 text-sm">

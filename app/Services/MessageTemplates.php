@@ -49,6 +49,9 @@ class MessageTemplates
         'ticket.ref' => 'Ticket reference',
         'ticket.subject' => 'Ticket subject',
         'ticket.reply' => 'Staff reply',
+        'reenrolment.year' => 'Academic year',
+        'reenrolment.deposit' => 'Re-enrolment deposit',
+        'reenrolment.closes_on' => 'Closing date',
     ];
 
     public const WA_STATUSES = ['Not submitted', 'Pending', 'Approved', 'Rejected'];
@@ -155,8 +158,15 @@ class MessageTemplates
         'reenrolment.invite' => [
             'label' => "Re-enrolment invitation",
             'languages' => [
-                'en' => ['subject' => "Confirm {{student.name}}'s place next year", 'body' => "Dear {{family.name}},\n\nPlease confirm {{student.name}}'s place for next year in the parent portal."],
-                'ar' => ['subject' => "تأكيد مقعد {{student.name}} للعام القادم", 'body' => "عزيزي/عزيزتي {{family.name}}،\n\nيرجى تأكيد مقعد {{student.name}} للعام الدراسي القادم من بوابة ولي الأمر."],
+                'en' => ['subject' => "Confirm {{student.name}}'s place for {{reenrolment.year}}", 'body' => "Dear {{family.name}},\n\nPlease confirm {{student.name}}'s place for {{reenrolment.year}} in the parent portal. Closing date: {{reenrolment.closes_on}}. Deposit: {{reenrolment.deposit}}.\n\n{{school.name}}"],
+                'ar' => ['subject' => "تأكيد مقعد {{student.name}} للعام {{reenrolment.year}}", 'body' => "عزيزي/عزيزتي {{family.name}}،\n\nيرجى تأكيد مقعد {{student.name}} للعام {{reenrolment.year}} من بوابة ولي الأمر. تاريخ الإغلاق: {{reenrolment.closes_on}}. مبلغ التأمين: {{reenrolment.deposit}}.\n\n{{school.name}}"],
+            ],
+        ],
+        'reenrolment.reminder' => [
+            'label' => "Re-enrolment reminder",
+            'languages' => [
+                'en' => ['subject' => "Reminder: {{student.name}}'s place for {{reenrolment.year}}", 'body' => "Dear {{family.name}},\n\nWe have not had your answer about {{student.name}} yet. Please reply in the parent portal. Closing date: {{reenrolment.closes_on}}.\n\n{{school.name}}"],
+                'ar' => ['subject' => "تذكير: مقعد {{student.name}} للعام {{reenrolment.year}}", 'body' => "عزيزي/عزيزتي {{family.name}}،\n\nلم يصلنا ردكم بشأن {{student.name}} بعد. يرجى الرد من بوابة ولي الأمر. تاريخ الإغلاق: {{reenrolment.closes_on}}.\n\n{{school.name}}"],
             ],
         ],
         'reports.scheduled.ready' => [
@@ -333,6 +343,9 @@ class MessageTemplates
             'ticket.ref' => 'TKT-26-000045',
             'ticket.subject' => 'Question about fees',
             'ticket.reply' => 'Thank you, we have checked this.',
+            'reenrolment.year' => '2027',
+            'reenrolment.deposit' => Tenant::school()->formatMoney(50000),
+            'reenrolment.closes_on' => '15 Mar 2027',
         ];
     }
 }

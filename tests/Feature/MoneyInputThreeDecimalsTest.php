@@ -43,13 +43,13 @@ it('accepts a 3-decimal deposit rule for BHD', function () {
     $admin = staffIn($school, 'School administrator');
 
     $this->actingAs($admin)->withSession(['school_id' => $school->id])
-        ->post('/settings/deposits', ['amount' => '12.345', 'refundable' => true])->assertSessionHasNoErrors();
+        ->post('/finance/deposits', ['amount' => '12.345', 'refundable' => true])->assertSessionHasNoErrors();
 
     expect(inSchool($school, fn () => DepositRule::whereNull('grade_id')->value('amount_minor')))->toBe(12345);
 });
 
 it('money inputs no longer hard-code step 0.01', function () {
-    foreach (['js/Pages/Finance/Index.vue', 'js/Pages/Settings/Deposits.vue'] as $file) {
+    foreach (['js/Pages/Finance/Index.vue', 'js/Pages/Finance/Deposits.vue'] as $file) {
         $src = file_get_contents(resource_path($file));
         expect($src)->not->toContain('step="0.01"')->toContain('MoneyInput');
     }

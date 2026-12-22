@@ -1,0 +1,36 @@
+{
+    "alumni": {
+        "title": "Alumni",
+        "intro": "Former students and families. Only people who said yes are contacted.",
+        "events": "Alumni events",
+        "search": "Search by name",
+        "searchBtn": "Search",
+        "name": "Full name",
+        "lastGrade": "Last grade",
+        "left": "Year left",
+        "contact": "Contact",
+        "now": "Now (school or work)",
+        "consentYes": "Consent given",
+        "consentNo": "No consent",
+        "recordConsent": "Record consent",
+        "withdrawConsent": "Withdraw consent",
+        "withdrawConfirm": "Withdraw contact consent for this person?",
+        "source": {
+            "phone": "By phone",
+            "email": "By email",
+            "in_person": "In person",
+            "form": "On a form"
+        },
+        "edit": "Edit",
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "deleteConfirm": "Delete this alumnus?",
+        "email": "Email",
+        "phone": "Phone",
+        "none": "No alumni yet.",
+        "add": "Add alumnus",
+        "agreed": "Agreed to be contacted",
+        "consentOn": "since {date}"
+    }
+}

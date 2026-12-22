@@ -446,8 +446,15 @@ class ParentController extends Controller
         abort_unless(\App\Services\ParentAccess::canSeeApplication(request()->user('parent'), $offer->application), 404);
     }
 
+    public function invoicePdf(Invoice $invoice)
+    {
+        $this->ensureOwnsInvoice($invoice);
+
+        return \App\Services\Pdf::render('pdf.invoice', \App\Services\InvoicePdf::data($invoice), $invoice->number.'.pdf');
+    }
+
     private function ensureOwnsInvoice(Invoice $invoice): void
     {
-        abort_unless(\App\Services\ParentAccess::canSeeApplication(request()->user('parent'), $invoice->application), 404);
+        abort_unless(\App\Services\ParentAccess::canSeeInvoice(request()->user('parent'), $invoice), 404);
     }
 }

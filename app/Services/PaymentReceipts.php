@@ -12,7 +12,7 @@ class PaymentReceipts
     public static function email(Payment $payment): bool
     {
         $invoice = $payment->invoice;
-        $to = $invoice->application?->family?->primary_email;
+        $to = $invoice->family?->primary_email;
         if (blank($to)) {
             return false;
         }
