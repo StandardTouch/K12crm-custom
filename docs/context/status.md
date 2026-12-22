@@ -52,3 +52,4 @@ Answered already: calendar OAuth apps belong to each school (per-school credenti
 - Email send path fix above.
 - Super admin: plan tiers confirmed by Hamzah, then enforce caps.
 - Live-site checks for the phase 2 super admin screens.
+- SIS isolation and teaching permissions (PR 3): Haiku steps done on `claude/isolation-sis-data`. Sonnet steps 9 to 12 and 14 (year-edit guard, encryption, attendance window, HoD grading, teaching notices) are still open.

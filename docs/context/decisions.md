@@ -74,3 +74,13 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - Two-factor sign-in stays optional (decision D1). `AUTH_REQUIRE_TWO_FACTOR=true` makes it required for the super admin and for School administrators of live schools. It is off by default.
 - API keys and retention need `sis_integrations.manage`. Lowering retention needs a confirmation and is audited.
 - Parent portal admissions and finance records (documents, bookings, offers, invoices, receipts, statement, re-enrolment, corrections) follow guardian custody restrictions through `ParentAccess`.
+
+## SIS isolation and teaching permissions (2026-12-23)
+
+- `sis_attendance.amend_own` replaces `sis_attendance.amend` for homeroom teachers. They correct only their own registers, within `sis.attendance.amend_window_days` (default 7, 0 to 60). The attendance office keeps `sis_attendance.amend`.
+- `sis_grades.correct_all` (school administrators) grades every class group. Heads of department grade the class groups whose subject they head (`sis_subjects.head_user_id`, to be added with the grading scope pass).
+- `sis_exams.approve` (Registrar, Principal, School administrator) approves imported results. Heads of department can import but not approve.
+- `sis_notices.send_wide` (Registrar, School administrator) sends school, campus, grade-wide and SMS or WhatsApp notices. Teachers' notices to their own sections, class groups or students go straight through.
+- `sis_families.conferences` lets a subject teacher publish their own conference slots. They see only their own slots, not letters, consents or documents.
+- `sis_progression.manage` (Head of department, Registrar, School administrator) owns subject windows, requirements and prerequisites. These writes are audited.
+- Digital ID verify links carry the school slug. The verifier sets the tenant from the link before the scoped lookup. Cards issued before this change stop verifying and must be reissued.

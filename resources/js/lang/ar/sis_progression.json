@@ -65,6 +65,10 @@
         "choose": "اختر",
         "choose_by": "اختر قبل",
         "tab_progress": "التقدم",
-        "tab_choices": "اختيارات المواد"
+        "tab_choices": "اختيارات المواد",
+        "remove": "إزالة",
+        "prerequisites_title": "المتطلبات السابقة",
+        "no_prerequisites": "لا توجد متطلبات سابقة بعد.",
+        "confirm_remove": "هل تريد إزالة هذا العنصر؟ لا يمكن التراجع عن ذلك."
     }
 }

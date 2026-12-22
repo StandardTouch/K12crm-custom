@@ -196,7 +196,7 @@ class StructureController extends Controller
             'campus_ids' => ['present', 'array'],
             'campus_ids.*' => ['integer', Rule::exists('campuses', 'id')->where('school_id', Tenant::id())],
         ]);
-        Structure::setCampuses(User::findOrFail($request->route('user')), $data['campus_ids'], auth('web')->user());
+        Structure::setCampuses(Tenant::school()->users()->whereKey((int) $request->route('user'))->firstOrFail(), $data['campus_ids'], auth('web')->user());
 
         return $this->ok(__('sis_structure.campuses_saved'));
     }

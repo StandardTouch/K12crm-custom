@@ -501,7 +501,7 @@ class Timetable
 
     /**
      * Writes the rows from a checked CSV as draft slots. Each row is checked again, so a tampered form cannot add
-     * rows from another school. Returns how many slots were created.
+     * rows from another school. Rooms are checked against the version's campus too. Returns how many slots were created.
      */
     public static function importRows(TimetableVersion $version, array $rows, ?User $by = null): int
     {
@@ -546,12 +546,18 @@ class Timetable
         }
         $extra = array_values(array_unique(array_map('intval', $data['extra_room_ids'] ?? [])));
 
+        // Every room on the slot must be on this timetable's campus. importRows goes through here too.
+        $roomIds = array_values(array_unique(array_filter(array_merge([(int) ($data['room_id'] ?? 0)], $extra))));
+        if ($roomIds !== [] && Room::whereIn('id', $roomIds)->where('campus_id', $version->campus_id)->count() !== count($roomIds)) {
+            throw new SisRuleException(__('sis_timetable.errors.room_not_campus'));
+        }
+
         return [
             'school_id' => $version->school_id,
             'day' => $day,
             'period_id' => $period->id,
             'class_group_id' => (int) $data['class_group_id'],
-            'room_id' => $data['room_id'] ?? null,
+            'room_id' => ! empty($data['room_id']) ? (int) $data['room_id'] : null,
             'extra_room_ids' => $extra ?: null,
             'user_id' => $userId ? (int) $userId : null,
             'is_double' => (bool) ($data['is_double'] ?? false),

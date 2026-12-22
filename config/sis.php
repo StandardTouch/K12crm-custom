@@ -13,6 +13,7 @@ return [
         ['sis.gradebook.index', 'gradebook', 'sis_grades.view'],
         ['sis.reports.index', 'reports', 'sis_reports.view'],
         ['sis.notices.index', 'notices', 'sis_notices.view'],
+        ['sis.family_workflows.index', 'family_workflows', 'sis_families.conferences'],
         ['sis.safety.index', 'safety', 'sis_safety.view'],
         ['sis.wellbeing.index', 'wellbeing', 'sis_behaviour.view|sis_support.view|sis_safeguarding.view|sis_clinic.view'],
         ['sis.exams.index', 'exams', 'sis_exams.view'],

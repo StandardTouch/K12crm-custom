@@ -20,6 +20,7 @@ return [
         'read_only' => 'This version is published or archived, so it is read only.',
         'archive_published' => 'A published version cannot be archived. Publish a newer one instead.',
         'period_break' => 'Lessons cannot go in a break.',
+        'room_not_campus' => 'That room is not on this timetable\'s campus.',
         'unknown_group' => 'That class is not in this campus and year.',
         'teacher_not_staff' => 'That teacher is not a staff user with a teaching role.',
         'slot_has_no_teacher' => 'This lesson has no teacher to cover.',
