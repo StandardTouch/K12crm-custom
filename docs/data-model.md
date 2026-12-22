@@ -38,3 +38,10 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 - `messages` gains thread_ref, provider_message_id (unique per school), in_reply_to, references, sent_by, ai_action_id, inbound_event_id (unique per school).
 - `inquiries` gains last_parent_contact_at, next_task_at. `integration_settings` gains encrypted `config`.
 - AI settings live in `schools.settings.ai`: enabled (master), features (one switch per feature, all off by default), forecast_days, autopilot limits, provider and model.
+
+## Admissions integrity (Dec 22, 2026)
+- `inquiry_status_histories` (school_id, inquiry_id, user_id nullable, from_status, to_status, reason, timestamps). One row per inquiry status change, written by `Inquiries::changeStatus`. Migration `2026_12_23_120000`.
+- `offer_status_histories` (school_id, offer_id, user_id nullable, from_status, to_status, reason, timestamps). One row per offer status change (draft, approve, send, accept, decline, expire). Migration `2026_12_23_120100`.
+- `offers.drafted_by` (nullable user id, set null on delete). The approver must differ from the drafter. Offers drafted before this change keep NULL, so the check is skipped for them.
+- Seat backfill (`2026_12_23_120200`, data only): Active reservations of Enrolled applications become `Converted`; one Active reservation per application is kept (the newest), the rest become `Released`; one Waiting or Offered waitlist place per application is kept (lowest position, then lowest id), the rest become `Removed`; pipeline enrolments in grades with no sections are added to `seat_capacities.enrolled`, unless the grade has sections for that campus and year.
+- `seat_capacities.enrolled` now counts pipeline enrolments for grades with no sections. A grade with sections still counts through `sections.enrolled`.

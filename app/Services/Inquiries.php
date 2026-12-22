@@ -2,13 +2,16 @@
 
 namespace App\Services;
 
+use App\Models\Application;
 use App\Models\Campus;
 use App\Models\Family;
 use App\Models\Grade;
 use App\Models\Inquiry;
+use App\Models\InquiryStatusHistory;
 use App\Support\Tenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Creates an inquiry from any channel (web form, manual, WhatsApp, call, lead
@@ -91,6 +94,58 @@ class Inquiries
         });
 
         return $q->whereNotIn('status', ['Enrolled'])->first();
+    }
+
+    /**
+     * The one way to change an inquiry's status. Every route (status action, board drag,
+     * first logged call, convert) comes through here, so the list, the lost-reason rule and
+     * the history row apply everywhere.
+     */
+    public static function changeStatus(Inquiry $inquiry, string $to, ?int $userId, ?string $lostReason = null, ?string $lostNote = null, bool $requireApplication = true): Inquiry
+    {
+        if (!in_array($to, Inquiry::STATUSES, true)) {
+            throw ValidationException::withMessages(['status' => __('admissions.inquiry.status_invalid')]);
+        }
+
+        if ($to === $inquiry->status) {
+            return $inquiry;
+        }
+
+        if ($requireApplication && in_array($to, ['Application Started', 'Enrolled'], true)
+            && !Application::where('inquiry_id', $inquiry->id)->exists()) {
+            throw ValidationException::withMessages(['status' => __('admissions.inquiry.convert_first', ['status' => $to])]);
+        }
+
+        if ($to === 'Lost') {
+            if (blank($lostReason) || !Lookups::allows('lost_reason', $lostReason)) {
+                throw ValidationException::withMessages(['lost_reason' => __('admissions.inquiry.lost_reason_required')]);
+            }
+            if ($lostReason === 'other' && blank($lostNote)) {
+                throw ValidationException::withMessages(['lost_note' => __('admissions.inquiry.lost_note_required')]);
+            }
+        }
+
+        return DB::transaction(function () use ($inquiry, $to, $userId, $lostReason, $lostNote) {
+            $from = $inquiry->status;
+            $reason = $to === 'Lost' ? $lostReason : null;
+            $note = $reason === 'other' ? $lostNote : null;
+
+            $inquiry->update(['status' => $to, 'lost_reason' => $reason, 'lost_note' => $note]);
+
+            $label = $reason ? (collect(Lookups::options('lost_reason'))->firstWhere('key', $reason)['label_en'] ?? $reason) : null;
+            $text = $label ? $label.($note ? ' ('.$note.')' : '') : null;
+
+            InquiryStatusHistory::create([
+                'inquiry_id' => $inquiry->id,
+                'user_id' => $userId,
+                'from_status' => $from,
+                'to_status' => $to,
+                'reason' => $text ? mb_substr($text, 0, 255) : null,
+            ]);
+            Activities::log($inquiry, 'system', "Status changed from {$from} to {$to}".($text ? ': '.$text : ''), $userId);
+
+            return $inquiry;
+        });
     }
 
     /** Scores come from the school's rules (see LeadScoring). */

@@ -12,6 +12,7 @@ const tr = (group, v) => (v && te(`admissions.${group}.${slug(v)}`) ? t(`admissi
 const stageName = (v) => { const custom = props.stageLabels?.[v]; return custom && custom !== v ? custom : tr('stages', v); };
 
 const page = usePage();
+const pageErrors = computed(() => ['decision', 'stage', 'offer', 'seat', 'reason', 'checklist_confirmed'].map((k) => page.props.errors?.[k]).filter(Boolean));
 const sisHref = (path) => (page.props.schoolBase || '') + '/sis' + path;
 const canViewSensitive = computed(() => !!page.props.auth?.can?.['students.view_sensitive']);
 const revealed = ref({});
@@ -116,6 +117,10 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                 <StageBadge :stage="app.stage" />
                 <span v-if="app.decision_reason" class="text-xs text-muted">{{ app.decision_reason }}</span>
             </div>
+        </div>
+        <div v-if="pageErrors.length" class="mt-3 rounded-lg bg-brand-danger/10 px-4 py-3 text-start text-sm text-brand-danger" role="alert">
+            <p class="font-semibold">{{ $t('admissions.show.couldNotSave') }}</p>
+            <p v-for="(e, i) in pageErrors" :key="i">{{ e }}</p>
         </div>
         <div v-if="sis" class="card mt-3 flex flex-wrap items-center gap-2 text-sm" data-testid="sis-line">
             <span class="font-semibold">{{ $t('sis_handoff.in_sis') }}</span>
@@ -326,14 +331,14 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
                         </div>
                     </div>
                     <div v-if="seat" class="rounded-lg bg-canvas p-3 text-sm">{{ $t('admissions.show.seats', { available: seat.available, max: seat.max, grade: seat.grade }) }}</div>
-                    <input v-model="decisionReason" class="input" :placeholder="$t('admissions.show.reasonNeeded')" />
+                    <input v-if="canApprove" v-model="decisionReason" class="input" :placeholder="$t('admissions.show.reasonNeeded')" />
                     <div class="grid grid-cols-1 gap-2">
-                        <button class="btn-primary" :disabled="!canApprove" @click="decide('approve')">{{ $t('admissions.show.approveAdmission') }}</button>
-                        <button class="btn-ghost" :disabled="!canApprove" @click="decide('waitlist')">{{ $t('admissions.recommendation.waitlist') }}</button>
-                        <button class="btn-danger" :disabled="!canApprove" @click="decide('reject')">{{ $t('admissions.show.reject') }}</button>
+                        <button v-if="canApprove" class="btn-primary" @click="decide('approve')">{{ $t('admissions.show.approveAdmission') }}</button>
+                        <button v-if="canApprove" class="btn-ghost" @click="decide('waitlist')">{{ $t('admissions.recommendation.waitlist') }}</button>
+                        <button v-if="canApprove" class="btn-danger" @click="decide('reject')">{{ $t('admissions.show.reject') }}</button>
                         <button class="btn-ghost" @click="seatReserve">{{ $t('admissions.show.reserveSeat') }}</button>
                         <button class="btn-ghost" @click="seatWaitlist">{{ $t('admissions.show.addWaitlist') }}</button>
-                        <button v-if="app.stage === 'Registration Pending'" class="btn-accent" :disabled="!canApprove" @click="post(`/applications/${app.id}/enrol`, { checklist_confirmed: true })">{{ $t('admissions.show.markEnrolled') }}</button>
+                        <button v-if="app.stage === 'Registration Pending' && canApprove" class="btn-accent" @click="post(`/applications/${app.id}/enrol`, { checklist_confirmed: true })">{{ $t('admissions.show.markEnrolled') }}</button>
                     </div>
                     <p v-if="!canApprove" class="text-xs text-muted">{{ $t('admissions.show.needPermission') }}</p>
                 </div>

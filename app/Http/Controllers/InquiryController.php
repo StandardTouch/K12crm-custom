@@ -17,7 +17,10 @@ use App\Services\Automation;
 use App\Services\Lookups;
 use App\Services\Inquiries as InquiryService;
 use App\Services\Sequences;
+use App\Support\Tenant;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use App\Rules\SchoolExists;
 use App\Rules\SchoolStaff;
@@ -45,7 +48,7 @@ class InquiryController extends Controller
         return Inertia::render('Inquiries/Index', [
             'filters' => $request->only(['status', 'source', 'search', 'mine']),
             'inquiries' => $q->limit(200)->get()->map(fn ($i) => $this->row($i)),
-            'statuses' => ['New', 'Contacted', 'Follow-up', 'Tour Booked', 'Application Started', 'Waitlisted', 'Lost', 'Enrolled'],
+            'statuses' => Inquiry::STATUSES,
             'sources' => ['website', 'whatsapp', 'google', 'meta', 'referral', 'walk-in', 'open day', 'call'],
         ]);
     }
@@ -92,7 +95,7 @@ class InquiryController extends Controller
 
         $siblings = Inquiry::where('family_id', $inquiry->family_id)->where('id', '!=', $inquiry->id)->get(['id', 'ref_no', 'child_name', 'status']);
         $returning = \App\Services\ReturningFamily::for($inquiry);
-        $application = Application::where('student_id', Student::where('family_id', $inquiry->family_id)->value('id'))->first();
+        $application = Application::where('inquiry_id', $inquiry->id)->latest('id')->first();
 
         return Inertia::render('Inquiries/Show', [
             'inquiry' => $this->row($inquiry, true),
@@ -108,7 +111,11 @@ class InquiryController extends Controller
             'application' => $application ? ['id' => $application->id, 'ref' => $application->ref_no, 'stage' => $application->stage] : null,
             'officers' => User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get(['id', 'name']),
             'aiNext' => Ai::nextSteps($inquiry),
-            'statuses' => ['New', 'Contacted', 'Follow-up', 'Tour Booked', 'Application Started', 'Waitlisted', 'Lost', 'Enrolled'],
+            'statuses' => Inquiry::STATUSES,
+            'histories' => $inquiry->statusHistories()->with('user:id,name')->limit(30)->get()->map(fn ($h) => [
+                'from' => $h->from_status, 'to' => $h->to_status, 'reason' => $h->reason,
+                'user' => $h->user?->name, 'at' => $h->created_at->format('d M Y H:i'),
+            ]),
             'lostReasons' => Lookups::options('lost_reason'),
             'campuses' => Campus::orderBy('name')->get(['id', 'name']),
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
@@ -125,7 +132,10 @@ class InquiryController extends Controller
         ]);
         Activities::log($inquiry, $data['type'], $data['body'], $request->user()->id, $data['outcome'] ?? null);
         if (!$inquiry->first_response_at) {
-            $inquiry->update(['first_response_at' => now(), 'status' => $inquiry->status === 'New' ? 'Contacted' : $inquiry->status]);
+            $inquiry->update(['first_response_at' => now()]);
+            if ($inquiry->status === 'New') {
+                InquiryService::changeStatus($inquiry, 'Contacted', $request->user()->id);
+            }
         }
 
         return $this->ok('Logged.');
@@ -156,25 +166,11 @@ class InquiryController extends Controller
     {
         $this->must('inquiries.edit');
         $data = $request->validate([
-            'status' => 'required|string',
+            'status' => ['required', Rule::in(Inquiry::STATUSES)],
             'lost_reason' => 'nullable|string|max:60',
             'lost_note' => 'nullable|string|max:255',
         ]);
-        $lost = $data['status'] === 'Lost';
-        // A lead closed as Lost must say why, from the school's list. "Other" needs a note.
-        if ($lost) {
-            $request->validate(['lost_reason' => 'required']);
-            abort_unless(Lookups::allows('lost_reason', $data['lost_reason']), 422, 'Choose a reason from the list.');
-            if ($data['lost_reason'] === 'other') {
-                $request->validate(['lost_note' => 'required|string|max:255']);
-            }
-        }
-        $from = $inquiry->status;
-        $reason = $lost ? $data['lost_reason'] : null;
-        $note = $lost && $reason === 'other' ? $data['lost_note'] : null;
-        $inquiry->update(['status' => $data['status'], 'lost_reason' => $reason, 'lost_note' => $note]);
-        $label = $reason ? collect(Lookups::options('lost_reason'))->firstWhere('key', $reason)['label_en'] ?? $reason : null;
-        Activities::log($inquiry, 'system', "Status changed from {$from} to {$data['status']}".($label ? ': '.$label.($note ? ' ('.$note.')' : '') : ''));
+        InquiryService::changeStatus($inquiry, $data['status'], $request->user()->id, $data['lost_reason'] ?? null, $data['lost_note'] ?? null);
 
         return $this->ok('Status updated.');
     }
@@ -184,7 +180,7 @@ class InquiryController extends Controller
         $this->must('inquiries.assign');
         $data = $request->validate(['assignee_id' => ['nullable', 'integer', new SchoolStaff]]);
         $inquiry->update(['assignee_id' => $data['assignee_id'] ?? null]);
-        Activities::log($inquiry, 'system', 'Reassigned to '.(User::find($data['assignee_id'] ?? 0)?->name ?? 'nobody'));
+        Activities::log($inquiry, 'system', 'Reassigned to '.(User::find($data['assignee_id'] ?? 0)?->name ?? 'nobody'), $request->user()->id);
 
         return $this->ok('Assigned.');
     }
@@ -193,28 +189,48 @@ class InquiryController extends Controller
     public function convert(Request $request, Inquiry $inquiry)
     {
         $this->must('applications.create');
-        $data = $request->validate(['grade_id' => ['required', 'integer', new SchoolExists('grades')], 'campus_id' => ['required', 'integer', new SchoolExists('campuses')]]);
+        $data = $request->validate([
+            'grade_id' => ['required', 'integer', Rule::exists('grades', 'id')->where('school_id', Tenant::id())],
+            'campus_id' => ['required', 'integer', Rule::exists('campuses', 'id')->where('school_id', Tenant::id())],
+            'academic_year' => 'nullable|integer|between:'.now()->year.','.(now()->year + 2),
+        ]);
 
-        $family = $inquiry->family ?? Family::create(['name' => $inquiry->parent_name, 'primary_phone' => $inquiry->phone, 'primary_email' => $inquiry->email]);
-        $student = Student::create([
-            'family_id' => $family->id,
-            'first_name' => explode(' ', $inquiry->child_name)[0],
-            'last_name' => trim(str_replace(explode(' ', $inquiry->child_name)[0], '', $inquiry->child_name)) ?: '-',
-            'date_of_birth' => $inquiry->child_dob,
-        ]);
-        $app = Application::create([
-            'ref_no' => Sequences::next('APP'),
-            'student_id' => $student->id,
-            'family_id' => $family->id,
-            'inquiry_id' => $inquiry->id,
-            'campus_id' => $data['campus_id'],
-            'grade_id' => $data['grade_id'],
-            'assignee_id' => $inquiry->assignee_id,
-            'academic_year' => (int) now()->format('Y') + 1,
-            'stage' => 'Application Started',
-        ]);
-        $inquiry->update(['status' => 'Application Started', 'family_id' => $family->id]);
-        Activities::log($inquiry, 'system', 'Application '.$app->ref_no.' started.');
+        // Converting twice must not create a second student or application. The lock makes a double submit wait.
+        [$app, $created] = DB::transaction(function () use ($inquiry, $data, $request) {
+            $locked = Inquiry::whereKey($inquiry->id)->lockForUpdate()->firstOrFail();
+            if ($existing = Application::where('inquiry_id', $locked->id)->first()) {
+                return [$existing, false];
+            }
+
+            $family = $locked->family ?? Family::create(['name' => $locked->parent_name, 'primary_phone' => $locked->phone, 'primary_email' => $locked->email]);
+            $student = Student::create([
+                'family_id' => $family->id,
+                'first_name' => explode(' ', $locked->child_name)[0],
+                'last_name' => trim(str_replace(explode(' ', $locked->child_name)[0], '', $locked->child_name)) ?: '-',
+                'date_of_birth' => $locked->child_dob,
+            ]);
+            $app = Application::create([
+                'ref_no' => Sequences::next('APP'),
+                'student_id' => $student->id,
+                'family_id' => $family->id,
+                'inquiry_id' => $locked->id,
+                'campus_id' => $data['campus_id'],
+                'grade_id' => $data['grade_id'],
+                'assignee_id' => $locked->assignee_id,
+                'academic_year' => $data['academic_year'] ?? ((int) now()->format('Y') + 1),
+                'stage' => 'Application Started',
+            ]);
+            $locked->update(['family_id' => $family->id]);
+            InquiryService::changeStatus($locked, 'Application Started', $request->user()->id, null, null, false);
+            Activities::log($locked, 'system', 'Application '.$app->ref_no.' started.', $request->user()->id);
+
+            return [$app, true];
+        });
+
+        if (!$created) {
+            return redirect('/applications/'.$app->id)->with('success', __('admissions.convert.already_converted'));
+        }
+
         Automation::fire('application.created', $app);
 
         return redirect('/applications/'.$app->id)->with('success', 'Application started.');

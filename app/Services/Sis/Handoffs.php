@@ -233,20 +233,20 @@ class Handoffs
      *
      * @return \Illuminate\Support\Collection<int, array<string, mixed>>
      */
-    public static function matches(Student $student): \Illuminate\Support\Collection
+    public static function matches(Student $student, bool $includeSameFamily = false): \Illuminate\Support\Collection
     {
         $name = self::normaliseName($student);
         $nationalId = self::normaliseId($student->national_id);
 
         return Student::query()
-            ->where('id', '!=', $student->id)
+            ->when($student->exists, fn ($q) => $q->where('id', '!=', $student->id))
             ->where(function ($q) use ($student) {
                 $q->where('date_of_birth', $student->date_of_birth)->orWhereNotNull('national_id');
             })
             ->get()
-            ->filter(function (Student $other) use ($student, $name, $nationalId) {
+            ->filter(function (Student $other) use ($student, $name, $nationalId, $includeSameFamily) {
                 $sameName = self::normaliseName($other) === $name && $other->date_of_birth?->toDateString() === $student->date_of_birth?->toDateString()
-                    && $other->family_id !== $student->family_id;
+                    && ($includeSameFamily || $other->family_id !== $student->family_id);
                 $sameId = $nationalId !== '' && self::normaliseId($other->national_id) === $nationalId;
 
                 return $sameName || $sameId;

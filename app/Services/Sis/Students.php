@@ -103,10 +103,28 @@ class Students
 
             SisAudit::record('student.register', $student, null, [
                 'student_no' => $student->student_no, 'enrollment_id' => $enrollment->id, 'source' => 'direct',
+                'duplicate_override' => $data['duplicate_reason'] ?? null,
             ], 'ui', $by);
 
             return $student->refresh();
         });
+    }
+
+    /**
+     * Students that may already be this child. The candidate is never saved, and the
+     * global school scope keeps the search inside the school.
+     */
+    public static function possibleDuplicates(array $data): \Illuminate\Support\Collection
+    {
+        $candidate = new Student([
+            'family_id' => $data['family_id'] ?? null,
+            'first_name' => $data['first_name'],
+            'last_name' => $data['last_name'],
+            'date_of_birth' => $data['date_of_birth'],
+            'national_id' => $data['national_id'] ?? null,
+        ]);
+
+        return Handoffs::matches($candidate, true);
     }
 
     /**

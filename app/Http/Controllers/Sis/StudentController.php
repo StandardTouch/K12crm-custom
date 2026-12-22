@@ -111,11 +111,20 @@ class StudentController extends Controller
             'campus_id' => ['required', Rule::exists('campuses', 'id')->where('school_id', $schoolId)],
             'grade_id' => ['required', Rule::exists('grades', 'id')->where('school_id', $schoolId)],
             'section_id' => ['nullable', 'integer', Rule::exists('sections', 'id')->where('school_id', $schoolId)],
+            'duplicate_reason' => ['nullable', 'string', 'min:5', 'max:255'],
         ]);
         if ($data['family_mode'] === 'existing') {
             $data['family_name'] = null;
         } else {
             $data['family_id'] = null;
+        }
+
+        // A possible match must be explained before a second record is made for the same child.
+        $matches = Students::possibleDuplicates($data);
+        if ($matches->isNotEmpty() && blank($data['duplicate_reason'] ?? null)) {
+            return back()->withInput()->withErrors(['duplicate' => __('sis_students.error_possible_duplicate', [
+                'names' => $matches->map(fn ($m) => $m['name'].' ('.($m['student_no'] ?? '-').')')->join(', '),
+            ])]);
         }
 
         try {

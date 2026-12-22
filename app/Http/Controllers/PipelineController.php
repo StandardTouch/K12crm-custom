@@ -117,6 +117,7 @@ class PipelineController extends Controller
         $this->must('applications.view');
 
         $form = $application->form ?? ApplicationForm::where('audience', 'parent')->where('status', 'published')->latest('version')->first();
+        $canApprove = (bool) auth('web')->user()?->can('applications.approve');
 
         return Inertia::render('Admissions/ApplicationShow', [
             'app' => [
@@ -169,12 +170,12 @@ class PipelineController extends Controller
             'reviewers' => User::role('Academic reviewer')->orderBy('name')->get(['id', 'name']),
             'stages' => AdmissionStages::columnKeys(),
             'stageLabels' => AdmissionStages::labels(),
-            'transitions' => AdmissionStages::transitions()[$application->stage] ?? [],
+            'transitions' => array_values(array_filter(AdmissionStages::transitions()[$application->stage] ?? [], fn ($s) => $canApprove || !in_array($s, ['Admission Approved', 'Rejected', 'Waitlisted'], true))),
             'canDial' => (bool) auth('web')->user()?->can('calls.dial'),
             'rubric' => ($rubric = \App\Services\Assessments::rubricFor($application)) ? [
                 'id' => $rubric->id, 'name' => $rubric->name, 'pass' => $rubric->pass_percent, 'criteria' => $rubric->criteria,
             ] : null,
-            'canApprove' => (bool) auth()->user()?->can('applications.approve'),
+            'canApprove' => $canApprove,
             'seat' => $this->seatInfo($application),
             'aiSummary' => Ai::summarise($application),
             'aiNext' => Ai::nextSteps($application),
@@ -198,18 +199,25 @@ class PipelineController extends Controller
     }
 
     /** Drag from one stage to another. Permission, transition and history are checked in the service. */
-    /** Moves an inquiry card to another column by changing the inquiry's status. */
+    /** Moves an inquiry card to another column. Goes through the same status rules as the inquiry page. */
     public function moveInquiry(Request $request, Inquiry $inquiry)
     {
-        $this->must('applications.edit');
-        $data = $request->validate(['stage' => 'required|string']);
+        $this->must('inquiries.edit');
+        $data = $request->validate([
+            'stage' => 'required|string',
+            'lost_reason' => 'nullable|string|max:60',
+            'lost_note' => 'nullable|string|max:255',
+        ]);
 
         $status = array_search($data['stage'], self::INQUIRY_COLUMNS, true);
         if ($status === false) {
-            return back()->withErrors(['stage' => 'That column cannot hold an inquiry.']);
+            return back()->withErrors(['stage' => __('admissions.inquiry.column_not_allowed')]);
+        }
+        if ($status === 'Lost' && blank($data['lost_reason'] ?? null)) {
+            return back()->withErrors(['lost_reason' => __('admissions.inquiry.lost_from_inquiry_page')]);
         }
 
-        $inquiry->update(['status' => $status]);
+        \App\Services\Inquiries::changeStatus($inquiry, $status, $request->user()->id, $data['lost_reason'] ?? null, $data['lost_note'] ?? null);
 
         return back();
     }
@@ -340,6 +348,7 @@ class PipelineController extends Controller
 
     public function decide(Request $request, Application $application)
     {
+        $this->must('applications.approve');
         $data = $request->validate([
             'decision' => 'required|in:approve,reject,waitlist',
             'reason' => 'required_unless:decision,approve|nullable|string|max:200',
@@ -348,7 +357,9 @@ class PipelineController extends Controller
 
         try {
             Pipeline::move($application, $map[$data['decision']], $request->user()->id, $data['reason'] ?? 'Approved by admissions');
-        } catch (\Throwable $e) {
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->withErrors(['decision' => collect($e->errors())->flatten()->first()]);
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
             return back()->withErrors(['decision' => $e->getMessage()]);
         }
 

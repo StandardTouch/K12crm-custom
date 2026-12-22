@@ -22,19 +22,20 @@ function onDrop(stage) {
     const card = dragging.value;
     dragging.value = null;
     if (!card || card.stage === stage) return;
-    // Decisions need a reason and the approve permission. The server checks both.
-    let reason = null;
-    if (['Rejected', 'Waitlisted'].includes(stage)) {
-        reason = window.prompt(t('admissions.reasonPrompt'));
-        if (!reason) return;
-    }
     error.value = '';
+    // Inquiry cards never send a reason from the board, so they never prompt for one.
     if (card.kind === 'inquiry') {
         router.post(`/inquiries/${card.id}/stage`, { stage }, {
             preserveScroll: true,
             onError: (e) => (error.value = Object.values(e).join(' ')),
         });
         return;
+    }
+    // Decisions need a reason and the approve permission. The server checks both.
+    let reason = null;
+    if (['Rejected', 'Waitlisted'].includes(stage)) {
+        reason = window.prompt(t('admissions.reasonPrompt'));
+        if (!reason) return;
     }
     router.post(`/applications/${card.id}/stage`, { stage, reason }, {
         preserveScroll: true,
