@@ -7,6 +7,7 @@ use App\Models\Family;
 use App\Models\Grade;
 use App\Models\Inquiry;
 use App\Support\Tenant;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -29,7 +30,13 @@ class Inquiries
             return ['inquiry' => $dup, 'duplicate' => true];
         }
 
-        $familyData = ['name' => $data['parent_name'], 'primary_phone' => $data['phone'] ?? null, 'primary_email' => $data['email'] ?? null, 'preferred_language' => $data['language'] ?? 'en'];
+        // Campus and grade must belong to this school. Anything else falls back to the default campus.
+        $campusId = !empty($data['campus_id']) && DB::table('campuses')->where('school_id', $schoolId)->where('id', $data['campus_id'])->exists() ? (int) $data['campus_id'] : self::defaultCampus($schoolId);
+        $gradeId = !empty($data['grade_id']) && DB::table('grades')->where('school_id', $schoolId)->where('id', $data['grade_id'])->exists() ? (int) $data['grade_id'] : null;
+        $language = in_array($data['language'] ?? null, ['en', 'ar'], true) ? $data['language'] : 'en';
+        $utm = Str::limit((string) ($data['utm_campaign'] ?? ''), 120, '') ?: null;
+
+        $familyData = ['name' => $data['parent_name'], 'primary_phone' => $data['phone'] ?? null, 'primary_email' => $data['email'] ?? null, 'preferred_language' => $language];
         $family = !empty($data['phone'])
             ? Family::firstOrCreate(['primary_phone' => $data['phone']], $familyData)
             : Family::create($familyData);
@@ -37,22 +44,22 @@ class Inquiries
         $inquiry = Inquiry::create([
             'ref_no' => Sequences::next('INQ'),
             'family_id' => $family->id,
-            'campus_id' => $data['campus_id'] ?? self::defaultCampus($schoolId),
-            'grade_id' => $data['grade_id'] ?? null,
+            'campus_id' => $campusId,
+            'grade_id' => $gradeId,
             'parent_name' => $data['parent_name'],
             'child_name' => $data['child_name'],
             'child_dob' => $data['child_dob'] ?? null,
             'phone' => $data['phone'] ?? null,
             'email' => $data['email'] ?? null,
-            'language' => $data['language'] ?? 'en',
+            'language' => $language,
             'source' => $source,
-            'utm_campaign' => $data['utm_campaign'] ?? null,
+            'utm_campaign' => $utm,
             'message' => Str::limit($data['message'] ?? '', 990),
             'score' => self::score($data, $source),
         ]);
 
         $inquiry->update(['assignee_id' => Assignment::forLead($inquiry)]);
-        Attribution::record($inquiry, $source, $data['utm_campaign'] ?? null);
+        Attribution::record($inquiry, $source, $utm);
 
         Activities::log($inquiry, 'system', $silent
             ? 'Lead created from '.$source.' (silent: no acknowledgement, no workflows).'

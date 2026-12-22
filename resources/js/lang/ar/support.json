@@ -19,6 +19,14 @@
     "send": "إرسال الرد",
     "resolve": "تحديد كمحلولة",
     "survey": "الرضا",
-    "noSurvey": "لا توجد إجابة استبيان بعد."
+    "noSurvey": "لا توجد إجابة استبيان بعد.",
+    "assignTo": "إسناد إلى",
+    "assignSave": "حفظ المسؤول",
+    "assignToMe": "إسناد إليّ",
+    "history": "السجل",
+    "historyEmpty": "لا توجد تغييرات في الحالة بعد.",
+    "actor_staff": "الموظف",
+    "actor_parent": "ولي الأمر",
+    "actor_system": "النظام"
   }
 }

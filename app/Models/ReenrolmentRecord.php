@@ -29,4 +29,9 @@ class ReenrolmentRecord extends Model
     {
         return $this->belongsTo(ReenrolmentCycle::class, 'cycle_id');
     }
+
+    public function statusChanges()
+    {
+        return $this->morphMany(\App\Models\StatusChange::class, 'subject')->latest('id');
+    }
 }

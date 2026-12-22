@@ -14,6 +14,12 @@
     "colFamily": "Family",
     "colStatus": "Status",
     "colReason": "Reason",
-    "transport": "Needs transport"
+    "transport": "Needs transport",
+    "history": "History",
+    "actor": {
+      "staff": "Staff",
+      "parent": "Parent",
+      "system": "System"
+    }
   }
 }

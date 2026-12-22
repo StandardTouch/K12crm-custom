@@ -13,7 +13,7 @@ class ReenrolmentParentController extends Controller
     {
         $this->ownRecord($request, $record);
         $data = $request->validate(['needs_transport' => 'boolean', 'note' => 'nullable|string|max:500']);
-        Reenrolment::confirm($record, (bool) ($data['needs_transport'] ?? false), $data['note'] ?? null);
+        Reenrolment::confirm($record, (bool) ($data['needs_transport'] ?? false), $data['note'] ?? null, $request->user('parent')->id);
 
         return back()->with('success', 'Thank you. Your place is confirmed.');
     }
@@ -22,7 +22,7 @@ class ReenrolmentParentController extends Controller
     {
         $this->ownRecord($request, $record);
         $data = $request->validate(['reason' => 'required|string|max:300']);
-        Reenrolment::notReturning($record, $data['reason']);
+        Reenrolment::notReturning($record, $data['reason'], $request->user('parent')->id);
 
         return back()->with('success', 'Thank you for letting us know.');
     }

@@ -7,6 +7,7 @@ use App\Models\Grade;
 use App\Services\Inquiries;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
 
 /** Public web form at /s/{school}/apply. Creates an inquiry through the same service as staff. */
 class PublicInquiryController extends Controller
@@ -30,8 +31,8 @@ class PublicInquiryController extends Controller
             'child_dob' => 'nullable|date|before:today',
             'phone' => 'nullable|string|max:30',
             'email' => 'nullable|email',
-            'campus_id' => 'nullable|exists:campuses,id',
-            'grade_id' => 'nullable|exists:grades,id',
+            'campus_id' => ['nullable', 'integer', new SchoolExists('campuses')],
+            'grade_id' => ['nullable', 'integer', new SchoolExists('grades')],
             'language' => 'nullable|in:en,ar',
             'message' => 'nullable|string|max:900',
             'consent' => 'accepted',

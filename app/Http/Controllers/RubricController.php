@@ -6,6 +6,7 @@ use App\Models\Rubric;
 use App\Services\Assessments;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
 
 /** Assessment rubrics per grade: criteria with a maximum and a weight, and a pass mark. */
 class RubricController extends Controller
@@ -31,7 +32,7 @@ class RubricController extends Controller
             'name' => 'required|string|max:120',
             'pass_percent' => 'required|integer|between:1,100',
             'criteria' => 'required|string|max:1000', // "Academic:10:2, Social:5:1"
-            'grade_id' => 'nullable|exists:grades,id',
+            'grade_id' => ['nullable', 'integer', new SchoolExists('grades')],
         ]);
         $criteria = [];
         foreach (array_filter(array_map('trim', explode(',', $data['criteria']))) as $i => $part) {

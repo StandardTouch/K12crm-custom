@@ -25,7 +25,7 @@ class SupportTicketParentController extends Controller
     {
         $this->ownTicket($request, $ticket);
         $data = $request->validate(['body' => 'required|string|max:4000']);
-        Tickets::parentReply($ticket, $data['body']);
+        Tickets::parentReply($ticket, $data['body'], $request->user('parent')->id);
 
         return back()->with('success', 'Reply sent.');
     }

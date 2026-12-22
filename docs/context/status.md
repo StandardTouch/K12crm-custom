@@ -28,6 +28,10 @@
 - Arabic wording on the SIS screens was written by the build and has not been checked by a native speaker. Hamzah said Arabic wording on new screens is fine for now.
 - Super admin: health signals that need storing (sign-in times, send failures per school) are only partly available. Plan caps are not enforced. Tier names and caps are placeholders until Hamzah confirms them. Impersonation time limit and read-only support sessions are not built. Announcements to all schools are not built.
 
+## In review (not merged yet)
+
+- Isolation wave 1 (CRM/finance), branch `claude/isolation-crm-finance`: scoped id validation (SchoolExists, SchoolStaff, User::staffOf), group reports by education group, per-school ticket SLA check, status_changes history for tickets and re-enrolment, open visit slots only for parents, invoice_lines.school_id. Tests in `tests/Feature/Isolation/`.
+
 ## Known bugs or checks to run first
 
 - Parent email sends: `Messaging::send('email')` stores parent emails as Sent without calling the mailbox driver. Only autopilot uses the email channel. Fix belongs with the alerts work (plan: `docs/alerts-plan.md`).

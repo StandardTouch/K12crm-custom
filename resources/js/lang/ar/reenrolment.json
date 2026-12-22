@@ -14,6 +14,12 @@
     "colFamily": "الأسرة",
     "colStatus": "الحالة",
     "colReason": "السبب",
-    "transport": "يحتاج نقلاً"
+    "transport": "يحتاج نقلاً",
+    "history": "السجل",
+    "actor": {
+      "staff": "الموظف",
+      "parent": "ولي الأمر",
+      "system": "النظام"
+    }
   }
 }

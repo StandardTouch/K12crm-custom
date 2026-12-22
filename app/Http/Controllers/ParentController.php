@@ -22,6 +22,7 @@ use App\Services\Sequences;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
 
 /**
  * Parent portal. Every action goes through the parent guard and checks that the
@@ -53,8 +54,10 @@ class ParentController extends Controller
                     'correction' => $this->correction($a),
                 ]),
             ]),
-            'slots' => Appointment::where('status', 'Booked')->where('starts_at', '>', now())->orderBy('starts_at')->limit(8)->get()->map(fn ($a) => [
-                'id' => $a->id, 'title' => $a->title, 'when' => $a->starts_at->format('D d M, H:i'), 'capacity' => $a->capacity,
+            // Only open slots, and never a title: a booked slot's title carries another family's child name.
+            'slots' => Appointment::openSlots()->with('campus:id,name')->orderBy('starts_at')->limit(8)->get()->map(fn ($a) => [
+                'id' => $a->id, 'type' => $a->type, 'campus' => $a->campus?->name,
+                'when' => $a->starts_at->format('D d M, H:i'), 'capacity' => $a->capacity,
             ]),
         ]);
     }
@@ -79,7 +82,7 @@ class ParentController extends Controller
     {
         $this->ensureOwnsStudent($student);
         $data = $request->validate([
-            'grade_id' => 'required|exists:grades,id', 'campus_id' => 'required|exists:campuses,id',
+            'grade_id' => ['required', 'integer', new SchoolExists('grades')], 'campus_id' => ['required', 'integer', new SchoolExists('campuses')],
             'answers' => 'required|array',
         ]);
 
@@ -152,19 +155,28 @@ class ParentController extends Controller
     public function book(Request $request, Application $application)
     {
         abort_unless($application->family_id === $request->user('parent')->family_id, 404);
-        $data = $request->validate(['appointment_id' => 'required|exists:appointments,id']);
-        $appt = Appointment::where('status', 'Booked')->findOrFail($data['appointment_id']);
+        $data = $request->validate(['appointment_id' => ['required', 'integer']]);
         $taken = Appointment::where('subject_type', $application->getMorphClass())->where('subject_id', $application->id)->where('status', 'Booked')->exists();
         if ($taken) {
-            return back()->withErrors(['appointment' => 'You already have a booking for this application.']);
+            return back()->withErrors(['appointment' => __('parent_portal.already_booked')]);
         }
-        $appt->update(['subject_type' => $application->getMorphClass(), 'subject_id' => $application->id]);
+        // One conditional UPDATE claims the slot, so two parents cannot both win it. The builder update keeps
+        // the school scope and the "no application yet" condition.
+        $claimed = Appointment::openSlots()->whereKey($data['appointment_id'])
+            ->update(['subject_type' => $application->getMorphClass(), 'subject_id' => $application->id]);
+        if ($claimed === 0) {
+            return back()->withErrors(['appointment' => __('parent_portal.slot_taken')]);
+        }
+        // A builder update fires no model events; this save triggers the calendar sync hook.
+        $appt = Appointment::findOrFail($data['appointment_id']);
+        $appt->update(['title' => ucfirst(str_replace('_', ' ', $appt->type)).' · '.$application->student->fullName()]);
         Activities::log($application, 'system', 'Parent booked '.$appt->title.' for '.$appt->starts_at->format('d M H:i'), null);
-        if ($application->stage === 'Application Started' || $application->stage === 'Contacted') {
+        // The slot is already claimed, so a refused stage move must not turn the booking into an error.
+        if (($application->stage === 'Application Started' || $application->stage === 'Contacted') && $application->canMoveTo('School Visit Booked')) {
             Pipeline::move($application, 'School Visit Booked', null, 'Visit booked by parent');
         }
 
-        return redirect('/parent')->with('success', 'Booked. See you then.');
+        return redirect('/parent')->with('success', __('parent_portal.booked'));
     }
 
     public function acceptOffer(Request $request, Offer $offer)
