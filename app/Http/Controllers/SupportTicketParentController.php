@@ -27,7 +27,7 @@ class SupportTicketParentController extends Controller
         $data = $request->validate(['body' => 'required|string|max:4000']);
         Tickets::parentReply($ticket, $data['body'], $request->user('parent')->id);
 
-        return back()->with('success', 'Reply sent.');
+        return back()->with('success', __('support.reply_sent'));
     }
 
     /** One satisfaction answer per ticket, only after it is resolved. */

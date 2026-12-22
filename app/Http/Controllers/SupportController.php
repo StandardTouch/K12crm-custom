@@ -71,7 +71,7 @@ class SupportController extends Controller
         $data = $request->validate(['body' => 'required|string|max:4000']);
         Tickets::staffReply($ticket, $data['body'], auth('web')->id());
 
-        return $this->ok('Reply sent.');
+        return $this->ok(__('support.reply_sent'));
     }
 
     public function assign(Request $request, Ticket $ticket)
@@ -94,7 +94,7 @@ class SupportController extends Controller
         $this->must('tickets.edit');
         Tickets::resolve($ticket);
 
-        return $this->ok('Ticket resolved.');
+        return $this->ok(__('support.resolved'));
     }
 
     public static function row(Ticket $t): array
