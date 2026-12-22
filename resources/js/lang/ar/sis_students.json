@@ -138,6 +138,8 @@
         "alerts_in_my_classes": "تنبيهات في صفوفي",
         "no_alerts_my_classes": "لا توجد تنبيهات لطلابك اليوم.",
         "birthdays": "أعياد الميلاد اليوم",
-        "widget_my_day": "يومي"
+        "widget_my_day": "يومي",
+        "place_reason": "السبب (مطلوب فقط عندما تكون الشعبة ممتلئة)",
+        "place_reason_help": "يُحفظ في سجل الطالب."
     }
 }

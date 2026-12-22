@@ -2,6 +2,7 @@
 
 namespace App\Services\Sis;
 
+use App\Jobs\ApplyRolloverRun;
 use App\Models\Grade;
 use App\Models\ReenrolmentCycle;
 use App\Models\ReenrolmentRecord;
@@ -145,15 +146,55 @@ class Rollover
             $run->forceFill(['backup_path' => SisBackup::write($school)])->save();
         }
 
-        $run->forceFill(['status' => 'applying', 'applied_by' => $by?->id, 'applied_at' => now()])->save();
-
-        $run->items()->whereIn('status', ['pending', 'failed'])->orderBy('id')->pluck('id')
-            ->each(fn ($id) => self::applyItem((int) $id, $run->fresh()));
-
-        $failed = $run->items()->where('status', 'failed')->exists();
-        $run->forceFill(['status' => $failed ? 'failed' : 'done', 'finished_at' => now()])->save();
+        $run->items()->where('status', 'failed')->update(['status' => 'pending', 'error' => null]);
+        $before = $run->status;
+        $run->forceFill(['status' => 'applying', 'applied_by' => $by?->id, 'applied_at' => now(), 'finished_at' => null])->save();
+        SisAudit::record('rollover.apply', $run, ['status' => $before], ['status' => 'applying'], $by ? 'ui' : 'system', $by);
+        ApplyRolloverRun::dispatch($run->school_id, $run->id);
 
         return $run->refresh();
+    }
+
+    /**
+     * Applies up to $limit waiting items. Returns true while items are still waiting. A failed item becomes
+     * 'failed', not 'pending', so the loop always ends. Stops as soon as the run is no longer applying.
+     */
+    public static function processChunk(RolloverRun $run, int $limit): bool
+    {
+        Sis::assertEnabled();
+        $by = $run->applied_by ? User::find($run->applied_by) : null;
+        $ids = $run->items()->where('status', 'pending')->orderBy('id')->limit($limit)->pluck('id');
+
+        foreach ($ids as $id) {
+            if (RolloverRun::whereKey($run->id)->value('status') !== 'applying') {
+                return false;
+            }
+            self::applyItem((int) $id, $run->fresh(), $by);
+        }
+
+        $run->touch();
+        if ($run->items()->where('status', 'pending')->exists()) {
+            return true;
+        }
+
+        $status = $run->items()->where('status', 'failed')->exists() ? 'failed' : 'done';
+        if (RolloverRun::whereKey($run->id)->where('status', 'applying')->update(['status' => $status, 'finished_at' => now()])) {
+            SisAudit::record('rollover.finished', $run, ['status' => 'applying'], ['status' => $status], 'system', $by);
+        }
+
+        return false;
+    }
+
+    /** Stops an applying run. Applied items stay applied and waiting items stay waiting, so retry resumes. */
+    public static function stop(RolloverRun $run, User $by): RolloverRun
+    {
+        Sis::assertEnabled();
+        if (! RolloverRun::whereKey($run->id)->where('status', 'applying')->update(['status' => 'failed', 'finished_at' => now()])) {
+            throw new SisRuleException(__('sis_rollover.error_not_applicable'));
+        }
+        SisAudit::record('rollover.stop', $run, ['status' => 'applying'], ['status' => 'failed'], 'ui', $by);
+
+        return $run->fresh();
     }
 
     /** Retry: failed items go back to pending and the run is applied again. Applied items are not touched. */
@@ -170,10 +211,10 @@ class Rollover
     }
 
     /** One item, in its own transaction. Safe to call again: an applied item is left alone. */
-    private static function applyItem(int $itemId, RolloverRun $run): void
+    private static function applyItem(int $itemId, RolloverRun $run, ?User $by = null): void
     {
         try {
-            $status = DB::transaction(function () use ($itemId, $run) {
+            $status = DB::transaction(function () use ($itemId, $run, $by) {
                 $item = RolloverItem::lockForUpdate()->findOrFail($itemId);
                 if ($item->status === 'applied') {
                     return 'applied';
@@ -196,13 +237,13 @@ class Rollover
                     'promote' => Lifecycle::apply($student, 'promote', $data + [
                         'academic_year_id' => $run->to_year_id, 'campus_id' => $enrollment->campus_id,
                         'grade_id' => $item->next_grade_id, 'section_id' => $item->next_section_id,
-                    ]),
+                    ], $by),
                     'retain' => Lifecycle::apply($student, 'retain', $data + [
                         'academic_year_id' => $run->to_year_id, 'campus_id' => $enrollment->campus_id,
                         'grade_id' => $enrollment->grade_id, 'section_id' => $item->next_section_id,
-                    ]),
-                    'graduate' => Lifecycle::apply($student, 'graduate', $data + ['contact_consent' => false]),
-                    'withdraw' => Lifecycle::apply($student, 'withdraw', $data),
+                    ], $by),
+                    'graduate' => Lifecycle::apply($student, 'graduate', $data + ['contact_consent' => false], $by),
+                    'withdraw' => Lifecycle::apply($student, 'withdraw', $data, $by),
                     default => throw new SisRuleException(__('sis_rollover.error_unknown_action')),
                 };
 

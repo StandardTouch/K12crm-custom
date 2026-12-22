@@ -18,7 +18,7 @@ class SisAccess
         'sis_timetable' => ['view', 'edit', 'publish'],
         'sis_attendance' => ['view', 'take', 'amend', 'amend_own', 'view_all'],
         'sis_notices' => ['view', 'send', 'send_wide'],
-        'sis_grades' => ['view', 'enter', 'lock', 'correct', 'correct_all'],
+        'sis_grades' => ['view', 'enter', 'lock', 'correct', 'correct_all', 'unlock'],
         'sis_reports' => ['view', 'edit', 'approve', 'publish'],
         'sis_rollover' => ['view', 'apply'],
         'sis_safety' => ['view', 'edit'],

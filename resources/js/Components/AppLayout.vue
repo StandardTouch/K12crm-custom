@@ -16,6 +16,9 @@ const showMenu = ref(false);
 const logoUrl = computed(() => (school.value?.logo ? school.value.logo : null));
 const crmOn = computed(() => school.value?.crmEnabled !== false);
 const sisNav = computed(() => (page.props.sis?.enabled ? page.props.sis?.nav ?? [] : []));
+const sisGroups = computed(() => ['daily', 'students', 'care', 'reports', 'setup']
+    .map((g) => ({ key: g, items: sisNav.value.filter((i) => (i.group ?? 'daily') === g) }))
+    .filter((g) => g.items.length));
 const isSuperAdmin = computed(() => !!page.props.auth?.user?.is_super_admin);
 // Only one SIS entry is highlighted: the longest href that the current page sits under (so /sis is not lit on /sis/setup).
 const activeSisHref = computed(() => {
@@ -101,15 +104,18 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                 </Link>
                 <template v-if="sisNav.length">
                     <div class="whitespace-nowrap px-3 pt-3 text-xs font-semibold uppercase tracking-wide text-white/50 lg:pt-4">{{ t('sis_nav.section') }}</div>
-                    <Link
-                        v-for="item in sisNav"
-                        :key="item.href"
-                        :href="item.href"
-                        class="whitespace-nowrap rounded-lg px-3 py-2 text-sm"
-                        :class="item.href === activeSisHref ? 'bg-white/15 font-semibold text-white shadow-inner' : 'text-white/75 hover:bg-white/10'"
-                    >
-                        {{ t(item.label) }}
-                    </Link>
+                    <template v-for="g in sisGroups" :key="g.key">
+                        <div class="whitespace-nowrap px-3 pt-2 text-[11px] font-medium text-white/40">{{ t('sis_nav.groups.' + g.key) }}</div>
+                        <Link
+                            v-for="item in g.items"
+                            :key="item.href"
+                            :href="item.href"
+                            class="whitespace-nowrap rounded-lg px-3 py-2 text-sm"
+                            :class="item.href === activeSisHref ? 'bg-white/15 font-semibold text-white shadow-inner' : 'text-white/75 hover:bg-white/10'"
+                        >
+                            {{ t(item.label) }}
+                        </Link>
+                    </template>
                 </template>
             </nav>
             <div class="mt-auto hidden px-5 py-4 text-xs text-white/50 lg:block">{{ $t('common.poweredBy') }}</div>

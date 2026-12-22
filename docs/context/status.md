@@ -64,3 +64,8 @@ Answered already: calendar OAuth apps belong to each school (per-school credenti
 
 - Built: payment_attempts, balance due, fake pay demo-only, HyperPay return checks against the attempt, MoneyInput for 3-decimal currencies, dashboard money with currency and decimals.
 - Open: HyperPay server-to-server webhook (see integrations.md). Settings > Integrations still lets a school admin save `fake` on a live school; the resolver ignores it.
+
+## SIS handoff and year lifecycle (branch claude/sis-handoff-setup)
+
+- Built: intake-year handoff with history, bulk section placement, setup checklist, term presets, grouped SIS menu and profile tabs, rollover stop and resume, grading period unlock.
+- Open: check the new screens in Arabic on the live site, then run `demo:reset` after deploy to add the draft 2027-2028 year.

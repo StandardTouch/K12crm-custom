@@ -64,6 +64,13 @@
         "pick_years": "Pick the year you are leaving and the year you are moving into.",
         "confirm_title": "Apply {count} changes?",
         "confirm_body": "A backup is taken first. Each student is changed in their own step, so a failed step can be retried without doing anything twice.",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "applying_text": "Applying the rollover. You can leave this page.",
+        "stale": "This run has not moved for 10 minutes. You can stop it and resume.",
+        "stop": "Stop",
+        "stop_confirm": "Stop this rollover? Rows already applied stay applied.",
+        "resume": "Resume",
+        "override_reason": "Reason for the change",
+        "confirm": "Confirm"
     }
 }

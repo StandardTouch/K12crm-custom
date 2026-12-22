@@ -19,6 +19,14 @@
         "leadership": "القيادة",
         "bookings": "الحجوزات",
         "sync": "المزامنة",
-        "setup": "الإعداد"
+        "setup": "الإعداد",
+        "placement": "توزيع الشعب",
+        "groups": {
+            "daily": "يومي",
+            "students": "الطلاب",
+            "care": "الرعاية",
+            "reports": "التقارير",
+            "setup": "الإعداد"
+        }
     }
 }

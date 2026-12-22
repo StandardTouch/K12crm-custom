@@ -107,3 +107,12 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - A new email gets no login when the family already holds a different one, or holds none but has enrolled children. Families are merged by phone number, so this stops a public inquiry from opening another family's account.
 - Invite idempotency keys are `portal-invite:{guardian}:{trigger}`. Invite links are signed, tied to `portal_invited_at`, and dropped when the guardian email changes.
 - Parent password reset links are per school (`/parent/s/{slug}/reset`).
+
+## 2026-12-22: SIS handoff, setup and year lifecycle
+
+- `applications.academic_year` is the start year of the school year. The handoff enrols into the matching active or draft SIS year.
+- The handoff enrolment starts on the later of the handoff date and the year start.
+- Identity answers from the application form are copied only into blank student fields.
+- A section placement must match the enrolment's grade, campus and year. Placing over capacity needs a reason.
+- Year-end rollover runs in queued chunks of 25 and can be stopped and resumed.
+- A grading period can be unlocked by the School administrator and Principal, with a reason.

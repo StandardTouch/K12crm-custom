@@ -24,6 +24,18 @@ class SisSections
             ->orderBy('grade_id')->orderBy('name')->get();
     }
 
+    /**
+     * Sections a student enrolled in this year, campus and grade may be placed in. Includes admissions sections
+     * that have no academic_year_id but the same start year in sections.academic_year.
+     */
+    public static function forPlacement(AcademicYear $year, int $campusId, int $gradeId)
+    {
+        return Section::where('campus_id', $campusId)->where('grade_id', $gradeId)
+            ->where(fn ($q) => $q->where('academic_year_id', $year->id)
+                ->orWhere(fn ($w) => $w->whereNull('academic_year_id')->where('academic_year', (int) $year->starts_on->year)))
+            ->orderBy('name')->get();
+    }
+
     /** The homeroom teacher of a section on a date. */
     public static function homeroomOn(Section $section, string $date): ?StaffAssignment
     {

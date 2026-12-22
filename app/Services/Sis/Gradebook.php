@@ -102,6 +102,32 @@ class Gradebook
         });
     }
 
+    /**
+     * Removes the lock of a period for one class group, or every lock of the period (class group null).
+     * Each removed lock is kept in the audit log with the reason.
+     */
+    public static function unlock(?ClassGroup $classGroup, GradingPeriod $period, User $by, string $reason): int
+    {
+        Sis::assertEnabled();
+
+        return DB::transaction(function () use ($classGroup, $period, $by, $reason) {
+            $all = PeriodLock::where('grading_period_id', $period->id)->lockForUpdate()->get();
+            if ($classGroup && $all->contains(fn ($l) => $l->class_group_id === null)) {
+                throw new SisRuleException(__('sis_gradebook.error_school_lock'));
+            }
+            $locks = $classGroup ? $all->where('class_group_id', $classGroup->id) : $all;
+            if ($locks->isEmpty()) {
+                throw new SisRuleException(__('sis_gradebook.error_unlock_none'));
+            }
+            foreach ($locks as $lock) {
+                SisAudit::record('sis.grades.unlock', $lock, $lock->toArray(), ['reason' => $reason, 'unlocked_at' => now()->toDateTimeString()], 'ui', $by);
+                $lock->delete();
+            }
+
+            return $locks->count();
+        });
+    }
+
     /** Creates an assessment for a class group and period. Refused once the period is locked. */
     public static function createAssessment(ClassGroup $classGroup, GradingPeriod $period, array $data, ?User $by = null): Assessment
     {

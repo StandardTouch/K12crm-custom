@@ -17,8 +17,8 @@ class SetupController extends Controller
     /** Hub cards. A card shows only when its route exists, so later lanes add their own without edits here. */
     private const CARDS = [
         ['sis.setup.years', 'years'],
-        ['sis.setup.structure', 'structure'],
         ['sis.setup.calendar', 'calendar'],
+        ['sis.setup.structure', 'structure'],
         ['sis.setup.grading', 'grading'],
         ['sis.setup.attendance_codes', 'attendance_codes'],
         ['sis.setup.country', 'country'],
@@ -30,11 +30,33 @@ class SetupController extends Controller
         $cards = [];
         foreach (self::CARDS as [$routeName, $key]) {
             if (\Illuminate\Support\Facades\Route::has($routeName)) {
-                $cards[] = ['href' => '/'.ltrim(\Illuminate\Support\Facades\Route::getRoutes()->getByName($routeName)->uri(), '/'), 'key' => $key];
+                $cards[] = [
+                    'href' => '/'.ltrim(\Illuminate\Support\Facades\Route::getRoutes()->getByName($routeName)->uri(), '/'),
+                    'key' => $key, 'step' => count($cards) + 1, 'done' => $this->done($key),
+                ];
             }
         }
 
-        return Inertia::render('Sis/Setup/Hub', ['cards' => $cards, 'canEdit' => (bool) auth('web')->user()?->can('sis_setup.edit')]);
+        return Inertia::render('Sis/Setup/Hub', [
+            'cards' => $cards,
+            'canEdit' => (bool) auth('web')->user()?->can('sis_setup.edit'),
+            'progress' => ['done' => collect($cards)->where('done', true)->count(), 'total' => count($cards)],
+            'next' => collect($cards)->firstWhere('done', false)['key'] ?? null,
+        ]);
+    }
+
+    /** Whether a setup step has anything in it for this school. All models are school scoped. */
+    private function done(string $key): bool
+    {
+        return match ($key) {
+            'years' => AcademicYear::where('status', 'active')->exists(),
+            'calendar' => \App\Models\Sis\CalendarDay::exists() || \App\Models\Sis\BellSchedule::exists(),
+            'structure' => \App\Models\Sis\ClassGroup::exists(),
+            'grading' => \App\Models\Sis\GradingScheme::exists(),
+            'attendance_codes' => \App\Models\Sis\AttendanceCode::exists(),
+            'country' => \App\Models\Sis\AuthorityProfile::exists(),
+            default => false,
+        };
     }
 
     public function years()

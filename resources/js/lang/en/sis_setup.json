@@ -2,7 +2,7 @@
     "sis_setup": {
         "title": "Setup",
         "subtitle": "The school's academic calendar and the settings the SIS uses.",
-        "back": "Back to student information",
+        "back": "Back to setup",
         "cards": {
             "years": "Academic years",
             "structure": "Structure",
@@ -61,6 +61,17 @@
         "previous": "Previous",
         "save": "Save year",
         "cancel": "Cancel",
-        "read_only": "You can see this page but not change it."
+        "read_only": "You can see this page but not change it.",
+        "progress": "{done} of {total} steps done",
+        "start_here": "Start here",
+        "done": "Done",
+        "open": "Open",
+        "all_done": "Setup is complete.",
+        "preset_2_terms": "Two terms",
+        "preset_3_terms": "Three terms",
+        "one_period_per_term": "One grading period per term",
+        "term_n": "Term {n}",
+        "preset_needs_dates": "Enter the start and end dates of the year first.",
+        "preset_replace_confirm": "Replace the terms and periods you entered?"
     }
 }

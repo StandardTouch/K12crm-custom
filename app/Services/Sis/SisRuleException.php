@@ -10,4 +10,13 @@ use RuntimeException;
  */
 class SisRuleException extends RuntimeException
 {
+    public ?string $errorCode = null;
+
+    public static function coded(string $message, string $code): self
+    {
+        $e = new self($message);
+        $e->errorCode = $code;
+
+        return $e;
+    }
 }
