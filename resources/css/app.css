@@ -27,3 +27,9 @@
 
 body { @apply bg-canvas text-ink antialiased; }
 [dir='rtl'] body { font-family: 'IBM Plex Sans Arabic', 'Inter', sans-serif; }
+
+/* Narrow screens: a wide table scrolls inside its card instead of widening the whole page. */
+@media (max-width: 1023px) {
+    main .grid > * { min-width: 0; }
+    main .card:has(table) { overflow-x: auto; }
+}
