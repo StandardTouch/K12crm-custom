@@ -41,7 +41,6 @@ use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportScheduleController;
 use App\Http\Controllers\SeatController;
-use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SensitiveAccessController;
 use App\Http\Controllers\SettingsController;
@@ -449,8 +448,6 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
 };
 
 Route::middleware(['auth:web', EnsureCrmEnabled::class])->group(function () use ($staffApp) {
-    Route::get('/schools/new', [SchoolController::class, 'create']);
-    Route::post('/schools', [SchoolController::class, 'store']);
     Route::post('/switch-school/{schoolId}', [AuthController::class, 'switchSchool']);
     $staffApp();
 

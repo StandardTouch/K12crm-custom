@@ -65,7 +65,7 @@ class Tenant
         $user = auth('web')->user();
         if ($user) {
             // The super admin in support mode works in the school they entered, with no membership.
-            $supportSchool = (int) session('support_school_id');
+            $supportSchool = (int) \App\Services\SupportMode::active(request());
             if ($user->is_super_admin && $supportSchool && ($school = School::find($supportSchool))) {
                 return $school;
             }

@@ -61,7 +61,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'schoolBase' => $school && ResolveUrlSchool::isStaffUrl($request) ? '/s/'.$school->slug : '',
             'sis' => SisNav::share($user, $school, $school && ResolveUrlSchool::isStaffUrl($request) ? '/s/'.$school->slug : ''),
-            'support' => $user?->is_super_admin && $school && (int) $request->session()->get('support_school_id') === $school->id
+            'support' => $user?->is_super_admin && $school && (int) \App\Services\SupportMode::active($request) === $school->id
                 ? ['school' => $school->name]
                 : null,
             'demo' => (bool) config('demo.enabled'),

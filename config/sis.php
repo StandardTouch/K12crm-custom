@@ -14,7 +14,7 @@ return [
         ['sis.reports.index', 'reports', 'sis_reports.view'],
         ['sis.notices.index', 'notices', 'sis_notices.view'],
         ['sis.safety.index', 'safety', 'sis_safety.view'],
-        ['sis.wellbeing.index', 'wellbeing', 'sis_behaviour.view'],
+        ['sis.wellbeing.index', 'wellbeing', 'sis_behaviour.view|sis_support.view|sis_safeguarding.view|sis_clinic.view'],
         ['sis.exams.index', 'exams', 'sis_exams.view'],
         ['sis.rollover.index', 'rollover', 'sis_rollover.view'],
         ['sis.registrar.index', 'registrar', 'sis_registrar.view'],

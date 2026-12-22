@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'supportExpired' => 'Support mode ended after the time limit. Enter the school again with a reason to continue.',
     'entered' => 'You are now working inside :school in support mode.',
     'tempPassword' => 'Temporary password for :email (shown once, not emailed): :password',
     'exited' => 'You left support mode.',
@@ -16,6 +17,8 @@ return [
     'action' => [
         'support.enter' => 'Entered a school (support mode)',
         'support.exit' => 'Left support mode',
+        'support.write' => 'Changed something in support mode',
+        'support.expire' => 'Support mode ended (time limit)',
         'school.create' => 'Created a school',
         'user.delete' => 'Deleted user accounts',
         'school.delete' => 'Deleted a test or demo school',

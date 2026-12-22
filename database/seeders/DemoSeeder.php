@@ -160,10 +160,7 @@ class DemoSeeder extends Seeder
     /** Roles are per school. Safe to call again: existing roles get their permissions refreshed. */
     private function ensureRoles(School $school): void
     {
-        foreach (array_keys(Access::ROLES) as $roleName) {
-            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web', 'school_id' => $school->id]);
-            $role->syncPermissions(Access::expand(Access::ROLES[$roleName]));
-        }
+        \App\Services\BuiltInRoles::sync($school);
     }
 
     private function seedCampusesAndGrades(School $school, array $def): void

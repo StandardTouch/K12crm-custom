@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Platform audit log with filters, and CSV export. Super admin only (EnsureSuperAdmin). */
 class AuditController extends Controller
 {
-    private const ACTIONS = ['support.enter', 'support.exit', 'school.create', 'school.delete', 'sis.on', 'sis.off', 'sis.demo_load', 'crm.on', 'crm.off', 'plan.set'];
+    private const ACTIONS = ['support.enter', 'support.exit', 'school.create', 'school.delete', 'sis.on', 'sis.off', 'sis.demo_load', 'crm.on', 'crm.off', 'plan.set', 'support.write', 'support.expire', 'user.delete'];
 
     public function index(Request $request)
     {
@@ -42,7 +42,7 @@ class AuditController extends Controller
 
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['when', 'actor', 'action', 'school', 'ip']);
+            fputcsv($out, ['when', 'actor', 'action', 'school', 'ip', 'details']);
             $query->with(['actor:id,name', 'school:id,name'])->chunkById(500, function ($chunk) use ($out) {
                 foreach ($chunk as $a) {
                     fputcsv($out, [
@@ -51,6 +51,7 @@ class AuditController extends Controller
                         $a->action,
                         $a->school?->name ?? (($a->details ?? [])['name'] ?? ''),
                         $a->ip,
+                        json_encode($a->details ?? [], JSON_UNESCAPED_UNICODE),
                     ]);
                 }
             });

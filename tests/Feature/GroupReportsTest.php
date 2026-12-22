@@ -39,7 +39,9 @@ it('needs group.view for the group scope, and school scope stays as it was', fun
         ->get('/report-builder/csv?dataset=inquiries&columns=ref_no&scope=group')->assertForbidden();
 
     $this->actingAs($this->finance)->withSession($this->session)
-        ->get('/report-builder/csv?dataset=inquiries&columns=ref_no')->assertOk();
+        ->get('/report-builder/csv?dataset=payments&columns=method')->assertOk();
+    $this->actingAs($this->finance)->withSession($this->session)
+        ->get('/report-builder/csv?dataset=inquiries&columns=ref_no')->assertForbidden();
 
     $response = $this->actingAs($this->group)->withSession($this->session)
         ->get('/report-builder/csv?dataset=inquiries&columns=ref_no,source&scope=group');

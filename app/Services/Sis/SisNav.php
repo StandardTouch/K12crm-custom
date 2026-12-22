@@ -22,7 +22,7 @@ class SisNav
         $nav = [];
         foreach (config('sis.nav', []) as [$routeName, $labelKey, $permission]) {
             $route = Route::getRoutes()->getByName($routeName);
-            if (! $route || ! $user->can($permission)) {
+            if (! $route || ! collect(explode('|', $permission))->contains(fn ($p) => $user->can($p))) {
                 continue;
             }
             $nav[] = ['href' => $base.'/'.ltrim($route->uri(), '/'), 'label' => 'sis_nav.'.$labelKey];

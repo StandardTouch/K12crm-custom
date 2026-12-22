@@ -2,7 +2,7 @@
 import AppLayout from '../../Components/AppLayout.vue';
 import { Link } from '@inertiajs/vue3';
 
-defineProps({ logs: Array });
+defineProps({ logs: Array, support: { type: Array, default: () => [] } });
 </script>
 
 <template>
@@ -42,6 +42,34 @@ defineProps({ logs: Array });
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <div class="card space-y-2">
+            <h2 class="text-lg font-semibold">{{ $t('accessLog.supportTitle') }}</h2>
+            <p class="text-sm text-muted">{{ $t('accessLog.supportIntro') }}</p>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-canvas">
+                        <tr>
+                            <th class="th">{{ $t('accessLog.colAt') }}</th>
+                            <th class="th">{{ $t('accessLog.colUser') }}</th>
+                            <th class="th">{{ $t('accessLog.colAction') }}</th>
+                            <th class="th">{{ $t('accessLog.colDetail') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="r in support" :key="r.id" class="border-t border-line">
+                            <td class="td whitespace-nowrap">{{ r.at }}</td>
+                            <td class="td">{{ r.user }}</td>
+                            <td class="td">{{ r.action }}</td>
+                            <td class="td text-muted">{{ r.route || r.detail }}</td>
+                        </tr>
+                        <tr v-if="!support.length">
+                            <td class="td text-muted" colspan="4">{{ $t('accessLog.supportEmpty') }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </AppLayout>
 </template>

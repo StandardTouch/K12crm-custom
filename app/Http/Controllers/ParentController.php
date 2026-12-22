@@ -35,7 +35,7 @@ class ParentController extends Controller
         $family = $guardian->family;
 
         return Inertia::render('Parent/Dashboard', [
-            'applicationsForBooking' => $family->applications()->get(['id', 'ref_no', 'stage'])->map(fn ($a) => ['id' => $a->id, 'label' => $a->ref_no.' · '.$a->stage]),
+            'applicationsForBooking' => $family->applications()->whereIn('student_id', $guardian->visibleStudentIds())->get(['id', 'ref_no', 'stage'])->map(fn ($a) => ['id' => $a->id, 'label' => $a->ref_no.' · '.$a->stage]),
             'guardian' => $guardian->name,
             'schoolName' => Tenant::school()->name,
             'children' => Student::whereIn('id', $guardian->visibleStudentIds())->with(['applications' => fn ($q) => $q->with(['grade', 'campus', 'offers', 'invoices', 'documents.documentType'])])->get()->map(fn ($s) => [
@@ -128,7 +128,7 @@ class ParentController extends Controller
 
     public function upload(Request $request, Document $document)
     {
-        abort_unless($document->application->family_id === $request->user('parent')->family_id, 404);
+        abort_unless(\App\Services\ParentAccess::canSeeApplication($request->user('parent'), $document->application), 404);
         $data = $request->validate(['file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png', 'expires_at' => 'nullable|date|after:today']);
         if ($document->documentType?->requires_expiry && empty($data['expires_at'])) {
             return back()->withErrors(['expires_at' => 'Please add the expiry date of this document.']);
@@ -151,7 +151,7 @@ class ParentController extends Controller
 
     public function book(Request $request, Application $application)
     {
-        abort_unless($application->family_id === $request->user('parent')->family_id, 404);
+        abort_unless(\App\Services\ParentAccess::canSeeApplication($request->user('parent'), $application), 404);
         $data = $request->validate(['appointment_id' => 'required|exists:appointments,id']);
         $appt = Appointment::where('status', 'Booked')->findOrFail($data['appointment_id']);
         $taken = Appointment::where('subject_type', $application->getMorphClass())->where('subject_id', $application->id)->where('status', 'Booked')->exists();
@@ -267,7 +267,7 @@ class ParentController extends Controller
     {
         $data = $request->validate(['body' => 'required|string|max:800']);
         $guardian = $request->user('parent');
-        $app = Application::where('family_id', $guardian->family_id)->latest()->first();
+        $app = Application::where('family_id', $guardian->family_id)->whereIn('student_id', $guardian->visibleStudentIds())->latest()->first();
         Messaging::receive('email', $app, $guardian->email, $data['body']);
 
         return redirect('/parent')->with('success', 'Message sent to the admissions team.');
@@ -339,11 +339,11 @@ class ParentController extends Controller
 
     private function ensureOwnsOffer(Offer $offer): void
     {
-        abort_unless($offer->application->family_id === request()->user('parent')->family_id, 404);
+        abort_unless(\App\Services\ParentAccess::canSeeApplication(request()->user('parent'), $offer->application), 404);
     }
 
     private function ensureOwnsInvoice(Invoice $invoice): void
     {
-        abort_unless($invoice->application->family_id === request()->user('parent')->family_id, 404);
+        abort_unless(\App\Services\ParentAccess::canSeeApplication(request()->user('parent'), $invoice->application), 404);
     }
 }

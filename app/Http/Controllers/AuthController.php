@@ -25,7 +25,8 @@ class AuthController extends Controller
 
         // The super admin enters any school in support mode, which is logged. Staff only switch between their own schools.
         if ($user->is_super_admin) {
-            SupportMode::enter($request, $user, $school);
+            $data = $request->validate(['reason' => 'required|string|min:5|max:300']);
+            SupportMode::enter($request, $user, $school, $data['reason']);
 
             return redirect('/')->with('success', __('platform.entered', ['school' => $school->name]));
         }

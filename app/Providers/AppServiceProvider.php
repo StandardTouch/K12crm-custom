@@ -43,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
                 return null;
             }
 
-            $supportId = (int) request()->session()->get('support_school_id');
+            $supportId = (int) \App\Services\SupportMode::active(request());
             $school = Tenant::school();
 
             if (! $supportId || ! $school || $school->id !== $supportId) {

@@ -33,7 +33,9 @@ function toggleCrm(s) {
     router.post(`/platform/schools/${s.id}/crm`, { enabled: !s.crm_enabled }, { preserveScroll: true });
 }
 function enter(s) {
-    router.post(`/platform/schools/${s.id}/enter`);
+    const reason = window.prompt(t('platform.supportReasonPrompt'));
+    if (!reason || reason.trim().length < 5) return;
+    router.post(`/platform/schools/${s.id}/enter`, { reason: reason.trim() });
 }
 </script>
 

@@ -22,13 +22,13 @@ it('opens every main staff screen for the admissions manager without errors', fu
     }
 });
 
-it('exports the funnel report as CSV for the finance officer, and blocks the reviewer', function () {
+it('exports the payments report as CSV for the finance officer, and blocks the reviewer', function () {
     $school = School::where('slug', 'al-basma')->first();
     $finance = User::where('email', 'finance@al-basma.demo')->first();
     $reviewer = User::where('email', 'reviewer@al-basma.demo')->first();
 
-    $this->actingAs($finance)->withSession(['school_id' => $school->id])->get('/reports/funnel/export')->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
-    $this->actingAs($reviewer)->withSession(['school_id' => $school->id])->get('/reports/funnel/export')->assertForbidden();
+    $this->actingAs($finance)->withSession(['school_id' => $school->id])->get('/reports/payments/export')->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    $this->actingAs($reviewer)->withSession(['school_id' => $school->id])->get('/reports/payments/export')->assertForbidden();
 });
 
 it('shows the parent portal to a seeded parent and keeps the form wizard reachable', function () {

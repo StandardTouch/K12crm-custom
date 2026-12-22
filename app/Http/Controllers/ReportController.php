@@ -30,16 +30,33 @@ class ReportController extends Controller
         'response_time' => 'Response time (working hours)',
     ];
 
+    /** Each fixed report needs its own view permission: admissions, finance or staff. */
+    public const REPORT_PERMISSIONS = [
+        'inquiries_by_source' => 'reports.admissions.view', 'funnel' => 'reports.admissions.view', 'enrolment_by_grade' => 'reports.admissions.view',
+        'capacity' => 'reports.admissions.view', 'applications' => 'reports.admissions.view', 'cost_per_enrolment' => 'reports.admissions.view',
+        'payments' => 'reports.finance.view', 'staff_performance' => 'reports.staff.view', 'response_time' => 'reports.staff.view',
+    ];
+
+    private function allowedReports(): array
+    {
+        $u = auth('web')->user();
+
+        return array_filter(self::REPORTS, fn ($label, $key) => (bool) $u?->can(self::REPORT_PERMISSIONS[$key]), ARRAY_FILTER_USE_BOTH);
+    }
+
     public function index(Request $request)
     {
         $this->must('reports.view');
-        $report = $request->string('report', 'funnel')->toString();
+        $this->mustAny(['reports.admissions.view', 'reports.finance.view', 'reports.staff.view']);
+        $allowed = $this->allowedReports();
+        $report = $request->string('report', (string) array_key_first($allowed))->toString();
         abort_unless(isset(self::REPORTS[$report]), 404);
+        $this->must(self::REPORT_PERMISSIONS[$report]);
 
         [$headers, $rows] = $this->build($report);
 
         return Inertia::render('Reports/Index', [
-            'reports' => self::REPORTS,
+            'reports' => $allowed,
             'report' => $report,
             'headers' => $headers,
             'rows' => $rows,
@@ -51,10 +68,11 @@ class ReportController extends Controller
     {
         $this->must('reports.export');
         abort_unless(isset(self::REPORTS[$report]), 404);
+        $this->must(self::REPORT_PERMISSIONS[$report]);
         [$headers, $rows] = $this->build($report);
 
         if ($request->query('format') === 'xlsx') {
-            return response()->streamDownload(function () use ($headers, $rows) {
+            return response()->streamDownload(function () use ($headers, $rows, $report) {
                 echo XlsxWriter::make($headers, $rows, $report);
             }, $report.'-'.now()->format('Ymd').'.xlsx', ['Content-Type' => XlsxWriter::MIME]);
         }

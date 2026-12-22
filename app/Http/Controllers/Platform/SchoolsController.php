@@ -196,7 +196,8 @@ class SchoolsController extends Controller
     public function enter(Request $request, int $schoolId)
     {
         $school = School::findOrFail($schoolId);
-        SupportMode::enter($request, $request->user('web'), $school);
+        $data = $request->validate(['reason' => 'required|string|min:5|max:300']);
+        SupportMode::enter($request, $request->user('web'), $school, $data['reason']);
 
         return redirect('/')->with('success', __('platform.entered', ['school' => $school->name]));
     }

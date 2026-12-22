@@ -11,7 +11,7 @@ class ParentCorrectionController extends Controller
 {
     public function resubmit(Request $request, CorrectionRequest $correction)
     {
-        abort_unless($correction->application->family_id === $request->user('parent')->family_id, 404);
+        abort_unless(\App\Services\ParentAccess::canSeeApplication($request->user('parent'), $correction->application), 404);
         abort_unless($correction->status === 'Open', 404);
 
         $data = $request->validate(['answers' => 'array', 'answers.*' => 'nullable|string|max:2000']);

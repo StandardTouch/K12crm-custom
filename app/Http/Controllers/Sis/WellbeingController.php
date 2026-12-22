@@ -28,13 +28,25 @@ class WellbeingController extends Controller
 {
     private const TABS = ['behaviour', 'support', 'safeguarding', 'clinic'];
 
+    /** Each care role lands on its own tab. */
+    private function defaultTab(User $user, array $tabs): string
+    {
+        foreach (['safeguarding', 'clinic', 'support', 'behaviour'] as $t) {
+            if (in_array($t, $tabs, true) && ($t !== 'support' || $user->can('sis_support.view'))) {
+                return $t;
+            }
+        }
+
+        return $tabs[0];
+    }
+
     public function index(Request $request)
     {
         $this->mustAny(['sis_behaviour.view', 'sis_support.view', 'sis_students.view', 'sis_safeguarding.view', 'sis_clinic.view']);
         $user = $request->user('web');
         $tabs = array_values(array_filter(self::TABS, fn (string $t) => $this->tabAllowed($user, $t)));
         abort_if($tabs === [], 403);
-        $tab = in_array($request->query('tab'), $tabs, true) ? $request->query('tab') : $tabs[0];
+        $tab = in_array($request->query('tab'), $tabs, true) ? $request->query('tab') : $this->defaultTab($user, $tabs);
 
         $q = trim((string) $request->query('q', ''));
         $students = SisPolicy::scopeStudents(Student::query(), $user)

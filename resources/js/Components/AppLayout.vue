@@ -56,7 +56,12 @@ function switchSchool(e) {
     // The super admin picks any school, which enters it in support mode. Everyone else switches between their own schools.
     if (!e.target.value) return;
     if (isSuperAdmin.value) {
-        router.post(`/platform/schools/${e.target.value}/enter`);
+        const reason = window.prompt(t('platform.supportReasonPrompt'));
+        if (!reason || reason.trim().length < 5) {
+            e.target.value = school.value?.id ?? '';
+            return;
+        }
+        router.post(`/platform/schools/${e.target.value}/enter`, { reason: reason.trim() });
         return;
     }
     router.post(`/switch-school/${e.target.value}`);

@@ -13,6 +13,7 @@ class SecurityController extends Controller
 
         return Inertia::render('Security/Index', [
             'twoFactorEnabled' => (bool) $user->two_factor_confirmed_at,
+            'twoFactorRequired' => \App\Http\Middleware\RequireTwoFactor::requiredFor($user),
             'sessionIdleMinutes' => (int) config('session.idle_minutes'),
         ]);
     }

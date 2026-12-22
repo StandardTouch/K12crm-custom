@@ -260,7 +260,8 @@ it('gives each SIS role the permissions in its list, and keeps the Principal ext
         ->and(Access::expand(Access::ROLES['Homeroom teacher']))->toContain('sis_attendance.amend')
         ->and(Access::expand(Access::ROLES['Registrar']))->toContain('sis_students.view_sensitive')
         ->and(Access::expand(Access::ROLES['Nurse']))->toContain('sis_clinic.edit')->not->toContain('sis_grades.view')
-        ->and(Access::expand(Access::ROLES['Principal']))->toContain('sis_reports.approve', 'sis_audit.view', 'sis_students.view')
+        ->and(Access::expand(Access::ROLES['Principal']))->toContain('sis_reports.approve', 'sis_audit.view', 'sis_students.view', 'sis.access')
+        ->and(Access::expand(Access::ROLES['Principal']))->not->toContain('sis_safeguarding.view', 'sis_clinic.view', 'sis_support.view', 'group.view')
         ->and(Access::expand(Access::ROLES['Student']))->toBe([]);
     expect(SisAccess::permissions())->toContain('sis.access', 'sis_ai.use')
         ->and(Access::allPermissions())->toContain('sis_grades.lock');

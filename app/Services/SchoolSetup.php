@@ -41,19 +41,12 @@ class SchoolSetup
             'settings' => ['setup' => []],
         ]);
 
-        foreach (Access::allPermissions() as $name) {
-            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
-        }
+        BuiltInRoles::sync($school);
 
         $previous = Tenant::school();
         Tenant::set($school);
         app(PermissionRegistrar::class)->setPermissionsTeamId($school->id);
         try {
-            foreach (Access::ROLES as $roleName => $abilities) {
-                $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web', 'school_id' => $school->id]);
-                $role->syncPermissions(Access::expand($abilities));
-            }
-
             Campus::create(['name' => $data['city'] ?: __('schools.main_campus'), 'address' => $data['city'] ?? null, 'is_demo' => false]);
 
             $names = ['KG1', 'KG2'];

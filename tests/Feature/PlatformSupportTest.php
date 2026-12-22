@@ -20,7 +20,7 @@ it('lets the super admin enter a school, logs it, and gives school permissions o
     $school = makeSchool('support-a');
     $admin = superAdmin();
 
-    $this->actingAs($admin)->post("/platform/schools/{$school->id}/enter")->assertRedirect('/');
+    $this->actingAs($admin)->post("/platform/schools/{$school->id}/enter", ["reason" => "Ticket 123 check"])->assertRedirect('/');
 
     expect(PlatformAuditLog::where('action', 'support.enter')->where('school_id', $school->id)->where('actor_id', $admin->id)->exists())->toBeTrue();
 
@@ -40,7 +40,7 @@ it('ends support mode and logs the exit', function () {
     $school = makeSchool('support-c');
     $admin = superAdmin();
 
-    $this->actingAs($admin)->post("/platform/schools/{$school->id}/enter");
+    $this->actingAs($admin)->post("/platform/schools/{$school->id}/enter", ["reason" => "Ticket 123 check"]);
     $this->actingAs($admin)->post('/platform/exit')->assertRedirect('/platform/schools');
 
     expect(PlatformAuditLog::where('action', 'support.exit')->where('school_id', $school->id)->exists())->toBeTrue();

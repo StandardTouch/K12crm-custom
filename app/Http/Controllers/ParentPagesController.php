@@ -18,7 +18,7 @@ class ParentPagesController extends Controller
     public function reenrolment(Request $request)
     {
         $family = $request->user('parent')->family_id;
-        $records = ReenrolmentRecord::where('family_id', $family)->with(['student:id,first_name', 'cycle:id,academic_year,deposit_minor,status'])->get();
+        $records = ReenrolmentRecord::where('family_id', $family)->whereIn('student_id', $request->user('parent')->visibleStudentIds())->with(['student:id,first_name', 'cycle:id,academic_year,deposit_minor,status'])->get();
 
         return Inertia::render('Parent/Reenrolment', [
             'schoolName' => Tenant::school()->name,
@@ -34,7 +34,7 @@ class ParentPagesController extends Controller
     {
         $family = $request->user('parent')->family_id;
         $school = Tenant::school();
-        $invoices = Invoice::whereHas('application', fn ($q) => $q->where('family_id', $family))
+        $invoices = Invoice::whereHas('application', fn ($q) => $q->where('family_id', $family)->whereIn('student_id', $request->user('parent')->visibleStudentIds()))
             ->with(['application.student:id,first_name', 'installments'])->latest('id')->get();
 
         return Inertia::render('Parent/Fees', [
