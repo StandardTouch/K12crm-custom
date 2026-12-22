@@ -12,4 +12,5 @@ Route::put('/import/{batch}/mapping', [ImportController::class, 'mapping'])->nam
 Route::post('/import/{batch}/preview', [ImportController::class, 'preview'])->name('import.preview');
 Route::patch('/import/{batch}/rows/{row}', [ImportController::class, 'choose'])->name('import.choose');
 Route::post('/import/{batch}/run', [ImportController::class, 'run'])->name('import.run');
+Route::post('/import/{batch}/undo', [ImportController::class, 'undo'])->name('import.undo');
 Route::get('/import/{batch}/results.csv', [ImportController::class, 'results'])->name('import.results');

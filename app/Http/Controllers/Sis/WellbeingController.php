@@ -72,7 +72,6 @@ class WellbeingController extends Controller
             'options' => [
                 'kinds' => Wellbeing::KINDS, 'channels' => Wellbeing::CHANNELS, 'categories' => Safeguarding::CATEGORIES,
                 'entryKinds' => Safeguarding::ENTRY_KINDS,
-                'users' => User::whereIn('id', Tenant::school()->users()->select('users.id'))->orderBy('name')->limit(300)->get(['id', 'name']),
             ],
         ]);
     }
@@ -89,10 +88,26 @@ class WellbeingController extends Controller
             'actions' => ['nullable', 'string', 'max:3000'],
             'family_contacted' => ['boolean'],
             'contact_channel' => ['nullable', Rule::in(Wellbeing::CHANNELS)],
+            'send_message' => ['boolean'],
         ]);
         Wellbeing::addBehaviour($student, $data, $request->user('web'));
 
         return back()->with('success', __('sis_wellbeing.flash_behaviour_saved'));
+    }
+
+    public function voidBehaviour(Request $request)
+    {
+        $this->must('sis_behaviour.edit');
+        $record = BehaviourRecord::findOrFail($request->route('record'));
+        abort_unless(SisPolicy::canSeeStudent($request->user('web'), Student::findOrFail($record->student_id)), 404);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:300']]);
+        try {
+            Wellbeing::voidBehaviour($record, $data['reason'], $request->user('web'));
+        } catch (SisRuleException $e) {
+            return back()->withErrors(['reason' => $e->getMessage()]);
+        }
+
+        return back()->with('success', __('sis_wellbeing.flash_voided'));
     }
 
     public function saveSupport(Request $request)

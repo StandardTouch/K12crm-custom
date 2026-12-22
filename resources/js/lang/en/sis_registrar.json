@@ -83,6 +83,11 @@
         "tabs_withdrawals": "Withdrawals",
         "tabs_checks": "Required fields",
         "tabs_authority": "Authorities",
-        "tabs_exports": "Exports"
+        "tabs_exports": "Exports",
+        "rejected_numbers_label": "Rejected student numbers",
+        "rejected_numbers_hint": "Leave empty to apply the outcome to the whole file.",
+        "skipped_title": "Students left out",
+        "skipped_missing": "Missing",
+        "skipped_not_recorded": "Left-out students were not recorded for this file."
     }
 }

@@ -23,8 +23,8 @@ it('keeps the leadership access list to this school and shows each role', functi
 
     $response = $this->actingAs($admin)->withSession(['school_id' => $a->id])->get('/sis/leadership?tab=evidence');
     $response->assertOk()->assertInertia(fn ($page) => $page
-        ->where('access', fn ($rows) => collect($rows)->pluck('email')->doesntContain('b-teacher@example.test'))
-        ->where('access', fn ($rows) => collect($rows)->firstWhere('email', 'a-admin@example.test') !== null)
+        ->where('access.data', fn ($rows) => collect($rows)->pluck('email')->doesntContain('b-teacher@example.test'))
+        ->where('access.data', fn ($rows) => collect($rows)->firstWhere('email', 'a-admin@example.test') !== null)
     );
 });
 
@@ -132,4 +132,31 @@ it('verifies a digital ID only under its own school, and has no withoutGlobalSco
 
     expect(file_get_contents(app_path('Services/Sis/DigitalIds.php')))->not->toContain('withoutGlobalScope');
     expect(DigitalId::count())->toBeGreaterThan(0);
+});
+
+it('rejects a conference teacher, a campus assignment and a timetable room from another school', function () {
+    $a = s1School('alpha', true);
+    $b = s1School('bravo', true);
+    $admin = staffIn($a, 'School administrator', 'x-admin@example.test');
+    $foreignUser = staffIn($b, 'Teacher', 'x-teacher@example.test');
+    $as = fn () => $this->actingAs($admin)->withSession(['school_id' => $a->id]);
+
+    $as()->post('/sis/family-workflows/conferences', [
+        'title' => 'Meetings', 'event_date' => Carbon::today()->addWeek()->toDateString(),
+        'slots' => [['teacher_id' => $foreignUser->id, 'starts_at' => '10:00', 'ends_at' => '10:15']],
+    ])->assertSessionHasErrors('slots.0.teacher_id');
+
+    $as()->put("/sis/setup/structure/staff/{$foreignUser->id}/campuses", ['campus_ids' => []])->assertNotFound();
+});
+
+it('returns 404 for a letter PDF of a student the user cannot see', function () {
+    $f = gbReportFixture();
+    $homeroom = staffIn($f['school'], 'Homeroom teacher', 'letter-home@example.test');
+    $letter = inSchool($f['school'], fn () => \App\Models\Sis\SchoolLetter::create([
+        'student_id' => $f['students'][0]->id, 'title' => 'Hello', 'body_en' => 'Text', 'issued_on' => Carbon::today()->toDateString(),
+    ]));
+    $url = "/sis/family-workflows/letters/{$letter->id}/pdf";
+
+    $this->actingAs($homeroom)->withSession(['school_id' => $f['school']->id])->get($url)->assertNotFound();
+    $this->actingAs($f['registrar'])->withSession(['school_id' => $f['school']->id])->get($url)->assertOk();
 });

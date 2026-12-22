@@ -332,6 +332,16 @@ class Timetable
         ], self::forTeacher($user, $date));
     }
 
+    /** Every timetabled lesson on a date, for all teachers. */
+    public static function lessonsOn(Carbon $date): array
+    {
+        Sis::assertEnabled();
+        $day = $date->copy()->startOfDay();
+
+        return self::entries(TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en', 'room:id,name', 'teacher:id,name'])
+            ->whereHas('version', fn ($q) => $q->coveringDate($day->toDateString()))->get(), $day);
+    }
+
     /**
      * Cycle day (1..cycle_days) that a version uses on a date, or null on a closed day or before the cycle starts.
      */
@@ -377,11 +387,29 @@ class Timetable
             throw new SisRuleException(__('sis_timetable.errors.cover_same_teacher'));
         }
 
-        $row = CoverAssignment::updateOrCreate(
-            ['slot_id' => $slot->id, 'date' => $date->toDateString()],
-            ['school_id' => $slot->school_id, 'absent_user_id' => $slot->user_id, 'cover_user_id' => $coverUserId, 'reason' => $reason]
-        );
-        SisAudit::record('timetable.cover', $slot, null, ['date' => $date->toDateString(), 'cover_user_id' => $coverUserId], 'ui', $by);
+        $iso = $date->toDateString();
+        if ($coverUserId !== null) {
+            $teaches = $version->slots()->where('day', $slot->day)->where('period_id', $slot->period_id)->where('user_id', $coverUserId)->exists();
+            $covers = CoverAssignment::whereDate('date', $iso)->where('cover_user_id', $coverUserId)->where('slot_id', '!=', $slot->id)
+                ->whereHas('slot', fn ($q) => $q->where('day', $slot->day)->where('period_id', $slot->period_id))->exists();
+            if ($teaches || $covers) {
+                throw new SisRuleException(__('sis_timetable.errors.cover_teacher_busy'));
+            }
+        }
+
+        $existing = CoverAssignment::where('slot_id', $slot->id)->whereDate('date', $iso)->first();
+        $before = $existing?->cover_user_id;
+        $values = ['school_id' => $slot->school_id, 'absent_user_id' => $slot->user_id, 'cover_user_id' => $coverUserId, 'reason' => $reason];
+        if ($existing) {
+            $existing->update($values);
+            $row = $existing;
+        } else {
+            $row = CoverAssignment::create(['slot_id' => $slot->id, 'date' => $iso] + $values);
+        }
+        SisAudit::record('timetable.cover', $slot, ['cover_user_id' => $before], ['date' => $iso, 'cover_user_id' => $coverUserId], 'ui', $by);
+        if ($coverUserId && (int) $before !== $coverUserId) {
+            User::find($coverUserId)?->notify(new \App\Notifications\Sis\CoverAssigned($row->load('slot.period', 'slot.classGroup')));
+        }
 
         return $row;
     }

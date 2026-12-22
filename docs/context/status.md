@@ -131,3 +131,6 @@ Open: a `null` integration driver still falls back to the fake driver at send ti
 
 - Built: fee items per grade and year, invoices raised from Finance with discounts and preview, bilingual tax invoice PDF, deposits under Finance, re-enrolment window controls and deposit invoice, alumni consent.
 - Open: ZATCA QR and Phase 2, alumni self-consent link, CSV import of graduates, seats per grade in bulk, SIS terms preset. Arabic screens not yet checked in a browser. MySQL 8 migration run is left to CI.
+
+- SIS isolation and teaching permissions (PR 3): code complete on `claude/isolation-sis-data`, including the year-edit guard, narrative encryption, attendance edit window, head of department grading and teaching notice approval.
+- SIS operations follow-through (PR 17): code complete on `claude/sis-operations`. Overdue registers from expected registers, office digest and remind, cover registers, closed-day guard, family notices, document review, safety follow-through and pickup release log, behaviour to house points with void, queued imports with undo, results and attendance imports, conference cancel and rebook.

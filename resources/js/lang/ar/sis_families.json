@@ -38,7 +38,9 @@
         "doc_status": {
             "requested": "بانتظار الرفع",
             "uploaded": "تم الرفع",
-            "cancelled": "ملغى"
+            "cancelled": "ملغى",
+            "accepted": "مقبول",
+            "rejected": "مرفوض"
         },
         "booked_with": "اجتماع مع {teacher} الساعة {time}",
         "pick_a_time": "اختر وقتًا:",
@@ -87,6 +89,19 @@
         "child_to_link": "طالب من الأسرة الأخرى",
         "same_person": "نفس الشخص: ربط",
         "different_people": "شخصان مختلفان",
-        "review_empty": "لا شيء للمراجعة. لا توجد بيانات اتصال مشتركة بانتظار المراجعة."
+        "review_empty": "لا شيء للمراجعة. لا توجد بيانات اتصال مشتركة بانتظار المراجعة.",
+        "view_file": "عرض الملف",
+        "accept": "قبول",
+        "reject": "رفض",
+        "reject_reason": "سبب الرفض",
+        "reupload_needed": "يرجى إعادة الرفع.",
+        "cancel_booking": "إلغاء الحجز",
+        "change_time": "تغيير الموعد",
+        "cancel_cutoff": "يُغلق التعديل قبل الاجتماع بـ {hours} ساعة.",
+        "event_edit": "تعديل",
+        "event_cancel": "إلغاء اليوم",
+        "event_cancel_reason": "سبب الإلغاء",
+        "cancelled_badge": "ملغى",
+        "delete_slot": "حذف"
     }
 }

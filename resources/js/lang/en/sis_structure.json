@@ -16,6 +16,8 @@
         "col_name": "Name",
         "col_name_ar": "Arabic name",
         "col_core": "Core",
+        "head_of_department": "Head of department",
+        "no_head": "None",
         "yes": "Yes",
         "no": "No",
         "edit": "Edit",

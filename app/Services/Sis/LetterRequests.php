@@ -51,7 +51,8 @@ class LetterRequests
             'reject_reason' => $approve ? null : Str::limit((string) $reason, 300, ''),
             'decided_by' => $by->id, 'decided_at' => now(),
         ])->save();
-        SisAudit::record('document.'.($approve ? 'approve' : 'reject'), $request, null, ['status' => $request->status], 'ui', $by);
+        SisAudit::record('document.'.($approve ? 'approve' : 'reject'), $request, ['status' => 'requested'], ['status' => $request->status, 'reason' => $request->reject_reason], 'ui', $by);
+        self::tellFamily($request, $approve ? 'sis_letter_request_approved' : 'sis_letter_request_rejected', $request->status);
 
         return $request->refresh();
     }
@@ -90,8 +91,20 @@ class LetterRequests
         file_put_contents($path, $bytes);
 
         $request->forceFill(['status' => 'issued', 'issued_path' => $path, 'issued_at' => now()])->save();
-        SisAudit::record('document.issue', $request, null, ['path' => basename($path)], 'ui', $by);
+        SisAudit::record('document.issue', $request, ['status' => 'approved'], ['status' => 'issued', 'path' => basename($path)], 'ui', $by);
+        self::tellFamily($request, 'sis_letter_request_issued', 'issued');
 
         return $request->refresh();
+    }
+
+    /** Tells the guardian who asked, once per step. */
+    private static function tellFamily(LetterRequest $request, string $template, string $step): void
+    {
+        if (! $request->guardian) {
+            return;
+        }
+        Notices::messageGuardian($request->guardian, $request->student_id, 'document', $template, [
+            'student.names' => $request->student?->fullName(), 'letter.reason' => (string) $request->reject_reason,
+        ] + Notices::label('letter.type', 'sis_documents.type.'.$request->type), 'letter_request:'.$request->id.':'.$step);
     }
 }

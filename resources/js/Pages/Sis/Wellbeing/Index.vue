@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '../../../Components/AppLayout.vue';
+import LookupPicker from '../../../Components/Sis/LookupPicker.vue';
 import StatusChip from '../../../Components/Sis/StatusChip.vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
@@ -16,7 +17,7 @@ function go(params) {
     router.get(`${base.value}/wellbeing`, { tab: props.tab, student: props.student?.id, q: search.value, ...params }, { preserveState: true });
 }
 
-const behaviourForm = useForm({ student_id: sid.value, kind: 'incident', occurred_on: new Date().toISOString().slice(0, 10), points: 0, description: '', actions: '', family_contacted: false, contact_channel: '' });
+const behaviourForm = useForm({ student_id: sid.value, kind: 'incident', occurred_on: new Date().toISOString().slice(0, 10), points: 0, description: '', actions: '', family_contacted: false, contact_channel: '', send_message: false });
 const supportForm = useForm({ student_id: sid.value, needs: props.data?.plan?.needs ?? '', accommodations: props.data?.plan?.accommodations ?? '', goals: props.data?.goals ?? '', schedule: props.data?.plan?.schedule ?? '', review_on: props.data?.plan?.reviewOn ?? '', outcomes: '' });
 const accessForm = useForm({ student_id: sid.value, user_id: '' });
 const caseForm = useForm({ student_id: sid.value, category: 'other', summary: '', lead_user_id: '' });
@@ -33,6 +34,11 @@ watch(sid, (id) => {
 
 function post(form, path, reset = false) {
     form.post(`${base.value}${path}`, { preserveScroll: true, onSuccess: () => reset && form.reset() });
+}
+const voiding = ref(null);
+const voidReason = ref('');
+function voidRecord(r) {
+    router.post(`${base.value}/wellbeing/behaviour/${r.id}/void`, { reason: voidReason.value }, { preserveScroll: true, onSuccess: () => { voiding.value = null; voidReason.value = ''; } });
 }
 function kindLabelKey(k) { return 'sis_wellbeing.kind.' + k; }
 
@@ -95,12 +101,18 @@ async function exportCase(c) {
                         <section class="card space-y-2">
                             <h3 class="font-semibold">{{ $t('sis_wellbeing.behaviour_title') }} <span class="font-mono text-sm text-muted">{{ data.points }}</span></h3>
                             <ul class="divide-y divide-line text-sm">
-                                <li v-for="r in data.records" :key="r.id" class="py-2">
+                                <li v-for="r in data.records" :key="r.id" class="py-2" :class="r.voided ? 'text-muted line-through' : ''">
                                     <span class="font-medium">{{ $t(kindLabelKey(r.kind)) }}</span>
                                     <span class="text-xs text-muted" dir="ltr"> · {{ r.occurredOn }} · {{ r.points }}</span>
                                     <div>{{ r.description }}</div>
                                     <div v-if="r.actions" class="text-xs text-muted">{{ $t('sis_wellbeing.actions') }}: {{ r.actions }}</div>
                                     <div v-if="r.familyContacted" class="text-xs text-muted">{{ $t('sis_wellbeing.family_contacted') }}<span v-if="r.channel"> · {{ $t('sis_wellbeing.channel.' + r.channel) }}</span></div>
+                                    <div v-if="r.voided" class="text-xs no-underline">{{ $t('sis_wellbeing.voided') }}: {{ r.voidReason }}</div>
+                                    <button v-else-if="data.canEdit && voiding !== r.id" type="button" class="btn-ghost text-xs" @click="voiding = r.id">{{ $t('sis_wellbeing.void') }}</button>
+                                    <form v-else-if="data.canEdit" class="flex flex-wrap gap-2" @submit.prevent="voidRecord(r)">
+                                        <input v-model="voidReason" class="input" required minlength="3" maxlength="300" :placeholder="$t('sis_wellbeing.void_reason')" :aria-label="$t('sis_wellbeing.void_reason')" />
+                                        <button type="submit" class="btn-primary text-xs">{{ $t('sis_wellbeing.void') }}</button>
+                                    </form>
                                 </li>
                                 <li v-if="!data.records.length" class="py-2 text-muted">{{ $t('sis_wellbeing.no_records') }}</li>
                             </ul>
@@ -116,6 +128,7 @@ async function exportCase(c) {
                                 <div class="md:col-span-2"><label class="label" for="b-desc">{{ $t('sis_wellbeing.description') }}</label><textarea id="b-desc" v-model="behaviourForm.description" class="input" rows="2" required></textarea></div>
                                 <div class="md:col-span-2"><label class="label" for="b-act">{{ $t('sis_wellbeing.actions') }}</label><textarea id="b-act" v-model="behaviourForm.actions" class="input" rows="2"></textarea></div>
                                 <label class="flex items-center gap-2 text-sm"><input v-model="behaviourForm.family_contacted" type="checkbox" /> {{ $t('sis_wellbeing.family_contacted') }}</label>
+                                <label class="flex items-center gap-2 text-sm"><input v-model="behaviourForm.send_message" type="checkbox" /> {{ $t('sis_wellbeing.send_message') }}</label>
                                 <div><button type="submit" class="btn-primary" :disabled="behaviourForm.processing">{{ $t('sis_wellbeing.add_record') }}</button></div>
                             </form>
                         </section>
@@ -160,7 +173,7 @@ async function exportCase(c) {
                                 </ul>
                                 <form class="flex flex-wrap items-end gap-2" @submit.prevent="post(accessForm, '/wellbeing/support/access')">
                                     <div><label class="label" for="acc-user">{{ $t('sis_wellbeing.add_specialist') }}</label>
-                                        <select id="acc-user" v-model="accessForm.user_id" class="input"><option value="" disabled>{{ $t('sis_students.choose') }}</option><option v-for="u in options.users" :key="u.id" :value="u.id">{{ u.name }}</option></select></div>
+                                        <LookupPicker v-model="accessForm.user_id" endpoint="/lookup/staff" /></div>
                                     <button type="submit" class="btn-primary" :disabled="!accessForm.user_id">{{ $t('sis_wellbeing.grant') }}</button>
                                     <div v-if="accessForm.errors.user_id" class="w-full text-sm text-brand-danger">{{ accessForm.errors.user_id }}</div>
                                 </form>
@@ -208,7 +221,7 @@ async function exportCase(c) {
                                 <div><label class="label" for="cs-cat">{{ $t('sis_wellbeing.category_label') }}</label>
                                     <select id="cs-cat" v-model="caseForm.category" class="input"><option v-for="c in options.categories" :key="c" :value="c">{{ $t('sis_wellbeing.category.' + c) }}</option></select></div>
                                 <div><label class="label" for="cs-lead">{{ $t('sis_wellbeing.lead') }}</label>
-                                    <select id="cs-lead" v-model="caseForm.lead_user_id" class="input"><option value="">{{ $t('sis_wellbeing.me') }}</option><option v-for="u in options.users" :key="u.id" :value="u.id">{{ u.name }}</option></select></div>
+                                    <LookupPicker v-model="caseForm.lead_user_id" endpoint="/lookup/staff" /></div>
                                 <div class="md:col-span-2"><label class="label" for="cs-sum">{{ $t('sis_wellbeing.summary') }}</label><textarea id="cs-sum" v-model="caseForm.summary" class="input" rows="2"></textarea></div>
                                 <div><button type="submit" class="btn-primary" :disabled="caseForm.processing">{{ $t('sis_wellbeing.open_case') }}</button></div>
                             </form>

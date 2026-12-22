@@ -21,4 +21,6 @@ return [
     'flash_visit_saved' => 'Visit recorded.',
     'flash_medication_saved' => 'Medication permission saved.',
     'flash_immunization_saved' => 'Immunization recorded.',
+    'flash_voided' => 'Record voided.',
+    'error_already_voided' => 'This record is already voided.',
 ];

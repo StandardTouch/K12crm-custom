@@ -165,6 +165,7 @@ class GradebookController extends Controller
     {
         $this->must('sis_grades.correct');
         $correction = ScoreCorrection::findOrFail($request->route('correction'));
+        abort_unless(Gradebook::canGrade(auth('web')->user(), $correction->assessment->classGroup), 404);
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'note' => ['nullable', 'string', 'max:255'],

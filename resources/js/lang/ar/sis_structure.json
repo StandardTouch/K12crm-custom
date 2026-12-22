@@ -16,6 +16,8 @@
         "col_name": "الاسم",
         "col_name_ar": "الاسم بالعربية",
         "col_core": "أساسية",
+        "head_of_department": "رئيس القسم",
+        "no_head": "لا أحد",
         "yes": "نعم",
         "no": "لا",
         "edit": "تعديل",

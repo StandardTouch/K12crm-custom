@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Sis;
 use App\Http\Controllers\Controller;
 use App\Models\Campus;
 use App\Models\Sis\AttendanceCode;
+use App\Services\Sis\Attendance;
 use App\Services\Sis\AttendanceSchemes;
 use App\Services\Sis\Sis;
 use App\Services\Sis\SisAudit;
@@ -34,6 +35,7 @@ class AttendanceSetupController extends Controller
                 'cutoffAm' => $school->setting('sis.attendance.cutoff.am', AttendanceSchemes::DEFAULT_CUTOFFS['am']),
                 'cutoffPm' => $school->setting('sis.attendance.cutoff.pm', AttendanceSchemes::DEFAULT_CUTOFFS['pm']),
                 'cutoffAfterPeriod' => (int) $school->setting('sis.attendance.cutoff_after_period', AttendanceSchemes::DEFAULT_AFTER_PERIOD),
+                'amendWindowDays' => (int) $school->setting('sis.attendance.amend_window_days', Attendance::DEFAULT_AMEND_WINDOW_DAYS),
             ],
             'canEdit' => (bool) auth('web')->user()?->can('sis_setup.edit'),
         ]);
@@ -82,6 +84,7 @@ class AttendanceSetupController extends Controller
             'cutoffAm' => ['required', 'date_format:H:i'],
             'cutoffPm' => ['required', 'date_format:H:i'],
             'cutoffAfterPeriod' => ['required', 'integer', 'min:0', 'max:240'],
+            'amendWindowDays' => ['nullable', 'integer', 'min:0', 'max:60'],
         ]);
         $school = Tenant::school();
         $settings = $school->settings ?? [];
@@ -89,6 +92,9 @@ class AttendanceSetupController extends Controller
         data_set($settings, 'sis.attendance.cutoff.am', $data['cutoffAm']);
         data_set($settings, 'sis.attendance.cutoff.pm', $data['cutoffPm']);
         data_set($settings, 'sis.attendance.cutoff_after_period', $data['cutoffAfterPeriod']);
+        if (isset($data['amendWindowDays'])) {
+            data_set($settings, 'sis.attendance.amend_window_days', (int) $data['amendWindowDays']);
+        }
         $school->forceFill(['settings' => $settings])->save();
         SisAudit::record('attendance_settings.update', $school, null, $data, 'ui');
 

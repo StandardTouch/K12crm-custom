@@ -112,7 +112,7 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 ## SIS isolation and teaching permissions (2026-12-23)
 
 - `sis_attendance.amend_own` replaces `sis_attendance.amend` for homeroom teachers. They correct only their own registers, within `sis.attendance.amend_window_days` (default 7, 0 to 60). The attendance office keeps `sis_attendance.amend`.
-- `sis_grades.correct_all` (school administrators) grades every class group. Heads of department grade the class groups whose subject they head (`sis_subjects.head_user_id`, to be added with the grading scope pass).
+- `sis_grades.correct_all` (school administrators) grades every class group. Heads of department grade the class groups whose subject they head (`sis_subjects.head_user_id`, set in Setup > Structure). Nobody decides their own score correction.
 - `sis_exams.approve` (Registrar, Principal, School administrator) approves imported results. Heads of department can import but not approve.
 - `sis_notices.send_wide` (Registrar, School administrator) sends school, campus, grade-wide and SMS or WhatsApp notices. Teachers' notices to their own sections, class groups or students go straight through.
 - `sis_families.conferences` lets a subject teacher publish their own conference slots. They see only their own slots, not letters, consents or documents.
@@ -187,3 +187,14 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - Withdrawing after enrolment needs applications.approve and a reason, and frees the seat.
 - Staff can mark their own appointments without calendar.edit.
 - Reviewer and approver alerts are in-app only.
+
+- 2026-12-23: Health and safeguarding narratives are encrypted at rest. Reading them stays behind the module permissions, not `view_sensitive`.
+
+## SIS operations follow-through (2026-12-23)
+
+- The overdue job creates the expected registers after their cut-off. It seeds no marks and assumes no absences.
+- The office digest goes once a day per user, deduplicated through a `NoticeDelivery` marker.
+- Behaviour points count for the student's house by default (`sis.behaviour.points_to_house`).
+- Parents may cancel a conference booking until `sis.families.conference_cancel_hours` before it (default 24).
+- Anyone with `sis_safety.view` may log a pickup release.
+- Import undo removes only what the batch created, and keeps rows that other records reference through a foreign key.

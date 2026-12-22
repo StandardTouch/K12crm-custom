@@ -12,6 +12,7 @@ return [
     'covered' => 'Cover saved.',
     'imported' => ':count lessons saved as a draft.',
     'errors' => [
+        'cover_teacher_busy' => 'That teacher already teaches or covers in this period.',
         'cycle_range' => 'A cycle has 5 days (weekly) or 6 to 10 days (rotating).',
         'not_draft' => 'Only a draft can be approved.',
         'clashes_block_approval' => 'Fix the clashes before you approve.',
@@ -41,4 +42,6 @@ return [
         'unknown_room' => 'Room not found on this campus.',
         'unknown_teacher' => 'No staff user with that email.',
     ],
+    'cover_subject' => 'Cover lesson on :date',
+    'cover_line' => 'You are covering :group, :period, on :date.',
 ];

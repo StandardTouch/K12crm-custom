@@ -42,7 +42,7 @@ class SisAccess
     public const ROLES = [
         'Teacher' => ['sis.access', 'sis_students.view', 'sis_timetable.view', 'sis_attendance.view', 'sis_attendance.take',
             'sis_grades.view', 'sis_grades.enter', 'sis_reports.view', 'sis_reports.edit', 'sis_behaviour.view', 'sis_behaviour.edit',
-            'sis_safety.view', 'sis_bookings.*', 'sis_ai.use', 'sis_exams.view'],
+            'sis_safety.view', 'sis_bookings.*', 'sis_ai.use', 'sis_exams.view', 'sis_families.conferences'],
         'Homeroom teacher' => ['sis.access', 'sis_students.view', 'sis_timetable.view', 'sis_attendance.view', 'sis_attendance.take',
             'sis_grades.view', 'sis_grades.enter', 'sis_reports.view', 'sis_reports.edit', 'sis_behaviour.view', 'sis_behaviour.edit',
             'sis_safety.view', 'sis_bookings.*', 'sis_ai.use', 'sis_exams.view', 'sis_families.conferences',

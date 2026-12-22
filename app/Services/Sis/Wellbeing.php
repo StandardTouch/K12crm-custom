@@ -2,6 +2,9 @@
 
 namespace App\Services\Sis;
 
+use App\Support\Tenant;
+use Illuminate\Support\Facades\DB;
+use App\Models\Sis\HousePoint;
 use App\Models\Sis\BehaviourRecord;
 use App\Models\Sis\SupportPlan;
 use App\Models\Sis\SupportPlanAccess;
@@ -27,7 +30,7 @@ class Wellbeing
         Sis::assertEnabled();
         $records = BehaviourRecord::where('student_id', $student->id)->orderByDesc('occurred_on')->orderByDesc('id')->limit(200)->get();
 
-        return ['records' => $records, 'points' => (int) BehaviourRecord::where('student_id', $student->id)->sum('points')];
+        return ['records' => $records, 'points' => (int) BehaviourRecord::where('student_id', $student->id)->whereNull('voided_at')->sum('points')];
     }
 
     /** @param  array<string, mixed>  $data */
@@ -43,7 +46,40 @@ class Wellbeing
         // The audit row keeps the kind and points only. Descriptions stay in the record.
         SisAudit::record('behaviour.record', $student, null, ['record_id' => $record->id, 'kind' => $record->kind, 'points' => $record->points], 'ui', $by);
 
+        // Points count for the student's own house, unless the school switched that off.
+        if ($record->points !== 0 && (bool) Tenant::school()->setting('sis.behaviour.points_to_house', true) && ($house = Houses::houseFor($student))) {
+            HousePoint::create([
+                'house_id' => $house->id, 'student_id' => $student->id,
+                'points' => max(-Houses::MAX_POINTS, min(Houses::MAX_POINTS, $record->points)),
+                'reason' => mb_substr(__('sis_wellbeing.kind.'.$record->kind), 0, 200),
+                'awarded_by' => $by->id, 'awarded_on' => $record->occurred_on, 'behaviour_record_id' => $record->id,
+            ]);
+        }
+
+        if (! empty($data['send_message'])) {
+            $sent = Notices::messageStudentsFamilies('behaviour', 'sis_behaviour_family', [$student->id],
+                ['behaviour.date' => $record->occurred_on->toDateString()] + Notices::label('behaviour.kind', 'sis_wellbeing.kind.'.$record->kind),
+                'behaviour:'.$record->id);
+            if ($sent > 0) {
+                $record->forceFill(['family_contacted' => true, 'contact_channel' => $record->contact_channel ?: 'portal'])->save();
+            }
+        }
+
         return $record;
+    }
+
+    /** Voids a behaviour record and its house points. Nothing is deleted. */
+    public static function voidBehaviour(BehaviourRecord $record, string $reason, User $by): void
+    {
+        Sis::assertEnabled();
+        if ($record->voided_at) {
+            throw new SisRuleException(__('sis_wellbeing.error_already_voided'));
+        }
+        DB::transaction(function () use ($record, $reason, $by) {
+            $record->forceFill(['voided_at' => now(), 'voided_by' => $by->id, 'void_reason' => $reason])->save();
+            HousePoint::where('behaviour_record_id', $record->id)->update(['voided_at' => now()]);
+            SisAudit::record('behaviour.void', $record, ['voided' => false], ['voided' => true, 'reason' => $reason], 'ui', $by);
+        });
     }
 
     /**

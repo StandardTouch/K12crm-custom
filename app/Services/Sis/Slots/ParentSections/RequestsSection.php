@@ -40,7 +40,8 @@ class RequestsSection implements Slot
             'requests' => \App\Models\Sis\LetterRequest::where('student_id', $subject->id)->orderByDesc('id')->limit(20)->get()
                 ->map(fn ($r) => [
                     'id' => $r->id, 'type' => $r->type, 'status' => $r->status, 'reason' => $r->reject_reason,
-                    'issued' => $r->status === 'issued', 'createdOn' => $r->created_at?->toDateString(),
+                    'issued' => $r->status === 'issued',
+                    'url' => $r->status === 'issued' ? \Illuminate\Support\Facades\URL::temporarySignedRoute('parent.sis.requests.file', now()->addMinutes(30), ['letterRequest' => $r->id]) : null, 'createdOn' => $r->created_at?->toDateString(),
                 ])->values(),
         ];
     }

@@ -7,6 +7,7 @@ use App\Models\Campus;
 use App\Models\Grade;
 use App\Models\Sis\ClassGroup;
 use App\Models\Sis\ConferenceEvent;
+use App\Models\Sis\ConferenceSlot;
 use App\Models\Sis\ConsentForm;
 use App\Models\Sis\DocumentRequest;
 use App\Models\Sis\Notice;
@@ -19,6 +20,7 @@ use App\Services\Sis\SisRuleException;
 use App\Services\Sis\SisSections;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -40,11 +42,11 @@ class FamilyWorkflowController extends Controller
             'canEdit' => (bool) $user->can('sis_families.edit'),
             'canViewFamilies' => $full,
             'events' => (clone $events)->orderByDesc('event_date')->limit(10)->get()->map(fn (ConferenceEvent $e) => [
-                    'id' => $e->id, 'title' => $e->title, 'date' => $e->event_date->toDateString(),
+                    'id' => $e->id, 'title' => $e->title, 'date' => $e->event_date->toDateString(), 'cancelled' => $e->cancelled_at !== null,
                     'slots' => $e->slots->map(fn ($s) => [
                         'id' => $s->id, 'teacher' => $s->teacher?->name, 'start' => substr((string) $s->starts_at, 0, 5),
                         'end' => substr((string) $s->ends_at, 0, 5), 'room' => $s->room, 'booked' => $s->booked_at !== null,
-                        'student' => $s->student?->fullName(),
+                        'student' => $s->student?->fullName(), 'mine' => $s->teacher_id === $user->id,
                     ])->values(),
                 ])->values(),
             'teachers' => $full ? SisSections::teacherOptions()->map(fn ($t) => ['id' => $t->id, 'name' => $t->name])->values() : [['id' => $user->id, 'name' => $user->name]],
@@ -59,9 +61,12 @@ class FamilyWorkflowController extends Controller
                 ->orderByDesc('id')->limit(20)->get()->map(fn (SchoolLetter $l) => [
                 'id' => $l->id, 'title' => $l->title, 'student' => $l->student?->fullName(), 'issuedOn' => $l->issued_on->toDateString(),
             ])->values(),
-            'documents' => ! $full ? [] : DocumentRequest::with('student:id,first_name,last_name')->orderByDesc('id')->limit(30)->get()->map(fn (DocumentRequest $d) => [
+            'documents' => ! $full ? [] : DocumentRequest::with('student:id,first_name,last_name')
+                ->when(! SisPolicy::seesWholeSchool($user), fn ($q) => $q->whereIn('student_id', SisPolicy::scopeStudents(Student::query(), $user)->select('students.id')))
+                ->orderByDesc('id')->limit(30)->get()->map(fn (DocumentRequest $d) => [
                 'id' => $d->id, 'title' => $d->title, 'student' => $d->student?->fullName(), 'status' => $d->status,
-                'dueOn' => $d->due_on?->toDateString(), 'fileName' => $d->file_name,
+                'dueOn' => $d->due_on?->toDateString(), 'fileName' => $d->file_name, 'reviewNote' => $d->review_note,
+                'fileUrl' => $d->file_path ? '/family-workflows/documents/'.$d->id.'/file' : null,
             ])->values(),
             'audiences' => [
                 'campuses' => Campus::orderBy('name')->get(['id', 'name'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
@@ -94,6 +99,53 @@ class FamilyWorkflowController extends Controller
         }
 
         return back()->with('success', __('sis_families.flash_published', ['count' => $event->slots()->count()]));
+    }
+
+    public function updateConference(Request $request)
+    {
+        $this->must('sis_families.edit');
+        $event = ConferenceEvent::findOrFail($request->route('event'));
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+            'event_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+        ]);
+        try {
+            FamilyWorkflows::updateEvent($event, $data, $request->user('web'));
+        } catch (SisRuleException $e) {
+            return back()->withErrors(['event' => $e->getMessage()]);
+        }
+
+        return back()->with('success', __('sis_families.flash_event_updated'));
+    }
+
+    public function cancelConference(Request $request)
+    {
+        $this->must('sis_families.edit');
+        $event = ConferenceEvent::findOrFail($request->route('event'));
+        $data = $request->validate(['reason' => ['required', 'string', 'max:300']]);
+        try {
+            FamilyWorkflows::cancelEvent($event, $data['reason'], $request->user('web'));
+        } catch (SisRuleException $e) {
+            return back()->withErrors(['event' => $e->getMessage()]);
+        }
+
+        return back()->with('success', __('sis_families.flash_event_cancelled'));
+    }
+
+    public function destroySlot(Request $request)
+    {
+        $this->mustAny(['sis_families.view', 'sis_families.conferences']);
+        $slot = ConferenceSlot::findOrFail($request->route('slot'));
+        $user = $request->user('web');
+        if (! $user->can('sis_families.edit') && (int) $slot->teacher_id !== $user->id) {
+            throw new \App\Exceptions\NoAccess('sis_families.edit');
+        }
+        if ($slot->booked_at !== null) {
+            return back()->withErrors(['event' => __('sis_families.error_slot_booked')]);
+        }
+        $slot->delete();
+
+        return back()->with('success', __('sis_families.flash_slot_deleted'));
     }
 
     public function storeConsent(Request $request)
@@ -157,6 +209,47 @@ class FamilyWorkflowController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="letter-'.$letter->id.'.pdf"',
         ]);
+    }
+
+    public function documentFile(Request $request)
+    {
+        $this->must('sis_families.view');
+        $d = $this->documentFor($request);
+        abort_unless($d->file_path && Storage::disk('local')->exists($d->file_path), 404);
+        $type = match (strtolower(pathinfo($d->file_path, PATHINFO_EXTENSION))) {
+            'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            default => null,
+        };
+        abort_unless($type !== null, 404);
+
+        return Storage::disk('local')->response($d->file_path, $d->file_name, ['Content-Type' => $type, 'X-Content-Type-Options' => 'nosniff'], 'inline');
+    }
+
+    public function reviewDocument(Request $request)
+    {
+        $this->must('sis_families.edit');
+        $d = $this->documentFor($request);
+        $data = $request->validate([
+            'decision' => ['required', 'in:accept,reject'],
+            'reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:300'],
+        ]);
+        try {
+            FamilyWorkflows::reviewDocument($d, $data['decision'] === 'accept', $data['reason'] ?? null, $request->user('web'));
+        } catch (SisRuleException $e) {
+            return back()->withErrors(['document' => $e->getMessage()]);
+        }
+
+        return back()->with('success', __('sis_families.flash_reviewed'));
+    }
+
+    private function documentFor(Request $request): DocumentRequest
+    {
+        $d = DocumentRequest::with('student')->findOrFail($request->route('document'));
+        abort_unless($d->student && SisPolicy::canSeeStudent($request->user('web'), $d->student), 404);
+
+        return $d;
     }
 
     public function requestDocument(Request $request)

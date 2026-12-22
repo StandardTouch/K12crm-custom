@@ -11,11 +11,13 @@ use App\Models\Sis\AttendanceMarkChange;
 use App\Models\Sis\AttendanceRegister;
 use App\Models\Sis\ClassGroup;
 use App\Models\Sis\ClassGroupMember;
+use App\Models\Sis\CoverAssignment;
 use App\Models\Sis\Period;
 use App\Models\Sis\SectionPlacement;
 use App\Models\Sis\StaffAssignment;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\Tenant;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -23,43 +25,99 @@ use Illuminate\Support\Facades\DB;
 /**
  * Registers for a section (daily, AM or PM) or for a class group and period.
  * Every student starts Present, or Excused when an approved absence request covers the day.
- * A submitted register can only change with sis_attendance.amend, and each changed code is kept in
+ * A submitted register can only change with sis_attendance.amend (within the user's campuses), or with
+ * sis_attendance.amend_own on the user's own registers inside the school's edit window. Each changed code is kept in
  * sis_attendance_mark_changes with the reason (required on amend). Each save bumps the register version,
  * which the offline sync uses to spot changes made by someone else.
  */
 class Attendance
 {
+    public const DEFAULT_AMEND_WINDOW_DAYS = 7;
+
+    /** Days after the register date that a teacher may still correct their own submitted register. */
+    public static function amendWindowDays(): int
+    {
+        return (int) (Tenant::school()?->setting('sis.attendance.amend_window_days', self::DEFAULT_AMEND_WINDOW_DAYS) ?? self::DEFAULT_AMEND_WINDOW_DAYS);
+    }
+
+    private static function inCampus(User $user, ?int $campusId): bool
+    {
+        $ids = SisPolicy::campusIds($user);
+
+        return $ids === null || in_array((int) $campusId, $ids, true);
+    }
+
+    /** Can this user correct a submitted register? */
+    public static function canAmend(User $user, AttendanceRegister $register): bool
+    {
+        if ($user->can('sis_attendance.amend')) {
+            $campusId = $register->class_group_id ? $register->classGroup?->campus_id : $register->section?->campus_id;
+
+            return self::inCampus($user, $campusId);
+        }
+        if (! $user->can('sis_attendance.amend_own')) {
+            return false;
+        }
+
+        $column = $register->class_group_id ? 'class_group_id' : 'section_id';
+        $assigned = StaffAssignment::where('user_id', $user->id)->where($column, $register->class_group_id ?: $register->section_id)
+            ->onDate($register->date->toDateString())->exists();
+
+        return $assigned && $register->date->copy()->startOfDay()->gte(Carbon::today()->subDays(self::amendWindowDays()));
+    }
+
     /** Can this user open or fill in this section's register on that date? */
     public static function canTake(User $user, Section $section, Carbon $date): bool
     {
         if ($user->can('sis_attendance.amend')) {
-            return true;
+            return self::inCampus($user, $section->campus_id);
         }
 
         return $user->can('sis_attendance.take')
             && StaffAssignment::where('user_id', $user->id)->where('section_id', $section->id)->onDate($date->toDateString())->exists();
     }
 
-    /** Can this user take the register for a class group on that date? */
-    public static function canTakeGroup(User $user, ClassGroup $group, Carbon $date): bool
+    /** Is this user set to cover a lesson of this group on the date (and in this period, when given)? */
+    public static function covers(User $user, ClassGroup $group, Carbon $date, ?int $periodId = null): bool
     {
-        if ($user->can('sis_attendance.amend')) {
-            return true;
+        if (! $user->can('sis_attendance.take')) {
+            return false;
+        }
+        $sort = $periodId ? Period::find($periodId)?->sort : null;
+        if ($periodId && $sort === null) {
+            return false;
         }
 
-        return $user->can('sis_attendance.take')
-            && StaffAssignment::where('user_id', $user->id)->where('class_group_id', $group->id)->onDate($date->toDateString())->exists();
+        return CoverAssignment::where('cover_user_id', $user->id)->whereDate('date', $date->toDateString())
+            ->whereHas('slot', function ($q) use ($group, $sort) {
+                $q->where('class_group_id', $group->id);
+                if ($sort !== null) {
+                    $q->whereHas('period', fn ($p) => $p->where('sort', $sort));
+                }
+            })->exists();
     }
 
-    /** Can this user change marks on this register? Open ones follow take rights; submitted ones need amend. */
+    /** Can this user take the register for a class group on that date (own class, or a covered lesson)? */
+    public static function canTakeGroup(User $user, ClassGroup $group, Carbon $date, ?int $periodId = null): bool
+    {
+        if ($user->can('sis_attendance.amend')) {
+            return self::inCampus($user, $group->campus_id);
+        }
+
+        return ($user->can('sis_attendance.take')
+            && StaffAssignment::where('user_id', $user->id)->where('class_group_id', $group->id)->onDate($date->toDateString())->exists())
+            || self::covers($user, $group, $date, $periodId);
+    }
+
+    /** Can this user change marks on this register? Open ones follow take rights; submitted ones follow canAmend. */
     public static function canChange(User $user, AttendanceRegister $register): bool
     {
         if ($register->status === 'submitted') {
-            return $user->can('sis_attendance.amend');
+            return self::canAmend($user, $register);
         }
 
         if ($register->class_group_id) {
-            return self::canTakeGroup($user, $register->classGroup, $register->date);
+            return self::canTakeGroup($user, $register->classGroup, $register->date, $register->period_id);
         }
 
         return self::canTake($user, $register->section, $register->date);
@@ -76,10 +134,12 @@ class Attendance
 
         AttendanceCodes::forSchool($section->school_id);
 
-        $register = AttendanceRegister::firstOrCreate(
-            ['section_id' => $section->id, 'class_group_id' => null, 'date' => $date->toDateString(), 'session' => $session],
-            ['school_id' => $section->school_id, 'status' => 'open']
-        );
+        $keys = ['section_id' => $section->id, 'class_group_id' => null, 'date' => $date->toDateString(), 'session' => $session];
+        $register = AttendanceRegister::where($keys)->first();
+        if (! $register) {
+            self::assertCanOpenOn($date, $section->campus_id);
+            $register = AttendanceRegister::firstOrCreate($keys, ['school_id' => $section->school_id, 'status' => 'open']);
+        }
         self::seedMarks($register, $section, $date);
 
         return $register;
@@ -90,19 +150,32 @@ class Attendance
     {
         Sis::assertEnabled();
 
-        if (! self::canTakeGroup($by, $group, $date)) {
+        if (! self::canTakeGroup($by, $group, $date, $period->id)) {
             throw new NoAccess('sis_attendance.take');
         }
 
         AttendanceCodes::forSchool($group->school_id);
 
-        $register = AttendanceRegister::firstOrCreate(
-            ['section_id' => null, 'class_group_id' => $group->id, 'date' => $date->toDateString(), 'session' => AttendanceSchemes::periodSession($period)],
-            ['school_id' => $group->school_id, 'period_id' => $period->id, 'status' => 'open']
-        );
+        $keys = ['section_id' => null, 'class_group_id' => $group->id, 'date' => $date->toDateString(), 'session' => AttendanceSchemes::periodSession($period)];
+        $register = AttendanceRegister::where($keys)->first();
+        if (! $register) {
+            self::assertCanOpenOn($date, $group->campus_id);
+            $register = AttendanceRegister::firstOrCreate($keys, ['school_id' => $group->school_id, 'period_id' => $period->id, 'status' => 'open']);
+        }
         self::seedMarks($register, null, $date);
 
         return $register;
+    }
+
+    /** A new register is only for today or a past day on which the campus is open. */
+    private static function assertCanOpenOn(Carbon $date, ?int $campusId): void
+    {
+        if ($date->toDateString() > Carbon::now(AttendanceSchemes::timezone())->toDateString()) {
+            throw new SisRuleException(__('sis_attendance.error_future_date'));
+        }
+        if ($reason = SchoolCalendar::closedReason($date, $campusId)) {
+            throw new SisRuleException(__('sis_attendance.error_not_school_day', ['reason' => $reason]));
+        }
     }
 
     /** The students on a section's roster for a date. */
@@ -203,7 +276,7 @@ class Attendance
     {
         Sis::assertEnabled();
 
-        if ($register->status === 'submitted' && ! $by->can('sis_attendance.amend')) {
+        if ($register->status === 'submitted' && ! self::canAmend($by, $register)) {
             throw new NoAccess('sis_attendance.amend');
         }
         if ($changes !== []) {

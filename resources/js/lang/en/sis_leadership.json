@@ -60,6 +60,7 @@
         "shared_tag": "shared",
         "delete": "Delete",
         "no_views": "No saved views yet.",
-        "views_note": "Your views are private unless you share them. Only you can delete your views."
+        "views_note": "Your views are private unless you share them. Only you can delete your views.",
+        "ack_required": "Write the acknowledgement (required)."
     }
 }

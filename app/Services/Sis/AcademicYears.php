@@ -3,8 +3,13 @@
 namespace App\Services\Sis;
 
 use App\Models\Sis\AcademicYear;
+use App\Models\Sis\Assessment;
 use App\Models\Sis\GradingPeriod;
+use App\Models\Sis\PeriodLock;
+use App\Models\Sis\ReportCard;
+use App\Models\Sis\StudentTarget;
 use App\Models\Sis\Term;
+use App\Models\Sis\TermResult;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -86,15 +91,43 @@ class AcademicYears
                     ])->save();
                     $keptPeriodIds[] = $period->id;
                 }
-                GradingPeriod::where('term_id', $term->id)->whereNotIn('id', $keptPeriodIds)->delete();
+                $removed = GradingPeriod::where('term_id', $term->id)->whereNotIn('id', $keptPeriodIds)->get();
+                foreach ($removed as $p) {
+                    if (($n = self::periodUsage($p->id)) > 0) {
+                        throw ValidationException::withMessages(["terms.$i.grading_periods" => __('sis_setup.error_period_in_use', ['name' => $p->name, 'count' => $n])]);
+                    }
+                    SisAudit::record('setup.period.remove', $p, $p->toArray(), null);
+                    $p->delete();
+                }
             }
-            Term::where('academic_year_id', $year->id)->whereNotIn('id', $keptTermIds)->delete();
+            foreach (Term::with('gradingPeriods')->where('academic_year_id', $year->id)->whereNotIn('id', $keptTermIds)->get() as $gone) {
+                if (($n = self::termUsage($gone)) > 0) {
+                    throw ValidationException::withMessages(['terms' => __('sis_setup.error_term_in_use', ['name' => $gone->name, 'count' => $n])]);
+                }
+                SisAudit::record('setup.term.remove', $gone, $gone->toArray(), null);
+                $gone->delete();
+            }
 
             $year->load('terms.gradingPeriods');
             SisAudit::record($before ? 'setup.year.update' : 'setup.year.create', $year, $before, $year->toArray());
 
             return $year;
         });
+    }
+
+    /** How many marks, locks, results, targets and report cards hang off a grading period. */
+    public static function periodUsage(int $periodId): int
+    {
+        return Assessment::where('grading_period_id', $periodId)->count()
+            + PeriodLock::where('grading_period_id', $periodId)->count()
+            + TermResult::where('grading_period_id', $periodId)->count()
+            + ReportCard::where('grading_period_id', $periodId)->count()
+            + StudentTarget::where('grading_period_id', $periodId)->count();
+    }
+
+    public static function termUsage(Term $term): int
+    {
+        return $term->gradingPeriods->sum(fn ($p) => self::periodUsage($p->id)) + ReportCard::where('term_id', $term->id)->count();
     }
 
     /** Terms fall inside the year, do not overlap, and their grading periods fall inside their term. */

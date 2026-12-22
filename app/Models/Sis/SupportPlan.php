@@ -14,5 +14,5 @@ class SupportPlan extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['goals' => 'array', 'review_on' => 'date'];
+    protected $casts = ['goals' => 'array', 'review_on' => 'date', 'needs' => 'encrypted'];
 }

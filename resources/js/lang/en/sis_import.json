@@ -23,7 +23,8 @@
             "ok": "Imported",
             "error": "Needs fixing",
             "skipped": "Already imported or left out",
-            "duplicate": "Looks like an existing child"
+            "duplicate": "Looks like an existing child",
+            "undone": "Undone"
         },
         "row": "Row",
         "name": "Name",
@@ -44,7 +45,9 @@
             "previewed": "Previewed",
             "importing": "Importing",
             "done": "Done",
-            "failed": "Failed"
+            "failed": "Failed",
+            "queued": "Queued",
+            "undone": "Undone"
         },
         "not_built": "Not in this import yet",
         "not_built_note": "Historical results and historical attendance totals will come in a later step. Import them from the registrar's files once that step is ready.",
@@ -59,6 +62,9 @@
         "pagination_prev": "Previous",
         "pagination_next": "Next",
         "pick_type": "Pick a type to start.",
-        "preview_first": "Preview the file to see what will happen."
+        "preview_first": "Preview the file to see what will happen.",
+        "running": "Import is running...",
+        "undo": "Undo import",
+        "undo_confirm": "Remove the records this import created?"
     }
 }

@@ -113,6 +113,10 @@
         "care_my_cases": "حالاتي المفتوحة",
         "care_reviews_due": "خطط دعم حان موعد مراجعتها",
         "open_wellbeing": "فتح الرعاية",
-        "open_safety": "فتح السلامة"
+        "open_safety": "فتح السلامة",
+        "void": "إلغاء",
+        "void_reason": "سبب الإلغاء",
+        "voided": "ملغى",
+        "send_message": "مراسلة العائلة"
     }
 }

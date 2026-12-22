@@ -7,13 +7,18 @@ use App\Models\Campus;
 use App\Models\Sis\EscalationContact;
 use App\Models\Sis\MedicalAlert;
 use App\Models\Sis\PickupPerson;
+use App\Models\Sis\PickupRelease;
+use App\Models\Sis\SafetyIncident;
 use App\Models\Sis\StudentGuardian;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Sis\Safety;
+use App\Services\Sis\SisAudit;
+use App\Services\Sis\SisRuleException;
 use App\Services\Sis\SisPolicy;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -44,10 +49,9 @@ class SafetyController extends Controller
             'detail' => $detail,
             'contacts' => Safety::contacts()->map(fn (EscalationContact $c) => [
                 'id' => $c->id, 'type' => $c->type, 'name' => $c->name, 'phone' => $c->phone,
-                'campus' => $c->campus?->name, 'user' => $c->user?->name,
+                'campus' => $c->campus?->name, 'user' => $c->user?->name, 'userId' => $c->user_id, 'campusId' => $c->campus_id,
             ])->values(),
             'campuses' => Campus::orderBy('name')->get(['id', 'name']),
-            'users' => User::whereIn('id', Tenant::school()->users()->select('users.id'))->orderBy('name')->limit(300)->get(['id', 'name']),
             'severities' => Safety::SEVERITIES,
             'visibleTo' => Safety::VISIBLE_TO,
             'incidentTypes' => Safety::INCIDENT_TYPES,
@@ -75,7 +79,14 @@ class SafetyController extends Controller
             'incidents' => Safety::canSeeIncidents($user) ? Safety::incidentsFor($user, $student)->map(fn ($i) => [
                 'id' => $i->id, 'occurredAt' => $i->occurred_at?->format('Y-m-d H:i'), 'type' => $i->type, 'description' => $i->description,
                 'actions' => $i->actions, 'restricted' => (bool) $i->restricted, 'reportedBy' => $i->reporter?->name,
+                'status' => $i->status, 'closedAt' => $i->closed_at?->format('Y-m-d H:i'), 'closeNote' => $i->close_note,
+                'escalatedTo' => $i->escalatedTo?->name, 'escalatedToId' => $i->escalated_to,
+                'acknowledged' => $i->escalation_acknowledged_at !== null, 'parentNotified' => $i->parent_notified_at !== null,
+                'canAcknowledge' => (int) $i->escalated_to === $user->id && $i->escalation_acknowledged_at === null,
+                'canEdit' => $i->status === 'open' && ($user->can('sis_safety.edit') || $user->can('sis_safeguarding.edit')),
             ])->values() : null,
+            'releases' => PickupRelease::with('releasedBy:id,name')->where('student_id', $student->id)->orderByDesc('released_at')->orderByDesc('id')->limit(20)->get()
+                ->map(fn (PickupRelease $r) => ['id' => $r->id, 'to' => $r->released_to_name, 'by' => $r->releasedBy?->name, 'at' => $r->released_at->format('Y-m-d H:i'), 'note' => $r->note])->values(),
         ];
     }
 
@@ -136,16 +147,143 @@ class SafetyController extends Controller
     public function storeContact(Request $request)
     {
         $this->must('sis_safety.edit');
+        $data = $request->validate($this->contactRules());
+        EscalationContact::create($data + ['school_id' => Tenant::id()]);
+
+        return back()->with('success', __('sis_safety.flash_contact_added'));
+    }
+
+    public function updateContact(Request $request)
+    {
+        $this->must('sis_safety.edit');
+        $contact = EscalationContact::findOrFail($request->route('contact'));
+        $data = $request->validate($this->contactRules());
+        $fields = ['type', 'name', 'phone', 'user_id', 'campus_id'];
+        $before = $contact->only($fields);
+        $contact->update($data);
+        SisAudit::record('safety.contact_update', $contact, $before, $contact->only($fields), 'ui', $request->user('web'));
+
+        return back()->with('success', __('sis_safety.flash_contact_updated'));
+    }
+
+    public function destroyContact(Request $request)
+    {
+        $this->must('sis_safety.edit');
+        $contact = EscalationContact::findOrFail($request->route('contact'));
+        $before = $contact->only(['type', 'name', 'phone', 'user_id', 'campus_id']);
+        $contact->delete();
+        SisAudit::record('safety.contact_delete', $contact, $before, null, 'ui', $request->user('web'));
+
+        return back()->with('success', __('sis_safety.flash_contact_deleted'));
+    }
+
+    public function storePickupPhoto(Request $request)
+    {
+        $this->must('sis_safety.edit');
+        $person = PickupPerson::findOrFail($request->route('person'));
+        $this->visibleStudentById($request, $person->student_id);
+        $request->validate(['photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:4096']]);
+        Safety::setPickupPhoto($person, $request->file('photo'), $request->user('web'));
+
+        return back()->with('success', __('sis_safety.flash_photo_saved'));
+    }
+
+    public function pickupPhoto(Request $request)
+    {
+        $this->must('sis_safety.view');
+        $person = PickupPerson::findOrFail($request->route('person'));
+        $this->visibleStudentById($request, $person->student_id);
+        abort_unless($person->photo_path && Storage::disk('local')->exists($person->photo_path), 404);
+        $type = strtolower(pathinfo($person->photo_path, PATHINFO_EXTENSION)) === 'png' ? 'image/png' : 'image/jpeg';
+
+        return Storage::disk('local')->response($person->photo_path, null, ['Content-Type' => $type, 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    public function release(Request $request)
+    {
+        $this->must('sis_safety.view');
+        $student = $this->visibleStudent($request);
         $data = $request->validate([
+            'pickup_person_id' => ['nullable', 'integer'],
+            'guardian_id' => ['nullable', 'integer'],
+            'released_to_name' => ['nullable', 'string', 'max:120'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        return $this->guarded('release', 'flash_release_logged', fn () => Safety::logRelease($student, $data, $request->user('web')));
+    }
+
+    public function updateIncident(Request $request)
+    {
+        $this->mustAny(['sis_safety.edit', 'sis_safeguarding.edit']);
+        $incident = $this->incidentFor($request);
+        $data = $request->validate([
+            'type' => ['required', Rule::in(Safety::INCIDENT_TYPES)],
+            'description' => ['required', 'string', 'max:5000'],
+            'actions' => ['nullable', 'string', 'max:5000'],
+            'escalated_to' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())],
+        ]);
+
+        return $this->guarded('incident', 'flash_incident_updated', fn () => Safety::updateIncident($incident, $data, $request->user('web')));
+    }
+
+    public function closeIncident(Request $request)
+    {
+        $this->mustAny(['sis_safety.edit', 'sis_safeguarding.edit']);
+        $incident = $this->incidentFor($request);
+        $data = $request->validate(['note' => ['required', 'string', 'min:3', 'max:1000']]);
+
+        return $this->guarded('incident', 'flash_incident_closed', fn () => Safety::closeIncident($incident, $data['note'], $request->user('web')));
+    }
+
+    public function notifyParentRoute(Request $request)
+    {
+        $this->mustAny(['sis_safety.edit', 'sis_safeguarding.edit']);
+        $incident = $this->incidentFor($request);
+
+        return $this->guarded('incident', 'flash_parent_notified', fn () => Safety::notifyParent($incident, $request->user('web')));
+    }
+
+    public function acknowledge(Request $request)
+    {
+        $this->must('sis_safety.view');
+        $incident = $this->incidentFor($request);
+        Safety::acknowledgeEscalation($incident, $request->user('web'));
+
+        return back()->with('success', __('sis_safety.flash_acknowledged'));
+    }
+
+    private function incidentFor(Request $request): SafetyIncident
+    {
+        $incident = SafetyIncident::findOrFail($request->route('incident'));
+        $this->visibleStudentById($request, $incident->student_id);
+        $user = $request->user('web');
+        abort_if($incident->restricted && (int) $incident->reported_by !== $user->id && ! $user->can('sis_safeguarding.view'), 404);
+
+        return $incident;
+    }
+
+    private function guarded(string $errorKey, string $flash, callable $work)
+    {
+        try {
+            $work();
+        } catch (SisRuleException $e) {
+            return back()->withErrors([$errorKey => $e->getMessage()]);
+        }
+
+        return back()->with('success', __('sis_safety.'.$flash));
+    }
+
+    /** @return array<string, mixed> */
+    private function contactRules(): array
+    {
+        return [
             'type' => ['required', Rule::in(Safety::CONTACT_TYPES)],
             'campus_id' => ['nullable', Rule::exists('campuses', 'id')->where('school_id', Tenant::id())],
             'user_id' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())->where('active', true)],
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30'],
-        ]);
-        EscalationContact::create($data + ['school_id' => Tenant::id()]);
-
-        return back()->with('success', __('sis_safety.flash_contact_added'));
+        ];
     }
 
     public function storeIncident(Request $request)
@@ -159,10 +297,10 @@ class SafetyController extends Controller
             'actions' => ['nullable', 'string', 'max:5000'],
             'restricted' => ['boolean'],
             'escalated_to' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())->where('active', true)],
+            'notify_parent' => ['boolean'],
         ]);
-        Safety::addIncident($student, $data, $request->user('web'));
 
-        return back()->with('success', __('sis_safety.flash_incident_added'));
+        return $this->guarded('incident', 'flash_incident_added', fn () => Safety::addIncident($student, $data, $request->user('web')));
     }
 
     private function visibleStudent(Request $request): Student

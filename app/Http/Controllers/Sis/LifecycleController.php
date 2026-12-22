@@ -21,11 +21,14 @@ class LifecycleController extends Controller
     {
         $student = Student::findOrFail($request->route('student'));
 
+        $permission = in_array($request->input('type'), self::LIFECYCLE_ONLY, true) ? 'sis_students.lifecycle' : 'sis_students.edit';
+        $this->must($permission);
+
         $t = Tenant::id();
         $data = $request->validate([
             'type' => ['required', 'string', 'in:promote,retain,transfer,withdraw,graduate,archive,reactivate'],
             'effective_on' => ['required', 'date_format:Y-m-d'],
-            'reason' => ['nullable', 'string', 'max:300'],
+            'reason' => ['nullable', 'required_if:type,transfer,withdraw,graduate', 'string', 'max:300'],
             'leaving_letter' => ['nullable', 'boolean'],
             'contact_consent' => ['nullable', 'boolean'],
             'out_of_school' => ['nullable', 'boolean'],
@@ -33,10 +36,8 @@ class LifecycleController extends Controller
             'campus_id' => ['nullable', 'integer', Rule::exists('campuses', 'id')->where('school_id', $t)],
             'grade_id' => ['nullable', 'integer', Rule::exists('grades', 'id')->where('school_id', $t)],
             'section_id' => ['nullable', 'integer', Rule::exists('sections', 'id')->where('school_id', $t)],
-        ]);
+        ], ['reason.required_if' => __('sis_lifecycle.error_reason_required')]);
 
-        $permission = in_array($data['type'], self::LIFECYCLE_ONLY, true) ? 'sis_students.lifecycle' : 'sis_students.edit';
-        $this->must($permission);
         abort_unless(SisPolicy::canSeeStudent(auth('web')->user(), $student), 404);
 
         try {

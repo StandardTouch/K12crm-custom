@@ -8,4 +8,5 @@ return [
     'flash_evidence_updated' => 'Evidence item updated.',
     'flash_view_saved' => 'View saved.',
     'flash_view_deleted' => 'View deleted.',
+    'error_ack_needed' => 'Write the acknowledgement.',
 ];

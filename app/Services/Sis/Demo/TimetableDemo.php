@@ -19,6 +19,7 @@ use App\Services\Sis\SchoolCalendar;
 use App\Services\Sis\Sis;
 use App\Services\Sis\SisRuleException;
 use App\Services\Sis\Timetable;
+use App\Support\Tenant;
 use Illuminate\Support\Carbon;
 
 /**
@@ -72,6 +73,12 @@ class TimetableDemo implements SisDemoPart
         $out = [];
         foreach (self::SUBJECTS as $code => [$en, $ar]) {
             $out[$code] = Subject::firstOrCreate(['code' => $code], ['name_en' => $en, 'name_ar' => $ar, 'is_core' => true, 'is_demo' => true]);
+        }
+
+        $head = User::whereHas('roles', fn ($q) => $q->where('roles.school_id', Tenant::id())->where('roles.name', 'Head of department'))
+            ->orderBy('id')->first();
+        if ($head) {
+            Subject::whereIn('id', collect($out)->pluck('id'))->whereNull('head_user_id')->update(['head_user_id' => $head->id]);
         }
 
         return $out;

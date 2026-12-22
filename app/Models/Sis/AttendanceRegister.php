@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /** One register: a section (or class group) on one date for one session. Marks hang off it. */
 class AttendanceRegister extends Model
@@ -27,6 +28,12 @@ class AttendanceRegister extends Model
         'version' => 'integer',
         'is_demo' => 'boolean',
     ];
+
+    /** Stored as a plain date, so lookups by day behave the same on MySQL and SQLite. */
+    public function setDateAttribute($value): void
+    {
+        $this->attributes['date'] = $value === null ? null : Carbon::parse($value)->toDateString();
+    }
 
     public function classGroup(): BelongsTo
     {

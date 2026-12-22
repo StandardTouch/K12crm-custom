@@ -20,6 +20,13 @@ function book(slot) {
         preserveScroll: true, onFinish: () => (busy.value = null),
     });
 }
+// Changing a time is cancelling, after which the free slots of the event are shown again.
+function cancelBooking(booking) {
+    busy.value = 'slot-' + booking.id;
+    router.post(`${base.value}/conference-slots/${booking.id}/cancel/${props.data.studentId}`, {}, {
+        preserveScroll: true, onFinish: () => (busy.value = null),
+    });
+}
 function answer(c, decision) {
     const entry = s(c.id);
     busy.value = 'consent-' + c.id;
@@ -49,7 +56,12 @@ const empty = computed(() => !props.data.conferences.length && !props.data.conse
                 {{ $t('sis_families.booked_with', { teacher: c.booked.teacher, time: c.booked.start }) }}
                 <span v-if="c.booked.room" class="text-muted">· {{ c.booked.room }}</span>
             </p>
-            <template v-else-if="c.slots.length">
+            <div v-if="c.booked?.canCancel" class="flex flex-wrap gap-2">
+                <button type="button" class="btn-ghost min-h-11" :disabled="busy === 'slot-' + c.booked.id" @click="cancelBooking(c.booked)">{{ $t('sis_families.cancel_booking') }}</button>
+                <button type="button" class="btn-ghost min-h-11" :disabled="busy === 'slot-' + c.booked.id" @click="cancelBooking(c.booked)">{{ $t('sis_families.change_time') }}</button>
+            </div>
+            <p v-else-if="c.booked" class="text-xs text-muted">{{ $t('sis_families.cancel_cutoff', { hours: c.booked.cutoffHours }) }}</p>
+            <template v-if="!c.booked && c.slots.length">
                 <p class="text-sm text-muted">{{ $t('sis_families.pick_a_time') }}</p>
                 <div class="flex flex-wrap gap-2">
                     <button v-for="s in c.slots" :key="s.id" type="button" class="btn-ghost min-h-11" :disabled="busy === 'slot-' + s.id" @click="book(s)">
@@ -57,7 +69,7 @@ const empty = computed(() => !props.data.conferences.length && !props.data.conse
                     </button>
                 </div>
             </template>
-            <p v-else class="text-sm text-muted">{{ $t('sis_families.no_slots') }}</p>
+            <p v-else-if="!c.booked" class="text-sm text-muted">{{ $t('sis_families.no_slots') }}</p>
         </div>
 
         <div v-for="c in data.consents" :key="c.id" class="card space-y-2">
@@ -78,6 +90,7 @@ const empty = computed(() => !props.data.conferences.length && !props.data.conse
         <div v-for="d in data.documents" :key="d.id" class="card space-y-2">
             <div class="font-medium">{{ d.title }}</div>
             <p v-if="d.instructions" class="text-sm text-muted">{{ d.instructions }}</p>
+            <p v-if="d.status === 'rejected'" class="text-sm text-brand-danger">{{ $t('sis_families.reupload_needed') }} {{ d.reviewNote }}</p>
             <p v-if="d.dueOn" class="text-xs text-muted">{{ $t('sis_families.due', { date: d.dueOn }) }}</p>
             <label class="block text-sm">
                 <span class="sr-only">{{ $t('sis_families.choose_file') }}</span>

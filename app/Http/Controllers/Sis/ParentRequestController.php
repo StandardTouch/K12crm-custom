@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Sis;
 
 use App\Http\Controllers\Controller;
+use App\Models\Guardian;
+use App\Models\Sis\LetterRequest;
 use App\Models\Student;
 use App\Services\Sis\LetterRequests;
+use App\Services\Sis\SisPolicy;
 use App\Services\Sis\SisRuleException;
 use Illuminate\Http\Request;
 
@@ -23,5 +26,21 @@ class ParentRequestController extends Controller
         }
 
         return back()->with('success', __('sis_documents.flash_requested'));
+    }
+
+    /** An issued letter, through a signed link. */
+    public function file(Request $request)
+    {
+        $guardian = auth('parent')->user();
+        abort_unless($guardian instanceof Guardian, 404);
+        $letter = LetterRequest::with('student')->findOrFail($request->route('letterRequest'));
+        abort_unless($letter->status === 'issued' && $letter->issued_path && is_file($letter->issued_path)
+            && $letter->student && SisPolicy::canSeeStudent($guardian, $letter->student), 404);
+
+        return response()->file($letter->issued_path, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="letter-'.$letter->id.'.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

@@ -108,3 +108,20 @@ A suspended school (schools.suspended_at, suspended_reason) keeps all its data. 
 - Enrolment converts the active seat reservation and increments `seat_capacities.enrolled` (or the section's `enrolled`). Withdrawal decrements it, never below 0.
 - `schools.settings.registration_checklist` is a list of {key, label_en, label_ar, required, document_type_id}. Ticks are stored in `applications.checklist` by key.
 - Offers keep the stored status Draft with `approved_by` set and show "Approved, ready to send".
+
+## SIS data safety (Dec 2026)
+
+- `sis_subjects.head_user_id` (nullable FK to users, nullOnDelete) is the head of department, used to scope grading.
+- Encrypted text columns, which cannot be searched or sorted in SQL: `sis_medical_alerts` (condition, medication, instructions_en, instructions_ar), `sis_clinic_visits` (reason, treatment, medication_given), `sis_safeguarding_cases` (summary), `sis_safeguarding_entries` (body), `sis_safety_incidents` (description, actions), `sis_support_plans` (needs).
+- Terms and grading periods with assessments, locks, term results, targets or report cards cannot be removed from the academic year form.
+
+## SIS operations follow-through (Dec 2026)
+
+- `sis_safety_incidents`: status (open, closed), closed_at, closed_by, close_note, escalated_at, escalation_acknowledged_at, parent_notified_at; index (school_id, status).
+- `sis_pickup_releases` (new): school_id, student_id, pickup_person_id, guardian_id, released_to_name, released_by, released_at, note.
+- `sis_document_requests`: reviewed_by, reviewed_at, review_note. New status values: accepted, rejected.
+- `sis_conference_events`: cancelled_at, cancel_reason.
+- `sis_behaviour_records`: voided_at, voided_by, void_reason.
+- `sis_house_points`: behaviour_record_id, voided_at.
+- `sis_authority_submissions`: skipped_rows, rejected_enrollment_ids.
+- `sis_import_batches`: undone_at, undone_by. New status values: queued, undone. Import rows can be undone.

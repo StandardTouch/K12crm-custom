@@ -43,6 +43,7 @@
         "no_enrolments": "لا توجد قيود بعد.",
         "history": "سجل دورة الطالب",
         "no_history": "لا توجد خطوات بعد.",
-        "authority": "الجهة"
+        "authority": "الجهة",
+        "reason_required": "السبب (مطلوب)"
     }
 }

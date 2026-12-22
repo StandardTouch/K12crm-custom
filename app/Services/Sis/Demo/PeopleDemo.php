@@ -87,13 +87,13 @@ class PeopleDemo implements SisDemoPart
         $first = $students->first();
         $second = $students->get(1) ?? $first;
 
-        if (! MedicalAlert::where('student_id', $first->id)->where('condition', 'Peanut allergy')->exists()) {
+        if (! MedicalAlert::where('student_id', $first->id)->get()->contains('condition', 'Peanut allergy')) {
             Safety::addAlert($first, [
                 'severity' => 'high', 'condition' => 'Peanut allergy', 'instructions_en' => 'Keep the auto-injector in the nurse office. Check snacks.',
                 'instructions_ar' => 'احتفظ بجهاز الحقن في مكتب الممرضة. تحقق من الوجبات الخفيفة.', 'medication' => 'Adrenaline auto-injector', 'visible_to' => 'all_staff',
             ], $actor);
         }
-        if (! MedicalAlert::where('student_id', $second->id)->where('condition', 'Asthma')->exists()) {
+        if (! MedicalAlert::where('student_id', $second->id)->get()->contains('condition', 'Asthma')) {
             Safety::addAlert($second, [
                 'severity' => 'medium', 'condition' => 'Asthma', 'instructions_en' => 'Inhaler in the bag before sport.', 'visible_to' => 'teachers',
             ], $actor);

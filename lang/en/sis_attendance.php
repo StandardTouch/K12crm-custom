@@ -17,4 +17,11 @@ return [
     'overdue_line' => 'An attendance register for :date is still open after its cut-off. Please submit it.',
     'widget_title' => 'Registers',
     'tab' => 'Attendance',
+    'error_future_date' => 'You cannot open a register for a future date.',
+    'error_not_school_day' => 'The school is closed on this day (:reason).',
+    'closed_weekend' => 'weekend',
+    'closed_holiday' => 'holiday',
+    'flash_reminded' => 'Reminder sent.',
+    'not_taken_subject' => 'Registers not taken on :date',
+    'not_taken_line' => ':count register(s) on :date are still not taken.',
 ];

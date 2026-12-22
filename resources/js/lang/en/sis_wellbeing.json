@@ -113,6 +113,10 @@
         "care_my_cases": "My open cases",
         "care_reviews_due": "Support plan reviews due",
         "open_wellbeing": "Open wellbeing",
-        "open_safety": "Open safety"
+        "open_safety": "Open safety",
+        "void": "Void",
+        "void_reason": "Reason for voiding",
+        "voided": "Voided",
+        "send_message": "Message the family"
     }
 }

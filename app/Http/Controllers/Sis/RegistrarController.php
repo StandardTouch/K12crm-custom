@@ -156,15 +156,26 @@ class RegistrarController extends Controller
             'status' => ['required', 'in:accepted,rejected,needs_correction'],
             'ref' => ['nullable', 'string', 'max:120'],
             'outcome' => ['nullable', 'string', 'max:2000'],
-            'discrepancy' => ['nullable', 'string', 'max:2000'],
-        ]);
+            'discrepancy' => ['nullable', 'required_if:status,rejected,needs_correction', 'string', 'max:2000'],
+            'rejected_numbers' => ['nullable', 'string', 'max:20000'],
+        ], ['discrepancy.required_if' => __('sis_registrar.error_reason_needed')]);
+        $numbers = $data['status'] === 'accepted' ? [] : preg_split('/[\s,;]+/', trim($data['rejected_numbers'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
+        $match = $numbers ? AuthoritySubmissions::matchRejected($submission, $numbers) : null;
+        // A list with no known number must not fall back to rejecting the whole file.
+        if ($match && $match['ids'] === []) {
+            return back()->withErrors(['authority' => __('sis_registrar.error_no_numbers_matched')]);
+        }
         try {
-            AuthoritySubmissions::recordOutcome($submission, $data['status'], $data['ref'] ?? null, $data['outcome'] ?? null, $data['discrepancy'] ?? null, auth('web')->user());
+            AuthoritySubmissions::recordOutcome($submission, $data['status'], $data['ref'] ?? null, $data['outcome'] ?? null, $data['discrepancy'] ?? null, auth('web')->user(), $match['ids'] ?? null);
         } catch (SisRuleException $e) {
             return back()->withErrors(['authority' => $e->getMessage()]);
         }
 
-        return redirect()->route('sis.registrar.index', ['tab' => 'authority'])->with('success', __('sis_registrar.flash_outcome'));
+        $message = $match && $match['unknown']
+            ? __('sis_registrar.flash_outcome_partial', ['count' => count($match['ids']), 'unknown' => implode(', ', array_slice($match['unknown'], 0, 20))])
+            : __('sis_registrar.flash_outcome');
+
+        return redirect()->route('sis.registrar.index', ['tab' => 'authority'])->with('success', $message);
     }
 
     public function reconcile(Request $request)
@@ -193,6 +204,8 @@ class RegistrarController extends Controller
             'ref' => $s->ref,
             'outcome' => $s->outcome,
             'discrepancy' => $s->discrepancy,
+            'skipped' => $s->skipped_rows,
+            'rejectedCount' => is_array($s->rejected_enrollment_ids) ? count($s->rejected_enrollment_ids) : null,
             'reconciliationNote' => $s->reconciliation_note,
             'reconciledBy' => $s->reconciler?->name,
             'reconciledAt' => $s->reconciled_at?->toDateTimeString(),

@@ -27,6 +27,7 @@
         "note": "Anything the registrar should know (optional)",
         "send_request": "Send request",
         "none_yet": "No requests yet.",
-        "tab": "Documents"
+        "tab": "Documents",
+        "download": "Download"
     }
 }

@@ -22,6 +22,7 @@ const fields = extraFields[props.card.layout] ?? [];
 const extra = reactive(Object.fromEntries(fields.map(([k]) => [k, props.card.homeroom.extra?.[k] ?? ''])));
 const subjects = reactive(Object.fromEntries(props.card.subjects.map((s) => [s.id, { en: s.comment ?? '', ar: s.commentAr ?? '' }])));
 const note = ref('');
+const notify = ref(true);
 const reason = ref('');
 const tone = { draft: 'info', review: 'warn', approved: 'ok', published: 'ok' };
 
@@ -52,7 +53,7 @@ async function suggest(groupId, target) {
     }
 }
 function move(to) {
-    router.post(`${base.value}/reports/transition`, { ids: [props.card.id], to, note: note.value || null }, { preserveScroll: true });
+    router.post(`${base.value}/reports/transition`, { ids: [props.card.id], to, note: note.value || null, ...(to === 'published' ? { notify: notify.value } : {}) }, { preserveScroll: true });
 }
 function revise() {
     router.post(`${base.value}/reports/cards/${props.card.id}/revision`, { reason: reason.value }, { preserveScroll: true });
@@ -132,6 +133,7 @@ function revise() {
                 <button v-if="can.return" class="btn-secondary" type="button" @click="move('draft')">{{ $t('sis_reports.return') }}</button>
                 <button v-if="can.approve" class="btn-secondary" type="button" @click="move('approved')">{{ $t('sis_reports.approve') }}</button>
                 <button v-if="can.publish" class="btn-primary" type="button" @click="move('published')">{{ $t('sis_reports.publish') }}</button>
+                    <label v-if="can.publish" class="flex items-center gap-2 text-sm"><input v-model="notify" type="checkbox" /> {{ $t('sis_reports.notify_families') }}</label>
                 <button v-if="can.unpublish" class="btn-secondary" type="button" @click="move('approved')">{{ $t('sis_reports.unpublish') }}</button>
             </section>
 
