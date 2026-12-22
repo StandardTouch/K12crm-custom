@@ -22,7 +22,28 @@ class Guardian extends Authenticatable
         'can_view' => 'boolean',
         'can_pay' => 'boolean',
         'is_demo' => 'boolean',
+        'portal_invited_at' => 'datetime',
+        'portal_activated_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // A changed email must kill any invite link already sent to the old address.
+        static::updating(function (Guardian $g) {
+            if ($g->isDirty('email') && filled($g->getOriginal('email'))) {
+                $g->portal_invited_at = null;
+            }
+        });
+    }
+
+    public function portalStatus(): string
+    {
+        if (filled($this->password)) {
+            return 'active';
+        }
+
+        return $this->portal_invited_at ? 'invited' : 'none';
+    }
 
     public function family()
     {

@@ -248,7 +248,35 @@ class ReportCards
             }
         }
 
+        if ($to === 'published' && $notify && $moved !== []) {
+            \App\Jobs\Sis\NotifyReportCardsPublished::dispatch(Tenant::id(), $moved);
+        }
+
         return ['moved' => $moved, 'refused' => $refused, 'notify' => $notify && $moved !== []];
+    }
+
+    /** One message per guardian about the published cards of their children. Returns how many were sent. */
+    public static function notifyPublished(array $cardIds): int
+    {
+        $cards = ReportCard::with('student', 'period')->whereIn('id', $cardIds)->where('status', 'published')->get()->keyBy('student_id');
+        $sent = 0;
+        foreach (Notices::guardiansFor($cards->keys())->groupBy(fn ($row) => $row[0]->id) as $guardianId => $rows) {
+            $mine = $rows->map(fn ($row) => $cards->get($row[1]))->filter()->unique('id')->sortBy('id')->values();
+            $dedupe = 'report_published:'.md5($mine->map(fn ($c) => $c->id.'-r'.$c->revision)->implode(',')).':guardian:'.$guardianId;
+            $delivery = Notices::messageGuardian(
+                $rows->first()[0], $mine->count() === 1 ? $mine->first()->student_id : null, 'report', 'sis_report_published',
+                [
+                    'student.names' => $mine->map(fn ($c) => $c->student->fullName())->implode(', '),
+                    'period.name' => $mine->map(fn ($c) => $c->period?->name)->unique()->implode(', '),
+                ],
+                $dedupe
+            );
+            if ($delivery->status === 'sent') {
+                $sent++;
+            }
+        }
+
+        return $sent;
     }
 
     /** Copies the card to revisions and makes it a draft again with revision n+1. */

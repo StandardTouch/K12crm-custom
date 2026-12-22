@@ -120,7 +120,7 @@ it('keeps safeguarding to the lead, audits every view, and exports only with a r
     s4Get($fx, $fx['teacher'], "/sis/wellbeing?tab=safeguarding&student={$sid}")
         ->assertInertia(fn (AssertableInertia $page) => $page->where('tab', 'behaviour'));
     s4Get($fx, $fx['counsellor'], "/sis/wellbeing?tab=safeguarding&student={$sid}")
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('tab', 'behaviour'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('tab', 'support'));
 
     $before = inSchool($fx['school'], fn () => AuditLog::where('action', 'safeguarding.view')->count());
     s4Get($fx, $fx['lead'], "/sis/wellbeing?tab=safeguarding&student={$sid}")

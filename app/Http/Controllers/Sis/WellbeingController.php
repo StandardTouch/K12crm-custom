@@ -28,13 +28,25 @@ class WellbeingController extends Controller
 {
     private const TABS = ['behaviour', 'support', 'safeguarding', 'clinic'];
 
+    /** Each care role lands on its own tab. */
+    private function defaultTab(User $user, array $tabs): string
+    {
+        foreach (['safeguarding', 'clinic', 'support', 'behaviour'] as $t) {
+            if (in_array($t, $tabs, true) && ($t !== 'support' || $user->can('sis_support.view'))) {
+                return $t;
+            }
+        }
+
+        return $tabs[0];
+    }
+
     public function index(Request $request)
     {
         $this->mustAny(['sis_behaviour.view', 'sis_support.view', 'sis_students.view', 'sis_safeguarding.view', 'sis_clinic.view']);
         $user = $request->user('web');
         $tabs = array_values(array_filter(self::TABS, fn (string $t) => $this->tabAllowed($user, $t)));
         abort_if($tabs === [], 403);
-        $tab = in_array($request->query('tab'), $tabs, true) ? $request->query('tab') : $tabs[0];
+        $tab = in_array($request->query('tab'), $tabs, true) ? $request->query('tab') : $this->defaultTab($user, $tabs);
 
         $q = trim((string) $request->query('q', ''));
         $students = SisPolicy::scopeStudents(Student::query(), $user)
@@ -60,7 +72,6 @@ class WellbeingController extends Controller
             'options' => [
                 'kinds' => Wellbeing::KINDS, 'channels' => Wellbeing::CHANNELS, 'categories' => Safeguarding::CATEGORIES,
                 'entryKinds' => Safeguarding::ENTRY_KINDS,
-                'users' => User::whereIn('id', Tenant::school()->users()->select('users.id'))->orderBy('name')->limit(300)->get(['id', 'name']),
             ],
         ]);
     }
@@ -77,10 +88,26 @@ class WellbeingController extends Controller
             'actions' => ['nullable', 'string', 'max:3000'],
             'family_contacted' => ['boolean'],
             'contact_channel' => ['nullable', Rule::in(Wellbeing::CHANNELS)],
+            'send_message' => ['boolean'],
         ]);
         Wellbeing::addBehaviour($student, $data, $request->user('web'));
 
         return back()->with('success', __('sis_wellbeing.flash_behaviour_saved'));
+    }
+
+    public function voidBehaviour(Request $request)
+    {
+        $this->must('sis_behaviour.edit');
+        $record = BehaviourRecord::findOrFail($request->route('record'));
+        abort_unless(SisPolicy::canSeeStudent($request->user('web'), Student::findOrFail($record->student_id)), 404);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:300']]);
+        try {
+            Wellbeing::voidBehaviour($record, $data['reason'], $request->user('web'));
+        } catch (SisRuleException $e) {
+            return back()->withErrors(['reason' => $e->getMessage()]);
+        }
+
+        return back()->with('success', __('sis_wellbeing.flash_voided'));
     }
 
     public function saveSupport(Request $request)
@@ -107,7 +134,7 @@ class WellbeingController extends Controller
     {
         $this->must('sis_support.edit');
         $student = $this->visibleStudent($request);
-        $data = $request->validate(['user_id' => ['required', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())]]);
+        $data = $request->validate(['user_id' => ['required', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())->where('active', true)]]);
         try {
             Wellbeing::grantSupportAccess($student, (int) $data['user_id'], $request->user('web'));
         } catch (SisRuleException $e) {
@@ -134,7 +161,7 @@ class WellbeingController extends Controller
         $data = $request->validate([
             'category' => ['required', Rule::in(Safeguarding::CATEGORIES)],
             'summary' => ['nullable', 'string', 'max:5000'],
-            'lead_user_id' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())],
+            'lead_user_id' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())->where('active', true)],
         ]);
         Safeguarding::openCase($student, $data, $request->user('web'));
 

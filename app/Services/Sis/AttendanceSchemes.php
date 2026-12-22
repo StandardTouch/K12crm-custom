@@ -119,26 +119,37 @@ class AttendanceSchemes
             ->whereIn('id', \App\Models\Sis\StaffAssignment::where('user_id', $user->id)->onDate($date->toDateString())->whereNotNull('class_group_id')->pluck('class_group_id'))
             ->orderBy('name')->get()->keyBy('id');
         $periods = SchoolCalendar::periodsFor($date, $campusId)->reject(fn (Period $p) => $p->is_break)->keyBy('id');
+        if ($periods->isEmpty()) {
+            return [];
+        }
 
         $pairs = [];
+        $covered = [];
         if (class_exists(\App\Services\Sis\Timetable::class) && method_exists(\App\Services\Sis\Timetable::class, 'periodsForTeacher')) {
-            foreach ((array) \App\Services\Sis\Timetable::periodsForTeacher($user, $date) as $row) {
+            $lessons = (array) \App\Services\Sis\Timetable::periodsForTeacher($user, $date);
+            $coverIds = collect($lessons)->filter(fn ($r) => data_get($r, 'cover'))->map(fn ($r) => (int) data_get($r, 'class_group_id'));
+            if ($coverIds->isNotEmpty()) {
+                $groups = $groups->union(\App\Models\Sis\ClassGroup::whereIn('id', $coverIds)->get()->keyBy('id'));
+            }
+            foreach ($lessons as $row) {
                 $groupId = (int) data_get($row, 'class_group_id');
                 $periodId = (int) data_get($row, 'period_id');
                 if ($groups->has($groupId) && $periods->has($periodId)) {
                     $pairs[] = [$groupId, $periodId];
+                    if (data_get($row, 'cover')) {
+                        $covered[$groupId.'-'.$periodId] = true;
+                    }
                 }
             }
         }
-        if ($pairs === []) {
+        // Without a published timetable, one row per group (not group by period).
+        if ($pairs === [] && ! \App\Models\Sis\TimetableVersion::coveringDate($date->toDateString())->exists()) {
             foreach ($groups as $group) {
-                foreach ($periods as $period) {
-                    $pairs[] = [$group->id, $period->id];
-                }
+                $pairs[] = [$group->id, $periods->first()->id];
             }
         }
 
-        return collect($pairs)->map(function (array $pair) use ($groups, $periods) {
+        return collect($pairs)->map(function (array $pair) use ($groups, $periods, $covered) {
             $period = $periods->get($pair[1]);
 
             return [
@@ -148,6 +159,7 @@ class AttendanceSchemes
                 'period' => $period?->name,
                 'starts' => substr((string) $period?->starts_at, 0, 5),
                 'ends' => substr((string) $period?->ends_at, 0, 5),
+                'cover' => isset($covered[$pair[0].'-'.$pair[1]]),
             ];
         })->values()->all();
     }
@@ -163,6 +175,46 @@ class AttendanceSchemes
             $ids = $ids->merge(\App\Models\Sis\StaffAssignment::where('class_group_id', $register->class_group_id)->onDate($register->date->toDateString())->pluck('user_id'));
         }
 
+        if ($register->class_group_id) {
+            $ids = $ids->merge(\App\Models\Sis\CoverAssignment::whereDate('date', $register->date->toDateString())->whereNotNull('cover_user_id')
+                ->whereHas('slot', fn ($q) => $q->where('class_group_id', $register->class_group_id))->pluck('cover_user_id'));
+        }
+
         return User::whereIn('id', $ids->filter()->unique()->values())->get();
+    }
+
+    /**
+     * The registers that ought to exist on a date: section sessions, and timetabled lessons at per-period campuses.
+     *
+     * @return \Illuminate\Support\Collection<int, array{section_id: ?int, class_group_id: ?int, session: string, period_id: ?int, campus_id: ?int}>
+     */
+    public static function expectedRegisters(Carbon $date): \Illuminate\Support\Collection
+    {
+        $year = Sis::currentYear();
+        if (! $year) {
+            return collect();
+        }
+
+        $out = collect();
+        foreach (SisSections::forYear($year) as $section) {
+            $scheme = self::forCampus($section->campus_id);
+            if ($scheme === 'period' || ! SchoolCalendar::isSchoolDay($date, $section->campus_id) || Attendance::roster($section, $date)->isEmpty()) {
+                continue;
+            }
+            foreach (self::sessionsFor($scheme) as $session) {
+                $out->push(['section_id' => $section->id, 'class_group_id' => null, 'session' => $session, 'period_id' => null, 'campus_id' => $section->campus_id]);
+            }
+        }
+
+        foreach (Timetable::lessonsOn($date) as $row) {
+            $group = \App\Models\Sis\ClassGroup::find($row['class_group_id']);
+            if (! $group || self::forCampus($group->campus_id) !== 'period' || ! SchoolCalendar::isSchoolDay($date, $group->campus_id)
+                || ! \App\Models\Sis\ClassGroupMember::where('class_group_id', $group->id)->onDate($date->toDateString())->exists()) {
+                continue;
+            }
+            $out->push(['section_id' => null, 'class_group_id' => $group->id, 'session' => 'p'.$row['period_id'], 'period_id' => $row['period_id'], 'campus_id' => $group->campus_id]);
+        }
+
+        return $out->unique(fn ($e) => $e['section_id'].'-'.$e['class_group_id'].'-'.$e['session'])->values();
     }
 }

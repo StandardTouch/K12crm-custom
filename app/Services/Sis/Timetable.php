@@ -281,7 +281,7 @@ class Timetable
             return [];
         }
 
-        $slots = TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en', 'room:id,name', 'teacher:id,name'])
+        $slots = TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en,name_ar', 'room:id,name', 'teacher:id,name'])
             ->whereIn('class_group_id', $groupIds)
             ->whereHas('version', fn ($q) => $q->coveringDate($day->toDateString()))
             ->get();
@@ -296,14 +296,14 @@ class Timetable
         $day = Carbon::parse($date)->startOfDay();
         $iso = $day->toDateString();
 
-        $own = TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en', 'room:id,name', 'teacher:id,name'])
+        $own = TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en,name_ar', 'room:id,name', 'teacher:id,name'])
             ->where('user_id', $user->id)
             ->whereHas('version', fn ($q) => $q->coveringDate($iso))
             ->get();
         $absentFor = CoverAssignment::where('absent_user_id', $user->id)->whereDate('date', $iso)->pluck('slot_id')->all();
         $rows = self::entries($own->reject(fn (TimetableSlot $s) => in_array($s->id, $absentFor, true))->values(), $day);
 
-        $covering = CoverAssignment::with(['slot.version', 'slot.period', 'slot.classGroup.course.subject:id,name_en', 'slot.room:id,name', 'slot.teacher:id,name'])
+        $covering = CoverAssignment::with(['slot.version', 'slot.period', 'slot.classGroup.course.subject:id,name_en,name_ar', 'slot.room:id,name', 'slot.teacher:id,name'])
             ->where('cover_user_id', $user->id)->whereDate('date', $iso)->get();
         foreach (self::entries($covering->pluck('slot')->filter()->values(), $day) as $entry) {
             $entry['cover'] = true;
@@ -330,6 +330,16 @@ class Timetable
             'subject' => $e['subject'],
             'cover' => $e['cover'],
         ], self::forTeacher($user, $date));
+    }
+
+    /** Every timetabled lesson on a date, for all teachers. */
+    public static function lessonsOn(Carbon $date): array
+    {
+        Sis::assertEnabled();
+        $day = $date->copy()->startOfDay();
+
+        return self::entries(TimetableSlot::with(['version', 'period', 'classGroup.course.subject:id,name_en,name_ar', 'room:id,name', 'teacher:id,name'])
+            ->whereHas('version', fn ($q) => $q->coveringDate($day->toDateString()))->get(), $day);
     }
 
     /**
@@ -377,11 +387,29 @@ class Timetable
             throw new SisRuleException(__('sis_timetable.errors.cover_same_teacher'));
         }
 
-        $row = CoverAssignment::updateOrCreate(
-            ['slot_id' => $slot->id, 'date' => $date->toDateString()],
-            ['school_id' => $slot->school_id, 'absent_user_id' => $slot->user_id, 'cover_user_id' => $coverUserId, 'reason' => $reason]
-        );
-        SisAudit::record('timetable.cover', $slot, null, ['date' => $date->toDateString(), 'cover_user_id' => $coverUserId], 'ui', $by);
+        $iso = $date->toDateString();
+        if ($coverUserId !== null) {
+            $teaches = $version->slots()->where('day', $slot->day)->where('period_id', $slot->period_id)->where('user_id', $coverUserId)->exists();
+            $covers = CoverAssignment::whereDate('date', $iso)->where('cover_user_id', $coverUserId)->where('slot_id', '!=', $slot->id)
+                ->whereHas('slot', fn ($q) => $q->where('day', $slot->day)->where('period_id', $slot->period_id))->exists();
+            if ($teaches || $covers) {
+                throw new SisRuleException(__('sis_timetable.errors.cover_teacher_busy'));
+            }
+        }
+
+        $existing = CoverAssignment::where('slot_id', $slot->id)->whereDate('date', $iso)->first();
+        $before = $existing?->cover_user_id;
+        $values = ['school_id' => $slot->school_id, 'absent_user_id' => $slot->user_id, 'cover_user_id' => $coverUserId, 'reason' => $reason];
+        if ($existing) {
+            $existing->update($values);
+            $row = $existing;
+        } else {
+            $row = CoverAssignment::create(['slot_id' => $slot->id, 'date' => $iso] + $values);
+        }
+        SisAudit::record('timetable.cover', $slot, ['cover_user_id' => $before], ['date' => $iso, 'cover_user_id' => $coverUserId], 'ui', $by);
+        if ($coverUserId && (int) $before !== $coverUserId) {
+            User::find($coverUserId)?->notify(new \App\Notifications\Sis\CoverAssigned($row->load('slot.period', 'slot.classGroup')));
+        }
 
         return $row;
     }
@@ -501,7 +529,7 @@ class Timetable
 
     /**
      * Writes the rows from a checked CSV as draft slots. Each row is checked again, so a tampered form cannot add
-     * rows from another school. Returns how many slots were created.
+     * rows from another school. Rooms are checked against the version's campus too. Returns how many slots were created.
      */
     public static function importRows(TimetableVersion $version, array $rows, ?User $by = null): int
     {
@@ -546,12 +574,18 @@ class Timetable
         }
         $extra = array_values(array_unique(array_map('intval', $data['extra_room_ids'] ?? [])));
 
+        // Every room on the slot must be on this timetable's campus. importRows goes through here too.
+        $roomIds = array_values(array_unique(array_filter(array_merge([(int) ($data['room_id'] ?? 0)], $extra))));
+        if ($roomIds !== [] && Room::whereIn('id', $roomIds)->where('campus_id', $version->campus_id)->count() !== count($roomIds)) {
+            throw new SisRuleException(__('sis_timetable.errors.room_not_campus'));
+        }
+
         return [
             'school_id' => $version->school_id,
             'day' => $day,
             'period_id' => $period->id,
             'class_group_id' => (int) $data['class_group_id'],
-            'room_id' => $data['room_id'] ?? null,
+            'room_id' => ! empty($data['room_id']) ? (int) $data['room_id'] : null,
             'extra_room_ids' => $extra ?: null,
             'user_id' => $userId ? (int) $userId : null,
             'is_double' => (bool) ($data['is_double'] ?? false),
@@ -597,7 +631,7 @@ class Timetable
             $period = self::periodFor($slot->period, $date, $version->campus_id);
             $out[] = [
                 'slot_id' => $slot->id, 'day' => (int) $slot->day, 'class_group_id' => $slot->class_group_id,
-                'class_group' => $slot->classGroup?->name, 'subject' => $slot->classGroup?->course?->subject?->name_en,
+                'class_group' => $slot->classGroup?->name, 'subject' => $slot->classGroup?->course?->subject?->displayName(),
                 'period_id' => $period->id, 'period' => $period->name,
                 'starts_at' => substr((string) $period->starts_at, 0, 5), 'ends_at' => substr((string) $period->ends_at, 0, 5),
                 'room_id' => $slot->room_id, 'room' => $slot->room?->name, 'user_id' => $slot->user_id, 'teacher' => $slot->teacher?->name,

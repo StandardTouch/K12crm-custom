@@ -39,7 +39,7 @@ class GradesTab implements Slot
             'rows' => Results::termResultsFor($subject)->map(fn ($r) => [
                 'id' => $r->id,
                 'period' => $r->period?->name,
-                'subject' => $r->classGroup?->course?->subject?->name_en ?? $r->classGroup?->name,
+                'subject' => $r->classGroup?->course?->subject?->displayName() ?? $r->classGroup?->name,
                 'subjectAr' => $r->classGroup?->course?->subject?->name_ar,
                 'classGroup' => $r->classGroup?->name,
                 'percent' => $r->percent,

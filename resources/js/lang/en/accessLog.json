@@ -8,6 +8,11 @@
     "colApplication": "Application",
     "colField": "Field",
     "colIp": "IP address",
-    "empty": "Nothing has been opened yet."
+    "empty": "Nothing has been opened yet.",
+    "supportTitle": "Standard Touch support visits",
+    "supportIntro": "When Standard Touch staff enter your school to help, the visit, its reason and every change made are listed here.",
+    "colAction": "Action",
+    "colDetail": "Reason or page",
+    "supportEmpty": "No support visits yet."
   }
 }

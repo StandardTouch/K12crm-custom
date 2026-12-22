@@ -79,14 +79,10 @@ class ReportSchedules
         ]);
 
         $owner = User::find($schedule->owner_id);
-        if (! $owner || ! self::ownerMayExport($owner)) {
+        $saved = SavedReport::find($schedule->saved_report_id);
+        if (! $owner || ! $saved || ! self::ownerMayExport($owner, (string) $saved->dataset)) {
             $schedule->update(['is_active' => false]);
 
-            return 0;
-        }
-
-        $saved = SavedReport::find($schedule->saved_report_id);
-        if (! $saved) {
             return 0;
         }
 
@@ -109,20 +105,19 @@ class ReportSchedules
             if (! $recipient->email) {
                 continue;
             }
-            $body = "The scheduled report \"{$saved->name}\" is ready ({$run->row_count} rows).\n\n"
-                ."Download it here (the link works for 7 days and needs a login): {$link}\n\n"
-                .'Sent by '.$school->name.'.';
-            $message = Messaging::send('email', null, $recipient->email, 'Report: '.$saved->name, $body, "report:{$run->id}:{$recipient->id}", $owner->id);
+            $m = MessageTemplates::render('reports.scheduled.ready', ['report.name' => $saved->name, 'report.rows' => $run->row_count, 'report.link' => $link, 'school.name' => $school->name], [MessageTemplates::languageOf(null)]);
+            $message = Messaging::send('email', null, $recipient->email, $m['subject'], $m['body'], "report:{$run->id}:{$recipient->id}", $owner->id, purpose: Messaging::TRANSACTIONAL);
             $sent += $message ? 1 : 0;
         }
 
         return $sent > 0 || $run ? 1 : 0;
     }
 
-    private static function ownerMayExport(User $owner): bool
+    private static function ownerMayExport(User $owner, string $dataset): bool
     {
         app(PermissionRegistrar::class)->setPermissionsTeamId(Tenant::id());
-        $ok = $owner->can('reports.export') && $owner->can('reports.view');
+        $p = ReportBuilder::permissionFor($dataset);
+        $ok = $owner->can('reports.export') && $owner->can('reports.view') && $p !== null && $owner->can($p);
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
         return $ok;

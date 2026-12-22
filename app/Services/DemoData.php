@@ -61,7 +61,7 @@ class DemoData
 
             // Demo sign-in accounts. Only accounts whose every school is in scope are removed.
             $demoUsers = User::where('is_demo', true)->get()->filter(function (User $user) use ($schoolId) {
-                $schoolIds = $user->schools()->pluck('schools.id')->all();
+                $schoolIds = $user->allSchools()->pluck('schools.id')->all();
 
                 return $schoolId ? $schoolIds === [] || $schoolIds === [$schoolId] : true;
             })->pluck('id')->all();

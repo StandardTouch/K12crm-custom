@@ -10,11 +10,6 @@ class Generic extends AuthorityLayout
         return 'other';
     }
 
-    public function label(): string
-    {
-        return 'Other authority (generic)';
-    }
-
     public function requiredFields(): array
     {
         return ['student_no', 'name_en', 'dob'];

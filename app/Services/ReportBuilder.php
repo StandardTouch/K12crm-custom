@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\Inquiry;
 use App\Models\Payment;
 use App\Models\Ticket;
+use App\Models\User;
 use App\Models\School;
 use App\Support\Tenant;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,6 +26,23 @@ class ReportBuilder
         'tickets' => [Ticket::class, ['ref_no', 'subject', 'category', 'priority', 'status', 'sla_breached', 'created_at'], ['category', 'priority', 'status']],
     ];
 
+    /** The permission each dataset needs, on top of reports.view. */
+    public const DATASET_PERMISSIONS = [
+        'inquiries' => 'reports.admissions.view', 'applications' => 'reports.admissions.view',
+        'tickets' => 'reports.admissions.view', 'payments' => 'reports.finance.view',
+    ];
+
+    public static function permissionFor(string $dataset): ?string
+    {
+        return self::DATASET_PERMISSIONS[$dataset] ?? null;
+    }
+
+    /** The datasets this user may read. */
+    public static function allowedDatasets(?User $user): array
+    {
+        return array_filter(self::DATASETS, fn ($d, $k) => (bool) $user?->can(self::DATASET_PERMISSIONS[$k] ?? '__none__'), ARRAY_FILTER_USE_BOTH);
+    }
+
     /**
      * @param array{dataset: string, columns: string[], filters?: array<string, string>} $definition
      * @return array{headers: string[], rows: array<int, array<int, mixed>>}
@@ -32,18 +50,18 @@ class ReportBuilder
     public static function run(array $definition): array
     {
         $dataset = $definition['dataset'] ?? '';
-        abort_unless(isset(self::DATASETS[$dataset]), 422, 'Unknown dataset.');
+        abort_unless(isset(self::DATASETS[$dataset]), 422, __('ui.report.unknown_dataset'));
         [$model, $allowedColumns, $allowedFilters] = self::DATASETS[$dataset];
 
         $columns = array_values(array_unique($definition['columns'] ?? []));
-        abort_if(!$columns, 422, 'Choose at least one column.');
+        abort_if(!$columns, 422, __('ui.report.choose_at_least_one_column'));
         foreach ($columns as $c) {
-            abort_unless(in_array($c, $allowedColumns, true), 422, 'Column not allowed: '.$c);
+            abort_unless(in_array($c, $allowedColumns, true), 422, __('ui.report.column_not_allowed', ['name' => $c]));
         }
 
         $query = $model::query()->select($columns)->limit(5000);
         foreach ($definition['filters'] ?? [] as $col => $value) {
-            abort_unless(in_array($col, $allowedFilters, true), 422, 'Filter not allowed: '.$col);
+            abort_unless(in_array($col, $allowedFilters, true), 422, __('ui.report.filter_not_allowed', ['name' => $col]));
             if ($value !== '' && $value !== null) {
                 $query->where($col, $value);
             }
@@ -63,11 +81,15 @@ class ReportBuilder
     public static function runForGroup(array $definition): array
     {
         $original = Tenant::school();
+        if (!$original) {
+            return ['headers' => array_merge(['School'], $definition['columns'] ?? []), 'rows' => []];
+        }
         $headers = null;
         $rows = [];
 
         try {
-            foreach (School::withoutGlobalScopes()->orderBy('name')->get() as $school) {
+            // Only schools in the current school's education group.
+            foreach (School::withoutGlobalScopes()->where('education_group_id', $original->education_group_id)->orderBy('name')->get() as $school) {
                 Tenant::set($school);
                 $result = self::run($definition);
                 $headers ??= $result['headers'];

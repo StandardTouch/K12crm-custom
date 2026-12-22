@@ -7,12 +7,13 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Support\Money;
 use App\Support\Tenant;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Bank statement lines (CSV: date, amount, reference) matched to unpaid invoices.
  *
- * A line matches an invoice only when its reference contains that invoice's number,
+ * A line matches an invoice automatically only when its reference contains that invoice's number,
  * the invoice is the only open one that does, and the amount equals the balance exactly.
  * Anything else stays Unmatched for a person to match or ignore. Re-importing a file
  * never creates a second line, because each line has a fingerprint per school.
@@ -36,11 +37,12 @@ class BankReconciliation
 
         if ($dateCol === null || $amountCol === null) {
             fclose($handle);
-            abort(422, 'The file needs a date column and an amount column.');
+            abort(422, __('ui.reconciliation.the_file_needs_a_date'));
         }
 
         $stats = ['imported' => 0, 'duplicates' => 0, 'skipped' => 0, 'matched' => 0];
         $created = [];
+        $seen = [];
 
         while (($cells = fgetcsv($handle)) !== false) {
             $date = self::date($cells[$dateCol] ?? '');
@@ -54,7 +56,10 @@ class BankReconciliation
             }
 
             $minor = Money::toMinor((string) $amount, $school->currency);
-            $fingerprint = hash('sha256', implode('|', [$date, $minor, (string) $reference]));
+            // Identical lines in one file are separate transfers. The first keeps the plain hash.
+            $base = implode('|', [$date, $minor, (string) $reference]);
+            $n = $seen[$base] = ($seen[$base] ?? -1) + 1;
+            $fingerprint = hash('sha256', $n === 0 ? $base : $base.'|'.$n);
 
             if (BankTransaction::where('fingerprint', $fingerprint)->exists()) {
                 $stats['duplicates']++;
@@ -85,7 +90,7 @@ class BankReconciliation
             return false;
         }
 
-        $candidates = Invoice::where('status', 'Unpaid')->get()
+        $candidates = Invoice::open()->get()
             ->filter(fn ($i) => stripos($line->reference, $i->number) !== false);
 
         if ($candidates->count() !== 1) {
@@ -104,25 +109,43 @@ class BankReconciliation
 
     public static function match(BankTransaction $line, Invoice $invoice, int $amountMinor): Payment
     {
-        if ($line->status !== 'Unmatched') {
-            abort(422, 'This line is already matched or ignored.');
-        }
-        if ($invoice->status !== 'Unpaid') {
-            abort(422, 'That invoice is not open for payment.');
-        }
-        // The whole line must go to one invoice, so no money is left unallocated.
-        if ($amountMinor !== $line->amount_minor) {
-            abort(422, 'The amount must equal the bank line.');
-        }
-        if ($amountMinor > CreditNotes::balance($invoice)) {
-            abort(422, 'The amount is more than the invoice balance.');
-        }
+        return self::allocate($line, [['invoice_id' => $invoice->id, 'amount_minor' => $amountMinor]])->first();
+    }
 
-        return DB::transaction(function () use ($line, $invoice, $amountMinor) {
-            $payment = Finance::recordPayment($invoice, $amountMinor, 'bank_transfer', 'bank:'.$line->id);
-            $line->update(['status' => 'Matched', 'invoice_id' => $invoice->id, 'payment_id' => $payment->id]);
+    /**
+     * Splits one bank line across invoices of one family. The parts must add up to the line exactly.
+     *
+     * @param  list<array{invoice_id: int, amount_minor: int}>  $allocations
+     * @return Collection<int, Payment>
+     */
+    public static function allocate(BankTransaction $line, array $allocations): Collection
+    {
+        return DB::transaction(function () use ($line, $allocations) {
+            $line = BankTransaction::whereKey($line->id)->lockForUpdate()->firstOrFail();
+            abort_unless($line->status === 'Unmatched', 422, __('finance.line_not_open'));
 
-            return $payment;
+            $total = ['amount' => Tenant::school()->formatMoney($line->amount_minor)];
+            $ids = array_column($allocations, 'invoice_id');
+            abort_if(collect($allocations)->contains(fn ($a) => $a['amount_minor'] < 1), 422, __('finance.allocation_total', $total));
+            abort_unless(array_sum(array_column($allocations, 'amount_minor')) === (int) $line->amount_minor, 422, __('finance.allocation_total', $total));
+            abort_if(count($ids) !== count(array_unique($ids)), 422, __('finance.allocation_twice'));
+
+            $invoices = Invoice::whereIn('id', $ids)->lockForUpdate()->get()->keyBy('id');
+            abort_if($invoices->count() !== count($ids), 404);
+            abort_if($invoices->pluck('family_id')->unique()->count() > 1, 422, __('finance.allocation_family'));
+            foreach ($allocations as $a) {
+                $invoice = $invoices[$a['invoice_id']];
+                abort_unless($invoice->isOpen(), 422, __('finance.invoice_not_open'));
+                abort_if($a['amount_minor'] > CreditNotes::balance($invoice), 422, __('finance.allocation_over', ['number' => $invoice->number]));
+            }
+
+            $payments = collect($allocations)->map(fn ($a) => Finance::recordPayment(
+                $invoices[$a['invoice_id']], $a['amount_minor'], 'bank_transfer', 'bank:'.$line->id.':'.$a['invoice_id']
+            ));
+            $line->update(['status' => 'Matched', 'invoice_id' => $allocations[0]['invoice_id'], 'payment_id' => $payments->first()->id]);
+            InvoiceHistory::record($line, 'status', 'Unmatched', 'Matched');
+
+            return $payments;
         });
     }
 

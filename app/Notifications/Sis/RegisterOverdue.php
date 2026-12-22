@@ -34,6 +34,7 @@ class RegisterOverdue extends Notification
     {
         return [
             'kind' => 'sis.register_overdue',
+            'school_id' => $this->register->school_id,
             'register_id' => $this->register->id,
             'date' => $this->register->date->toDateString(),
             'message' => __('sis_attendance.overdue_line', ['date' => $this->register->date->toDateString()]),

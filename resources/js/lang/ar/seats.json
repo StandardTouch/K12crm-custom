@@ -1,0 +1,14 @@
+{
+  "seats": {
+    "bulkTitle": "تحديد لعدة خانات",
+    "seatsLabel": "المقاعد",
+    "onlyEmpty": "الخانات الفارغة فقط",
+    "allGrades": "كل الصفوف",
+    "allCampuses": "كل الفروع",
+    "copyRow": "نسخ الصف إلى…",
+    "copy": "نسخ",
+    "apply": "تطبيق",
+    "sections": "الشعب",
+    "edit": "تعديل"
+  }
+}

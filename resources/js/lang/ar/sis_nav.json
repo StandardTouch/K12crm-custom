@@ -9,6 +9,7 @@
         "gradebook": "سجل الدرجات",
         "reports": "التقارير",
         "notices": "الإشعارات",
+        "family_workflows": "اجتماعات ورسائل الأسر",
         "safety": "السلامة",
         "wellbeing": "الرفاه",
         "exams": "الامتحانات",
@@ -18,6 +19,14 @@
         "leadership": "القيادة",
         "bookings": "الحجوزات",
         "sync": "المزامنة",
-        "setup": "الإعداد"
+        "setup": "الإعداد",
+        "placement": "توزيع الشعب",
+        "groups": {
+            "daily": "يومي",
+            "students": "الطلاب",
+            "care": "الرعاية",
+            "reports": "التقارير",
+            "setup": "الإعداد"
+        }
     }
 }

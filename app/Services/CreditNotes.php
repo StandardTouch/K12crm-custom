@@ -21,7 +21,7 @@ class CreditNotes
     {
         $lines = array_values(array_filter($lines, fn ($l) => $l['amount_minor'] > 0 && trim($l['description']) !== ''));
         if (! $lines) {
-            throw ValidationException::withMessages(['lines' => 'Add at least one line with an amount.']);
+            throw ValidationException::withMessages(['lines' => __('ui.finance.add_at_least_one_line')]);
         }
 
         $subtotal = array_sum(array_column($lines, 'amount_minor'));
@@ -30,11 +30,11 @@ class CreditNotes
 
         $remaining = $invoice->total_minor - self::creditedTotal($invoice);
         if ($total > $remaining) {
-            throw ValidationException::withMessages(['lines' => 'The credit is more than the invoice still allows ('
-                .Money::format($remaining, Tenant::school()->currency).' left).']);
+            throw ValidationException::withMessages(['lines' => __('ui.finance.the_credit_is_more_than', ['amount' => Money::format($remaining, Tenant::school()->currency)])]);
         }
 
         return DB::transaction(function () use ($invoice, $reason, $lines, $subtotal, $vat, $total, $userId) {
+            Invoice::whereKey($invoice->id)->lockForUpdate()->first();
             $note = CreditNote::create([
                 'invoice_id' => $invoice->id, 'number' => Sequences::next('CN'), 'reason' => $reason,
                 'subtotal_minor' => $subtotal, 'vat_minor' => $vat, 'total_minor' => $total,
@@ -43,7 +43,11 @@ class CreditNotes
             foreach ($lines as $line) {
                 $note->lines()->create(['description' => $line['description'], 'amount_minor' => $line['amount_minor']]);
             }
-            Activities::log($invoice->application, 'system', "Credit note {$note->number} issued against {$invoice->number}: {$reason}", $userId);
+            Activities::log($invoice->application ?? $invoice->student, 'system', "Credit note {$note->number} issued against {$invoice->number}: {$reason}", $userId);
+            if ($invoice->installments()->exists()) {
+                Fees::shrinkPlan($invoice, $total);
+            }
+            Finance::recalculate($invoice, 'credit:'.$note->number, $reason, $userId);
 
             return $note;
         });
@@ -57,7 +61,7 @@ class CreditNotes
     /** What the family still owes on the invoice: total, less payments, less credit notes. Never negative. */
     public static function balance(Invoice $invoice): int
     {
-        $paid = (int) $invoice->payments()->where('status', 'Succeeded')->sum('amount_minor');
+        $paid = Finance::paidNet($invoice);
 
         return max(0, $invoice->total_minor - $paid - self::creditedTotal($invoice));
     }

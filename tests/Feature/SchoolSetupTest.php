@@ -6,44 +6,51 @@ use App\Models\Inquiry;
 use App\Models\School;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\Hash;
+use App\Models\PlatformAuditLog;
 
-it('creates a Saudi school with SAR, 15% VAT and Riyadh time, and makes the creator its administrator', function () {
+function platformAdmin(): User
+{
+    $u = new User;
+    $u->forceFill(['name' => 'Platform', 'email' => 'platform-'.uniqid().'@standardtouch.test', 'password' => Hash::make('secret-pass-123'), 'is_super_admin' => true])->save();
+
+    return $u;
+}
+
+it('creates a Saudi school from the platform with SAR, 15% VAT and Riyadh time', function () {
     $home = makeSchool('home');
-    $admin = staffIn($home, 'School administrator');
 
-    $this->actingAs($admin)->withSession(['school_id' => $home->id])
-        ->post('/schools', ['name' => 'Nour Academy', 'country_choice' => 'SA', 'city' => 'Riyadh'])
-        ->assertRedirect('/s/nour-academy/settings');
+    $this->actingAs(platformAdmin())->post('/platform/schools', [
+        'name' => 'Nour Academy', 'country_choice' => 'SA', 'city' => 'Riyadh', 'education_group_id' => $home->education_group_id,
+        'admin_name' => 'Nour Admin', 'admin_email' => 'admin@nour.test',
+    ])->assertRedirect('/platform/schools');
 
     $school = School::where('slug', 'nour-academy')->firstOrFail();
     expect($school->currency)->toBe('SAR')->and($school->vat_basis_points)->toBe(1500)->and($school->timezone)->toBe('Asia/Riyadh');
     expect($school->educationGroup->is($home->educationGroup))->toBeTrue();
-    expect($admin->fresh()->schools->pluck('id')->all())->toContain($school->id);
     expect(Campus::withoutGlobalScopes()->where('school_id', $school->id)->count())->toBe(1);
+    expect(PlatformAuditLog::where('action', 'school.create')->exists())->toBeTrue();
 });
 
 it('asks for the Gulf country when it is not Saudi, UAE or Oman, and then uses that country', function () {
     $home = makeSchool('home');
-    $admin = staffIn($home, 'School administrator');
+    $super = platformAdmin();
+    $base = ['name' => 'Bahrain Campus', 'country_choice' => 'other', 'city' => 'Manama', 'education_group_id' => $home->education_group_id, 'admin_name' => 'Bah Admin', 'admin_email' => 'admin@bah.test'];
 
-    $this->actingAs($admin)->withSession(['school_id' => $home->id])
-        ->post('/schools', ['name' => 'Bahrain Campus', 'country_choice' => 'other', 'city' => 'Manama'])
-        ->assertSessionHasErrors('gulf_country');
-
-    $this->actingAs($admin)->withSession(['school_id' => $home->id])
-        ->post('/schools', ['name' => 'Bahrain Campus', 'country_choice' => 'other', 'gulf_country' => 'BH', 'city' => 'Manama'])
-        ->assertRedirect();
+    $this->actingAs($super)->post('/platform/schools', $base)->assertSessionHasErrors('gulf_country');
+    $this->actingAs($super)->post('/platform/schools', $base + ['gulf_country' => 'BH'])->assertRedirect();
 
     expect(School::where('slug', 'bahrain-campus')->value('currency'))->toBe('BHD');
 });
 
-it('does not let a user without settings rights create a school', function () {
+it('does not let a school administrator create a school from the school app', function () {
     $home = makeSchool('home');
-    $officer = staffIn($home, 'Admissions officer');
+    $admin = staffIn($home, 'School administrator');
 
-    $this->actingAs($officer)->withSession(['school_id' => $home->id])
-        ->post('/schools', ['name' => 'Nope', 'country_choice' => 'AE'])->assertForbidden();
-    $this->actingAs($officer)->withSession(['school_id' => $home->id])->get('/schools/new')->assertForbidden();
+    $this->actingAs($admin)->withSession(['school_id' => $home->id])->get('/schools/new')->assertNotFound();
+    expect($this->actingAs($admin)->withSession(['school_id' => $home->id])->post('/schools', ['name' => 'Nope', 'country_choice' => 'AE', 'city' => 'Dubai'])->status())->toBeIn([404, 405]);
+    expect(School::where('slug', 'nope')->exists())->toBeFalse();
+    $this->actingAs($admin)->withSession(['school_id' => $home->id])->post('/platform/schools', ['name' => 'Nope'])->assertForbidden();
 });
 
 it('loads chosen demo sections into one school, pulls in what they need, and skips them when repeated', function () {
@@ -52,7 +59,7 @@ it('loads chosen demo sections into one school, pulls in what they need, and ski
     $school = School::create([
         'education_group_id' => $group->id, 'name' => 'Empty School', 'slug' => 'empty-school', 'city' => 'Muscat', 'country' => 'OM',
         'currency' => 'OMR', 'vat_basis_points' => 500, 'timezone' => 'Asia/Muscat', 'default_locale' => 'en', 'theme' => 'standard',
-        'is_demo' => false, 'settings' => ['setup' => []],
+        'is_demo' => true, 'settings' => ['setup' => []],
     ]);
 
     $first = (new DemoSeeder)->loadSections($school, ['admissions']);

@@ -1,9 +1,13 @@
 <script setup>
-import { router } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 
-const props = defineProps({ invoice: Object });
+const props = defineProps({ invoice: Object, attempt: String, payUrl: String });
+const form = useForm({ result: '', attempt: props.attempt });
+
 function pay(result) {
-    router.post(`/invoices/${props.invoice.id}/pay`, { result, reference: `FAKE-${props.invoice.id}-${Date.now()}` });
+    if (form.processing) return;
+    form.result = result;
+    form.post(props.payUrl);
 }
 </script>
 
@@ -14,8 +18,8 @@ function pay(result) {
             <div class="text-lg font-semibold">{{ invoice.number }}</div>
             <div class="text-3xl font-bold text-brand-primary">{{ invoice.total }}</div>
             <div class="space-y-2">
-                <button class="btn-primary w-full" @click="pay('success')">{{ $t('parentPortal.checkout.pay') }}</button>
-                <button class="btn-ghost w-full" @click="pay('fail')">{{ $t('parentPortal.checkout.simulateDecline') }}</button>
+                <button class="btn-primary w-full" :disabled="form.processing" @click="pay('success')">{{ $t('parentPortal.checkout.pay') }}</button>
+                <button class="btn-ghost w-full" :disabled="form.processing" @click="pay('fail')">{{ $t('parentPortal.checkout.simulateDecline') }}</button>
             </div>
             <p class="text-xs text-muted">{{ $t('parentPortal.checkout.note') }}</p>
         </div>

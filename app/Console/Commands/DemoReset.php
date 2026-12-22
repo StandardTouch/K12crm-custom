@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\EducationGroup;
+use App\Models\School;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\Command;
@@ -18,6 +19,13 @@ class DemoReset extends Command
     public function handle(): int
     {
         if (!$this->option('force') && !$this->confirm('This wipes demo schools and demo users. Continue?', true)) {
+            return self::FAILURE;
+        }
+
+        $live = School::whereIn('education_group_id', EducationGroup::where('is_demo', true)->pluck('id'))->where('is_demo', false)->pluck('name');
+        if ($live->isNotEmpty()) {
+            $this->error('Live schools sit in a demo group: '.$live->implode(', ').'. Move them to a real group on /platform/groups first.');
+
             return self::FAILURE;
         }
 

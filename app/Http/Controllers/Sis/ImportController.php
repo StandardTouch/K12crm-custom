@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Sis;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\Sis\RunImportBatch;
+use App\Support\Tenant;
 use App\Models\Sis\ImportBatch;
 use App\Models\Sis\ImportRow;
 use App\Services\Sis\Imports;
@@ -27,7 +29,7 @@ class ImportController extends Controller
                 'label' => __('sis_import.type.'.$t),
                 'templateUrl' => route('sis.import.template', ['type' => $t]),
             ])->values(),
-            'notBuilt' => ['results', 'attendance'],
+            'notBuilt' => [],
             'batches' => ImportBatch::orderByDesc('id')->limit(20)->get()->map(fn (ImportBatch $b) => $this->batchPayload($b))->values(),
             'batch' => $batch ? $this->batchPayload($batch) : null,
             'columns' => $batch ? $this->columns($batch) : [],
@@ -120,10 +122,23 @@ class ImportController extends Controller
         if ($batch->status !== 'previewed' && $batch->status !== 'failed' && $batch->status !== 'done') {
             return back()->withErrors(['import' => __('sis_import.error_preview_first')]);
         }
-        $batch = Imports::run($batch, auth('web')->user());
+        $batch->forceFill(['status' => 'queued'])->save();
+        RunImportBatch::dispatch(Tenant::id(), $batch->id, auth('web')->id());
 
-        return redirect()->route('sis.import.show', ['batch' => $batch->id])
-            ->with($batch->status === 'done' ? 'success' : 'error', __('sis_import.flash_'.$batch->status));
+        return redirect()->route('sis.import.show', ['batch' => $batch->id])->with('success', __('sis_import.flash_queued'));
+    }
+
+    public function undo(Request $request)
+    {
+        $this->must('sis_import.run');
+        $batch = ImportBatch::findOrFail($request->route('batch'));
+        try {
+            $result = Imports::undo($batch, auth('web')->user());
+        } catch (SisRuleException $e) {
+            return back()->withErrors(['import' => $e->getMessage()]);
+        }
+
+        return redirect()->route('sis.import.show', ['batch' => $batch->id])->with('success', __('sis_import.flash_undone', ['count' => $result['undone'], 'blocked' => $result['blocked']]));
     }
 
     public function results(Request $request): StreamedResponse
@@ -154,6 +169,7 @@ class ImportController extends Controller
             'createdAt' => $b->created_at?->toDateTimeString(),
             'finishedAt' => $b->finished_at?->toDateTimeString(),
             'dateFormat' => $b->date_format,
+            'canUndo' => Imports::canUndo($b),
         ];
     }
 
@@ -203,7 +219,7 @@ class ImportController extends Controller
                     'dob' => $r->data['date_of_birth'] ?? null,
                     'errors' => collect($r->errors ?? [])->pluck('message')->values(),
                     'candidates' => $r->candidates ?? [],
-                    'createdIds' => $r->created_ids ?? [],
+                    'createdIds' => Imports::publicIds($r->created_ids),
                 ])->values(),
                 'links' => $rows->linkCollection()->toArray(),
                 'meta' => ['current_page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'total' => $rows->total()],

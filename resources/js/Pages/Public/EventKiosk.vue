@@ -1,9 +1,12 @@
 <script setup>
+import LanguageSwitch from '../../Components/LanguageSwitch.vue';
 import { computed, onMounted, onBeforeUnmount, reactive, ref } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps({ slug: String, schoolName: String, eventName: String, eventDate: String, code: String, campuses: Array, grades: Array, themeColors: Object });
 const page = usePage();
+const { t } = useI18n();
 const style = computed(() => ({
     '--brand-primary': props.themeColors?.['brand-primary'] ?? '#8E3A9D',
     '--brand-accent': props.themeColors?.['brand-accent'] ?? '#FDB913',
@@ -12,7 +15,9 @@ const style = computed(() => ({
 const queueKey = `kiosk-queue-${props.code}`;
 const blank = () => ({ parent_name: '', child_name: '', phone: '', email: '', campus_id: '', grade_id: '', language: 'en', message: '', consent: false });
 const form = reactive(blank());
-const queue = ref(loadQueue());
+const rejectedKey = `kiosk-rejected-${props.code}`;
+const queue = ref(load(queueKey));
+const rejected = ref(load(rejectedKey));
 const notice = ref('');
 const error = ref('');
 const pin = ref('');
@@ -20,15 +25,18 @@ const leaving = ref(false);
 const pinError = ref(false);
 const pending = computed(() => queue.value.length);
 
-function loadQueue() {
+function load(key) {
     try {
-        return JSON.parse(localStorage.getItem(queueKey) || '[]');
+        return JSON.parse(localStorage.getItem(key) || '[]');
     } catch {
         return [];
     }
 }
 function saveQueue() {
     localStorage.setItem(queueKey, JSON.stringify(queue.value));
+}
+function saveRejected() {
+    localStorage.setItem(rejectedKey, JSON.stringify(rejected.value));
 }
 function xsrf() {
     const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
@@ -38,31 +46,71 @@ function newRef() {
     return globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-// Sends queued leads in order. A network failure stops the run and keeps the rest for later.
-async function flush() {
-    if (!navigator.onLine) return;
-    let rejected = 0;
+// Any GET through the web middleware sets a fresh XSRF-TOKEN cookie, which xsrf() reads on the next send.
+async function refreshToken() {
+    try {
+        await fetch(`/s/${props.slug}/event/${props.code}/manifest.webmanifest`, { credentials: 'same-origin', cache: 'no-store' });
+    } catch {
+        // Offline: the next send fails too and the queue is kept.
+    }
+}
+
+// Sends queued leads in order. A lead leaves the queue only when the server saved it, or when it moves
+// to the rejected list that staff can download. Anything else keeps the queue for the next run.
+async function send() {
+    let retried = false;
     while (queue.value.length) {
         const item = queue.value[0];
+        let res;
         try {
-            const res = await fetch(`/s/${props.slug}/event/${props.code}`, {
+            res = await fetch(`/s/${props.slug}/event/${props.code}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() },
                 body: JSON.stringify(item),
                 credentials: 'same-origin',
             });
-            if (res.ok || (res.status >= 400 && res.status < 500)) {
-                if (!res.ok) rejected++;
-                queue.value.shift();
-                saveQueue();
-            } else {
-                break;
-            }
         } catch {
             break;
         }
+        // A redirected answer (a venue sign-in page, say) is not proof that the lead was saved.
+        if (res.ok && !res.redirected) {
+            queue.value.shift();
+            saveQueue();
+            continue;
+        }
+        if (res.status === 422) {
+            rejected.value.push({ ...item, reason: 'invalid' });
+            saveRejected();
+            queue.value.shift();
+            saveQueue();
+            continue;
+        }
+        if (res.status === 419 && !retried) {
+            retried = true;
+            await refreshToken();
+            continue;
+        }
+        if (res.status === 404) {
+            rejected.value.push(...queue.value.map((i) => ({ ...i, reason: 'closed' })));
+            saveRejected();
+            queue.value = [];
+            saveQueue();
+        }
+        break; // 419 after a retry, 429, 5xx and anything else: keep the queue.
     }
-    if (rejected) error.value = `${rejected} lead(s) could not be saved because of a missing or invalid detail.`;
+}
+
+// Only one run at a time. A second caller waits for the run in progress, which also picks up its lead.
+let flushing = null;
+function flush() {
+    if (!flushing) {
+        if (!navigator.onLine) return Promise.resolve();
+        flushing = send().finally(() => {
+            flushing = null;
+            error.value = rejected.value.length ? t('kiosk.rejected', { count: rejected.value.length }) : '';
+        });
+    }
+    return flushing;
 }
 
 async function submit() {
@@ -72,39 +120,79 @@ async function submit() {
     const wasOnline = navigator.onLine;
     Object.assign(form, blank());
     await flush();
-    notice.value = wasOnline && pending.value === 0 ? 'Thank you. We will be in touch soon.' : 'Saved on this tablet. It will send when the connection is back.';
+    notice.value = wasOnline && pending.value === 0 ? t('kiosk.thanks') : t('kiosk.savedOffline');
 }
 
 async function leave() {
     pinError.value = false;
-    const res = await fetch(`/s/${props.slug}/event/${props.code}/leave`, {
+    const post = () => fetch(`/s/${props.slug}/event/${props.code}/leave`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() },
         body: JSON.stringify({ pin: pin.value }),
         credentials: 'same-origin',
     });
+    let res = await post();
+    if (res.status === 419) {
+        await refreshToken();
+        res = await post();
+    }
     if (!res.ok) {
-        pinError.value = true;
+        pinError.value = res.status === 429 ? 'tooMany' : true;
         return;
     }
     await flush();
     if (pending.value > 0) {
-        error.value = `${pending.value} lead(s) are still waiting to send. Connect the tablet, then leave again.`;
+        error.value = t('kiosk.stillPending', { count: pending.value });
         return;
     }
     window.location.href = '/';
 }
 
+const csvColumns = ['parent_name', 'child_name', 'phone', 'email', 'grade_id', 'campus_id', 'language', 'message', 'reason'];
+
+// Visitors type these values, so stop a spreadsheet reading one as a formula. Phone numbers keep their "+".
+function csvCell(value) {
+    let text = String(value ?? '');
+    if (/^[=@\t\r]/.test(text) || (/^[+-]/.test(text) && !/^[+-][\d\s()-]*$/.test(text))) text = `'${text}`;
+    return `"${text.replace(/"/g, '""')}"`;
+}
+
+function downloadRejected() {
+    const rows = [csvColumns, ...rejected.value.map((lead) => csvColumns.map((c) => lead[c]))];
+    const csv = '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `kiosk-${props.code}-unsaved.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+
+function clearRejected() {
+    if (window.confirm(t('kiosk.clearRejectedConfirm'))) {
+        rejected.value = [];
+        saveRejected();
+        error.value = '';
+    }
+}
+
 function online() {
     flush();
 }
+let timer;
 onMounted(() => {
     // Lets the tablet install to the home screen and keep the kiosk page when the connection drops.
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     window.addEventListener('online', online);
     flush();
+    timer = setInterval(flush, 60000);
 });
-onBeforeUnmount(() => window.removeEventListener('online', online));
+onBeforeUnmount(() => {
+    window.removeEventListener('online', online);
+    clearInterval(timer);
+});
 </script>
 
 <template>
@@ -119,7 +207,8 @@ onBeforeUnmount(() => window.removeEventListener('online', online));
                     <div class="font-bold">{{ schoolName }}</div>
                     <div class="text-xs text-muted">{{ eventName }}<span v-if="eventDate"> · {{ eventDate }}</span></div>
                 </div>
-                <div class="text-end text-xs">
+                <div class="flex items-center gap-2 text-end text-xs">
+                    <LanguageSwitch />
                     <span v-if="pending" class="badge">{{ $t('kiosk.unsent', { count: pending }) }}</span>
                 </div>
             </div>
@@ -169,7 +258,11 @@ onBeforeUnmount(() => window.removeEventListener('online', online));
                     </div>
                     <button class="btn-ghost" @click="leave">{{ $t('kiosk.leave') }}</button>
                 </div>
-                <p v-if="pinError" class="mt-2 text-red-700">{{ $t('kiosk.wrongPin') }}</p>
+                <p v-if="pinError" class="mt-2 text-red-700">{{ $t(pinError === 'tooMany' ? 'kiosk.tooManyPin' : 'kiosk.wrongPin') }}</p>
+                <div v-if="rejected.length" class="mt-3 flex gap-2">
+                    <button type="button" class="btn-ghost" @click="downloadRejected">{{ $t('kiosk.downloadRejected') }}</button>
+                    <button type="button" class="btn-ghost" @click="clearRejected">{{ $t('kiosk.clearRejected') }}</button>
+                </div>
             </details>
         </main>
     </div>

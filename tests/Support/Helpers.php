@@ -28,6 +28,15 @@ function inSchool(School $school, callable $fn)
     }
 }
 
+/** A school with is_demo false (a real school). makeSchool() ends with Tenant::clear(), so this does not set the tenant. */
+function makeLiveSchool(string $slug): School
+{
+    $school = makeSchool($slug);
+    $school->forceFill(['is_demo' => false])->save();
+
+    return $school->fresh();
+}
+
 /** Creates a school with roles, one campus and one grade, and returns it. */
 function makeSchool(string $slug): School
 {
@@ -101,5 +110,80 @@ function inquiryIn(School $school, array $overrides = []): \App\Models\Inquiry
         ], $overrides), 'website');
 
         return $result['inquiry'];
+    });
+}
+
+/**
+ * A school with one family and one unpaid invoice (currency and total as asked).
+ * Returns [school, parent guardian, invoice]. The school is left as the current tenant.
+ */
+function payInvoiceFor(string $slug, string $currency = 'AED', int $total = 10500, bool $demo = true): array
+{
+    $school = makeSchool($slug);
+    if ($currency === 'OMR') {
+        $school->update(['currency' => 'OMR', 'country' => 'OM']);
+    }
+    if (! $demo) {
+        $school->update(['is_demo' => false]);
+    }
+    [$family, $parent, $student] = familyIn($school, 'Pay'.random_int(1, 99999));
+    Tenant::set($school);
+    $app = \App\Models\Application::create([
+        'ref_no' => 'APP-PI-'.random_int(1, 999999), 'student_id' => $student->id, 'family_id' => $family->id,
+        'campus_id' => \App\Models\Campus::first()->id, 'grade_id' => \App\Models\Grade::first()->id,
+        'academic_year' => 2027, 'stage' => 'Payment Pending',
+    ]);
+    $invoice = \App\Models\Invoice::create([
+        'application_id' => $app->id, 'number' => 'INV-PI-'.random_int(1, 999999), 'currency' => $currency,
+        'subtotal_minor' => $total, 'vat_minor' => 0, 'total_minor' => $total, 'status' => 'Unpaid',
+    ]);
+
+    return [$school, $parent, $invoice];
+}
+
+/** Sets the school's card driver (fake, hyperpay or null) inside the school's own context. */
+function setPaymentDriver(School $school, string $driver, array $config = []): void
+{
+    inSchool($school, fn () => \App\Models\IntegrationSetting::updateOrCreate(
+        ['service' => 'payments'], ['driver' => $driver, 'config' => $config]
+    ));
+}
+
+/**
+ * A school with staff, one family and one application, and a fee item when $fee > 0.
+ * Returns an object: school, admin, session, family, guardian, app. No tenant is left set.
+ */
+function ledgerFixture(string $slug, int $fee = 100000): object
+{
+    $school = makeSchool($slug);
+    $admin = staffIn($school, 'School administrator');
+    [$family, $guardian, $student] = familyIn($school, 'Led'.random_int(1, 99999));
+    $app = inSchool($school, function () use ($family, $student, $fee) {
+        if ($fee > 0) {
+            \App\Models\FeeItem::create(['name' => 'Tuition', 'amount_minor' => $fee]);
+        }
+
+        return \App\Models\Application::create([
+            'ref_no' => 'APP-L-'.random_int(1, 999999), 'student_id' => $student->id, 'family_id' => $family->id,
+            'campus_id' => \App\Models\Campus::first()->id, 'grade_id' => \App\Models\Grade::first()->id,
+            'academic_year' => '2027', 'stage' => 'Offer Sent',
+        ]);
+    });
+
+    return (object) ['school' => $school, 'admin' => $admin, 'session' => ['school_id' => $school->id],
+        'family' => $family, 'guardian' => $guardian, 'app' => $app];
+}
+
+/** Creates an application at the given stage through real models and returns it. */
+function applicationIn(School $school, string $stage = 'Application Started', array $overrides = []): \App\Models\Application
+{
+    return inSchool($school, function () use ($school, $stage, $overrides) {
+        [$family, , $student] = _familyIn($school, 'App'.random_int(1, 99999));
+
+        return \App\Models\Application::create(array_merge([
+            'ref_no' => 'APP-'.uniqid(), 'student_id' => $student->id, 'family_id' => $family->id,
+            'campus_id' => \App\Models\Campus::first()->id, 'grade_id' => \App\Models\Grade::first()->id,
+            'academic_year' => 2027, 'stage' => $stage,
+        ], $overrides));
     });
 }

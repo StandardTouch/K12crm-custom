@@ -14,5 +14,5 @@ class SafeguardingEntry extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['occurred_at' => 'datetime', 'review_on' => 'date'];
+    protected $casts = ['occurred_at' => 'datetime', 'review_on' => 'date', 'body' => 'encrypted'];
 }

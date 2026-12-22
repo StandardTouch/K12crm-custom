@@ -1,24 +1,32 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import { useYearLabel } from '../../year';
 import StageBadge from '../../Components/StageBadge.vue';
-import { Link, router, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import PortalAccessCard from '../../Components/PortalAccessCard.vue';
+import VisitList from '../../Components/VisitList.vue';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import axios from 'axios';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ inquiry: Object, timeline: Array, tasks: Array, siblings: Array, returning: Object, application: Object, officers: Array, aiNext: Array, statuses: Array, lostReasons: Array, campuses: Array, grades: Array });
+const props = defineProps({ inquiry: Object, timeline: Array, tasks: Array, siblings: Array, returning: Object, application: Object, officers: Array, aiNext: Array, statuses: Array, histories: Array, lostReasons: Array, campuses: Array, grades: Array, portal: Array, canInvite: Boolean, hasEmail: Boolean, statusLabels: Object, appointments: Array, canBook: Boolean });
 
 const { t, te } = useI18n();
 const lbl = (group, v) => (te(`inquiries.${group}.${v}`) ? t(`inquiries.${group}.${v}`) : v);
 const log = useForm({ type: 'call', body: '', outcome: '' });
 const task = useForm({ title: '', due_at: '' });
-const convert = useForm({ grade_id: '', campus_id: '' });
+const convert = useForm({ grade_id: props.inquiry.grade_id ?? '', campus_id: props.inquiry.campus_id ?? (props.campuses.length === 1 ? props.campuses[0].id : ''), academic_year: '' });
+const statusLabel = (v) => props.statusLabels?.[v] ?? lbl('statuses', v);
+const booking = useForm({ inquiry_id: props.inquiry.id, type: 'tour', campus_id: props.inquiry.campus_id ?? '', starts_at: '', duration_minutes: 30 });
+const book = () => booking.post('/calendar', { preserveScroll: true, onSuccess: () => booking.reset('starts_at') });
+const thisYear = new Date().getFullYear();
 const summary = ref('');
 const draft = ref('');
 const lostReason = ref('');
 const lostNote = ref('');
 const chooseLost = ref(false);
 const tab = ref('timeline');
+const aiOn = computed(() => !!usePage().props.ai?.enabled);
 
 function submitLog() { log.post(`/inquiries/${props.inquiry.id}/activity`, { preserveScroll: true, onSuccess: () => log.reset('body', 'outcome') }); }
 function submitTask() { task.post(`/inquiries/${props.inquiry.id}/task`, { preserveScroll: true, onSuccess: () => task.reset() }); }
@@ -47,6 +55,7 @@ function useDraft() {
     log.body = draft.value;
 }
 const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`);
+const yearLabel = useYearLabel();
 </script>
 
 <template>
@@ -77,15 +86,17 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                         <span class="badge bg-canvas">{{ lbl('sources', inquiry.source) }}</span>
                         <span class="badge bg-canvas">{{ inquiry.campus ?? $t('inquiries.noCampus') }}</span>
                         <span v-if="inquiry.dob" class="badge bg-canvas">{{ $t('inquiries.dobBadge', { dob: inquiry.dob }) }}</span>
+                        <span v-if="inquiry.gender" class="badge bg-canvas">{{ $t(inquiry.gender === 'male' ? 'inquiries.genderMale' : 'inquiries.genderFemale') }}</span>
                     </div>
                 </div>
 
                 <div class="card space-y-3">
                     <div class="flex gap-2 text-sm">
                         <button class="rounded-lg px-3 py-1" :class="tab === 'timeline' ? 'bg-brand-primary text-white' : 'bg-canvas'" @click="tab = 'timeline'">{{ $t('inquiries.timeline') }}</button>
-                        <button class="rounded-lg px-3 py-1" :class="tab === 'ai' ? 'bg-brand-primary text-white' : 'bg-canvas'" @click="tab = 'ai'">{{ $t('inquiries.aiHelp') }}</button>
+                        <button v-if="aiOn" class="rounded-lg px-3 py-1" :class="tab === 'ai' ? 'bg-brand-primary text-white' : 'bg-canvas'" @click="tab = 'ai'">{{ $t('inquiries.aiHelp') }}</button>
                     </div>
                     <template v-if="tab === 'timeline'">
+                        <div v-if="!aiOn && aiNext?.length" class="text-xs text-muted">{{ $t('inquiries.nextSteps', { steps: aiNext.join(' · ') }) }}</div>
                         <form class="grid gap-2 md:grid-cols-4" @submit.prevent="submitLog">
                             <select v-model="log.type" class="input"><option v-for="k in ['call', 'whatsapp', 'email', 'visit', 'note']" :key="k" :value="k">{{ $t(`inquiries.activity.${k}`) }}</option></select>
                             <input v-model="log.outcome" class="input md:col-span-1" :placeholder="$t('inquiries.outcomePlaceholder')" />
@@ -110,12 +121,13 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                             <div class="whitespace-pre-line rounded-lg bg-brand-primary/5 p-3 text-sm">{{ draft }}</div>
                             <button class="btn-accent" @click="useDraft">{{ $t('inquiries.useDraft') }}</button>
                         </div>
-                        <div class="text-xs text-muted">{{ $t('inquiries.nextSteps', { steps: aiNext.join(' · ') }) }}</div>
+                        <div v-if="aiOn" class="text-xs text-muted">{{ $t('inquiries.nextSteps', { steps: aiNext.join(' · ') }) }}</div>
                     </template>
                 </div>
             </div>
 
             <div class="space-y-4">
+                <PortalAccessCard :portal="portal" :can-invite="canInvite" :has-email="hasEmail" :post-url="`/inquiries/${inquiry.id}/portal-invite`" />
                 <div class="card space-y-3">
                     <h2 class="font-semibold">{{ $t('inquiries.actions') }}</h2>
                     <label class="label" for="officer">{{ $t('inquiries.assignedOfficer') }}</label>
@@ -125,7 +137,7 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                     </select>
                     <label class="label" for="status">{{ $t('inquiries.status') }}</label>
                     <select id="status" class="input" :value="inquiry.status" @change="setStatus">
-                        <option v-for="s in statuses" :key="s" :value="s">{{ lbl('statuses', s) }}</option>
+                        <option v-for="s in statuses" :key="s" :value="s">{{ statusLabel(s) }}</option>
                     </select>
                     <div v-if="chooseLost || inquiry.status === 'Lost'" class="space-y-2">
                         <label class="label" for="lost-reason">{{ $t('inquiries.lostReason') }}</label>
@@ -137,6 +149,7 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                         <button v-if="chooseLost" type="button" class="btn w-full" :disabled="!lostReason || (lostReason === 'other' && !lostNote)" @click="markLost">{{ $t('inquiries.saveLost') }}</button>
                         <p v-if="inquiry.lost_reason && !chooseLost" class="text-sm text-slate-600">{{ lostReasons.find((r) => r.key === inquiry.lost_reason)?.label ?? inquiry.lost_reason }}<span v-if="inquiry.lost_note"> · {{ inquiry.lost_note }}</span></p>
                     </div>
+                    <p v-for="k in ['status', 'lost_reason', 'lost_note']" :key="k" v-show="$page.props.errors?.[k]" class="text-sm text-brand-danger" role="alert">{{ $page.props.errors?.[k] }}</p>
                 </div>
 
                 <div class="card space-y-3">
@@ -154,10 +167,35 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                     </ul>
                 </div>
 
+                <div class="card space-y-3">
+                    <h2 class="font-semibold">{{ $t('inquiries.visits') }}</h2>
+                    <VisitList :appointments="appointments" />
+                    <form v-if="canBook" class="space-y-2 border-t border-line pt-3" @submit.prevent="book">
+                        <select v-model="booking.type" class="input"><option v-for="k in ['tour', 'interview', 'assessment']" :key="k" :value="k">{{ $t(`inquiries.visitType.${k}`) }}</option></select>
+                        <select v-model="booking.campus_id" class="input" required><option value="">{{ $t('inquiries.campus') }}</option><option v-for="c in campuses" :key="c.id" :value="c.id">{{ c.name }}</option></select>
+                        <label class="label" for="visit-when">{{ $t('inquiries.when') }}</label>
+                        <input id="visit-when" v-model="booking.starts_at" type="datetime-local" class="input" required />
+                        <label class="label" for="visit-minutes">{{ $t('inquiries.duration') }}</label>
+                        <input id="visit-minutes" v-model.number="booking.duration_minutes" type="number" min="15" max="240" class="input" required />
+                        <p v-for="(e, k) in booking.errors" :key="k" class="text-sm text-brand-danger" role="alert">{{ e }}</p>
+                        <button class="btn-ghost w-full" :disabled="booking.processing">{{ $t('inquiries.bookVisit') }}</button>
+                    </form>
+                </div>
+
                 <div class="card space-y-2">
                     <h2 class="font-semibold">{{ $t('inquiries.siblings') }}</h2>
                     <div v-if="!siblings.length" class="text-sm text-muted">{{ $t('inquiries.noSiblings') }}</div>
-                    <div v-for="s in siblings" :key="s.id" class="text-sm">{{ s.child_name }} · {{ s.ref_no }} · {{ lbl('statuses', s.status) }}</div>
+                    <div v-for="s in siblings" :key="s.id" class="text-sm">{{ s.child_name }} · {{ s.ref_no }} · {{ statusLabel(s.status) }}</div>
+                </div>
+
+                <div class="card space-y-2">
+                    <h2 class="font-semibold">{{ $t('inquiries.statusHistory') }}</h2>
+                    <div v-if="!histories.length" class="text-sm text-muted">{{ $t('inquiries.noStatusHistory') }}</div>
+                    <div v-for="(h, i) in histories" :key="i" class="text-start text-sm">
+                        <div>{{ statusLabel(h.from ?? '-') }} <span class="inline-block rtl:rotate-180">→</span> {{ statusLabel(h.to) }}</div>
+                        <div class="text-xs text-muted">{{ h.user ?? $t('inquiries.system') }} · {{ h.at }}</div>
+                        <div v-if="h.reason" class="text-xs text-muted">{{ h.reason }}</div>
+                    </div>
                 </div>
 
                 <div class="card space-y-3">
@@ -167,8 +205,13 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                     </div>
                     <form v-else class="space-y-2" @submit.prevent="convertForm">
                         <select v-model="convert.campus_id" class="input" required><option value="">{{ $t('inquiries.campus') }}</option><option v-for="c in campuses" :key="c.id" :value="c.id">{{ c.name }}</option></select>
+                        <p v-if="convert.errors.campus_id" class="text-sm text-brand-danger" role="alert">{{ convert.errors.campus_id }}</p>
                         <select v-model="convert.grade_id" class="input" required><option value="">{{ $t('inquiries.grade') }}</option><option v-for="g in grades" :key="g.id" :value="g.id">{{ g.name }}</option></select>
-                        <button class="btn-primary w-full">{{ $t('inquiries.startApplication') }}</button>
+                        <p v-if="convert.errors.grade_id" class="text-sm text-brand-danger" role="alert">{{ convert.errors.grade_id }}</p>
+                        <label class="label" for="convert-year">{{ $t('inquiries.academicYear') }}</label>
+                        <select id="convert-year" v-model="convert.academic_year" class="input"><option value="">{{ $t('inquiries.academicYearDefault') }}</option><option :value="thisYear">{{ yearLabel(thisYear) }}</option><option :value="thisYear + 1">{{ yearLabel(thisYear + 1) }}</option></select>
+                        <p v-if="convert.errors.academic_year" class="text-sm text-brand-danger" role="alert">{{ convert.errors.academic_year }}</p>
+                        <button class="btn-primary w-full" :disabled="convert.processing">{{ $t('inquiries.startApplication') }}</button>
                     </form>
                 </div>
             </div>

@@ -17,6 +17,7 @@ beforeEach(function () {
     $this->other = makeSchool('schedules-other');
     $this->admin = staffIn($this->school, 'School administrator', 'admin@schedules.test');
     $this->finance = staffIn($this->school, 'Finance officer', 'fin@schedules.test');
+    $this->manager = staffIn($this->school, 'Admissions manager', 'mgr@schedules.test');
     $this->session = ['school_id' => $this->school->id];
 
     Tenant::set($this->school);
@@ -93,9 +94,10 @@ it('downloads a run only with a signed link, a login and reports.export', functi
 
     $signed = URL::temporarySignedRoute('reports.runs.download', now()->addDays(7), ['school' => $this->school->slug, 'run' => $run->id]);
     $this->get($signed)->assertRedirect(); // not logged in
-    $this->actingAs($this->finance)->withSession($this->session)->get($signed)->assertOk();
-    $this->actingAs($this->finance)->withSession($this->session)
+    $this->actingAs($this->manager)->withSession($this->session)->get($signed)->assertOk();
+    $this->actingAs($this->manager)->withSession($this->session)
         ->get('/s/'.$this->school->slug.'/reports/runs/'.$run->id.'/download')->assertForbidden(); // unsigned link
+    $this->actingAs($this->finance)->withSession($this->session)->get($signed)->assertForbidden();
 });
 
 it('needs reports.schedule to create a schedule, and only staff who can view reports can receive one', function () {

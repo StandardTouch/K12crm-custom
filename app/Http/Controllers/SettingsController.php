@@ -8,16 +8,22 @@ use App\Models\KnowledgeEntry;
 use App\Models\School;
 use App\Models\User;
 use App\Models\DocumentType;
-use App\Models\Workflow;
 use App\Models\IntegrationSetting;
-use App\Models\MarketingCampaign;
-use App\Models\FeeItem;
-use App\Models\ApplicationForm;
 use App\Support\Access;
 use App\Services\Ai;
+use App\Services\AiSales\Hermes;
+use App\Services\GoLive;
+use App\Services\SchoolFeatures;
+use App\Services\Sis\Sis;
+use App\Services\Sis\StudentProfile;
+use App\Services\SupportMode;
+use App\Support\Countries;
+use App\Support\MoneyLock;
+use App\Services\StaffMembers;
 use Database\Seeders\DemoSeeder;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class SettingsController extends Controller
@@ -32,58 +38,191 @@ class SettingsController extends Controller
 
     public const SETUP_STEPS = ['profile', 'campuses', 'grades', 'staff', 'integrations', 'forms'];
 
+    /** The services some code actually reads. The wizard lists these and new schools are seeded with them. */
+    public const WIZARD_SERVICES = ['whatsapp', 'email', 'sms', 'telephony', 'payments', 'lead_ads', 'sis', 'erpnext', 'calendar'];
+
+    /** Props every settings tab gets. */
+    private function shared(): array
+    {
+        return ['canEdit' => (bool) auth('web')->user()?->can('settings.edit')];
+    }
+
+    /** General: localisation, what is switched on, the go-live checklist, document types and demo data. */
     public function index()
     {
         $this->must('settings.view');
         $school = Tenant::school();
+        $checks = GoLive::checks($school);
 
-        return Inertia::render('Settings/Index', [
-            'school' => ['name' => $school->name, 'city' => $school->city, 'currency' => $school->currency, 'vat' => $school->vat_basis_points / 100, 'theme' => $school->theme, 'tagline' => $school->tagline, 'timezone' => $school->timezone],
+        return Inertia::render('Settings/General', $this->shared() + [
+            'localisation' => [
+                'currency' => $school->currency,
+                'vat' => $school->vat_basis_points / 100,
+                'timezone' => $school->timezone,
+                'default_locale' => $school->default_locale,
+                'year_format' => \App\Support\YearLabel::formatOf($school),
+                'currencies' => Countries::currencies(),
+                'canChangeCurrency' => self::canChangeCurrency(request(), $school),
+            ],
+            'timezones' => array_values(array_unique(['Asia/Riyadh', 'Asia/Dubai', 'Asia/Muscat', 'Asia/Bahrain', 'Asia/Kuwait', 'Asia/Qatar', $school->timezone])),
+            'features' => SchoolFeatures::summary($school),
+            'checklist' => $checks,
+            'checklistSummary' => GoLive::summary($checks),
+            'documentTypes' => DocumentType::orderBy('name')->get(['id', 'name', 'is_confidential']),
+            'demoSections' => collect(DemoSeeder::SECTIONS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label, 'loaded' => $this->sectionLoaded($school, $key)])->values(),
+        ]);
+    }
+
+    public function setup(Request $request)
+    {
+        $this->must('settings.view');
+        $school = Tenant::school();
+        $status = collect(self::SETUP_STEPS)->map(fn ($k) => [
+            'key' => $k,
+            'done' => (bool) ($school->setting('setup.'.$k) ?? false),
+            'skipped' => (bool) ($school->setting('setup.'.$k.'_skipped') ?? false),
+        ]);
+        $step = $request->query('step');
+        $drivers = IntegrationSetting::pluck('driver', 'service');
+
+        return Inertia::render('Settings/Setup', $this->shared() + [
+            'school' => ['name' => $school->name, 'city' => $school->city, 'theme' => $school->theme, 'tagline' => $school->tagline],
             'themes' => collect(self::THEMES)->map(fn ($t, $k) => ['key' => $k] + $t)->values(),
-            'campuses' => Campus::orderBy('name')->get(['id', 'name']),
-            'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
-            'staff' => User::whereHas('schools', fn ($q) => $q->where('schools.id', $school->id))->get()->map(fn ($u) => [
+            'staff' => User::whereIn('id', StaffMembers::activeUserIds($school->id))->orderBy('name')->get()->map(fn ($u) => [
                 'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'roles' => $u->getRoleNames()->values(),
             ]),
             'roles' => array_keys(Access::ROLES),
-            'integrations' => ['whatsapp', 'telephony', 'sms', 'email', 'payments', 'lead_sources', 'calendar', 'sis', 'llm'],
-            'driverMap' => IntegrationSetting::pluck('driver', 'service'),
+            'assignableRoles' => StaffMembers::assignableRoles(),
+            'canInvite' => (bool) auth('web')->user()?->can('users.edit'),
+            'setup' => $status,
+            'startStep' => in_array($step, self::SETUP_STEPS, true)
+                ? $step
+                : ($status->first(fn ($s) => ! $s['done'] && ! $s['skipped'])['key'] ?? 'profile'),
+            'campuses' => Campus::orderBy('name')->get(['id', 'name', 'address']),
+            'grades' => Grade::orderBy('sort_order')->get(['id', 'name', 'min_age', 'max_age', 'sort_order']),
+            'integrationStatus' => collect(self::WIZARD_SERVICES)->map(fn ($s) => ['service' => $s, 'state' => match (true) {
+                in_array($drivers[$s] ?? 'null', ['null', 'real', ''], true) => 'pending',
+                ($drivers[$s] ?? null) === 'fake' => 'demo',
+                default => 'connected',
+            }])->values(),
+        ]);
+    }
+
+    public function knowledge()
+    {
+        $this->must('settings.view');
+
+        return Inertia::render('Settings/Knowledge', $this->shared() + [
             'knowledge' => KnowledgeEntry::orderBy('topic')->get(['id', 'language', 'topic', 'question', 'answer']),
-            'documentTypes' => DocumentType::orderBy('name')->get(['id', 'name', 'is_confidential']),
-            'customFields' => [['entity' => 'Inquiry', 'name' => 'Preferred curriculum', 'type' => 'select'], ['entity' => 'Student', 'name' => 'Sibling at school', 'type' => 'checkbox']],
-            'featureFlags' => ['ai_assistant' => true, 'ai_staff' => true, 'whatsapp_inbox' => true, 'ivr' => true, 'custom_report_builder' => false],
-            'setup' => collect(self::SETUP_STEPS)->map(fn ($k) => [
-                'key' => $k,
-                'done' => (bool) ($school->setting('setup.'.$k) ?? false),
-                'skipped' => (bool) ($school->setting('setup.'.$k.'_skipped') ?? false),
-            ])->values(),
-            'goLive' => \App\Services\GoLive::checks($school),
-            'canEdit' => (bool) auth()->user()?->can('settings.edit'),
+        ]);
+    }
+
+    public function ai()
+    {
+        $this->must('settings.view');
+        $school = Tenant::school();
+
+        return Inertia::render('Settings/Ai', $this->shared() + [
             'ai' => Ai::aiSettings($school) + ['keyConfigured' => [
                 'anthropic' => Ai::providerKeyConfigured('anthropic'),
                 'openrouter' => Ai::providerKeyConfigured('openrouter'),
             ]],
             'aiModels' => self::AI_MODEL_SUGGESTIONS,
             'aiFeatures' => Ai::FEATURES,
-            'hermes' => [
-                'connected' => \App\Services\AiSales\Hermes::connected($school),
-                'base_url' => \App\Services\AiSales\Hermes::config($school)['base_url'],
-                'route_pattern' => \App\Services\AiSales\Hermes::config($school)['route_pattern'],
-                'school_ref' => \App\Services\AiSales\Hermes::config($school)['school_ref'],
-                'cf_client_id' => \App\Services\AiSales\Hermes::config($school)['cf_client_id'],
-                'cf_secret_set' => filled(\App\Services\AiSales\Hermes::config($school)['cf_client_secret']),
-                'admin_key_set' => filled(\App\Services\AiSales\Hermes::config($school)['admin_key']),
-                'school_key_set' => filled(\App\Services\AiSales\Hermes::config($school)['school_key']),
-                'profile' => \App\Models\HermesProfile::first()?->only(['profile', 'status', 'last_error', 'verified_at']),
-            ],
-            'playbooks' => \App\Models\Playbook::latest()->get(),
             'spend' => [
                 'month' => round(Ai::monthSpend($school), 4),
-                'cap' => (float) ($school->setting('ai.spend_cap_usd') ?? 0),
+                'cap' => Ai::spendCapUsd($school),
+                'capIsDefault' => $school->setting('ai.spend_cap_usd') === null,
                 'hasOwnKey' => (bool) $school->setting('ai_keys.openrouter'),
             ],
-            'demoSections' => collect(DemoSeeder::SECTIONS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label, 'loaded' => $this->sectionLoaded($school, $key)])->values(),
+            // Read only. The connection itself is edited in the platform area.
+            'hermes' => ['connected' => Hermes::connected($school), 'status' => \App\Models\HermesProfile::first()?->status],
         ]);
+    }
+
+    public function playbooks()
+    {
+        $this->must('settings.view');
+
+        return Inertia::render('Settings/Playbooks', $this->shared() + ['playbooks' => \App\Models\Playbook::latest()->get()]);
+    }
+
+    public function customFields()
+    {
+        $this->must('settings.view');
+        $school = Tenant::school();
+
+        return Inertia::render('Settings/CustomFields', $this->shared() + [
+            'fields' => StudentProfile::customFields($school),
+            'sisOn' => Sis::enabled($school),
+        ]);
+    }
+
+    public function saveCustomFields(Request $request)
+    {
+        $this->must('settings.edit');
+        $data = $request->validate([
+            'fields' => 'present|array|max:30',
+            'fields.*.key' => ['required', 'regex:/^[a-z][a-z0-9_]{1,40}$/', 'distinct'],
+            'fields.*.label_en' => 'required|string|max:80',
+            'fields.*.label_ar' => 'nullable|string|max:80',
+            'fields.*.type' => 'required|in:text,date,select',
+            'fields.*.options' => 'nullable|array|max:30|required_if:fields.*.type,select',
+            'fields.*.options.*' => 'string|max:60',
+        ]);
+        $school = Tenant::school();
+        $settings = $school->settings ?? [];
+        // data_set keeps the other sis.* settings.
+        data_set($settings, 'sis.custom_fields', array_values($data['fields']));
+        $school->update(['settings' => $settings]);
+
+        return $this->ok(__('settings.custom_fields_saved'));
+    }
+
+    /** VAT, time zone and default language. Currency only in support mode and before any money is stored. */
+    public function saveLocalisation(Request $request)
+    {
+        $this->must('settings.edit');
+        $request->merge(['currency' => $request->filled('currency') ? strtoupper((string) $request->input('currency')) : null]);
+        $school = Tenant::school();
+        $data = $request->validate([
+            'vat_percent' => 'required|numeric|min:0|max:30',
+            'timezone' => 'required|timezone:all',
+            'default_locale' => 'required|in:en,ar',
+            'year_format' => 'nullable|in:single,span',
+            // A school already on a currency outside the list may keep it.
+            'currency' => ['nullable', Rule::in(array_merge(Countries::currencies(), [$school->currency]))],
+        ]);
+
+        $keys = ['currency', 'vat_basis_points', 'timezone', 'default_locale'];
+        $before = $school->only($keys);
+        $changesCurrency = filled($data['currency'] ?? null) && $data['currency'] !== $school->currency;
+        if ($changesCurrency && ! self::canChangeCurrency($request, $school)) {
+            return back()->with('error', __('settings.currency_locked'));
+        }
+
+        $settings = $school->settings ?? [];
+        data_set($settings, 'setup.localisation', true);
+        if (filled($data['year_format'] ?? null)) {
+            data_set($settings, 'admissions.year_format', $data['year_format']);
+        }
+        $school->update([
+            'vat_basis_points' => (int) round($data['vat_percent'] * 100),
+            'timezone' => $data['timezone'],
+            'default_locale' => $data['default_locale'],
+            'currency' => $changesCurrency ? $data['currency'] : $school->currency,
+            'settings' => $settings,
+        ]);
+        SupportMode::record($request, $request->user('web'), 'school.localisation', $school, ['before' => $before, 'after' => $school->fresh()->only($keys)]);
+
+        return $this->ok(__('settings.localisation_saved'));
+    }
+
+    private static function canChangeCurrency(Request $request, School $school): bool
+    {
+        return (bool) $request->user('web')?->is_super_admin
+            && (int) $request->session()->get('support_school_id') === $school->id
+            && ! MoneyLock::hasMoneyRows();
     }
 
     /** Suggested model ids. Any OpenRouter model id can be typed in; these are only starting points. */
@@ -119,7 +258,22 @@ class SettingsController extends Controller
         $data['autopilot'] = array_filter($data['autopilot'] ?? [], fn ($v) => $v !== null);
         $data = array_filter($data, fn ($v) => $v !== null);
         $wasOn = Ai::aiSettings($school)['enabled'];
+        // The update replaces the whole ai array, so keep who turned AI on and when.
+        $prev = Ai::aiSettings($school);
+        if ($wasOn) {
+            foreach (['enabled_by', 'enabled_at'] as $k) {
+                if (isset($prev[$k])) {
+                    $data[$k] = $prev[$k];
+                }
+            }
+        } elseif ($data['enabled']) {
+            $data['enabled_by'] = auth('web')->id();
+            $data['enabled_at'] = now()->toIso8601String();
+        }
         $school->update(['settings' => array_replace($school->settings ?? [], ['ai' => $data])]);
+        if (! $wasOn && $data['enabled']) {
+            \App\Jobs\ProvisionHermesProfile::dispatch($school->id);
+        }
         if ($wasOn && !$data['enabled'] || ($wasOn && !$data['features']['autopilot'])) {
             \App\Services\AiSales\Autopilot::stopAll($data['enabled'] ? 'autopilot_off' : 'engine_off');
         }
@@ -131,6 +285,9 @@ class SettingsController extends Controller
     public function saveChannel(Request $request)
     {
         $this->must('settings.edit');
+        if ($request->input('driver') === 'fake' && ! Tenant::school()->isDemo()) {
+            return back()->with('error', __('settings.fake_demo_only'));
+        }
         $data = $request->validate([
             'service' => 'required|in:whatsapp,email,lead_ads,sis,erpnext,telephony,sms,payments',
             'driver' => 'required|in:null,meta_cloud,unifonic,twilio,google,microsoft,smtp,fake,meta,csv,webhook,erpnext,ziwo,hyperpay',
@@ -171,7 +328,7 @@ class SettingsController extends Controller
             'payments' => ['fake', 'hyperpay'],
             default => ['null', 'google', 'microsoft', 'smtp'],
         };
-        abort_unless(in_array($data['driver'], $allowed, true), 422, 'That driver does not belong to this channel.');
+        abort_unless(in_array($data['driver'], $allowed, true), 422, __('settings.driver_mismatch'));
 
         $setting = IntegrationSetting::firstOrNew(['service' => $data['service']]);
         $current = $setting->exists ? ($setting->config ?? []) : [];
@@ -198,27 +355,15 @@ class SettingsController extends Controller
             $keys['openrouter'] = \Illuminate\Support\Facades\Crypt::encryptString($data['openrouter_key']);
         }
         $ai = $school->setting('ai', []);
-        $ai['spend_cap_usd'] = (float) ($data['spend_cap_usd'] ?? 0);
+        // An empty field means the platform default cap. Only an explicit 0 means no cap.
+        if ($data['spend_cap_usd'] === null) {
+            unset($ai['spend_cap_usd']);
+        } else {
+            $ai['spend_cap_usd'] = (float) $data['spend_cap_usd'];
+        }
         $school->update(['settings' => array_replace($school->settings ?? [], ['ai_keys' => $keys, 'ai' => $ai])]);
 
         return $this->ok(__('aiSales.saved'));
-    }
-
-    public function saveHermes(Request $request)
-    {
-        $this->must('settings.edit');
-        $data = $request->validate(['base_url' => 'nullable|url|max:200', 'route_pattern' => 'nullable|string|max:120', 'admin_key' => 'nullable|string|max:300', 'school_key' => 'nullable|string|max:300', 'school_ref' => 'nullable|string|max:60', 'cf_client_id' => 'nullable|string|max:200', 'cf_client_secret' => 'nullable|string|max:300']);
-        \App\Services\AiSales\Hermes::saveConfig(Tenant::school(), $data);
-
-        return $this->ok(__('aiSales.saved'));
-    }
-
-    public function provisionHermes()
-    {
-        $this->must('settings.edit');
-        \App\Jobs\ProvisionHermesProfile::dispatch(Tenant::id());
-
-        return $this->ok(__('aiSales.hermes_queued'));
     }
 
     /** One-word test call with the saved provider and model. */
@@ -233,6 +378,7 @@ class SettingsController extends Controller
     public function loadDemo(Request $request)
     {
         $this->must('settings.edit');
+        abort_unless(Tenant::school()->isDemo(), 403, __('settings.demo_only'));
         $data = $request->validate(['sections' => 'required|array|min:1', 'sections.*' => 'string']);
         $sections = array_values(array_intersect($data['sections'], array_keys(DemoSeeder::SECTIONS)));
         abort_if(!$sections, 422);
@@ -254,7 +400,7 @@ class SettingsController extends Controller
         $data = $request->validate(['theme' => 'required|in:'.implode(',', array_keys(self::THEMES))]);
         Tenant::school()->update(['theme' => $data['theme']]);
 
-        return $this->ok('Colour theme updated.');
+        return $this->ok(__('settings.theme_saved'));
     }
 
     /** Removes this school's demo records. School setup, real staff and real records are kept. */
@@ -269,10 +415,14 @@ class SettingsController extends Controller
     public function integration(Request $request)
     {
         $this->must('settings.edit');
-        $data = $request->validate(['service' => 'required|string', 'driver' => 'required|in:fake,real,null']);
+        // Real providers are set through saveChannel or the integrations hub.
+        $data = $request->validate(['service' => ['required', Rule::in(self::WIZARD_SERVICES)], 'driver' => 'required|in:null,fake']);
+        if ($data['driver'] === 'fake' && ! Tenant::school()->isDemo()) {
+            return back()->with('error', __('settings.fake_demo_only'));
+        }
         IntegrationSetting::updateOrCreate(['service' => $data['service']], ['driver' => $data['driver']]);
 
-        return $this->ok('Integration set to '.$data['driver'].'.');
+        return $this->ok(__('settings.integration_switched', ['service' => __('settings.services.'.$data['service'])]));
     }
 
     public function knowledgeStore(Request $request)
@@ -281,7 +431,7 @@ class SettingsController extends Controller
         $data = $request->validate(['language' => 'required|in:en,ar', 'topic' => 'required|string|max:40', 'question' => 'required|string|max:200', 'answer' => 'required|string|max:1000']);
         KnowledgeEntry::create($data);
 
-        return $this->ok('Answer added to the knowledge base.');
+        return $this->ok(__('settings.knowledge_added'));
     }
 
     /** Setup wizard step: save the step's answers, or skip it. Both count as handled. */
@@ -298,12 +448,11 @@ class SettingsController extends Controller
             $settings['setup'][$step] = false;
             $school->update(['settings' => $settings]);
 
-            return $this->ok('Skipped. You can finish this later from Settings.');
+            return $this->ok(__('settings.step_skipped'));
         }
 
         $data = $request->validate([
             'name' => 'nullable|string|max:120', 'city' => 'nullable|string|max:80', 'tagline' => 'nullable|string|max:160',
-            'campus_names' => 'nullable|string|max:400', 'invite_emails' => 'nullable|string|max:400',
             'theme' => 'nullable|in:'.implode(',', array_keys(self::THEMES)),
             'logo' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
@@ -314,16 +463,11 @@ class SettingsController extends Controller
                 $this->storeLogo($school, $request->file('logo'));
             }
         }
-        if ($step === 'campuses' && !empty($data['campus_names'])) {
-            foreach (array_filter(array_map('trim', explode(',', $data['campus_names']))) as $name) {
-                Campus::firstOrCreate(['name' => $name]);
-            }
-        }
         $settings['setup'][$step] = true;
         $settings['setup'][$step.'_skipped'] = false;
         $school->update(['settings' => $settings]);
 
-        return $this->ok('Saved.');
+        return $this->ok(__('settings.saved'));
     }
 
     /**

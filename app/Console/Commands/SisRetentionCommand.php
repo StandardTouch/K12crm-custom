@@ -70,7 +70,7 @@ class SisRetentionCommand extends Command
         }
 
         foreach ($students as $student) {
-            Lifecycle::apply($student, 'archive', ['effective_on' => Carbon::today()->toDateString(), 'reason' => "Retention {$years} years"]);
+            Lifecycle::apply($student, 'archive', ['effective_on' => Carbon::today()->toDateString(), 'reason' => __('ui.retention.retention_years', ['years' => $years], in_array($school->default_locale, ['en', 'ar'], true) ? $school->default_locale : 'en')]);
             if ($this->option('anonymize')) {
                 $student->forceFill([
                     'first_name' => 'Former', 'last_name' => 'student '.$student->id, 'first_name_ar' => null, 'last_name_ar' => null,

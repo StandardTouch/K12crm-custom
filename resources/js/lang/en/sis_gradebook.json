@@ -34,6 +34,10 @@
         "tab_grades": "Grades",
         "tab_grades_empty": "No marks yet.",
         "no_mark": "No mark",
-        "parent_empty": "No published results yet."
+        "parent_empty": "No published results yet.",
+        "lock_reason": "Reason for locking",
+        "unlock_period": "Unlock period",
+        "unlock_reason": "Reason for unlocking",
+        "confirm": "Confirm"
     }
 }

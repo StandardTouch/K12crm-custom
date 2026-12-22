@@ -9,7 +9,9 @@ use App\Models\SeatReservation;
 use App\Models\WaitlistEntry;
 use App\Services\Seats;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
 
 class SeatController extends Controller
 {
@@ -61,8 +63,8 @@ class SeatController extends Controller
     {
         $this->must('seats.edit');
         $data = $request->validate([
-            'campus_id' => 'required|exists:campuses,id',
-            'grade_id' => 'required|exists:grades,id',
+            'campus_id' => ['required', 'integer', new SchoolExists('campuses')],
+            'grade_id' => ['required', 'integer', new SchoolExists('grades')],
             'academic_year' => 'required|integer',
             'max_seats' => 'required|integer|min:0|max:500',
         ]);
@@ -72,7 +74,83 @@ class SeatController extends Controller
         );
         Seats::notifyWaitlistIfSeatFree($cap);
 
-        return $this->ok('Capacity saved.');
+        return $this->ok(__('ui.seats.capacity_saved'));
+    }
+
+    /** Sets the same capacity on many grade and campus cells. An empty selection means all. */
+    public function bulkCapacity(Request $request)
+    {
+        $this->must('seats.edit');
+        $data = $request->validate([
+            'academic_year' => 'required|integer|between:2000,2100', 'max_seats' => 'required|integer|min:0|max:500',
+            'grade_ids' => 'nullable|array', 'grade_ids.*' => 'integer', 'campus_ids' => 'nullable|array', 'campus_ids.*' => 'integer',
+            'only_empty' => 'boolean',
+        ]);
+        $grades = $this->pick(Grade::class, $data['grade_ids'] ?? []);
+        $campuses = $this->pick(Campus::class, $data['campus_ids'] ?? []);
+
+        $caps = DB::transaction(function () use ($data, $grades, $campuses, $request) {
+            $saved = [];
+            foreach ($grades as $grade) {
+                foreach ($campuses as $campus) {
+                    $key = ['campus_id' => $campus->id, 'grade_id' => $grade->id, 'academic_year' => $data['academic_year']];
+                    if ($request->boolean('only_empty') && SeatCapacity::where($key)->exists()) {
+                        continue;
+                    }
+                    $saved[] = SeatCapacity::updateOrCreate($key, ['max_seats' => $data['max_seats']]);
+                }
+            }
+
+            return $saved;
+        });
+        // After the commit, because this sends messages.
+        foreach ($caps as $cap) {
+            Seats::notifyWaitlistIfSeatFree($cap);
+        }
+
+        return $this->ok(__('admissions_flow.seats_bulk_saved', ['n' => count($caps)]));
+    }
+
+    public function copyRow(Request $request)
+    {
+        $this->must('seats.edit');
+        $data = $request->validate([
+            'academic_year' => 'required|integer', 'from_grade_id' => 'required|integer',
+            'to_grade_ids' => 'required|array|min:1', 'to_grade_ids.*' => 'integer',
+        ]);
+        $from = Grade::findOrFail($data['from_grade_id']);
+        $targets = $this->pick(Grade::class, $data['to_grade_ids']);
+
+        $caps = DB::transaction(function () use ($data, $from, $targets) {
+            $saved = [];
+            foreach (SeatCapacity::where('grade_id', $from->id)->where('academic_year', $data['academic_year'])->get() as $source) {
+                foreach ($targets as $grade) {
+                    $saved[] = SeatCapacity::updateOrCreate(
+                        ['campus_id' => $source->campus_id, 'grade_id' => $grade->id, 'academic_year' => $data['academic_year']],
+                        ['max_seats' => $source->max_seats],
+                    );
+                }
+            }
+
+            return $saved;
+        });
+        foreach ($caps as $cap) {
+            Seats::notifyWaitlistIfSeatFree($cap);
+        }
+
+        return $this->ok(__('admissions_flow.seats_copied'));
+    }
+
+    /** The chosen records, or all of them when none is chosen. Another school's id is a 404. */
+    private function pick(string $model, array $ids)
+    {
+        if (! $ids) {
+            return $model::all();
+        }
+        $found = $model::whereIn('id', $ids)->get();
+        abort_if($found->count() !== count(array_unique($ids)), 404);
+
+        return $found;
     }
 
     /** Releases expired reservations now (the scheduler runs this daily too). */
@@ -81,6 +159,6 @@ class SeatController extends Controller
         $this->must('seats.edit');
         $n = Seats::releaseExpired();
 
-        return $this->ok("Released {$n} expired reservation(s).");
+        return $this->ok(__('ui.seats.released_expired_reservation_s', ['count' => $n]));
     }
 }

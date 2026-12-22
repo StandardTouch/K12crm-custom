@@ -54,13 +54,13 @@ class AlumniEvents
                 'token' => Str::random(48), 'invited_at' => now(),
             ]);
             $link = url('/s/'.$school->slug.'/alumni/rsvp/'.$invite->token);
-            $body = "Dear {$alumnus->name},\n\n"
-                ."You are invited to {$event->title}"
-                .($event->starts_at ? ' on '.$event->starts_at->format('d M Y, H:i') : '')
-                .($event->venue ? ' at '.$event->venue : '').".\n\n"
-                ."Please let us know whether you can come: {$link}\n\n"
-                .$school->name;
-            Messaging::send('email', $alumnus, $alumnus->contact_email, $event->title, $body, 'alumni-invite:'.$invite->id, $userId);
+            // Alumni have no language field, so the school's default language is used.
+            $m = MessageTemplates::render('alumni.event.invite', [
+                'alumnus.name' => $alumnus->name, 'event.title' => $event->title,
+                'event.when' => $event->starts_at?->format('d M Y, H:i') ?? '', 'event.venue' => $event->venue ?? '',
+                'rsvp.link' => $link, 'school.name' => $school->name,
+            ], [MessageTemplates::languageOf(null)]);
+            Messaging::send('email', $alumnus, $alumnus->contact_email, $m['subject'], $m['body'], 'alumni-invite:'.$invite->id, $userId, purpose: Messaging::BULK);
             $sent++;
         });
 

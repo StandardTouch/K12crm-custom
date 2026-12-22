@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'line' => 'Line :n',
     'saved' => 'Saved.',
     'paper_saved' => 'Paper saved.',
     'candidates_added' => ':count candidate(s) added.',

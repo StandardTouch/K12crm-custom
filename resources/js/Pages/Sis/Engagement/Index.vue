@@ -7,7 +7,7 @@ import { computed, ref } from 'vue';
 // Engagement (SIS-33 to SIS-38): journal, portfolio, houses, achievements and digital IDs. One page, tabs in ?tab=.
 const props = defineProps({
     tab: String, q: String, students: Array, student: Object, can: Object, leaderboard: Object, houses: Array,
-    competitions: Array, staff: Array, achievementKinds: Array,
+    competitions: Array, staff: Object, staffQ: String, achievementKinds: Array,
 });
 const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
@@ -16,6 +16,10 @@ const tabs = ['journal', 'portfolio', 'houses', 'achievements', 'ids'];
 
 function tabHref(t) {
     return `${base.value}/engagement?tab=${t}${props.student ? '&student=' + props.student.id : ''}`;
+}
+const staffSearch = ref(props.staffQ ?? '');
+function searchStaff() {
+    router.get(`${base.value}/engagement`, { tab: 'ids', staff_q: staffSearch.value }, { preserveState: true, preserveScroll: true });
 }
 function doSearch() {
     router.get(`${base.value}/engagement`, { tab: props.tab, q: search.value }, { preserveState: true });
@@ -54,7 +58,7 @@ function pickPhoto(e) {
             <div class="grid gap-4 md:grid-cols-[240px_1fr]">
                 <aside class="card space-y-2">
                     <form class="flex gap-2" @submit.prevent="doSearch">
-                        <input v-model="search" class="input" :placeholder="$t('sis_engagement.search')" aria-label="search">
+                        <input v-model="search" class="input" :placeholder="$t('sis_engagement.search')" :aria-label="$t('sis_engagement.search')">
                         <button class="btn-ghost text-sm" type="submit">{{ $t('sis_engagement.search') }}</button>
                     </form>
                     <ul class="max-h-96 divide-y divide-line overflow-auto text-sm">
@@ -147,7 +151,7 @@ function pickPhoto(e) {
                             </form>
                             <h3 class="pt-2 text-sm font-medium">{{ $t('sis_engagement.houses.competitions') }}</h3>
                             <ul class="text-sm">
-                                <li v-for="c in competitions" :key="c.id" class="py-1"><span class="font-medium">{{ c.name }}</span> <span class="font-mono text-xs text-muted" dir="ltr">{{ c.startsOn }} to {{ c.endsOn }}</span></li>
+                                <li v-for="c in competitions" :key="c.id" class="py-1"><span class="font-medium">{{ c.name }}</span> <span class="font-mono text-xs text-muted" dir="ltr">{{ c.startsOn }} {{ $t('ui.common.to') }} {{ c.endsOn }}</span></li>
                             </ul>
                             <form class="grid gap-2 md:grid-cols-4" @submit.prevent="submit(competitionForm, '/engagement/competitions', { reset: true })">
                                 <input v-model="competitionForm.name" class="input" :placeholder="$t('sis_engagement.houses.name')" required maxlength="120">
@@ -210,8 +214,12 @@ function pickPhoto(e) {
                         </section>
                         <section v-if="can.edit" class="card space-y-2">
                             <h2 class="font-semibold">{{ $t('sis_engagement.ids.staff') }}</h2>
+                            <form class="flex flex-wrap gap-2" @submit.prevent="searchStaff">
+                                <input v-model="staffSearch" class="input" type="search" :aria-label="$t('sis_lookup.search')" :placeholder="$t('sis_lookup.search')" />
+                                <button type="submit" class="btn-ghost">{{ $t('sis_safety.search_button') }}</button>
+                            </form>
                             <ul class="divide-y divide-line text-sm">
-                                <li v-for="u in staff" :key="u.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
+                                <li v-for="u in (staff?.data ?? [])" :key="u.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
                                     <span>{{ u.name }} <span v-if="u.card.active" class="font-mono text-xs text-muted">v{{ u.card.active.version }}</span></span>
                                     <span class="flex gap-2">
                                         <a v-if="u.card.active" class="btn-ghost text-xs" :href="`${base}/engagement/ids/${u.card.active.id}/card`" target="_blank" rel="noopener">{{ $t('sis_engagement.ids.print') }}</a>
@@ -219,6 +227,11 @@ function pickPhoto(e) {
                                     </span>
                                 </li>
                             </ul>
+                            <nav v-if="(staff?.links?.length ?? 0) > 3" class="flex flex-wrap gap-1 text-sm">
+                                <template v-for="(l, i) in staff.links" :key="i">
+                                    <Link v-if="l.url" :href="l.url" class="rounded border border-line px-2 py-1" :class="l.active ? 'font-semibold' : ''" preserve-scroll><span v-html="l.label"></span></Link>
+                                </template>
+                            </nav>
                         </section>
                     </template>
                 </div>

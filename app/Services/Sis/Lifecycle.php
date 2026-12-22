@@ -3,7 +3,9 @@
 namespace App\Services\Sis;
 
 use App\Models\Alumnus;
+use App\Models\Campus;
 use App\Models\Grade;
+use App\Models\Section;
 use App\Models\ReenrolmentCycle;
 use App\Models\ReenrolmentRecord;
 use App\Models\Sis\AcademicYear;
@@ -66,6 +68,7 @@ class Lifecycle
 
         return DB::transaction(function () use ($student, $type, $data, $by, $effective, $outOfSchool, $opens) {
             $student = Student::lockForUpdate()->findOrFail($student->getKey());
+            $fromStatus = $student->sis_status;
             $open = Enrollment::where('student_id', $student->id)->whereIn('status', ['active', 'pending'])
                 ->lockForUpdate()->orderBy('id')->get();
 
@@ -122,6 +125,7 @@ class Lifecycle
                 'actor_id' => $by?->id,
                 'approved_by' => $by?->id,
                 'data' => [
+                    'from_status' => $fromStatus,
                     'closed_enrollment_ids' => $open->pluck('id')->values()->all(),
                     'new_enrollment_id' => $newEnrollment?->id,
                     'out_of_school' => $outOfSchool,
@@ -142,7 +146,7 @@ class Lifecycle
                 'sis_status' => $status,
             ], "lifecycle:{$event->id}", $event, 'done');
 
-            SisAudit::record('lifecycle.'.$type, $student, null, ['effective_on' => $event->effective_on->toDateString(), 'sis_status' => $status], $by ? 'ui' : 'system', $by);
+            SisAudit::record('lifecycle.'.$type, $student, ['sis_status' => $fromStatus], ['effective_on' => $event->effective_on->toDateString(), 'sis_status' => $status, 'reason' => $event->reason], $by ? 'ui' : 'system', $by);
 
             return $event;
         });
@@ -165,6 +169,26 @@ class Lifecycle
         }
         if ($opens && ! AcademicYear::whereKey($data['academic_year_id'])->exists()) {
             throw new SisRuleException(__('sis_lifecycle.error_target'));
+        }
+        if ($opens) {
+            // Campus, grade and section ids must belong to this school (the models are school-scoped).
+            if (! Campus::whereKey($data['campus_id'])->exists() || ! Grade::whereKey($data['grade_id'])->exists()) {
+                throw new SisRuleException(__('sis_lifecycle.error_target'));
+            }
+            $year = AcademicYear::find($data['academic_year_id']);
+            if ($year->campus_id && (int) $year->campus_id !== (int) $data['campus_id']) {
+                throw new SisRuleException(__('sis_lifecycle.error_target'));
+            }
+            if (! empty($data['section_id'])) {
+                $fits = Section::whereKey($data['section_id'])
+                    ->where('academic_year_id', $data['academic_year_id'])
+                    ->where('campus_id', $data['campus_id'])
+                    ->where('grade_id', $data['grade_id'])
+                    ->exists();
+                if (! $fits) {
+                    throw new SisRuleException(__('sis_lifecycle.error_section_mismatch'));
+                }
+            }
         }
     }
 
@@ -215,11 +239,13 @@ class Lifecycle
         $why = $reason ?: ($type === 'graduate' ? 'Graduated' : 'Left the school');
         ReenrolmentRecord::where('cycle_id', $cycle->id)->where('student_id', $student->id)->get()
             ->each(function (ReenrolmentRecord $record) use ($why) {
+                $from = $record->status;
                 $record->forceFill([
                     'status' => 'Not returning',
                     'reason' => Str::limit($why, 300, ''),
                     'responded_at' => now(),
                 ])->save();
+                \App\Services\StatusChanges::record($record, $from, 'Not returning', 'system', null, $record->reason);
             });
     }
 }

@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'fallback' => [
+        'subject' => ':name is working on :subject',
+        'subject_m' => ':name is working on :subject',
+        'subject_f' => ':name is working on :subject',
+        'band' => ' and is currently at :band.',
+        'band_m' => ' and is currently at :band.',
+        'band_f' => ' and is currently at :band.',
+        'general' => ':name has had a good term so far.',
+        'general_m' => ':name has had a good term so far.',
+        'general_f' => ':name has had a good term so far.',
+    ],
+    'attendance_sentence' => 'Attendance: :percent%.',
     'card_title' => 'Student Report Card',
     'card_title_ar' => 'بطاقة التقرير الدراسي',
     'student' => 'Student',

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Rules\SchoolExists;
 
 class ReportScheduleController extends Controller
 {
@@ -45,7 +46,7 @@ class ReportScheduleController extends Controller
     {
         $this->must('reports.schedule');
         $data = $request->validate([
-            'saved_report_id' => 'required|integer|exists:saved_reports,id',
+            'saved_report_id' => ['required', 'integer', new SchoolExists('saved_reports')],
             'frequency' => 'required|in:'.implode(',', ReportSchedules::FREQUENCIES),
             'day_of_week' => 'nullable|integer|between:0,6',
             'day_of_month' => 'nullable|integer|between:1,31',
@@ -55,9 +56,14 @@ class ReportScheduleController extends Controller
             'recipients.*' => 'integer',
         ]);
 
-        $allowed = $this->recipientOptions()->pluck('id')->all();
+        $saved = SavedReport::findOrFail($data['saved_report_id']);
+        $p = \App\Services\ReportBuilder::permissionFor((string) $saved->dataset);
+        abort_if($p === null, 422);
+        $this->must($p);
+
+        $allowed = $this->recipientOptions($p)->pluck('id')->all();
         $recipients = array_values(array_intersect($data['recipients'], $allowed));
-        abort_unless($recipients, 422, 'Pick at least one staff member in this school.');
+        abort_unless($recipients, 422, __('ui.schedules.pick_at_least_one_staff'));
 
         $dayOfWeek = $data['frequency'] === 'weekly' ? (int) ($data['day_of_week'] ?? 0) : null;
         $dayOfMonth = $data['frequency'] === 'monthly' ? (int) ($data['day_of_month'] ?? 1) : null;
@@ -71,7 +77,7 @@ class ReportScheduleController extends Controller
             'next_run_at' => ReportSchedules::nextRun($data['frequency'], $dayOfWeek, $dayOfMonth, $data['time_of_day'], now(), $school->timezone),
         ]);
 
-        return back()->with('success', 'Schedule saved.');
+        return back()->with('success', __('ui.schedules.schedule_saved'));
     }
 
     public function toggle(ReportSchedule $schedule)
@@ -79,7 +85,7 @@ class ReportScheduleController extends Controller
         $this->must('reports.schedule');
         $schedule->update(['is_active' => ! $schedule->is_active]);
 
-        return back()->with('success', 'Schedule '.($schedule->is_active ? 'on' : 'paused').'.');
+        return back()->with('success', __($schedule->is_active ? 'ui.schedules.schedule_on' : 'ui.schedules.schedule_paused'));
     }
 
     public function destroy(ReportSchedule $schedule)
@@ -87,7 +93,7 @@ class ReportScheduleController extends Controller
         $this->must('reports.schedule');
         $schedule->delete();
 
-        return back()->with('success', 'Schedule removed.');
+        return back()->with('success', __('ui.schedules.schedule_removed'));
     }
 
     /** Downloads a run's file. Needs a login with reports.export, and the run must be in this school. */
@@ -96,6 +102,10 @@ class ReportScheduleController extends Controller
         $this->must('reports.export');
         // Read by name: the prefixed route also carries {school}, and positional binding mixed them up.
         $run = ReportScheduleRun::findOrFail($request->route('run'));
+        $schedule = ReportSchedule::with('savedReport')->find($run->report_schedule_id);
+        $p = \App\Services\ReportBuilder::permissionFor((string) $schedule?->savedReport?->dataset);
+        abort_if($p === null, 404);
+        $this->must($p);
         abort_unless(Storage::disk('local')->exists($run->path), 404);
 
         $name = basename($run->path);
@@ -110,10 +120,10 @@ class ReportScheduleController extends Controller
     }
 
     /** Staff in this school who can view reports (recipients must be able to open the file). */
-    private function recipientOptions()
+    private function recipientOptions(?string $datasetPermission = null)
     {
         app(PermissionRegistrar::class)->setPermissionsTeamId(Tenant::id());
-        $users = User::orderBy('name')->get(['id', 'name', 'email'])->filter(fn ($u) => $u->can('reports.view'))->values();
+        $users = User::query()->staffOf(Tenant::id())->orderBy('users.name')->get(['users.id', 'users.name', 'users.email'])->filter(fn ($u) => $u->can('reports.view') && ($datasetPermission === null || $u->can($datasetPermission)))->values();
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
         return $users;

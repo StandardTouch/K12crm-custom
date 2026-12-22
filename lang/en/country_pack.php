@@ -1,0 +1,46 @@
+<?php
+
+return [
+    'documents' => [
+        'birth_certificate' => 'Birth certificate',
+        'passport' => 'Passport copy',
+        'previous_report' => 'Previous school report',
+        'transfer_certificate' => 'Transfer certificate',
+        'vaccination' => 'Vaccination record',
+    ],
+    'id_card' => [
+        'AE' => 'Emirates ID copy',
+        'SA' => 'National ID or Iqama copy',
+        'OM' => 'Civil ID or resident card copy',
+        'QA' => 'Qatar ID (QID) copy',
+        'BH' => 'CPR card copy',
+        'KW' => 'Civil ID copy',
+        'default' => 'National ID copy',
+    ],
+    'id_field' => [
+        'AE' => 'Emirates ID number',
+        'SA' => 'National ID or Iqama number',
+        'OM' => 'Civil ID number',
+        'QA' => 'QID number',
+        'BH' => 'CPR number',
+        'KW' => 'Civil ID number',
+        'default' => 'National ID number',
+    ],
+    'phone_invalid' => 'Enter a valid phone number for the chosen country.',
+    'import_phone_invalid' => 'The phone number does not fit this school\'s country. Add the country code.',
+    'term_name' => 'Term :n',
+    'backfill_phone_note' => 'Phone number corrected to the school\'s country format.',
+    'template' => [
+        'nationality' => 'Nationality',
+        'guardian_step' => 'Parent or guardian',
+        'guardian_name' => 'Parent or guardian name',
+        'relationship' => 'Relationship to the child',
+        'father' => 'Father',
+        'mother' => 'Mother',
+        'other_guardian' => 'Other guardian',
+        'guardian_phone' => 'Mobile number',
+        'guardian_email' => 'Email',
+        'declaration_step' => 'Declaration',
+        'declaration' => 'I confirm the information in this application is correct.',
+    ],
+];

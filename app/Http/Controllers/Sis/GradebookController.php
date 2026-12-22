@@ -14,6 +14,7 @@ use App\Models\Sis\AcademicYear;
 use App\Services\Sis\Gradebook;
 use App\Services\Sis\Grading;
 use App\Services\Sis\Sis;
+use App\Services\Sis\SisRuleException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -35,14 +36,14 @@ class GradebookController extends Controller
 
         $payload = [
             'classGroups' => $groups->map(fn (ClassGroup $g) => [
-                'id' => $g->id, 'name' => $g->name, 'course' => $g->course?->subject?->name_en,
+                'id' => $g->id, 'name' => $g->name, 'course' => $g->course?->subject?->displayName(),
                 'section' => $g->section?->name,
             ])->values(),
             'periods' => $periods->map(fn (GradingPeriod $p) => ['id' => $p->id, 'name' => $p->name])->values(),
             'selected' => null,
             'grid' => null,
             'can' => [
-                'enter' => false, 'weights' => false, 'lock' => (bool) $user->can('sis_grades.lock'),
+                'enter' => false, 'weights' => false, 'lock' => (bool) $user->can('sis_grades.lock'), 'unlock' => (bool) $user->can('sis_grades.unlock'),
                 'requestCorrection' => (bool) $user->can('sis_grades.enter'), 'approveCorrection' => (bool) $user->can('sis_grades.correct'),
             ],
         ];
@@ -137,13 +138,32 @@ class GradebookController extends Controller
         $data = $request->validate([
             'class_group_id' => ['nullable', 'integer'],
             'grading_period_id' => ['required', 'integer'],
-            'reason' => ['nullable', 'string', 'max:255'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
         ]);
         $period = GradingPeriod::findOrFail($data['grading_period_id']);
-        $group = $data['class_group_id'] ? ClassGroup::findOrFail($data['class_group_id']) : null;
-        Gradebook::lock($group, $period, auth('web')->user(), $data['reason'] ?? null);
+        $group = ! empty($data['class_group_id']) ? ClassGroup::findOrFail($data['class_group_id']) : null;
+        Gradebook::lock($group, $period, auth('web')->user(), $data['reason']);
 
         return $this->ok(__('sis_gradebook.locked'));
+    }
+
+    public function unlock(Request $request)
+    {
+        $this->must('sis_grades.unlock');
+        $data = $request->validate([
+            'class_group_id' => ['nullable', 'integer'],
+            'grading_period_id' => ['required', 'integer'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+        ]);
+        $period = GradingPeriod::findOrFail($data['grading_period_id']);
+        $group = ! empty($data['class_group_id']) ? ClassGroup::findOrFail($data['class_group_id']) : null;
+        try {
+            Gradebook::unlock($group, $period, auth('web')->user(), $data['reason']);
+        } catch (SisRuleException $e) {
+            return back()->withErrors(['unlock' => $e->getMessage()]);
+        }
+
+        return $this->ok(__('sis_gradebook.unlocked'));
     }
 
     public function requestCorrection(Request $request)
@@ -165,6 +185,7 @@ class GradebookController extends Controller
     {
         $this->must('sis_grades.correct');
         $correction = ScoreCorrection::findOrFail($request->route('correction'));
+        abort_unless(Gradebook::canGrade(auth('web')->user(), $correction->assessment->classGroup), 404);
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'note' => ['nullable', 'string', 'max:255'],

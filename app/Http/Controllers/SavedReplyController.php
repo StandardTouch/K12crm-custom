@@ -53,7 +53,7 @@ class SavedReplyController extends Controller
         }
         SavedReplies::create($data, $request->user()->id);
 
-        return $this->ok('Saved reply added.');
+        return $this->ok(__('ui.replies.saved_reply_added'));
     }
 
     public function destroy(Request $request, SavedReply $reply)
@@ -63,7 +63,7 @@ class SavedReplyController extends Controller
         abort_unless($mine || ($reply->scope === 'shared' && $request->user()->can('saved_replies.manage')), 403);
         $reply->delete();
 
-        return $this->ok('Saved reply removed.');
+        return $this->ok(__('ui.replies.saved_reply_removed'));
     }
 
     public static function row(SavedReply $r, int $userId): array

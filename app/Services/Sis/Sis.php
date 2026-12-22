@@ -109,4 +109,21 @@ class Sis
 
         return $query->first();
     }
+
+    /**
+     * The SIS year an application's intake maps to. applications.academic_year is the calendar year the school
+     * year starts in (2027 = 2027-2028), the same rule section imports and the demo use for sections.academic_year.
+     * Active or draft years only; a campus year wins over an all-campus year, and active wins over draft.
+     */
+    public static function yearForIntake(int $campusId, int $intakeYear): ?AcademicYear
+    {
+        self::assertEnabled();
+
+        return AcademicYear::query()->whereIn('status', ['active', 'draft'])
+            ->whereYear('starts_on', $intakeYear)
+            ->where(fn ($q) => $q->where('campus_id', $campusId)->orWhereNull('campus_id'))
+            ->orderByRaw('campus_id IS NULL')
+            ->orderByRaw("status = 'active' DESC")
+            ->first();
+    }
 }

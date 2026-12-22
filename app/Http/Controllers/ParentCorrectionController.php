@@ -11,12 +11,12 @@ class ParentCorrectionController extends Controller
 {
     public function resubmit(Request $request, CorrectionRequest $correction)
     {
-        abort_unless($correction->application->family_id === $request->user('parent')->family_id, 404);
+        abort_unless(\App\Services\ParentAccess::canSeeApplication($request->user('parent'), $correction->application), 404);
         abort_unless($correction->status === 'Open', 404);
 
         $data = $request->validate(['answers' => 'array', 'answers.*' => 'nullable|string|max:2000']);
         CorrectionRequests::resubmit($correction, $data['answers'] ?? []);
 
-        return redirect('/parent')->with('success', 'Thank you. Your corrections have been sent.');
+        return redirect('/parent')->with('success', __('ui.corrections.thank_you_your_corrections_have'));
     }
 }

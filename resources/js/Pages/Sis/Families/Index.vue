@@ -4,7 +4,7 @@ import StatusChip from '../../../Components/Sis/StatusChip.vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 
-const props = defineProps({ canEdit: Boolean, events: Array, teachers: Array, me: Object, consents: Array, letters: Array, documents: Array, audiences: Object, audienceTypes: Array, schoolName: String });
+const props = defineProps({ canEdit: Boolean, canViewFamilies: Boolean, events: Array, teachers: Array, me: Object, consents: Array, letters: Array, documents: Array, audiences: Object, audienceTypes: Array, schoolName: String });
 const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
 const flash = computed(() => page.props.flash?.success ?? null);
@@ -39,6 +39,31 @@ function submitWith(form, path) {
     form.audience_ids = [...audience.ids];
     form.post(`${base.value}/family-workflows/${path}`, { preserveScroll: true, onSuccess: () => form.reset('title', 'body_en', 'body_ar', 'instructions') });
 }
+const rejecting = ref(null);
+const rejectReason = ref('');
+function review(d, decision) {
+    router.post(`${base.value}/family-workflows/documents/${d.id}/review`, { decision, reason: decision === 'reject' ? rejectReason.value : null }, {
+        preserveScroll: true, onSuccess: () => { rejecting.value = null; rejectReason.value = ''; },
+    });
+}
+const editingEvent = ref(null);
+const cancellingEvent = ref(null);
+const eventForm = useForm({ title: '', event_date: '' });
+const cancelForm = useForm({ reason: '' });
+function editEvent(e) {
+    editingEvent.value = e.id;
+    eventForm.title = e.title;
+    eventForm.event_date = e.date;
+}
+function saveEvent(e) {
+    eventForm.put(`${base.value}/family-workflows/conferences/${e.id}`, { preserveScroll: true, onSuccess: () => (editingEvent.value = null) });
+}
+function cancelEvent(e) {
+    cancelForm.post(`${base.value}/family-workflows/conferences/${e.id}/cancel`, { preserveScroll: true, onSuccess: () => { cancellingEvent.value = null; cancelForm.reset(); } });
+}
+function deleteSlot(slot) {
+    router.delete(`${base.value}/family-workflows/conference-slots/${slot.id}`, { preserveScroll: true });
+}
 function chase(c) { router.post(`${base.value}/family-workflows/consents/${c.id}/chase`, {}, { preserveScroll: true }); }
 </script>
 
@@ -62,6 +87,23 @@ function chase(c) { router.post(`${base.value}/family-workflows/consents/${c.id}
                         <StatusChip v-for="s in e.slots" :key="s.id" :tone="s.booked ? 'ok' : 'info'"
                             :label="`${s.start}–${s.end} · ${s.teacher}${s.student ? ' · ' + s.student : ''}`" />
                     </div>
+                    <StatusChip v-if="e.cancelled" tone="bad" :label="$t('sis_families.cancelled_badge')" />
+                    <div v-else class="mt-1 flex flex-wrap gap-2 text-xs">
+                        <button v-if="canEdit" type="button" class="btn-ghost min-h-9" @click="editEvent(e)">{{ $t('sis_families.event_edit') }}</button>
+                        <button v-if="canEdit" type="button" class="btn-ghost min-h-9" @click="cancellingEvent = e.id">{{ $t('sis_families.event_cancel') }}</button>
+                        <template v-for="s in e.slots" :key="'d' + s.id">
+                            <button v-if="!s.booked && (canEdit || s.mine)" type="button" class="btn-ghost min-h-9" @click="deleteSlot(s)">{{ $t('sis_families.delete_slot') }} <span dir="ltr">{{ s.start }}</span></button>
+                        </template>
+                    </div>
+                    <form v-if="editingEvent === e.id" class="mt-2 flex flex-wrap gap-2" @submit.prevent="saveEvent(e)">
+                        <input v-model="eventForm.title" class="input" maxlength="120" required :aria-label="$t('sis_families.event_title')" />
+                        <input v-model="eventForm.event_date" class="input" type="date" dir="ltr" required :aria-label="$t('sis_families.event_date')" />
+                        <button type="submit" class="btn-primary">{{ $t('sis_families.event_edit') }}</button>
+                    </form>
+                    <form v-if="cancellingEvent === e.id" class="mt-2 flex flex-wrap gap-2" @submit.prevent="cancelEvent(e)">
+                        <input v-model="cancelForm.reason" class="input" maxlength="300" required :placeholder="$t('sis_families.event_cancel_reason')" :aria-label="$t('sis_families.event_cancel_reason')" />
+                        <button type="submit" class="btn-primary">{{ $t('sis_families.event_cancel') }}</button>
+                    </form>
                 </li>
                 <li v-if="!events.length" class="py-2 text-sm text-muted">{{ $t('sis_families.no_events') }}</li>
             </ul>
@@ -101,7 +143,7 @@ function chase(c) { router.post(`${base.value}/family-workflows/consents/${c.id}
             </div>
         </section>
 
-        <section v-if="canEdit" class="card space-y-3">
+        <section v-if="canEdit && canViewFamilies" class="card space-y-3">
             <h2 class="font-semibold">{{ $t('sis_families.consents') }}</h2>
             <form class="grid gap-2 md:grid-cols-2" @submit.prevent="submitWith(consent, 'consents')">
                 <input v-model="consent.title" class="input" maxlength="120" :placeholder="$t('sis_families.form_title')" :aria-label="$t('sis_families.form_title')" required />
@@ -123,7 +165,7 @@ function chase(c) { router.post(`${base.value}/family-workflows/consents/${c.id}
             </ul>
         </section>
 
-        <section v-if="canEdit" class="card space-y-3">
+        <section v-if="canEdit && canViewFamilies" class="card space-y-3">
             <h2 class="font-semibold">{{ $t('sis_families.letters_title') }}</h2>
             <form class="grid gap-2 md:grid-cols-2" @submit.prevent="submitWith(letter, 'letters')">
                 <input v-model="letter.title" class="input" maxlength="120" :placeholder="$t('sis_families.letter_title')" :aria-label="$t('sis_families.letter_title')" required />
@@ -140,7 +182,7 @@ function chase(c) { router.post(`${base.value}/family-workflows/consents/${c.id}
             </ul>
         </section>
 
-        <section v-if="canEdit" class="card space-y-3">
+        <section v-if="canEdit && canViewFamilies" class="card space-y-3">
             <h2 class="font-semibold">{{ $t('sis_families.documents_title') }}</h2>
             <form class="grid gap-2 md:grid-cols-2" @submit.prevent="submitWith(docReq, 'documents')">
                 <input v-model="docReq.title" class="input" maxlength="120" :placeholder="$t('sis_families.document_title')" :aria-label="$t('sis_families.document_title')" required />
@@ -151,7 +193,18 @@ function chase(c) { router.post(`${base.value}/family-workflows/consents/${c.id}
             <ul class="divide-y divide-line text-sm">
                 <li v-for="d in documents" :key="d.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
                     <span>{{ d.title }} · {{ d.student }}</span>
-                    <StatusChip :tone="d.status === 'uploaded' ? 'ok' : 'info'" :label="$t('sis_families.doc_status.' + d.status)" />
+                    <span class="flex flex-wrap items-center gap-2">
+                        <StatusChip :tone="d.status === 'uploaded' || d.status === 'accepted' ? 'ok' : d.status === 'rejected' ? 'bad' : 'info'" :label="$t('sis_families.doc_status.' + d.status)" />
+                        <a v-if="d.fileUrl" :href="`${base}${d.fileUrl}`" target="_blank" rel="noopener" class="text-brand-primary underline">{{ $t('sis_families.view_file') }}</a>
+                        <template v-if="d.status === 'uploaded'">
+                            <button type="button" class="btn-ghost min-h-9" @click="review(d, 'accept')">{{ $t('sis_families.accept') }}</button>
+                            <button type="button" class="btn-ghost min-h-9" @click="rejecting = d.id">{{ $t('sis_families.reject') }}</button>
+                        </template>
+                        <template v-if="rejecting === d.id">
+                            <input v-model="rejectReason" class="input" maxlength="300" :aria-label="$t('sis_families.reject_reason')" :placeholder="$t('sis_families.reject_reason')" />
+                            <button type="button" class="btn-primary min-h-9" :disabled="!rejectReason.trim()" @click="review(d, 'reject')">{{ $t('sis_families.reject') }}</button>
+                        </template>
+                    </span>
                 </li>
             </ul>
         </section>

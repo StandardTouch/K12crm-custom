@@ -73,7 +73,7 @@ class References
         $link = url('/s/'.Tenant::school()->slug.'/references/'.$token);
         $body = "Dear {$name},\n\nWe would be grateful for a short reference for a student applying to ".Tenant::school()->name.".\n\n"
             ."Please answer here (it takes about five minutes, and the link works for ".self::LINK_DAYS." days):\n{$link}\n\nThank you.";
-        Messaging::send('email', $application, $email, 'Reference request', $body, 'reference:'.$request->id.':sent', $userId);
+        Messaging::send('email', $application, $email, 'Reference request', $body, 'reference:'.$request->id.':sent', $userId, purpose: Messaging::TRANSACTIONAL);
 
         return ['request' => $request, 'link' => $link];
     }
@@ -95,7 +95,7 @@ class References
             }
         }
         if ($missing) {
-            throw ValidationException::withMessages(['answers' => 'Please answer every question.']);
+            throw ValidationException::withMessages(['answers' => __('ui.references.please_answer_every_question')]);
         }
 
         return DB::transaction(function () use ($request, $answers, $letter) {
@@ -131,7 +131,7 @@ class References
         foreach ($due as $request) {
             $body = "Dear {$request->referee_name},\n\nA gentle reminder: the reference for a student is still waiting. The link from our earlier email still works until "
                 .$request->expires_at->format('d M Y').".\n\nThank you.";
-            Messaging::send('email', $request->application, $request->referee_email, 'Reminder: reference request', $body, 'reference:'.$request->id.':reminder');
+            Messaging::send('email', $request->application, $request->referee_email, 'Reminder: reference request', $body, 'reference:'.$request->id.':reminder', purpose: Messaging::TRANSACTIONAL);
             $request->update(['reminded_at' => $now]);
             $sent++;
         }

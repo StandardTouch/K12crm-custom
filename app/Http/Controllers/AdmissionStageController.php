@@ -27,17 +27,17 @@ class AdmissionStageController extends Controller
         return Inertia::render('Settings/Stages', [
             'stages' => AdmissionStages::all()->map(fn (AdmissionStage $s) => [
                 'key' => $s->key, 'label_en' => $s->label_en, 'label_ar' => $s->label_ar, 'sort' => $s->sort,
-                'colour' => $s->colour, 'is_system' => $s->is_system, 'ended' => $s->ended, 'active' => $s->active,
+                'colour' => $s->colour, 'is_system' => $s->is_system, 'ended' => $s->ended, 'active' => $s->active, 'notify_parent' => (bool) $s->notify_parent,
                 'applications' => (int) ($counts[$s->key] ?? 0),
             ])->values(),
             'transitions' => AdmissionStages::transitions(),
-            'canEdit' => (bool) auth('web')->user()?->can('settings.edit'),
+            'canEdit' => (bool) (auth('web')->user()?->can('settings.edit') || auth('web')->user()?->can('settings.admissions.manage')),
         ]);
     }
 
     public function save(Request $request)
     {
-        $this->must('settings.edit');
+        $this->mustAny(['settings.edit', 'settings.admissions.manage']);
         $data = $request->validate([
             'stages' => 'required|array|min:2|max:60',
             'stages.*.key' => 'nullable|string|max:60',
@@ -47,6 +47,7 @@ class AdmissionStageController extends Controller
             'stages.*.colour' => 'nullable|string|max:9',
             'stages.*.ended' => 'required|boolean',
             'stages.*.active' => 'required|boolean',
+            'stages.*.notify_parent' => 'nullable|boolean',
             'transitions' => 'array|max:2000',
             'transitions.*.from' => 'required|string|max:60',
             'transitions.*.to' => 'required|string|max:60',
@@ -63,15 +64,15 @@ class AdmissionStageController extends Controller
             $key = $row['key'] ?: trim($row['label_en']);
             if ($row['key'] === null || $row['key'] === '') {
                 if ($existing->has($key) || in_array($key, $keysSeen, true)) {
-                    $errors["stages.$i.label_en"] = 'A stage with this name already exists.';
+                    $errors["stages.$i.label_en"] = __('settings.stage_exists');
                     continue;
                 }
             } elseif (! $existing->has($key)) {
-                $errors["stages.$i.key"] = 'Unknown stage.';
+                $errors["stages.$i.key"] = __('settings.stage_unknown');
                 continue;
             }
             if (in_array($key, $keysSeen, true)) {
-                $errors["stages.$i.key"] = 'Each stage appears once.';
+                $errors["stages.$i.key"] = __('settings.stage_twice');
                 continue;
             }
             $keysSeen[] = $key;
@@ -79,10 +80,10 @@ class AdmissionStageController extends Controller
             $current = $existing->get($key);
             if ($current) {
                 if ($current->is_system && ! $row['active']) {
-                    $errors["stages.$i.active"] = 'Built-in stages cannot be turned off.';
+                    $errors["stages.$i.active"] = __('settings.stage_builtin_off');
                 }
                 if (! $row['active'] && ($counts[$key] ?? 0) > 0) {
-                    $errors["stages.$i.active"] = 'Applications are in this stage. Move them first.';
+                    $errors["stages.$i.active"] = __('settings.stage_in_use');
                 }
             }
             $rows[] = ['key' => $key, 'row' => $row, 'current' => $current];
@@ -91,13 +92,13 @@ class AdmissionStageController extends Controller
         // Every built-in stage must still be on the screen.
         foreach ($existing as $key => $stage) {
             if ($stage->is_system && ! in_array($key, $keysSeen, true)) {
-                $errors['stages'] = "Built-in stage \"{$key}\" cannot be removed.";
+                $errors['stages'] = __('settings.stage_builtin_missing', ['key' => $key]);
             }
         }
         // Custom stages that are not on the screen are kept as they are: they can only be turned off.
         foreach ($existing as $key => $stage) {
             if (! $stage->is_system && ! in_array($key, $keysSeen, true)) {
-                $errors['stages'] = "Custom stage \"{$key}\" must stay on the list. Turn it off instead.";
+                $errors['stages'] = __('settings.stage_custom_missing', ['key' => $key]);
             }
         }
 
@@ -120,6 +121,8 @@ class AdmissionStageController extends Controller
                     'sort' => $r['sort'], 'colour' => $r['colour'] ?: null,
                     'active' => $item['current']?->is_system ? true : (bool) $r['active'],
                     'ended' => $item['current']?->is_system ? $item['current']->ended : (bool) $r['ended'],
+                    // A payload without the field keeps the saved value.
+                    'notify_parent' => isset($r['notify_parent']) ? (bool) $r['notify_parent'] : (bool) ($item['current']?->notify_parent ?? false),
                 ];
                 if ($item['current']) {
                     $item['current']->update($attrs);
@@ -133,6 +136,6 @@ class AdmissionStageController extends Controller
             }
         });
 
-        return $this->ok('Stages saved.');
+        return $this->ok(__('settings.stages_saved'));
     }
 }

@@ -50,18 +50,28 @@ class DuplicateMerge
                     continue;
                 }
                 $seen[$key] = true;
-                $pairs[] = ['a' => $x, 'b' => $y];
+                $pairs[] = ['a' => $x, 'b' => $y, 'different_child' => self::differentChild($x, $y)];
             }
         }
+    }
+
+    /** Two named children that differ are probably siblings, not one lead entered twice. */
+    private static function differentChild(Inquiry $a, Inquiry $b): bool
+    {
+        if (blank($a->child_name) || blank($b->child_name) || in_array(Inquiry::UNKNOWN_CHILD, [$a->child_name, $b->child_name], true)) {
+            return false;
+        }
+
+        return mb_strtolower(trim($a->child_name)) !== mb_strtolower(trim($b->child_name));
     }
 
     /** @param array<string, string> $picks field => 'winner'|'duplicate' for fields that differ */
     public static function merge(Inquiry $winner, Inquiry $duplicate, array $picks, ?int $userId): InquiryMerge
     {
-        abort_if($winner->id === $duplicate->id, 422, 'Pick two different leads.');
-        abort_if($winner->merged_into_id || $duplicate->merged_into_id, 422, 'One of these leads is already merged.');
-        abort_if(in_array($duplicate->status, ['Enrolled'], true), 422, 'An enrolled lead cannot be merged away.');
-        abort_if(Application::where('inquiry_id', $duplicate->id)->exists(), 422, 'This duplicate already has an application. Resolve that first.');
+        abort_if($winner->id === $duplicate->id, 422, __('ui.duplicates.pick_two_different_leads'));
+        abort_if($winner->merged_into_id || $duplicate->merged_into_id, 422, __('ui.duplicates.one_of_these_leads_is'));
+        abort_if(in_array($duplicate->status, ['Enrolled'], true), 422, __('ui.duplicates.an_enrolled_lead_cannot_be'));
+        abort_if(Application::where('inquiry_id', $duplicate->id)->exists(), 422, __('ui.duplicates.this_duplicate_already_has_an'));
 
         return DB::transaction(function () use ($winner, $duplicate, $picks, $userId) {
             $before = ['winner' => $winner->only(self::FIELDS), 'duplicate_status' => $duplicate->status];
@@ -105,8 +115,8 @@ class DuplicateMerge
 
     public static function undo(InquiryMerge $merge, ?int $userId): void
     {
-        abort_if($merge->undone_at, 422, 'This merge was already undone.');
-        abort_if($merge->created_at->lt(now()->subDays(self::UNDO_DAYS)), 422, 'A merge can only be undone within '.self::UNDO_DAYS.' days.');
+        abort_if($merge->undone_at, 422, __('ui.duplicates.this_merge_was_already_undone'));
+        abort_if($merge->created_at->lt(now()->subDays(self::UNDO_DAYS)), 422, __('ui.duplicates.a_merge_can_only_be', ['days' => self::UNDO_DAYS]));
 
         DB::transaction(function () use ($merge, $userId) {
             $moved = $merge->moved;

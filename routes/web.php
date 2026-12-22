@@ -3,10 +3,14 @@
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\AiSalesController;
 use App\Http\Controllers\AuthController;
+use App\Http\Middleware\EnsureDemoSchool;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\FeeItemController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceMessageController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\IntegrationsController;
@@ -41,13 +45,16 @@ use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportScheduleController;
 use App\Http\Controllers\SeatController;
-use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SensitiveAccessController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StaffInviteController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\SupportTicketParentController;
 use App\Http\Controllers\ReenrolmentController;
+use App\Http\Controllers\RegistrationChecklistController;
+use App\Http\Controllers\AdmissionQueueController;
 use App\Http\Controllers\ReenrolmentParentController;
 use App\Http\Controllers\ParentPagesController;
 use App\Http\Controllers\AlumniController;
@@ -88,20 +95,26 @@ use Illuminate\Support\Facades\Route;
 // Staff sign-in, MFA, password reset and sign-out are provided by Fortify.
 Route::post('/locale/{locale}', [AuthController::class, 'setLocale']);
 
+// Staff invite links. No login: the token is the key.
+Route::middleware(['guest:web', 'throttle:20,1'])->group(function () {
+    Route::get('/invite/{token}', [StaffInviteController::class, 'show'])->where('token', '[A-Za-z0-9]{64}');
+    Route::post('/invite/{token}', [StaffInviteController::class, 'accept'])->where('token', '[A-Za-z0-9]{64}');
+});
+
 // Public school pages (no login). The school comes from the URL slug.
 Route::prefix('s/{school}')->middleware([SetPublicSchool::class, EnsureCrmEnabled::class])->group(function () {
     Route::get('/apply', [PublicInquiryController::class, 'show']);
-    Route::post('/apply', [PublicInquiryController::class, 'store']);
+    Route::post('/apply', [PublicInquiryController::class, 'store'])->middleware('throttle:public-apply');
     Route::get('/appointments/{appointment}/calendar.ics', [AppointmentCalendarController::class, 'show'])->middleware('signed')->name('appointments.calendar');
     Route::get('/references/{token}', [PublicReferenceController::class, 'show']);
-    Route::post('/references/{token}', [PublicReferenceController::class, 'submit']);
+    Route::post('/references/{token}', [PublicReferenceController::class, 'submit'])->middleware('throttle:public-form');
     Route::get('/event/{code}', [EventKioskController::class, 'show']);
     Route::get('/event/{code}/manifest.webmanifest', [EventKioskController::class, 'manifest']);
-    Route::post('/event/{code}', [EventKioskController::class, 'store']);
-    Route::post('/event/{code}/leave', [EventKioskController::class, 'leave']);
+    Route::post('/event/{code}', [EventKioskController::class, 'store'])->middleware('throttle:kiosk-capture');
+    Route::post('/event/{code}/leave', [EventKioskController::class, 'leave'])->middleware('throttle:kiosk-pin');
     Route::get('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'show']);
-    Route::post('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'submit']);
-    Route::post('/assistant', [AiController::class, 'publicAsk']);
+    Route::post('/alumni/rsvp/{token}', [PublicAlumniRsvpController::class, 'submit'])->middleware('throttle:public-form');
+    Route::post('/assistant', [AiController::class, 'publicAsk'])->middleware('throttle:public-assistant');
     // Provider webhooks. Verified by signature or handshake, not by login.
     Route::get('/hooks/meta-leads', [WebhookController::class, 'metaLeadsVerify']);
     Route::post('/hooks/meta-leads', [WebhookController::class, 'metaLeads']);
@@ -131,8 +144,14 @@ Route::post('/parent/login', [AuthController::class, 'parentLogin']);
 Route::post('/parent/logout', [AuthController::class, 'parentLogout']);
 Route::get('/parent/forgot', [ParentRecoveryController::class, 'showForgot']);
 Route::post('/parent/forgot', [ParentRecoveryController::class, 'forgot']);
-Route::get('/parent/reset/{token}', [ParentRecoveryController::class, 'showReset']);
-Route::post('/parent/reset', [ParentRecoveryController::class, 'reset']);
+
+// Invite and reset links name the school. No CRM switch: SIS-only schools need them too.
+Route::prefix('parent/s/{school}')->middleware(SetPublicSchool::class)->group(function () {
+    Route::get('/invite/{guardian}', [\App\Http\Controllers\ParentInviteController::class, 'show'])->whereNumber('guardian')->middleware('signed')->name('parent.invite.show');
+    Route::post('/invite/{guardian}', [\App\Http\Controllers\ParentInviteController::class, 'accept'])->whereNumber('guardian')->middleware(['signed', 'throttle:10,1']);
+    Route::get('/reset/{token}', [ParentRecoveryController::class, 'showReset'])->name('parent.reset.show');
+    Route::post('/reset', [ParentRecoveryController::class, 'reset'])->middleware('throttle:10,1')->name('parent.reset');
+});
 
 Route::middleware('auth:parent')->prefix('parent')->group(function () use ($sisRouteFiles) {
     Route::get('/', [ParentController::class, 'dashboard']);
@@ -147,8 +166,10 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () use ($sisR
     Route::post('/offers/{offer}/respond', [ParentController::class, 'acceptOffer']);
     Route::get('/invoices/{invoice}/pay', [ParentController::class, 'checkout']);
     Route::post('/invoices/{invoice}/pay', [ParentController::class, 'pay']);
+    Route::get('/invoices/{invoice}/pdf', [ParentController::class, 'invoicePdf']);
     Route::get('/invoices/{invoice}/hyperpay-return', [ParentController::class, 'hyperPayReturn']);
     Route::post('/messages', [ParentController::class, 'message']);
+    Route::post('/children', [ParentController::class, 'addChild'])->middleware('throttle:10,1');
     Route::get('/reenrolment', [ParentPagesController::class, 'reenrolment']);
     Route::get('/fees', [ParentPagesController::class, 'fees']);
     Route::get('/preferences', [ParentPagesController::class, 'preferences']);
@@ -178,14 +199,34 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::get('/schools', [PlatformSchoolsController::class, 'index'])->name('platform.schools.index');
     Route::get('/schools/new', [PlatformSchoolsController::class, 'create'])->name('platform.schools.new');
     Route::post('/schools', [PlatformSchoolsController::class, 'store'])->name('platform.schools.store');
+    Route::get('/schools/{schoolId}', [PlatformSchoolsController::class, 'show'])->whereNumber('schoolId')->name('platform.schools.show');
+    Route::patch('/schools/{schoolId}', [PlatformSchoolsController::class, 'update'])->whereNumber('schoolId')->name('platform.schools.update');
+    Route::post('/schools/{schoolId}/suspend', [PlatformSchoolsController::class, 'suspend'])->whereNumber('schoolId')->name('platform.schools.suspend');
+    Route::post('/schools/{schoolId}/reactivate', [PlatformSchoolsController::class, 'reactivate'])->whereNumber('schoolId')->name('platform.schools.reactivate');
+    Route::post('/schools/{schoolId}/demo-flag', [PlatformSchoolsController::class, 'setDemo'])->whereNumber('schoolId')->name('platform.schools.demoFlag');
+    Route::get('/groups', [\App\Http\Controllers\Platform\GroupsController::class, 'index'])->name('platform.groups.index');
+    Route::post('/groups', [\App\Http\Controllers\Platform\GroupsController::class, 'store'])->name('platform.groups.store');
+    Route::get('/groups/{group}', [\App\Http\Controllers\Platform\GroupsController::class, 'show'])->whereNumber('group')->name('platform.groups.show');
+    Route::patch('/groups/{group}', [\App\Http\Controllers\Platform\GroupsController::class, 'update'])->whereNumber('group')->name('platform.groups.update');
+    Route::post('/groups/{group}/delete', [\App\Http\Controllers\Platform\GroupsController::class, 'destroy'])->whereNumber('group')->name('platform.groups.destroy');
+    Route::post('/groups/{group}/admins', [\App\Http\Controllers\Platform\GroupsController::class, 'addAdmin'])->whereNumber('group')->name('platform.groups.admins.add');
+    Route::post('/groups/{group}/admins/{user}/remove', [\App\Http\Controllers\Platform\GroupsController::class, 'removeAdmin'])->whereNumber(['group', 'user'])->name('platform.groups.admins.remove');
     Route::post('/schools/{schoolId}/sis', [PlatformSchoolsController::class, 'toggle'])->name('platform.schools.sis');
     Route::post('/schools/{schoolId}/crm', [PlatformSchoolsController::class, 'toggleCrm'])->name('platform.schools.crm');
     Route::post('/schools/{schoolId}/plan', [PlatformSchoolsController::class, 'setPlan'])->name('platform.schools.plan');
     Route::post('/schools/{schoolId}/sis-demo', [PlatformSchoolsController::class, 'loadDemo'])->name('platform.schools.demo');
+    Route::get('/schools/{schoolId}/hermes', [\App\Http\Controllers\Platform\HermesController::class, 'show'])->whereNumber('schoolId')->name('platform.schools.hermes');
+    Route::post('/schools/{schoolId}/hermes', [\App\Http\Controllers\Platform\HermesController::class, 'save'])->whereNumber('schoolId');
+    Route::post('/schools/{schoolId}/hermes/provision', [\App\Http\Controllers\Platform\HermesController::class, 'provision'])->whereNumber('schoolId');
     Route::post('/schools/{schoolId}/enter', [PlatformSchoolsController::class, 'enter'])->name('platform.schools.enter');
+    Route::post('/schools/{schoolId}/invites/{invitationId}/resend', [PlatformSchoolsController::class, 'resendInvite'])->whereNumber(['schoolId', 'invitationId'])->name('platform.schools.invite.resend');
     Route::post('/schools/{schoolId}/delete', [PlatformSchoolsController::class, 'destroy'])->name('platform.schools.destroy');
     Route::post('/users/orphans/delete', [PlatformSchoolsController::class, 'destroyOrphans'])->name('platform.users.orphans.delete');
     Route::post('/exit', [PlatformSchoolsController::class, 'exit'])->name('platform.exit');
+    Route::get('/email', [\App\Http\Controllers\Platform\EmailController::class, 'index'])->name('platform.email');
+    Route::post('/email', [\App\Http\Controllers\Platform\EmailController::class, 'save'])->middleware('throttle:20,1');
+    Route::delete('/email', [\App\Http\Controllers\Platform\EmailController::class, 'destroy']);
+    Route::post('/email/test', [\App\Http\Controllers\Platform\EmailController::class, 'test'])->middleware('throttle:5,1');
     Route::get('/audit', [\App\Http\Controllers\Platform\AuditController::class, 'index'])->name('platform.audit');
     Route::get('/audit/export.csv', [\App\Http\Controllers\Platform\AuditController::class, 'export'])->name('platform.audit.export');
     Route::get('/integrations', [IntegrationsController::class, 'platform'])->name('platform.integrations');
@@ -198,13 +239,30 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
 // The closure runs for both mounts. The school-prefixed mount gets the name prefix "scoped." (see below).
 $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/', DashboardController::class);
+    Route::get('/home/finance', [\App\Http\Controllers\HomeController::class, 'finance']);
 
-    Route::get('/setup', fn () => redirect('/settings'));
+    Route::get('/setup', fn () => redirect('/settings/setup'));
     Route::get('/security', [SecurityController::class, 'index']);
     Route::get('/security/access-log', [SensitiveAccessController::class, 'index']);
     Route::post('/applications/{application}/sensitive/{field}', [SensitiveAccessController::class, 'reveal']);
+    Route::post('/applications/{application}/portal-invite', [\App\Http\Controllers\PortalInviteController::class, 'application']);
+    Route::post('/inquiries/{inquiry}/portal-invite', [\App\Http\Controllers\PortalInviteController::class, 'inquiry']);
+    Route::post('/applications/{application}/messages', [\App\Http\Controllers\ApplicationMessageController::class, 'store']);
     Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
     Route::get('/settings', [SettingsController::class, 'index']);
+    Route::get('/settings/setup', [SettingsController::class, 'setup']);
+    Route::get('/settings/knowledge', [SettingsController::class, 'knowledge']);
+    Route::get('/settings/ai', [SettingsController::class, 'ai']);
+    Route::get('/settings/playbooks', [SettingsController::class, 'playbooks']);
+    Route::get('/settings/custom-fields', [SettingsController::class, 'customFields']);
+    Route::post('/settings/custom-fields', [SettingsController::class, 'saveCustomFields']);
+    Route::post('/settings/localisation', [SettingsController::class, 'saveLocalisation']);
+    Route::post('/settings/campuses', [\App\Http\Controllers\CampusController::class, 'store']);
+    Route::put('/settings/campuses/{campus}', [\App\Http\Controllers\CampusController::class, 'update']);
+    Route::delete('/settings/campuses/{campus}', [\App\Http\Controllers\CampusController::class, 'destroy']);
+    Route::post('/settings/grades', [\App\Http\Controllers\GradeController::class, 'store']);
+    Route::put('/settings/grades/{grade}', [\App\Http\Controllers\GradeController::class, 'update']);
+    Route::delete('/settings/grades/{grade}', [\App\Http\Controllers\GradeController::class, 'destroy']);
     Route::get('/settings/integrations', [IntegrationsController::class, 'index']);
     Route::post('/settings/integrations/{provider}', [IntegrationsController::class, 'saveSchool'])->where('provider', '[a-z]+');
     Route::post('/settings/integrations/{provider}/test', [IntegrationsController::class, 'test'])->where('provider', '[a-z]+');
@@ -217,10 +275,13 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/settings/templates', [MessageTemplateController::class, 'index']);
     Route::post('/settings/templates/{key}', [MessageTemplateController::class, 'save'])->where('key', '[a-z0-9.]+');
     Route::post('/settings/templates/{key}/whatsapp', [MessageTemplateController::class, 'whatsapp'])->where('key', '[a-z0-9.]+');
-    Route::get('/settings/deposits', [DepositRuleController::class, 'index']);
-    Route::post('/settings/deposits', [DepositRuleController::class, 'store']);
-    Route::delete('/settings/deposits/{rule}', [DepositRuleController::class, 'destroy']);
+    Route::get('/finance/deposits', [DepositRuleController::class, 'index']);
+    Route::post('/finance/deposits', [DepositRuleController::class, 'store']);
+    Route::delete('/finance/deposits/{rule}', [DepositRuleController::class, 'destroy']);
+    Route::redirect('/settings/deposits', '/finance/deposits');
     Route::post('/settings/stages', [AdmissionStageController::class, 'save']);
+    Route::get('/settings/registration-checklist', [RegistrationChecklistController::class, 'index']);
+    Route::post('/settings/registration-checklist', [RegistrationChecklistController::class, 'update']);
     Route::get('/settings/roles', [RoleController::class, 'index']);
     Route::get('/settings/response', [ResponseRulesController::class, 'index']);
     Route::get('/settings/distribution', [AssignmentRuleController::class, 'index']);
@@ -229,6 +290,14 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/settings/roles', [RoleController::class, 'store']);
     Route::post('/settings/roles/{role}', [RoleController::class, 'update']);
     Route::post('/settings/roles/{role}/delete', [RoleController::class, 'destroy']);
+    Route::get('/settings/staff', [StaffController::class, 'index']);
+    Route::post('/settings/staff/invite', [StaffController::class, 'invite'])->middleware('throttle:20,1');
+    Route::post('/settings/staff/invites/{invitationId}/resend', [StaffController::class, 'resendInvite'])->whereNumber('invitationId')->middleware('throttle:20,1');
+    Route::post('/settings/staff/invites/{invitationId}/revoke', [StaffController::class, 'revokeInvite'])->whereNumber('invitationId');
+    Route::post('/settings/staff/{userId}', [StaffController::class, 'update'])->whereNumber('userId');
+    Route::post('/settings/staff/{userId}/deactivate', [StaffController::class, 'deactivate'])->whereNumber('userId');
+    Route::post('/settings/staff/{userId}/reactivate', [StaffController::class, 'reactivate'])->whereNumber('userId');
+    Route::post('/settings/staff/{userId}/password-reset', [StaffController::class, 'sendReset'])->whereNumber('userId');
     Route::post('/settings/curricula', [CurriculumController::class, 'save']);
     Route::post('/settings/lists/{list}', [LookupController::class, 'save']);
     Route::post('/settings/theme', [SettingsController::class, 'theme']);
@@ -240,8 +309,6 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/settings/ai/test', [SettingsController::class, 'testAi']);
     Route::post('/settings/channel', [SettingsController::class, 'saveChannel']);
     Route::post('/settings/ai/spend', [SettingsController::class, 'saveAiSpend']);
-    Route::post('/settings/hermes', [SettingsController::class, 'saveHermes']);
-    Route::post('/settings/hermes/provision', [SettingsController::class, 'provisionHermes']);
 
     Route::get('/inquiries', [InquiryController::class, 'index']);
     Route::get('/inquiries/duplicates', [DuplicateController::class, 'index']);
@@ -284,6 +351,7 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/applications/{application}/references', [ReferenceController::class, 'send']);
     Route::post('/documents/{document}/expiry', [DocumentExpiryController::class, 'setExpiry']);
     Route::get('/offers/{offer}/letter', [PipelineController::class, 'offerLetter']);
+    Route::post('/offers/{offer}/update', [PipelineController::class, 'offerUpdate']);
     Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);
     Route::post('/offers/{offer}/send', [PipelineController::class, 'offerSend']);
     Route::post('/offers/{offer}/conditions', [OfferConditionController::class, 'store']);
@@ -314,6 +382,9 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/marketing', [CampaignController::class, 'index']);
     Route::post('/marketing', [CampaignController::class, 'store']);
     Route::post('/marketing/{campaign}/broadcast', [CampaignController::class, 'broadcast']);
+    Route::post('/marketing/{campaign}/preview', [CampaignController::class, 'preview']);
+    Route::post('/marketing/{campaign}/test', [CampaignController::class, 'test']);
+    Route::post('/marketing/broadcasts/{broadcast}/cancel', [CampaignController::class, 'cancel']);
     Route::post('/marketing/audiences', [AudienceController::class, 'store']);
     Route::delete('/marketing/audiences/{audience}', [AudienceController::class, 'destroy']);
     Route::get('/marketing/events', [EventController::class, 'index']);
@@ -322,6 +393,12 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/marketing/events/{campaign}/close', [EventController::class, 'close']);
     Route::get('/rubrics', [RubricController::class, 'index']);
     Route::post('/rubrics', [RubricController::class, 'store']);
+    Route::post('/rubrics/{rubric}', [RubricController::class, 'update']);
+    Route::post('/rubrics/{rubric}/toggle', [RubricController::class, 'toggle']);
+    Route::get('/reviews/mine', [AdmissionQueueController::class, 'myReviews']);
+    Route::get('/approvals', [AdmissionQueueController::class, 'approvals']);
+    Route::post('/seats/capacity/bulk', [SeatController::class, 'bulkCapacity']);
+    Route::post('/seats/capacity/copy-row', [SeatController::class, 'copyRow']);
     Route::post('/seats/capacity', [SeatController::class, 'setCapacity']);
     Route::post('/seats/release', [SeatController::class, 'release']);
 
@@ -331,12 +408,26 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/appointments/{appointment}/reschedule', [CalendarController::class, 'reschedule']);
 
     Route::get('/finance', [FinanceController::class, 'index']);
-    Route::post('/finance/fees', [FinanceController::class, 'feeStore']);
+    Route::get('/finance/fees', [FeeItemController::class, 'index']);
+    Route::post('/finance/fees', [FeeItemController::class, 'store']);
+    Route::post('/finance/fees/bulk', [FeeItemController::class, 'bulk']);
+    Route::put('/finance/fees/{fee}', [FeeItemController::class, 'update'])->whereNumber('fee');
+    Route::delete('/finance/fees/{fee}', [FeeItemController::class, 'destroy'])->whereNumber('fee');
+    Route::get('/finance/invoices/create', [InvoiceController::class, 'create']);
+    Route::post('/finance/invoices/preview', [InvoiceController::class, 'preview']);
+    Route::post('/finance/invoices', [InvoiceController::class, 'store']);
+    Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'pdf']);
+    Route::post('/invoices/{invoice}/message', [InvoiceMessageController::class, 'store']);
+    Route::put('/finance/rules/{rule}', [FeeRulesController::class, 'update'])->whereNumber('rule');
+    Route::post('/finance/rules/{rule}/toggle', [FeeRulesController::class, 'toggle'])->whereNumber('rule');
+    Route::post('/invoices/{invoice}/lines/{line}/approve', [FeeRulesController::class, 'approve'])->whereNumber('line');
+    Route::post('/invoices/{invoice}/lines/{line}/reject', [FeeRulesController::class, 'reject'])->whereNumber('line');
     Route::get('/finance/rules', [FeeRulesController::class, 'index']);
     Route::post('/finance/rules', [FeeRulesController::class, 'store']);
     Route::post('/invoices/{invoice}/plan', [FeeRulesController::class, 'plan']);
     Route::post('/invoices/{invoice}/pay', [FinanceController::class, 'manualPayment']);
     Route::post('/invoices/{invoice}/due-date', [FinanceController::class, 'setDueDate']);
+    Route::get('/invoices/{invoice}/history', [FinanceController::class, 'history']);
     Route::post('/payments/{payment}/refund', [FinanceController::class, 'refund']);
     Route::get('/finance/reconciliation', [BankReconciliationController::class, 'index']);
     Route::post('/finance/reconciliation/import', [BankReconciliationController::class, 'import']);
@@ -351,19 +442,24 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
 
     Route::get('/inbox', [InboxController::class, 'index']);
     Route::post('/inbox/send', [InboxController::class, 'send']);
-    Route::post('/inbox/messages/{message}/tick', [InboxController::class, 'tick']);
     Route::post('/inbox/messages/{message}/ticket', [InboxController::class, 'makeTicket']);
     Route::post('/inbox/ai-replies', [InboxController::class, 'aiReplies']);
     Route::post('/inbox/ai-approvals', [InboxController::class, 'approveAi']);
     Route::delete('/inbox/ai-approvals/{approval}', [InboxController::class, 'revokeAi']);
-    Route::post('/dev/whatsapp', [InboxController::class, 'simulateWhatsapp']);
-    Route::post('/dev/call', [InboxController::class, 'simulateCall']);
-    Route::post('/dev/lead', [InboxController::class, 'simulateLead']);
+    // Demo schools only. Live schools get delivery status from provider webhooks, and never see the dev panel routes.
+    Route::middleware(EnsureDemoSchool::class)->group(function () {
+        Route::post('/inbox/messages/{message}/tick', [InboxController::class, 'tick']);
+        Route::post('/dev/whatsapp', [InboxController::class, 'simulateWhatsapp']);
+        Route::post('/dev/call', [InboxController::class, 'simulateCall']);
+        Route::post('/dev/lead', [InboxController::class, 'simulateLead']);
+    });
 
     Route::get('/automation', [AutomationController::class, 'index']);
     Route::post('/automation', [AutomationController::class, 'store']);
     Route::post('/automation/{workflow}/toggle', [AutomationController::class, 'toggle']);
     Route::post('/automation/{workflow}/dry-run', [AutomationController::class, 'dryRun']);
+    Route::put('/automation/{workflow}', [AutomationController::class, 'update']);
+    Route::delete('/automation/{workflow}', [AutomationController::class, 'destroy']);
 
     Route::get('/reports', [ReportController::class, 'index']);
     Route::get('/report-builder', [ReportBuilderController::class, 'index']);
@@ -412,6 +508,11 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/reenrolment/open', [ReenrolmentController::class, 'open']);
     Route::post('/reenrolment/records/{record}/send', [ReenrolmentController::class, 'send']);
     Route::post('/reenrolment/cycles/{cycle}/send-all', [ReenrolmentController::class, 'sendAll']);
+    Route::post('/reenrolment/cycles/{cycle}/close', [ReenrolmentController::class, 'close']);
+    Route::post('/reenrolment/cycles/{cycle}/reopen', [ReenrolmentController::class, 'reopen']);
+    Route::post('/reenrolment/cycles/{cycle}/remind', [ReenrolmentController::class, 'remind']);
+    Route::post('/reenrolment/records/{record}/answer', [ReenrolmentController::class, 'answer']);
+    Route::delete('/reenrolment/records/{record}', [ReenrolmentController::class, 'removeRecord']);
     Route::get('/support', [SupportController::class, 'index']);
     Route::get('/support/{ticket}', [SupportController::class, 'show']);
     Route::post('/support/{ticket}/reply', [SupportController::class, 'reply']);
@@ -434,6 +535,9 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/alumni/events/{event}', [AlumniEventController::class, 'show']);
     Route::post('/alumni/events/{event}/invite', [AlumniEventController::class, 'invite']);
     Route::post('/alumni/events/{event}/check-in/{invite}', [AlumniEventController::class, 'checkIn']);
+    Route::put('/alumni/{alumnus}', [AlumniController::class, 'update'])->whereNumber('alumnus');
+    Route::post('/alumni/{alumnus}/consent', [AlumniController::class, 'consent'])->whereNumber('alumnus');
+    Route::delete('/alumni/{alumnus}', [AlumniController::class, 'destroy'])->whereNumber('alumnus');
     Route::get('/saved-replies', [SavedReplyController::class, 'index']);
     Route::get('/saved-replies/search', [SavedReplyController::class, 'search']);
     Route::post('/saved-replies', [SavedReplyController::class, 'store']);
@@ -449,8 +553,6 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
 };
 
 Route::middleware(['auth:web', EnsureCrmEnabled::class])->group(function () use ($staffApp) {
-    Route::get('/schools/new', [SchoolController::class, 'create']);
-    Route::post('/schools', [SchoolController::class, 'store']);
     Route::post('/switch-school/{schoolId}', [AuthController::class, 'switchSchool']);
     $staffApp();
 

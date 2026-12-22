@@ -28,15 +28,16 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'locale' => app()->getLocale(),
-            'dir' => app()->getLocale() === 'ar' ? 'rtl' : 'ltr',
+            // Read late: public pages set the school's language after this middleware runs.
+            'locale' => fn () => app()->getLocale(),
+            'dir' => fn () => app()->getLocale() === 'ar' ? 'rtl' : 'ltr',
             'auth' => [
                 'user' => $user ? ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'roles' => $user->getRoleNames()->values(), 'is_super_admin' => (bool) $user->is_super_admin] : null,
                 'guardian' => $guardian ? ['id' => $guardian->id, 'name' => $guardian->name, 'family' => $guardian->family?->name] : null,
                 'can' => $user && $school ? collect(Access::allPermissions())->mapWithKeys(fn ($p) => [$p => $user->can($p)])->all() : [],
             ],
             'alerts' => [
-                'unread' => $user ? $user->unreadNotifications()->count() : 0,
+                'unread' => $user ? $user->schoolNotifications()->whereNull('read_at')->count() : 0,
             ],
             'school' => $school ? [
                 'id' => $school->id,
@@ -51,20 +52,23 @@ class HandleInertiaRequests extends Middleware
                 'crmEnabled' => (bool) $school->crm_enabled,
                 'tagline' => $school->tagline,
                 'timezone' => $school->timezone,
+                'country' => $school->country,
+                'yearFormat' => \App\Support\YearLabel::formatOf($school),
             ] : null,
             'schools' => $user ? ($user->is_super_admin
                 ? \App\Models\School::orderBy('name')->get(['id', 'name', 'slug'])
-                : $user->schools()->orderBy('name')->get(['schools.id', 'schools.name', 'schools.slug'])) : [],
+                : $user->schools()->whereNull('schools.suspended_at')->orderBy('name')->get(['schools.id', 'schools.name', 'schools.slug'])) : [],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                'inviteLink' => fn () => $request->session()->get('inviteLink'),
+                'warning' => fn () => $request->session()->get('warning'),
             ],
             'schoolBase' => $school && ResolveUrlSchool::isStaffUrl($request) ? '/s/'.$school->slug : '',
             'sis' => SisNav::share($user, $school, $school && ResolveUrlSchool::isStaffUrl($request) ? '/s/'.$school->slug : ''),
-            'support' => $user?->is_super_admin && $school && (int) $request->session()->get('support_school_id') === $school->id
+            'support' => $user?->is_super_admin && $school && (int) \App\Services\SupportMode::active($request) === $school->id
                 ? ['school' => $school->name]
                 : null,
-            'demo' => (bool) config('demo.enabled'),
             'ai' => $school ? array_merge(\App\Services\Ai::aiSettings($school), ['usable' => \App\Services\Ai::usingLlm()]) : null,
         ];
     }

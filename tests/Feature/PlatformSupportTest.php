@@ -3,9 +3,12 @@
 use App\Models\EducationGroup;
 use App\Models\PlatformAuditLog;
 use App\Models\School;
+use App\Models\StaffInvitation;
 use App\Models\User;
+use App\Notifications\StaffInviteNotification;
 use App\Services\SupportMode;
 use App\Support\Tenant;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
 function superAdmin(): User
@@ -20,7 +23,7 @@ it('lets the super admin enter a school, logs it, and gives school permissions o
     $school = makeSchool('support-a');
     $admin = superAdmin();
 
-    $this->actingAs($admin)->post("/platform/schools/{$school->id}/enter")->assertRedirect('/');
+    $this->actingAs($admin)->post("/platform/schools/{$school->id}/enter", ["reason" => "Ticket 123 check"])->assertRedirect('/');
 
     expect(PlatformAuditLog::where('action', 'support.enter')->where('school_id', $school->id)->where('actor_id', $admin->id)->exists())->toBeTrue();
 
@@ -40,7 +43,7 @@ it('ends support mode and logs the exit', function () {
     $school = makeSchool('support-c');
     $admin = superAdmin();
 
-    $this->actingAs($admin)->post("/platform/schools/{$school->id}/enter");
+    $this->actingAs($admin)->post("/platform/schools/{$school->id}/enter", ["reason" => "Ticket 123 check"]);
     $this->actingAs($admin)->post('/platform/exit')->assertRedirect('/platform/schools');
 
     expect(PlatformAuditLog::where('action', 'support.exit')->where('school_id', $school->id)->exists())->toBeTrue();
@@ -56,6 +59,7 @@ it('does not let a school staff member enter another school', function () {
 
 it('creates a school in the chosen education group and logs it', function () {
     Queue::fake();
+    Notification::fake();
     $group = EducationGroup::create(['name' => 'Chosen group', 'is_demo' => false]);
     $admin = superAdmin();
 
@@ -75,8 +79,9 @@ it('creates a school in the chosen education group and logs it', function () {
         ->and($school->country)->toBe('SA')
         ->and(PlatformAuditLog::where('action', 'school.create')->where('school_id', $school->id)->exists())->toBeTrue();
 
-    $admin = User::where('email', 'first.admin@new-school.test')->firstOrFail();
-    expect($admin->schools()->where('schools.id', $school->id)->exists())->toBeTrue();
+    expect(StaffInvitation::withoutGlobalScope('school')->where('school_id', $school->id)->where('email', 'first.admin@new-school.test')->pending()->exists())->toBeTrue()
+        ->and(User::where('email', 'first.admin@new-school.test')->exists())->toBeFalse();
+    Notification::assertSentOnDemand(StaffInviteNotification::class);
 });
 
 it('refuses school creation to anyone who is not the super admin', function () {

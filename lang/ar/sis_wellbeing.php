@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'care_inbox' => 'صندوق الرعاية',
     'tab_behaviour' => 'السلوك',
     'tab_support' => 'الدعم التعليمي',
     'tab_safeguarding' => 'الحماية',
@@ -20,4 +21,6 @@ return [
     'flash_visit_saved' => 'تم تسجيل الزيارة.',
     'flash_medication_saved' => 'تم حفظ تصريح الدواء.',
     'flash_immunization_saved' => 'تم تسجيل التطعيم.',
+    'flash_voided' => 'تم إلغاء السجل.',
+    'error_already_voided' => 'هذا السجل ملغى بالفعل.',
 ];

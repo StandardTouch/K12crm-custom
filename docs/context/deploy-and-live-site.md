@@ -28,14 +28,21 @@ Hamzah added all six. The app path is set by `CPANEL_APP_PATH`, so do not hard-c
 
 The workflow never uploads `.env`. It lives in the app folder on the server, made from `.env.example`. Settings include the app key, `APP_URL`, database name and user, `DEMO_MODE`, the deploy secret for the migrate endpoint, and the optional service keys listed in `.env.example` and the notes below. Check `.env.example` for the current list.
 
+Two settings came with the permissions hardening (commit 12e4ecd, branch `claude/permissions-hardening`):
+
+- `SUPPORT_MODE_MINUTES`: how long a super admin's support mode lasts before it ends on its own. Default 60.
+- `AUTH_REQUIRE_TWO_FACTOR`: off by default, so two-factor sign-in stays optional. Set it to `true` to require two-factor for the super admin and for School administrators of non-demo schools. To switch the requirement off again, set it back to `false` in the server `.env` and clear the config cache.
+
 ## cPanel cron jobs
 
 Two jobs, every minute, set in cPanel *Cron Jobs*:
 
 - `schedule:run`: scheduled jobs (seat reservations, forecast snapshots, reports, calendar sync, reminders).
-- `queue:work --stop-when-empty --max-time=55`: the database queue. Needed for `WORKFLOWS_ASYNC=true`.
+- `queue:work --stop-when-empty --max-time=55`: the database queue. Needed for `WORKFLOWS_ASYNC=true`. Also needed for SIS year-end rollover. If the worker is down, a rollover run stays in applying; the Stop button ends it and Resume carries on.
 
 The full lines are in `docs/deploy-cpanel.md`.
+
+`release-expired-seats` runs school by school through `Seats::releaseExpiredForAllSchools` (same cron line, no cPanel change).
 
 ## Live sites
 

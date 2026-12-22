@@ -23,6 +23,12 @@ class AdmissionStages
         'Registration Pending', 'Enrolled',
     ];
 
+    /** Stages the family hears about by default: an update for them, or something they must do. */
+    public const PARENT_FACING = [
+        'Application Submitted', 'Documents Pending', 'Assessment Scheduled', 'Admission Approved', 'Waitlisted',
+        'Payment Pending', 'Registration Pending', 'Enrolled',
+    ];
+
     public static function ensure(?int $schoolId = null): void
     {
         $schoolId ??= Tenant::id();
@@ -45,10 +51,10 @@ class AdmissionStages
         DB::transaction(function () use ($schoolId, $transitions) {
             $sort = 10;
             foreach (self::DEFAULTS as $key) {
-                AdmissionStage::withoutGlobalScopes()->firstOrCreate(['school_id' => $schoolId, 'key' => $key], ['label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => false, 'active' => true]);
+                AdmissionStage::withoutGlobalScopes()->firstOrCreate(['school_id' => $schoolId, 'key' => $key], ['label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => false, 'active' => true, 'notify_parent' => in_array($key, self::PARENT_FACING, true)]);
             }
             foreach (Application::END_STATUSES as $key) {
-                AdmissionStage::withoutGlobalScopes()->firstOrCreate(['school_id' => $schoolId, 'key' => $key], ['label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => true, 'active' => true]);
+                AdmissionStage::withoutGlobalScopes()->firstOrCreate(['school_id' => $schoolId, 'key' => $key], ['label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => true, 'active' => true, 'notify_parent' => in_array($key, self::PARENT_FACING, true)]);
             }
             foreach ($transitions as $from => $tos) {
                 foreach ($tos as $to) {
@@ -66,10 +72,10 @@ class AdmissionStages
             $sort = 10;
             $stages = [];
             foreach (self::DEFAULTS as $key) {
-                $stages[] = new AdmissionStage(['key' => $key, 'label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => false, 'active' => true]);
+                $stages[] = new AdmissionStage(['key' => $key, 'label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => false, 'active' => true, 'notify_parent' => in_array($key, self::PARENT_FACING, true)]);
             }
             foreach (Application::END_STATUSES as $key) {
-                $stages[] = new AdmissionStage(['key' => $key, 'label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => true, 'active' => true]);
+                $stages[] = new AdmissionStage(['key' => $key, 'label_en' => $key, 'sort' => $sort += 10, 'is_system' => true, 'ended' => true, 'active' => true, 'notify_parent' => in_array($key, self::PARENT_FACING, true)]);
             }
 
             return collect($stages);

@@ -10,7 +10,7 @@ use App\Services\Tickets;
 use App\Support\Tenant;
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::call(fn () => Seats::releaseExpired())->daily()->name('release-expired-seats');
+Schedule::call(fn () => Seats::releaseExpiredForAllSchools())->daily()->name('release-expired-seats');
 
 // Support SLA breaches: each school checked in its own context, every 15 minutes.
 Schedule::call(function () {
@@ -52,6 +52,7 @@ Schedule::command('payments:reconcile')->dailyAt('07:30')->name('payment-reconci
 Schedule::command('documents:expiry')->dailyAt('07:00')->name('document-expiry');
 Schedule::command('inquiries:overdue')->everyFifteenMinutes()->name('check-overdue-inquiries');
 
+Schedule::command('marketing:send-broadcasts')->everyFiveMinutes()->name('marketing-broadcasts')->withoutOverlapping();
 Schedule::command('reports:send')->everyFifteenMinutes()->name('report-schedules');
 Schedule::command('alerts:check')->everyFifteenMinutes()->name('alerts-check');
 Schedule::command('calendar:sync')->everyFifteenMinutes()->name('calendar-sync');

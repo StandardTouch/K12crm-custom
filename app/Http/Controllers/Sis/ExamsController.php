@@ -38,7 +38,8 @@ class ExamsController extends Controller
             'sessions' => $sessions->map(fn (ExamSession $s) => $this->sessionRow($s))->values(),
             'session' => $session ? $this->sessionRow($session) : null,
             'canEdit' => $canEdit,
-            'subjects' => Subject::orderBy('code')->get(['id', 'code', 'name_en'])->map(fn ($s) => ['id' => $s->id, 'label' => $s->code.' '.$s->name_en])->values(),
+            'canApprove' => (bool) auth('web')->user()?->can('sis_exams.approve'),
+            'subjects' => Subject::orderBy('code')->get(['id', 'code', 'name_en', 'name_ar'])->map(fn ($s) => ['id' => $s->id, 'label' => $s->code.' '.$s->displayName()])->values(),
             'rooms' => Room::with('campus:id,name')->orderBy('name')->get()->map(fn (Room $r) => [
                 'id' => $r->id, 'label' => $r->name, 'capacity' => $r->capacity, 'campus' => $r->campus?->name,
             ])->values(),
@@ -49,7 +50,7 @@ class ExamsController extends Controller
         if ($session) {
             $payload['papers'] = $this->papers($session);
             $payload['clashes'] = Exams::clashes($session);
-            $payload['classGroups'] = ClassGroup::with('course.subject:id,name_en')->orderBy('name')->get()
+            $payload['classGroups'] = ClassGroup::with('course.subject:id,name_en,name_ar')->orderBy('name')->get()
                 ->map(fn (ClassGroup $g) => ['id' => $g->id, 'label' => $g->name])->values();
             $paper = $request->query('paper') ? $session->papers()->find($request->query('paper')) : $session->papers()->first();
             $payload['paperId'] = $paper?->id;
@@ -205,7 +206,7 @@ class ExamsController extends Controller
 
     public function approveResults(Request $request)
     {
-        $this->must('sis_exams.edit');
+        $this->must('sis_exams.approve');
         $session = ExamSession::findOrFail($request->route('session'));
         $count = Exams::approveResults($session, auth('web')->user());
 
@@ -250,10 +251,10 @@ class ExamsController extends Controller
 
     private function papers(ExamSession $session): array
     {
-        return $session->papers()->with(['subject:id,name_en', 'invigilators.user:id,name', 'invigilators.room:id,name'])
+        return $session->papers()->with(['subject:id,name_en,name_ar', 'invigilators.user:id,name', 'invigilators.room:id,name'])
             ->withCount(['entries', 'entries as seated_count' => fn ($q) => $q->whereNotNull('room_id')])
             ->get()->map(fn (ExamPaper $p) => [
-                'id' => $p->id, 'subject_id' => $p->subject_id, 'subject' => $p->subject?->name_en, 'name' => $p->name,
+                'id' => $p->id, 'subject_id' => $p->subject_id, 'subject' => $p->subject?->displayName(), 'name' => $p->name,
                 'paper_code' => $p->paper_code, 'date' => $p->paper_date->toDateString(), 'starts_at' => substr((string) $p->starts_at, 0, 5),
                 'duration' => $p->duration_minutes, 'room_ids' => array_map('intval', $p->room_ids ?? []),
                 'candidates' => $p->entries_count, 'seated' => $p->seated_count,

@@ -59,12 +59,11 @@ class DocumentExpiry
                 if (! $family) {
                     continue;
                 }
-                $body = "Your {$doc->documentType->name} expires on {$doc->expires_at->format('Y-m-d')}. Please upload a renewed copy in the parent portal before then.";
+                $m = MessageTemplates::forRecipient('admissions.document.expiring', ['document.name' => $doc->documentType->name, 'document.expires_on' => $doc->expires_at->format('d M Y')], $family);
                 $key = "doc-expiry:{$doc->id}:{$window}:{$doc->version}";
-                $subject = 'Document expiring soon';
 
-                $result = Messaging::send('whatsapp', $doc->application, null, $subject, $body, $key.':wa');
-                Messaging::send('email', $doc->application, $family->primary_email, $subject, $body, $key.':email');
+                $result = Messaging::send('whatsapp', $doc->application, $family->primary_phone, $m['subject'], $m['body'], $key.':wa', purpose: Messaging::TRANSACTIONAL);
+                Messaging::send('email', $doc->application, $family->primary_email, $m['subject'], $m['body'], $key.':email', purpose: Messaging::TRANSACTIONAL);
                 $sent += $result ? 1 : 0;
             }
         }

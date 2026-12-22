@@ -1,0 +1,19 @@
+{
+  "country_pack": {
+    "phone": {
+      "country": "Country code",
+      "other": "Other country (type + and the full number)",
+      "example": "e.g. {example}"
+    },
+    "regulator_hint": "Check the {regulator} registration rules before you enrol.",
+    "regulators": {
+      "uae": "KHDA, ADEK or the Ministry of Education",
+      "moe_sa": "Ministry of Education (Noor)",
+      "moe_om": "Ministry of Education, Oman",
+      "moehe_qa": "Ministry of Education and Higher Education, Qatar",
+      "moe_bh": "Ministry of Education, Bahrain",
+      "moe_kw": "Ministry of Education, Kuwait"
+    },
+    "term_preset_note": "Dates come from the {country} preset and are approximate. Check them against the ministry calendar."
+  }
+}

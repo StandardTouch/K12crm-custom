@@ -278,7 +278,7 @@ class TimetableController extends Controller
             'class_group_id' => ['required', 'integer', Rule::exists('sis_class_groups', 'id')->where('school_id', Tenant::id())],
             'room_id' => ['nullable', 'integer', Rule::exists('sis_rooms', 'id')->where('school_id', Tenant::id())],
             'extra_room_ids' => ['nullable', 'array', 'max:5'],
-            'extra_room_ids.*' => ['integer'],
+            'extra_room_ids.*' => ['integer', Rule::exists('sis_rooms', 'id')->where('school_id', Tenant::id())],
             'user_id' => ['nullable', 'integer', Rule::in(Structure::staffOptions()->pluck('id')->all())],
             'is_double' => ['boolean'],
         ]);
@@ -297,9 +297,9 @@ class TimetableController extends Controller
 
     private function lookups(?TimetableVersion $version): array
     {
-        $groups = ClassGroup::with('course.subject:id,name_en')
+        $groups = ClassGroup::with('course.subject:id,name_en,name_ar')
             ->when($version, fn ($q) => $q->where('campus_id', $version->campus_id)->where('academic_year_id', $version->academic_year_id))
-            ->orderBy('name')->get()->map(fn (ClassGroup $g) => ['id' => $g->id, 'label' => $g->name, 'subject' => $g->course?->subject?->name_en])->values();
+            ->orderBy('name')->get()->map(fn (ClassGroup $g) => ['id' => $g->id, 'label' => $g->name, 'subject' => $g->course?->subject?->displayName()])->values();
 
         return [
             'classGroups' => $groups,
@@ -316,7 +316,7 @@ class TimetableController extends Controller
         $schedule = SchoolCalendar::scheduleFor($at, $version->campus_id);
         $periods = $schedule ? $schedule->periods()->orderBy('sort')->get() : collect();
 
-        $slots = $version->slots()->with(['period', 'classGroup.course.subject:id,name_en', 'room:id,name', 'teacher:id,name'])->get();
+        $slots = $version->slots()->with(['period', 'classGroup.course.subject:id,name_en,name_ar', 'room:id,name', 'teacher:id,name'])->get();
         $clashes = Timetable::clashes($version);
         $clashSlotIds = collect($clashes)->pluck('slot_ids')->flatten()->unique()->all();
 
@@ -331,7 +331,7 @@ class TimetableController extends Controller
             'days' => range(1, $version->cycle_days),
             'cells' => $picked->map(fn (TimetableSlot $s) => [
                 'id' => $s->id, 'day' => (int) $s->day, 'periodId' => $s->period_id, 'classGroupId' => $s->class_group_id,
-                'classGroup' => $s->classGroup?->name, 'subject' => $s->classGroup?->course?->subject?->name_en,
+                'classGroup' => $s->classGroup?->name, 'subject' => $s->classGroup?->course?->subject?->displayName(),
                 'roomId' => $s->room_id, 'room' => $s->room?->name, 'userId' => $s->user_id, 'teacher' => $s->teacher?->name,
                 'isDouble' => (bool) $s->is_double, 'clash' => in_array($s->id, $clashSlotIds, true),
             ])->values(),

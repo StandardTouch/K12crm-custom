@@ -27,7 +27,7 @@ class AudienceController extends Controller
             'created_by' => $request->user()?->id,
         ]);
 
-        return $this->ok('Audience saved.');
+        return $this->ok(__('ui.audience.audience_saved'));
     }
 
     public function destroy(Audience $audience)
@@ -35,6 +35,6 @@ class AudienceController extends Controller
         $this->must('marketing.edit');
         $audience->delete();
 
-        return $this->ok('Audience removed.');
+        return $this->ok(__('ui.audience.audience_removed'));
     }
 }

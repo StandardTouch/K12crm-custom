@@ -3,12 +3,13 @@
 namespace App\Services;
 
 use App\Models\ContactPreference;
+use App\Support\Phone;
 use App\Support\Tenant;
 
 /**
  * Creates leads from connectors, imports and calls. Silent by design: no acknowledgement
  * message and no workflows fire, so a bulk import cannot email or WhatsApp hundreds of parents.
- * Two children under one guardian are never merged here; a matching phone or email is reported as a duplicate.
+ * A matching phone or email is a duplicate only when the child also matches; a different child is a new lead in the same family.
  */
 class LeadIntake
 {
@@ -27,22 +28,10 @@ class LeadIntake
         return ['inquiry' => $result['inquiry'], 'duplicate' => $result['duplicate'], 'skipped' => null];
     }
 
-    /** Saudi and UAE numbers to digits with a country code. Returns null for anything that is not a plausible number. */
-    public static function normalisePhone(?string $raw): ?string
+    /** E.164 using the school's country (the current school unless given). Null when it is not a plausible number. */
+    public static function normalisePhone(?string $raw, ?string $country = null): ?string
     {
-        if (!$raw) {
-            return null;
-        }
-        $digits = preg_replace('/\D+/', '', $raw);
-        if (str_starts_with($digits, '00')) {
-            $digits = substr($digits, 2);
-        } elseif (str_starts_with($digits, '05') && strlen($digits) === 10) {
-            $digits = '966'.substr($digits, 1);   // Saudi mobile written locally
-        } elseif (str_starts_with($digits, '0') && strlen($digits) === 10) {
-            $digits = '971'.substr($digits, 1);   // UAE mobile written locally
-        }
-
-        return strlen($digits) >= 8 && strlen($digits) <= 15 ? '+'.$digits : null;
+        return Phone::normalise($raw, $country ?? Tenant::school()?->country);
     }
 
     private static function optedOut(string $phone): bool

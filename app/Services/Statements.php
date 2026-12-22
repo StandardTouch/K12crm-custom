@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Family;
 use App\Models\Invoice;
+use App\Models\Payment;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -15,9 +16,9 @@ class Statements
 {
     private const ORDER = ['invoice' => 1, 'credit_note' => 2, 'payment' => 3, 'refund' => 4];
 
-    public static function forFamily(Family $family, ?CarbonInterface $from = null, ?CarbonInterface $to = null): array
+    public static function forFamily(Family $family, ?CarbonInterface $from = null, ?CarbonInterface $to = null, ?array $studentIds = null): array
     {
-        $entries = self::entries($family);
+        $entries = self::entries($family, $studentIds);
 
         $opening = 0;
         $rows = [];
@@ -45,16 +46,17 @@ class Statements
     }
 
     /** @return Collection<int, array> */
-    private static function entries(Family $family): Collection
+    private static function entries(Family $family, ?array $studentIds = null): Collection
     {
-        $invoices = Invoice::with(['application.student', 'creditNotes', 'payments'])
-            ->whereHas('application', fn ($q) => $q->where('family_id', $family->id))
+        $invoices = Invoice::with(['student', 'creditNotes', 'payments', 'refunds.payment'])
+            ->where('family_id', $family->id)
+            ->when($studentIds !== null, fn ($q) => $q->whereIn('student_id', $studentIds))
             ->get();
 
         $entries = collect();
 
         foreach ($invoices as $inv) {
-            $student = $inv->application->student->fullName();
+            $student = (string) $inv->student?->fullName();
 
             $entries->push(self::row($inv->issued_at, 'invoice', $inv->number, $student, $inv->total_minor, 0));
 
@@ -63,11 +65,14 @@ class Statements
             }
 
             foreach ($inv->payments as $payment) {
-                if ($payment->status === 'Succeeded') {
+                if (in_array($payment->status, Payment::COUNTED, true)) {
                     $entries->push(self::row($payment->paid_at ?? $payment->created_at, 'payment', $inv->number, $payment->method, 0, $payment->amount_minor));
-                } elseif ($payment->status === 'Refunded') {
-                    $entries->push(self::row($payment->updated_at, 'refund', $inv->number, $payment->method, $payment->amount_minor, 0));
                 }
+            }
+
+            foreach ($inv->refunds as $refund) {
+                $description = $refund->reason !== '' ? $refund->reason : (string) $refund->payment?->method;
+                $entries->push(self::row($refund->refunded_at, 'refund', $inv->number, $description, $refund->amount_minor, 0));
             }
         }
 

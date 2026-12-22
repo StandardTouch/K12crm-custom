@@ -39,7 +39,7 @@ class BookingsController extends Controller
             'week' => $monday->toDateString(),
             'prevWeek' => $monday->copy()->subWeek()->toDateString(),
             'nextWeek' => $monday->copy()->addWeek()->toDateString(),
-            'days' => $days->map(fn (Carbon $d) => ['date' => $d->toDateString(), 'label' => $d->format('D j M')])->values(),
+            'days' => $days->map(fn (Carbon $d) => ['date' => $d->toDateString(), 'label' => $d->locale(app()->getLocale())->translatedFormat('D j M')])->values(),
             'resources' => $resources->map(fn (BookableResource $r) => $this->resourceRow($r))->values(),
             'resourceId' => $resource?->id,
             'grid' => $resource ? $days->mapWithKeys(fn (Carbon $d) => [$d->toDateString() => Bookings::day($resource, $d)])->all() : [],

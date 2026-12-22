@@ -34,6 +34,10 @@
         "tab_grades": "الدرجات",
         "tab_grades_empty": "لا توجد درجات بعد.",
         "no_mark": "لا توجد درجة",
-        "parent_empty": "لا توجد نتائج منشورة بعد."
+        "parent_empty": "لا توجد نتائج منشورة بعد.",
+        "lock_reason": "سبب القفل",
+        "unlock_period": "فتح الفترة",
+        "unlock_reason": "سبب الفتح",
+        "confirm": "تأكيد"
     }
 }

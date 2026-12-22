@@ -5,9 +5,8 @@ namespace App\Services;
 use App\Models\Appointment;
 use App\Models\Application;
 use App\Models\Family;
-use App\Support\Tenant;
+use App\Models\Inquiry;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\URL;
 
 /**
  * Reminders for booked visits, tours and interviews: 24 hours and 2 hours before. Each reminder goes
@@ -31,48 +30,29 @@ class AppointmentReminders
             $from = $now->copy()->addHours($hours);
             $to = $from->copy()->addMinutes(self::BAND_MINUTES);
             $appointments = Appointment::where('status', 'Booked')
-                ->where('subject_type', (new Application)->getMorphClass())
+                ->whereIn('subject_type', [(new Application)->getMorphClass(), (new Inquiry)->getMorphClass()])
                 ->whereBetween('starts_at', [$from, $to])->get();
 
             foreach ($appointments as $appointment) {
-                $application = Application::with('family', 'student')->find($appointment->subject_id);
-                if (! $application?->family) {
-                    continue;
-                }
-                $sent += self::remindFamily($appointment, $application, $application->family, $label);
+                $sent += self::remind($appointment, $label);
             }
         }
 
         return $sent;
     }
 
-    private static function remindFamily(Appointment $appointment, Application $application, Family $family, string $label): int
+    private static function remind(Appointment $appointment, string $label): int
     {
-        $when = $appointment->starts_at->copy()->setTimezone(Tenant::school()->timezone)->format('D d M Y, H:i');
-        $ics = URL::temporarySignedRoute('appointments.calendar', now()->addDays(7), [
-            'school' => Tenant::school()->slug, 'appointment' => $appointment->id,
-        ]);
-
-        $preferred = self::channelFor($family);
-        $channel = MessageTemplates::channelFor('appointment.reminder', $preferred, $family);
-        $to = $channel === 'email' ? $family->primary_email : $family->primary_phone;
-        if (! $to) {
+        $contact = AppointmentConfirmations::contactFor($appointment, 'appointment.reminder');
+        if (! $contact) {
             return 0;
         }
-
-        $message = MessageTemplates::render('appointment.reminder', [
-            'appointment.title' => $appointment->title,
-            'appointment.when' => $when,
-            'appointment.calendar_link' => $ics,
-            'student.name' => $application->student->fullName(),
-            'family.name' => $family->name,
-            'school.name' => Tenant::school()->name,
-        ]);
+        $message = MessageTemplates::render('appointment.reminder', AppointmentConfirmations::values($appointment, $contact));
 
         $key = "appt:{$appointment->id}:{$label}";
-        $message = Messaging::send($channel, $application, $to, $message['subject'], $message['body'], $key.':'.$channel);
+        $sent = Messaging::send($contact['channel'], $contact['subject'], $contact['to'], $message['subject'], $message['body'], $key.':'.$contact['channel'], purpose: Messaging::TRANSACTIONAL);
 
-        return $message ? 1 : 0;
+        return $sent ? 1 : 0;
     }
 
     /** The family's choice, else WhatsApp when there is a phone number, else email. */

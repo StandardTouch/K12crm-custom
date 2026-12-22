@@ -33,9 +33,9 @@ class TenantHealth
         $attention = [];
         $watch = [];
 
-        $staff = DB::table('school_user')->where('school_id', $school->id)->count();
+        $staff = StaffMembers::activeUserIds($school->id)->count();
         if ($staff === 0) {
-            $attention[] = 'No staff accounts are linked to this school.';
+            $attention[] = __('platform.health.no_staff');
         }
 
         $admins = DB::table('model_has_roles')
@@ -44,19 +44,23 @@ class TenantHealth
             ->where('roles.name', 'School administrator')
             ->count();
         if ($staff > 0 && $admins === 0) {
-            $watch[] = 'No school administrator is assigned.';
+            $watch[] = __('platform.health.no_admin');
         }
 
         $ai = $school->setting('ai', []) ?? [];
         $profile = HermesProfile::withoutGlobalScopes()->where('school_id', $school->id)->first();
         if (! empty($ai['enabled']) && ! $profile) {
-            $watch[] = 'AI is on but the Hermes profile has not been created.';
+            $watch[] = __('platform.health.ai_no_profile');
         }
         if ($profile && $profile->status === 'Needs attention') {
-            $attention[] = 'The Hermes profile needs attention.';
+            $attention[] = __('platform.health.profile_attention');
         }
         if ($profile && $profile->status === 'Setting up' && $profile->created_at?->lt(now()->subDay())) {
-            $watch[] = 'The Hermes profile has been setting up for more than a day.';
+            $watch[] = __('platform.health.profile_stuck');
+        }
+
+        if ($school->suspended_at) {
+            $watch[] = __('platform.health.suspended');
         }
 
         $status = $attention ? self::ATTENTION : ($watch ? self::WATCH : self::OK);

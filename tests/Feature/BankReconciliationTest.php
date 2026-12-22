@@ -49,7 +49,7 @@ it('matches a credit line to the invoice when the reference and amount agree', f
     expect($line->status)->toBe('Matched')
         ->and($line->invoice_id)->toBe($this->invoice->id)
         ->and(Invoice::find($this->invoice->id)->status)->toBe('Paid')
-        ->and(Payment::where('reference', 'bank:'.$line->id)->where('status', 'Succeeded')->exists())->toBeTrue();
+        ->and(Payment::where('reference', 'bank:'.$line->id.':'.$this->invoice->id)->where('status', 'Succeeded')->exists())->toBeTrue();
     Tenant::clear();
 });
 

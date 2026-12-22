@@ -13,5 +13,5 @@ class Alumnus extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['contact_consent' => 'boolean'];
+    protected $casts = ['contact_consent' => 'boolean', 'consent_at' => 'datetime'];
 }

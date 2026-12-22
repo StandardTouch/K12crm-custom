@@ -83,6 +83,11 @@
         "tabs_withdrawals": "الانسحابات",
         "tabs_checks": "الحقول المطلوبة",
         "tabs_authority": "الجهات",
-        "tabs_exports": "التصدير"
+        "tabs_exports": "التصدير",
+        "rejected_numbers_label": "أرقام الطلاب المرفوضين",
+        "rejected_numbers_hint": "اتركه فارغًا لتطبيق النتيجة على الملف كله.",
+        "skipped_title": "طلاب لم يشملهم الملف",
+        "skipped_missing": "الحقول الناقصة",
+        "skipped_not_recorded": "لم تُسجَّل أسماء الطلاب المستبعدين لهذا الملف."
     }
 }

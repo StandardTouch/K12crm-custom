@@ -18,13 +18,15 @@ class ParentPagesController extends Controller
     public function reenrolment(Request $request)
     {
         $family = $request->user('parent')->family_id;
-        $records = ReenrolmentRecord::where('family_id', $family)->with(['student:id,first_name', 'cycle:id,academic_year,deposit_minor,status'])->get();
+        $records = ReenrolmentRecord::where('family_id', $family)->whereIn('student_id', $request->user('parent')->visibleStudentIds())->with(['student:id,first_name', 'cycle:id,academic_year,deposit_minor,status,opens_on,closes_on', 'invoice:id,number,status'])->get();
 
         return Inertia::render('Parent/Reenrolment', [
             'schoolName' => Tenant::school()->name,
             'records' => $records->map(fn ($r) => [
-                'id' => $r->id, 'student' => $r->student->first_name, 'year' => $r->cycle->academic_year,
-                'status' => $r->status, 'open' => $r->cycle->status === 'Open',
+                'id' => $r->id, 'student' => $r->student->first_name, 'year' => \App\Support\YearLabel::format($r->cycle->academic_year),
+                'status' => $r->status, 'open' => $r->cycle->acceptsAnswers(),
+                'closes' => $r->cycle->closes_on?->format('d M Y'),
+                'invoice' => $r->invoice ? ['id' => $r->invoice->id, 'number' => $r->invoice->number, 'status' => $r->invoice->status, 'payable' => $r->invoice->isOpen()] : null,
                 'deposit' => Money::format((int) $r->cycle->deposit_minor, Tenant::school()->currency),
             ])->values(),
         ]);
@@ -34,20 +36,31 @@ class ParentPagesController extends Controller
     {
         $family = $request->user('parent')->family_id;
         $school = Tenant::school();
-        $invoices = Invoice::whereHas('application', fn ($q) => $q->where('family_id', $family))
-            ->with(['application.student:id,first_name', 'installments'])->latest('id')->get();
+        $invoices = Invoice::where('family_id', $family)->whereIn('student_id', $request->user('parent')->visibleStudentIds())
+            ->with(['student:id,first_name', 'installments'])->latest('id')->get();
+        $online = \App\Services\Payments\PaymentGateway::driver() !== 'null';
 
         return Inertia::render('Parent/Fees', [
             'schoolName' => $school->name,
-            'invoices' => $invoices->map(fn ($i) => [
-                'id' => $i->id, 'number' => $i->number, 'child' => $i->application?->student?->first_name,
+            'paymentsPending' => ! $online,
+            'invoices' => $invoices->map(function ($i) use ($online) {
+                $due = \App\Services\Finance::balanceDue($i);
+
+                return [
+                'id' => $i->id, 'number' => $i->number, 'child' => $i->student?->first_name,
+                'kind' => $i->kind,
+                'due' => $i->due_on?->format('d M Y'),
+                'pdf' => '/parent/invoices/'.$i->id.'/pdf',
                 'status' => $i->status, 'total' => Money::format((int) $i->total_minor, $i->currency),
-                'payable' => $i->status === 'Unpaid',
+                'balance' => Money::format(\App\Services\CreditNotes::balance($i), $i->currency),
+                'dueNow' => Money::format($due, $i->currency),
+                'payable' => $online && $i->isOpen() && $due > 0,
                 'plan' => $i->installments->map(fn ($p) => [
                     'sequence' => $p->sequence, 'due' => $p->due_on->format('d M Y'),
                     'amount' => Money::format((int) $p->amount_minor, $i->currency), 'status' => $p->status,
                 ])->values(),
-            ])->values(),
+                ];
+            })->values(),
         ]);
     }
 
@@ -70,15 +83,15 @@ class ParentPagesController extends Controller
         $data = $request->validate(['preferred_channel' => 'required|in:whatsapp,sms,email']);
         $needsPhone = in_array($data['preferred_channel'], ['whatsapp', 'sms'], true);
         if ($needsPhone && ! $family->primary_phone) {
-            return back()->withErrors(['preferred_channel' => 'Add a phone number at the school first.']);
+            return back()->withErrors(['preferred_channel' => __('ui.parent.add_a_phone_number_at')]);
         }
         if (! $needsPhone && ! $family->primary_email) {
-            return back()->withErrors(['preferred_channel' => 'Add an email address at the school first.']);
+            return back()->withErrors(['preferred_channel' => __('ui.parent.add_an_email_address_at')]);
         }
 
         $family->update(['preferred_channel' => $data['preferred_channel']]);
 
-        return back()->with('success', 'Saved. We will use this from now on.');
+        return back()->with('success', __('ui.parent.saved_we_will_use_this'));
     }
 
     public function tickets(Request $request)

@@ -14,9 +14,11 @@ use App\Models\Sis\SubjectWindowOption;
 use App\Models\Student;
 use App\Services\Sis\Progression;
 use App\Services\Sis\Sis;
+use App\Services\Sis\SisAudit;
 use App\Services\Sis\SisPolicy;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -35,9 +37,9 @@ class ProgressionController extends Controller
             ->orderBy('first_name')->limit(200)->get(['id', 'first_name', 'last_name', 'student_no']);
         $student = $students->firstWhere('id', (int) $request->query('student'));
 
-        $windows = $year ? SubjectWindow::with('options.course.subject:id,name_en')->where('academic_year_id', $year->id)->orderBy('opens_on')->get() : collect();
-        $subjects = Course::with('subject:id,name_en')->orderBy('id')->get()->map(fn (Course $c) => [
-            'id' => $c->id, 'name' => $c->subject?->name_en ?? ('#'.$c->id), 'credits' => $c->credits,
+        $windows = $year ? SubjectWindow::with('options.course.subject:id,name_en,name_ar')->where('academic_year_id', $year->id)->orderBy('opens_on')->get() : collect();
+        $subjects = Course::with('subject:id,name_en,name_ar')->orderBy('id')->get()->map(fn (Course $c) => [
+            'id' => $c->id, 'name' => $c->subject?->displayName() ?? ('#'.$c->id), 'credits' => $c->credits,
         ])->values();
 
         return Inertia::render('Sis/Progression/Index', [
@@ -48,33 +50,38 @@ class ProgressionController extends Controller
                 'opensOn' => $w->opens_on->toDateString(), 'closesOn' => $w->closes_on->toDateString(),
                 'open' => $w->opens_on->lte(now()) && $w->closes_on->gte(now()),
                 'options' => $w->options->map(fn (SubjectWindowOption $o) => [
-                    'courseId' => $o->course_id, 'name' => $o->course?->subject?->name_en, 'capacity' => $o->capacity,
+                    'courseId' => $o->course_id, 'name' => $o->course?->subject?->displayName(), 'capacity' => $o->capacity,
                     'chosen' => SubjectChoice::where('window_id', $w->id)->where('course_id', $o->course_id)->where('status', 'chosen')->count(),
                 ])->values(),
             ])->values(),
             'subjects' => $subjects,
             'curricula' => \App\Models\Curriculum::orderBy('name_en')->get(['id', 'name_en'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->name_en])->values(),
-            'requirements' => GraduationRequirement::with('subject:id,name_en')->orderBy('area')->get()->map(fn ($r) => [
-                'id' => $r->id, 'area' => $r->area, 'subject' => $r->subject?->name_en, 'credits' => (float) $r->credits_required,
+            'requirements' => GraduationRequirement::with('subject:id,name_en,name_ar')->orderBy('area')->get()->map(fn ($r) => [
+                'id' => $r->id, 'area' => $r->area, 'subject' => $r->subject?->displayName(), 'credits' => (float) $r->credits_required,
                 'curriculumId' => $r->curriculum_id,
             ])->values(),
             'years' => $year ? [['id' => $year->id, 'name' => $year->name]] : [],
             'progress' => $student ? [
                 'eligibility' => Progression::eligibility($student),
                 'history' => Progression::history($student),
-                'interventions' => Intervention::with('owner:id,name', 'subject:id,name_en')->where('student_id', $student->id)->orderByDesc('starts_on')->get()
+                'interventions' => Intervention::with('owner:id,name', 'subject:id,name_en,name_ar')->where('student_id', $student->id)->orderByDesc('starts_on')->get()
                     ->map(fn (Intervention $i) => [
                         'id' => $i->id, 'title' => $i->title, 'plan' => $i->plan, 'status' => $i->status, 'outcome' => $i->outcome,
-                        'owner' => $i->owner?->name, 'subject' => $i->subject?->name_en,
+                        'owner' => $i->owner?->name, 'subject' => $i->subject?->displayName(),
                         'startsOn' => $i->starts_on?->toDateString(), 'endsOn' => $i->ends_on?->toDateString(),
                     ])->values(),
-                'choices' => SubjectChoice::with('course.subject:id,name_en', 'window:id,name')->where('student_id', $student->id)->get()
-                    ->map(fn (SubjectChoice $c) => ['id' => $c->id, 'window' => $c->window?->name, 'subject' => $c->course?->subject?->name_en, 'status' => $c->status])->values(),
+                'choices' => SubjectChoice::with('course.subject:id,name_en,name_ar', 'window:id,name')->where('student_id', $student->id)->get()
+                    ->map(fn (SubjectChoice $c) => ['id' => $c->id, 'window' => $c->window?->name, 'subject' => $c->course?->subject?->displayName(), 'status' => $c->status])->values(),
             ] : null,
+            'prerequisites' => CoursePrerequisite::with('course.subject:id,name_en,name_ar', 'requires.subject:id,name_en,name_ar')->orderBy('id')->get()
+                ->map(fn (CoursePrerequisite $p) => [
+                    'id' => $p->id, 'course' => $p->course?->subject?->displayName(), 'requires' => $p->requires?->subject?->displayName(),
+                    'minPercent' => (float) $p->min_percent,
+                ])->values(),
             'periods' => $year ? GradingPeriod::whereHas('term', fn ($q) => $q->where('academic_year_id', $year->id))->orderBy('starts_on')->get(['id', 'name'])
                 ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name])->values() : [],
             'can' => [
-                'manage' => (bool) $user->can('sis_timetable.edit'),
+                'manage' => (bool) $user->can('sis_progression.manage'),
                 'targets' => (bool) $user->can('sis_grades.enter'),
                 'interventions' => (bool) ($user->can('sis_support.edit') || $user->can('sis_grades.correct')),
             ],
@@ -83,67 +90,116 @@ class ProgressionController extends Controller
 
     public function storeWindow(Request $request)
     {
-        $this->must('sis_timetable.edit');
+        $this->must('sis_progression.manage');
+        $t = Tenant::id();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'grade_id' => ['nullable', 'integer'],
+            'grade_id' => ['nullable', 'integer', Rule::exists('grades', 'id')->where('school_id', $t)],
             'audience' => ['required', Rule::in(SubjectWindow::AUDIENCES)],
             'opens_on' => ['required', 'date'],
             'closes_on' => ['required', 'date', 'after_or_equal:opens_on'],
             'options' => ['required', 'array', 'min:1', 'max:60'],
-            'options.*.course_id' => ['required', 'integer'],
+            'options.*.course_id' => ['required', 'integer', 'distinct', Rule::exists('sis_courses', 'id')->where('school_id', $t)],
             'options.*.capacity' => ['nullable', 'integer', 'min:1', 'max:999'],
         ]);
         $year = Sis::currentYear();
         abort_unless($year, 422, __('sis_progression.error_no_year'));
 
-        $window = SubjectWindow::create([
-            'school_id' => Tenant::id(), 'academic_year_id' => $year->id, 'name' => $data['name'],
-            'grade_id' => $data['grade_id'] ?? null, 'audience' => $data['audience'],
-            'opens_on' => $data['opens_on'], 'closes_on' => $data['closes_on'],
-        ]);
-        foreach ($data['options'] as $option) {
-            SubjectWindowOption::create([
-                'school_id' => Tenant::id(), 'window_id' => $window->id, 'course_id' => $option['course_id'], 'capacity' => $option['capacity'] ?? null,
+        $by = auth('web')->user();
+        $window = DB::transaction(function () use ($data, $year, $t, $by) {
+            $window = SubjectWindow::create([
+                'school_id' => $t, 'academic_year_id' => $year->id, 'name' => $data['name'],
+                'grade_id' => $data['grade_id'] ?? null, 'audience' => $data['audience'],
+                'opens_on' => $data['opens_on'], 'closes_on' => $data['closes_on'],
             ]);
-        }
+            foreach ($data['options'] as $option) {
+                SubjectWindowOption::create([
+                    'school_id' => $t, 'window_id' => $window->id, 'course_id' => $option['course_id'], 'capacity' => $option['capacity'] ?? null,
+                ]);
+            }
+            SisAudit::record('progression.window.create', $window, null, $window->load('options')->toArray(), 'ui', $by);
+
+            return $window;
+        });
 
         return $this->ok(__('sis_progression.window_saved'));
     }
 
     public function storeRequirement(Request $request)
     {
-        $this->must('sis_timetable.edit');
+        $this->must('sis_progression.manage');
+        $t = Tenant::id();
         $data = $request->validate([
             'area' => ['required', 'string', 'max:60'],
-            'subject_id' => ['nullable', 'integer'],
-            'curriculum_id' => ['nullable', 'integer'],
+            'subject_id' => ['nullable', 'integer', Rule::exists('sis_subjects', 'id')->where('school_id', $t)],
+            'curriculum_id' => ['nullable', 'integer', Rule::exists('curricula', 'id')->where('school_id', $t)],
             'credits_required' => ['required', 'numeric', 'min:0', 'max:999'],
         ]);
-        GraduationRequirement::create($data + ['school_id' => Tenant::id()]);
+        $req = GraduationRequirement::create($data + ['school_id' => $t]);
+        SisAudit::record('progression.requirement.create', $req, null, $req->toArray(), 'ui', auth('web')->user());
 
         return $this->ok(__('sis_progression.requirement_saved'));
     }
 
     public function storePrerequisite(Request $request)
     {
-        $this->must('sis_timetable.edit');
+        $this->must('sis_progression.manage');
+        $t = Tenant::id();
         $data = $request->validate([
-            'course_id' => ['required', 'integer'],
-            'requires_course_id' => ['required', 'integer', 'different:course_id'],
+            'course_id' => ['required', 'integer', Rule::exists('sis_courses', 'id')->where('school_id', $t)],
+            'requires_course_id' => ['required', 'integer', 'different:course_id', Rule::exists('sis_courses', 'id')->where('school_id', $t)],
             'min_percent' => ['required', 'numeric', 'between:0,100'],
         ]);
-        CoursePrerequisite::updateOrCreate(
+        $old = CoursePrerequisite::where('course_id', $data['course_id'])->where('requires_course_id', $data['requires_course_id'])->first()?->toArray();
+        $pre = CoursePrerequisite::updateOrCreate(
             ['course_id' => $data['course_id'], 'requires_course_id' => $data['requires_course_id']],
-            ['school_id' => Tenant::id(), 'min_percent' => $data['min_percent']],
+            ['school_id' => $t, 'min_percent' => $data['min_percent']],
         );
+        SisAudit::record('progression.prerequisite.save', $pre, $old, $pre->toArray(), 'ui', auth('web')->user());
 
         return $this->ok(__('sis_progression.prerequisite_saved'));
     }
 
+    public function destroyWindow(Request $request)
+    {
+        $this->must('sis_progression.manage');
+        $window = SubjectWindow::findOrFail($request->route('window'));
+        if (SubjectChoice::where('window_id', $window->id)->exists()) {
+            return back()->withErrors(['window' => __('sis_progression.error_window_has_choices')]);
+        }
+        $by = auth('web')->user();
+        DB::transaction(function () use ($window, $by) {
+            SisAudit::record('progression.window.delete', $window, $window->load('options')->toArray(), null, 'ui', $by);
+            SubjectWindowOption::where('window_id', $window->id)->delete();
+            $window->delete();
+        });
+
+        return $this->ok(__('sis_progression.window_deleted'));
+    }
+
+    public function destroyRequirement(Request $request)
+    {
+        $this->must('sis_progression.manage');
+        $req = GraduationRequirement::findOrFail($request->route('requirement'));
+        SisAudit::record('progression.requirement.delete', $req, $req->toArray(), null, 'ui', auth('web')->user());
+        $req->delete();
+
+        return $this->ok(__('sis_progression.requirement_deleted'));
+    }
+
+    public function destroyPrerequisite(Request $request)
+    {
+        $this->must('sis_progression.manage');
+        $pre = CoursePrerequisite::findOrFail($request->route('prerequisite'));
+        SisAudit::record('progression.prerequisite.delete', $pre, $pre->toArray(), null, 'ui', auth('web')->user());
+        $pre->delete();
+
+        return $this->ok(__('sis_progression.prerequisite_deleted'));
+    }
+
     public function storeChoice(Request $request)
     {
-        $this->mustAny(['sis_timetable.edit', 'sis_registrar.edit']);
+        $this->mustAny(['sis_progression.manage', 'sis_registrar.edit']);
         $data = $request->validate([
             'window_id' => ['required', 'integer'],
             'student_id' => ['required', 'integer'],

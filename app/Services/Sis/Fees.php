@@ -31,12 +31,12 @@ class Fees
         $currency = $school->currency ?? 'AED';
 
         $invoices = Invoice::with('payments')
-            ->whereHas('application', fn ($q) => $q->where('student_id', $student->id))
+            ->where('student_id', $student->id)
             ->orderByDesc('issued_at')
             ->get();
 
         $billed = (int) $invoices->sum('total_minor');
-        $paid = (int) $invoices->sum(fn (Invoice $i) => $i->payments->where('status', 'Succeeded')->sum('amount_minor'));
+        $paid = (int) $invoices->sum(fn (Invoice $i) => $i->payments->whereIn('status', Payment::COUNTED)->sum(fn ($p) => $p->amount_minor - $p->refunded_minor));
         $verified = FeeVerification::where('student_id', $student->id)->get()->keyBy('payment_id');
 
         $now = now();
@@ -50,6 +50,9 @@ class Fees
                 'number' => $i->number,
                 'status' => $i->status,
                 'total' => (int) $i->total_minor,
+                'totalFormatted' => Money::format((int) $i->total_minor, $currency),
+                'balanceFormatted' => Money::format(\App\Services\CreditNotes::balance($i), $currency),
+                'payable' => $i->isOpen(),
                 'issuedOn' => $i->issued_at?->toDateString(),
                 'dueOn' => $i->due_on?->toDateString(),
                 'payments' => $i->payments->map(fn (Payment $p) => [
@@ -89,8 +92,7 @@ class Fees
     public static function verify(Student $student, Payment $payment, string $reference, ?string $note, User $by): FeeVerification
     {
         Sis::assertEnabled();
-        $belongs = Invoice::whereKey($payment->invoice_id)
-            ->whereHas('application', fn ($q) => $q->where('student_id', $student->id))->exists();
+        $belongs = Invoice::whereKey($payment->invoice_id)->where('student_id', $student->id)->exists();
         if (! $belongs) {
             throw new SisRuleException(__('sis_fees.error_not_this_student'));
         }

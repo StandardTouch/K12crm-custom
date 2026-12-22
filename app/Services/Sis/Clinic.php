@@ -82,7 +82,7 @@ class Clinic
             return;
         }
         $body = __('sis_wellbeing.notify_body', ['name' => $student->fullName(), 'time' => $visit->visited_at->format('d M Y H:i')]);
-        Messaging::send($channel, $student, $to, __('sis_wellbeing.notify_subject'), $body, 'clinic:visit:'.$visit->id.':notify', $by->id);
+        Messaging::send($channel, $student, $to, __('sis_wellbeing.notify_subject'), $body, 'clinic:visit:'.$visit->id.':notify', $by->id, purpose: Messaging::TRANSACTIONAL);
         $visit->update(['guardian_notified_at' => now()]);
     }
 

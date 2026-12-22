@@ -14,5 +14,5 @@ class BehaviourRecord extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['occurred_on' => 'date', 'family_contacted' => 'boolean'];
+    protected $casts = ['occurred_on' => 'date', 'family_contacted' => 'boolean', 'voided_at' => 'datetime'];
 }

@@ -16,7 +16,13 @@ class SafetyIncident extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['occurred_at' => 'datetime', 'restricted' => 'boolean'];
+    protected $casts = ['occurred_at' => 'datetime', 'restricted' => 'boolean', 'description' => 'encrypted', 'actions' => 'encrypted',
+        'closed_at' => 'datetime', 'escalated_at' => 'datetime', 'escalation_acknowledged_at' => 'datetime', 'parent_notified_at' => 'datetime'];
+
+    public function escalatedTo()
+    {
+        return $this->belongsTo(User::class, 'escalated_to');
+    }
 
     public function student()
     {

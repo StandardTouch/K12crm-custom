@@ -53,6 +53,6 @@ class VoiceAgentController extends Controller
         ];
         IntegrationSetting::updateOrCreate(['service' => 'voice_agent'], ['driver' => $data['driver'], 'config' => $config]);
 
-        return $this->ok('Voice assistant settings saved.');
+        return $this->ok(__('ui.voice.voice_assistant_settings_saved'));
     }
 }

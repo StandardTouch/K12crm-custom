@@ -2,11 +2,11 @@
 import AppLayout from '../../../Components/AppLayout.vue';
 import StatusChip from '../../../Components/Sis/StatusChip.vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { computed, reactive } from 'vue';
+import { ref, computed, reactive } from 'vue';
 
 const props = defineProps({
     tab: String, filters: Object, can: Object, comparison: Object, sections: Array, campuses: Array,
-    evidence: Array, snapshots: Array, access: Array, views: Array, scope: String, scopes: Array,
+    evidence: Array, snapshots: Array, access: Object, views: Array, scope: String, scopes: Array,
 });
 const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
@@ -22,8 +22,12 @@ const groups = computed(() => {
     (props.evidence ?? []).forEach((i) => ((out[i.folder] ??= []).push(i)));
     return out;
 });
+const acking = ref(null);
+const ackText = ref('');
 function ackForm(item) {
-    router.patch(`${base.value}/leadership/evidence/${item.id}`, { status: 'acknowledged' }, { preserveScroll: true });
+    router.patch(`${base.value}/leadership/evidence/${item.id}`, { status: 'acknowledged', acknowledgement: ackText.value }, {
+        preserveScroll: true, onSuccess: () => { acking.value = null; ackText.value = ''; },
+    });
 }
 function snapshot() {
     router.post(`${base.value}/leadership/snapshot`, {}, { preserveScroll: true });
@@ -118,7 +122,11 @@ function pct(v) {
                         <span class="flex items-center gap-2">
                             <StatusChip v-if="i.dueSoon" tone="warn" :label="$t('sis_leadership.due_soon')" />
                             <StatusChip :tone="i.status === 'acknowledged' ? 'ok' : 'info'" :label="$t('sis_leadership.status.' + i.status)" />
-                            <button v-if="can.evidence && i.status !== 'acknowledged'" type="button" class="btn-ghost" @click="ackForm(i)">{{ $t('sis_leadership.mark_ack') }}</button>
+                            <button v-if="can.evidence && i.status !== 'acknowledged'" type="button" class="btn-ghost" @click="acking = i.id">{{ $t('sis_leadership.mark_ack') }}</button>
+                            <template v-if="acking === i.id">
+                                <textarea v-model="ackText" class="input" rows="2" required :aria-label="$t('sis_leadership.ack_required')" :placeholder="$t('sis_leadership.ack_required')"></textarea>
+                                <button type="button" class="btn-primary" :disabled="!ackText.trim()" @click="ackForm(i)">{{ $t('sis_leadership.mark_ack') }}</button>
+                            </template>
                         </span>
                     </li>
                 </ul>
@@ -152,8 +160,13 @@ function pct(v) {
             <div class="card p-0">
                 <h2 class="px-4 pt-4 font-semibold">{{ $t('sis_leadership.access') }}</h2>
                 <ul class="divide-y divide-line text-sm">
-                    <li v-for="u in access" :key="u.id" class="px-4 py-2">{{ u.name }} <span class="text-muted" dir="ltr">{{ u.email }}</span></li>
+                    <li v-for="u in (access?.data ?? [])" :key="u.id" class="px-4 py-2">{{ u.name }} <span class="text-muted" dir="ltr">{{ u.email }}</span><span v-if="u.roles?.length" class="ms-2 text-xs text-muted">{{ u.roles.join(', ') }}</span></li>
                 </ul>
+                <nav v-if="(access?.links?.length ?? 0) > 3" class="flex flex-wrap gap-1 px-4 pb-3 text-sm">
+                    <template v-for="(l, i) in access.links" :key="i">
+                        <Link v-if="l.url" :href="l.url" class="rounded border border-line px-2 py-1" :class="l.active ? 'font-semibold' : ''" preserve-scroll><span v-html="l.label"></span></Link>
+                    </template>
+                </nav>
             </div>
         </template>
 

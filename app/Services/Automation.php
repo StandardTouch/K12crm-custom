@@ -152,10 +152,10 @@ class Automation
     public static function describe(array $condition): string
     {
         $op = match ($condition['op'] ?? 'equals') {
-            'not_equals' => 'is not',
-            'is_empty' => 'is empty',
-            'is_not_empty' => 'is set',
-            default => 'is',
+            'not_equals' => __('ui.dry_run.is_not'),
+            'is_empty' => __('ui.dry_run.is_empty'),
+            'is_not_empty' => __('ui.dry_run.is_set'),
+            default => __('ui.dry_run.is'),
         };
         $value = in_array($condition['op'] ?? '', ['is_empty', 'is_not_empty'], true) ? '' : ' '.($condition['value'] ?? '');
 
@@ -174,12 +174,12 @@ class Automation
 
         $lines = array_map(function (array $step) use ($subject) {
             return match ($step['type'] ?? '') {
-                'assign' => 'Assign to an officer (if not already assigned)',
-                'create_task' => 'Create task: '.($step['title'] ?? 'Follow up').', due in '.(int) ($step['due_hours'] ?? 24).' hour(s)',
-                'send_email', 'send_whatsapp', 'send_sms' => 'Send '.(self::channelFor($step['type'])).' with subject "'.self::merge($step['subject'] ?? 'Update', $subject).'": '.self::body($step, $subject),
-                'wait' => 'Wait '.max(1, min(24 * 90, (int) ($step['hours'] ?? 24))).' hour(s), then continue',
-                'notify_manager' => 'Notify the manager',
-                default => 'Unknown step: '.($step['type'] ?? '?'),
+                'assign' => __('ui.dry_run.assign_to_an_officer_if'),
+                'create_task' => __('ui.dry_run.create_task_due_in_hour', ['title' => $step['title'] ?? __('ui.dry_run.follow_up'), 'hours' => (int) ($step['due_hours'] ?? 24)]),
+                'send_email', 'send_whatsapp', 'send_sms' => __('ui.dry_run.send_with_subject', ['channel' => self::channelFor($step['type']), 'subject' => self::merge($step['subject_en'] ?? $step['subject'] ?? 'Update', $subject), 'body' => self::body($step, $subject)]),
+                'wait' => __('ui.dry_run.wait_hour_s_then_continue', ['hours' => max(1, min(24 * 90, (int) ($step['hours'] ?? 24)))]),
+                'notify_manager' => __('ui.dry_run.notify_the_managers', ['body' => self::merge($step['body_en'] ?? $step['body'] ?? '', $subject)]),
+                default => __('ui.dry_run.unknown_step', ['type' => $step['type'] ?? '?']),
             };
         }, $steps);
 
@@ -197,13 +197,47 @@ class Automation
 
     private static function body(array $action, Model $subject): string
     {
-        return self::merge($action['body'] ?? 'Thank you for contacting us.', $subject);
+        return self::merge($action['body_en'] ?? $action['body'] ?? 'Thank you for contacting us.', $subject);
+    }
+
+    /**
+     * Who to write to about a record.
+     *
+     * @return array{email: ?string, phone: ?string, language: string, name: string, child: string}
+     */
+    public static function contactFor(Model $subject): array
+    {
+        if ($subject instanceof Inquiry) {
+            return ['email' => $subject->email, 'phone' => $subject->phone, 'language' => MessageTemplates::languageOf($subject),
+                'name' => (string) $subject->parent_name, 'child' => (string) $subject->child_name];
+        }
+
+        $application = match (true) {
+            $subject instanceof Application => $subject,
+            $subject instanceof \App\Models\Offer, $subject instanceof \App\Models\Document, $subject instanceof \App\Models\Invoice => $subject->application,
+            $subject instanceof \App\Models\Installment => $subject->invoice?->application,
+            default => null,
+        };
+        $invoice = match (true) {
+            $subject instanceof \App\Models\Invoice => $subject,
+            $subject instanceof \App\Models\Installment => $subject->invoice,
+            default => null,
+        };
+        $family = $subject instanceof \App\Models\Ticket ? $subject->family : ($application?->family ?? $invoice?->family);
+
+        return [
+            'email' => $family?->primary_email, 'phone' => $family?->primary_phone,
+            'language' => MessageTemplates::languageOf($family),
+            'name' => (string) $family?->name, 'child' => (string) ($application?->student ?? $invoice?->student)?->fullName(),
+        ];
     }
 
     private static function merge(string $text, Model $subject): string
     {
+        $c = self::contactFor($subject);
+
         return str_replace(['{parent}', '{child}', '{ref}'], [
-            $subject->parent_name ?? '', $subject->child_name ?? '', $subject->ref_no ?? '',
+            $subject->parent_name ?? $c['name'], $subject->child_name ?? $c['child'], $subject->ref_no ?? '',
         ], $text);
     }
 
@@ -222,22 +256,23 @@ class Automation
 
                 return;
             }
-            $log[] = self::runAction($action, $subject, $context);
+            // The index is the position in the stored plan, so a resumed run never sends a step twice.
+            $log[] = self::runAction($action, $subject, $context, $run, $workflow, $i);
         }
 
         $run->update(['status' => 'Done', 'step_index' => max(0, count($actions) - 1), 'resume_at' => null, 'log' => $log]);
         $workflow->increment('runs_count');
     }
 
-    private static function runAction(array $action, Model $subject, array $context): string
+    private static function runAction(array $action, Model $subject, array $context, WorkflowRun $run, Workflow $workflow, int $index): string
     {
         $type = $action['type'] ?? '';
 
         return match ($type) {
             'assign' => self::assign($subject),
             'create_task' => self::task($subject, $action['title'] ?? 'Follow up', (int) ($action['due_hours'] ?? 24)),
-            'send_email', 'send_whatsapp', 'send_sms' => self::message($type, $subject, $action),
-            'notify_manager' => 'Manager notified',
+            'send_email', 'send_whatsapp', 'send_sms' => self::message($type, $subject, $action, $run, $index),
+            'notify_manager' => self::notifyManager($subject, $action, $workflow),
             'wait' => 'Waited',
             default => 'Skipped: unknown action '.$type,
         };
@@ -247,6 +282,7 @@ class Automation
     {
         if ($subject instanceof Inquiry && !$subject->assignee_id) {
             $subject->update(['assignee_id' => Assignment::forLead($subject)]);
+            CrmNotify::leadAssigned($subject, null);
 
             return 'Assigned to '.optional($subject->assignee)->name;
         }
@@ -267,19 +303,42 @@ class Automation
         return 'Task created: '.$title;
     }
 
-    private static function message(string $type, Model $subject, array $action): string
+    private static function message(string $type, Model $subject, array $action, WorkflowRun $run, int $index): string
     {
         $channel = match ($type) {
             'send_whatsapp' => 'whatsapp',
             'send_sms' => 'sms',
             default => 'email',
         };
-        $to = $subject instanceof Inquiry ? ($subject->phone ?? $subject->email) : null;
-        $body = self::body($action, $subject);
+        $contact = self::contactFor($subject);
+        $to = $channel === 'email' ? $contact['email'] : $contact['phone'];
+        if (! $to) {
+            return 'Skipped: no '.($channel === 'email' ? 'email address' : 'phone number');
+        }
 
-        Messaging::send($channel, $subject, $to, $action['subject'] ?? 'Update', $body,
-            'auto:'.$type.':'.$subject->getMorphClass().':'.$subject->getKey().':'.md5($body), null);
+        $lang = $contact['language'];
+        $line = self::merge($action['subject_'.$lang] ?? $action['subject_en'] ?? $action['subject'] ?? 'Update', $subject);
+        $body = self::merge($action['body_'.$lang] ?? $action['body_en'] ?? $action['body'] ?? '', $subject);
+        if (trim($body) === '') {
+            return 'Skipped: no message text';
+        }
 
-        return 'Sent '.$channel.' message';
+        $message = Messaging::send($channel, $subject, $to, $line, $body, 'wf:'.$run->id.':'.$index, null, purpose: Messaging::AUTOMATED);
+
+        return match ($message?->status) {
+            null => 'Already sent',
+            'Sent' => 'Sent '.$channel.' to '.$to,
+            'Skipped' => 'Skipped: contact opted out',
+            'Not configured' => 'Not sent: '.$channel.' is not set up',
+            default => 'Failed: '.$message->error,
+        };
+    }
+
+    private static function notifyManager(Model $subject, array $action, Workflow $workflow): string
+    {
+        $text = self::merge($action['body_en'] ?? $action['body'] ?? $action['title'] ?? '', $subject);
+        $count = CrmNotify::workflowNotice($subject, $text, $workflow->name);
+
+        return $count ? 'Manager notified ('.$count.')' : 'No manager to notify';
     }
 }

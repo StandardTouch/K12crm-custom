@@ -257,13 +257,17 @@ it('shows no SIS nav when SIS is off for the school', function () {
 
 it('gives each SIS role the permissions in its list, and keeps the Principal extras', function () {
     expect(Access::expand(Access::ROLES['Teacher']))->toContain('sis_attendance.take')->not->toContain('sis_attendance.amend')
-        ->and(Access::expand(Access::ROLES['Homeroom teacher']))->toContain('sis_attendance.amend')
+        ->and(Access::expand(Access::ROLES['Homeroom teacher']))->toContain('sis_attendance.amend_own')->not->toContain('sis_attendance.amend')
+        ->and(Access::expand(Access::ROLES['Registrar']))->toContain('sis_notices.send_wide', 'sis_exams.approve', 'sis_progression.manage', 'sis_families.conferences')
+        ->and(Access::expand(Access::ROLES['Head of department']))->not->toContain('sis_exams.approve')->not->toContain('sis_grades.correct_all')
         ->and(Access::expand(Access::ROLES['Registrar']))->toContain('sis_students.view_sensitive')
         ->and(Access::expand(Access::ROLES['Nurse']))->toContain('sis_clinic.edit')->not->toContain('sis_grades.view')
-        ->and(Access::expand(Access::ROLES['Principal']))->toContain('sis_reports.approve', 'sis_audit.view', 'sis_students.view')
+        ->and(Access::expand(Access::ROLES['Principal']))->toContain('sis_reports.approve', 'sis_audit.view', 'sis_students.view', 'sis.access')
+        ->and(Access::expand(Access::ROLES['Principal']))->not->toContain('sis_safeguarding.view', 'sis_clinic.view', 'sis_support.view', 'group.view')
         ->and(Access::expand(Access::ROLES['Student']))->toBe([]);
     expect(SisAccess::permissions())->toContain('sis.access', 'sis_ai.use')
-        ->and(Access::allPermissions())->toContain('sis_grades.lock');
+        ->and(Access::allPermissions())->toContain('sis_grades.lock', 'sis_grades.unlock')
+        ->and(Access::expand(Access::ROLES['Principal']))->toContain('sis_grades.unlock');
 });
 
 it('writes an audit row through SisAudit with the actor and the school of the subject', function () {
@@ -320,11 +324,12 @@ it('loads the SIS demo years into a demo school once, and clears them with the d
 
     inSchool($a, function () {
         $year = AcademicYear::where('name', '2026-2027')->firstOrFail();
-        expect(AcademicYear::count())->toBe(1)
+        // The demo also carries the draft 2027-2028 intake year.
+        expect(AcademicYear::count())->toBe(2)
             ->and($year->status)->toBe('active')
             ->and($year->is_demo)->toBeTrue()
             ->and($year->terms()->count())->toBe(3)
-            ->and(GradingPeriod::count())->toBe(6);
+            ->and(GradingPeriod::count())->toBe(9);
     });
 
     SisDemo::clear($a->fresh());

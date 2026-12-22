@@ -16,7 +16,7 @@ class DuplicateController extends Controller
 
         return Inertia::render('Inquiries/Duplicates', [
             'pairs' => collect(DuplicateMerge::pairs())->map(fn ($p) => [
-                'a' => $this->lead($p['a']), 'b' => $this->lead($p['b']),
+                'a' => $this->lead($p['a']), 'b' => $this->lead($p['b']), 'different_child' => $p['different_child'],
             ])->values(),
             'recent' => InquiryMerge::with(['winner:id,ref_no', 'loser:id,ref_no'])->latest('id')->limit(20)->get()->map(fn ($m) => [
                 'id' => $m->id, 'winner' => $m->winner?->ref_no, 'loser' => $m->loser?->ref_no,
@@ -40,7 +40,7 @@ class DuplicateController extends Controller
 
         DuplicateMerge::merge($winner, $loser, $data['picks'] ?? [], $request->user()->id);
 
-        return redirect('/inquiries/duplicates')->with('success', 'Leads merged.');
+        return redirect('/inquiries/duplicates')->with('success', __('ui.duplicates.leads_merged'));
     }
 
     public function undo(InquiryMerge $merge, Request $request)
@@ -48,7 +48,7 @@ class DuplicateController extends Controller
         $this->must('inquiries.merge');
         DuplicateMerge::undo($merge, $request->user()->id);
 
-        return redirect('/inquiries/duplicates')->with('success', 'Merge undone.');
+        return redirect('/inquiries/duplicates')->with('success', __('ui.duplicates.merge_undone'));
     }
 
     private function lead(Inquiry $i): array

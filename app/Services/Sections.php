@@ -19,17 +19,30 @@ class Sections
             ->orderBy('name')->get();
     }
 
-    /** Places an application being enrolled. Throws when the grade has sections and all are full. */
-    public static function place(Application $app): ?Section
+    /** Places an application being enrolled, in the chosen section or the one with the most free seats. */
+    public static function place(Application $app, ?int $sectionId = null): ?Section
     {
         $sections = self::forGrade($app->campus_id, $app->grade_id, (int) $app->academic_year);
         if ($sections->isEmpty()) {
             return null;
         }
 
-        $target = $sections->filter(fn (Section $s) => $s->free() > 0)->sortByDesc(fn (Section $s) => $s->free())->first();
-        if (! $target) {
-            throw ValidationException::withMessages(['stage' => 'Every section for this grade is full. Add a seat or a section first.']);
+        if ($sectionId) {
+            $target = $sections->firstWhere('id', $sectionId);
+            if (! $target) {
+                throw ValidationException::withMessages(['section_id' => __('admissions_flow.section_invalid')]);
+            }
+        } else {
+            $target = $sections->filter(fn (Section $s) => $s->free() > 0)->sortByDesc(fn (Section $s) => $s->free())->first();
+            if (! $target) {
+                throw ValidationException::withMessages(['stage' => __('admissions_flow.sections_all_full')]);
+            }
+        }
+
+        // Re-read under a lock, so two enrolments cannot take the last place.
+        $target = Section::whereKey($target->id)->lockForUpdate()->first();
+        if ($target->free() <= 0) {
+            throw ValidationException::withMessages(['section_id' => __('admissions_flow.section_full')]);
         }
 
         $target->increment('enrolled');

@@ -14,4 +14,6 @@ return [
     'flash_done' => 'Student created and enrolled.',
     'flash_review' => 'This applicant needs a review before the student is created.',
     'flash_failed' => 'The handoff failed: :error',
+    'error_no_intake_year' => 'There is no academic year :year for this campus. Add it in Setup, Academic years, then retry.',
+    'flash_failed_short' => 'The handoff failed. The reason is on the row below.',
 ];

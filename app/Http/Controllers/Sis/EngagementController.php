@@ -69,8 +69,11 @@ class EngagementController extends Controller
             'houses' => Houses::all()->map(fn (House $h) => ['id' => $h->id, 'name' => $h->name, 'color' => $h->color])->values(),
             'competitions' => \App\Models\Sis\HouseCompetition::orderByDesc('starts_on')->limit(20)->get()
                 ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'startsOn' => $c->starts_on->toDateString(), 'endsOn' => $c->ends_on->toDateString()])->values(),
-            'staff' => $tab === 'ids' ? User::whereIn('id', Tenant::school()->users()->select('users.id'))->orderBy('name')->limit(200)->get(['id', 'name'])
-                ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'card' => $this->cardState('staff', $u->id)])->values() : [],
+            'staff' => $tab === 'ids' ? User::whereIn('id', Tenant::school()->users()->select('users.id'))
+                ->when($request->query('staff_q'), fn ($b, $term) => $b->where('name', 'like', "%{$term}%"))
+                ->orderBy('name')->paginate(50, ['id', 'name'], 'staff_page')->withQueryString()
+                ->through(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'card' => $this->cardState('staff', $u->id)]) : null,
+            'staffQ' => (string) $request->query('staff_q', ''),
             'achievementKinds' => Achievements::KINDS,
         ]);
     }
@@ -205,7 +208,11 @@ class EngagementController extends Controller
             $student = Student::findOrFail($data['student_id']);
             abort_unless(SisPolicy::canSeeStudent($request->user('web'), $student), 404);
         }
-        Houses::award($house, $student, (int) $data['points'], $data['reason'], $request->user('web'));
+        try {
+            Houses::award($house, $student, (int) $data['points'], $data['reason'], $request->user('web'));
+        } catch (\App\Services\Sis\SisRuleException $e) {
+            return back()->withErrors(['points' => $e->getMessage()]);
+        }
 
         return back()->with('success', __('sis_engagement.flash_points_saved'));
     }

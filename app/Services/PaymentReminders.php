@@ -29,12 +29,11 @@ class PaymentReminders
         $today = ($today ?? now($tz))->copy()->setTimezone($tz)->startOfDay();
         $sent = 0;
 
-        $invoices = Invoice::with(['application.student', 'application.family', 'installments'])
-            ->where('status', 'Unpaid')->get();
+        $invoices = Invoice::with(['application', 'student', 'family', 'installments'])
+            ->open()->get();
 
         foreach ($invoices as $invoice) {
-            $application = $invoice->application;
-            $family = $application?->family;
+            $family = $invoice->family;
             if (! $family) {
                 continue;
             }
@@ -44,7 +43,7 @@ class PaymentReminders
                     if ($due->copy()->addDays($days)->toDateString() !== $today->toDateString()) {
                         continue;
                     }
-                    $sent += self::remind($invoice, $application, $family, $sequence, $due, $label);
+                    $sent += self::remind($invoice, $family, $sequence, $due, $label);
                 }
             }
         }
@@ -68,7 +67,7 @@ class PaymentReminders
         return [[0, $invoice->issued_at->copy()->setTimezone($tz)->startOfDay()->addDays(self::TERM_DAYS)]];
     }
 
-    private static function remind(Invoice $invoice, $application, $family, int $sequence, Carbon $due, string $label): int
+    private static function remind(Invoice $invoice, $family, int $sequence, Carbon $due, string $label): int
     {
         $balance = CreditNotes::balance($invoice);
         if ($balance <= 0) {
@@ -85,15 +84,15 @@ class PaymentReminders
 
         $message = MessageTemplates::render($key, [
             'family.name' => $family->name,
-            'student.name' => $application->student->fullName(),
+            'student.name' => (string) $invoice->student?->fullName(),
             'school.name' => Tenant::school()->name,
             'invoice.number' => $invoice->number,
             'invoice.balance' => Tenant::school()->formatMoney($balance),
             'invoice.due_date' => $due->format('d M Y'),
         ], ['en', 'ar']);
 
-        $idemKey = "pay-reminder:{$invoice->id}:{$sequence}:{$label}:{$channel}";
+        $idemKey = "pay-reminder:{$invoice->id}:{$sequence}:{$due->toDateString()}:{$label}:{$channel}";
 
-        return Messaging::send($channel, $application, $to, $message['subject'], $message['body'], $idemKey) ? 1 : 0;
+        return Messaging::send($channel, $invoice->application ?? $invoice, $to, $message['subject'], $message['body'], $idemKey, purpose: Messaging::TRANSACTIONAL) ? 1 : 0;
     }
 }

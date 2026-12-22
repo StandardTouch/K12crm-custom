@@ -32,8 +32,9 @@ use Illuminate\Validation\ValidationException;
  *    scheme edit makes a new version. rule_version records the scheme id, version and rule.
  *  - Once a period is locked for a class group, scores cannot change directly. A correction request is made
  *    instead and approved by someone with sis_grades.correct. Every change writes a score history row.
- *  - Teachers grade only the class groups they are assigned to on today's date (StaffAssignment). Anyone with
- *    sis_grades.correct (heads of department) may grade all class groups.
+ *  - Teachers grade only the class groups they are assigned to on today's date (StaffAssignment). Heads of
+ *    department (sis_grades.correct) also grade class groups of subjects they head. sis_grades.correct_all
+ *    (school administrators) grades every group. Nobody decides their own correction request.
  */
 class Gradebook
 {
@@ -43,12 +44,16 @@ class Gradebook
     /** Class groups this user may grade, enter scores for, or see. */
     public static function canGrade(User $user, ClassGroup $classGroup): bool
     {
-        if ($user->can('sis_grades.correct')) {
+        if ($user->can('sis_grades.correct_all')) {
+            return true;
+        }
+        if (StaffAssignment::where('user_id', $user->id)->where('class_group_id', $classGroup->id)
+            ->onDate(Carbon::today()->toDateString())->exists()) {
             return true;
         }
 
-        return StaffAssignment::where('user_id', $user->id)->where('class_group_id', $classGroup->id)
-            ->onDate(Carbon::today()->toDateString())->exists();
+        return $user->can('sis_grades.correct')
+            && ClassGroup::whereKey($classGroup->id)->whereHas('course.subject', fn ($q) => $q->where('head_user_id', $user->id))->exists();
     }
 
     /** Class groups visible to the user in the current school, for the picker. */
@@ -56,10 +61,11 @@ class Gradebook
     {
         $query = ClassGroup::with('course:id,subject_id,curriculum_id', 'course.subject:id,name_en', 'section:id,name')
             ->orderBy('name');
-        if (! $user->can('sis_grades.correct')) {
+        if (! $user->can('sis_grades.correct_all')) {
             $ids = StaffAssignment::where('user_id', $user->id)->onDate(Carbon::today()->toDateString())
                 ->whereNotNull('class_group_id')->pluck('class_group_id');
-            $query->whereIn('id', $ids);
+            $query->where(fn ($q) => $q->whereIn('id', $ids)
+                ->when($user->can('sis_grades.correct'), fn ($w) => $w->orWhereHas('course.subject', fn ($s) => $s->where('head_user_id', $user->id))));
         }
 
         return $query->get();
@@ -93,6 +99,32 @@ class Gradebook
             SisAudit::record('sis.grades.lock', $lock, null, $lock->toArray(), 'ui', $by);
 
             return $lock;
+        });
+    }
+
+    /**
+     * Removes the lock of a period for one class group, or every lock of the period (class group null).
+     * Each removed lock is kept in the audit log with the reason.
+     */
+    public static function unlock(?ClassGroup $classGroup, GradingPeriod $period, User $by, string $reason): int
+    {
+        Sis::assertEnabled();
+
+        return DB::transaction(function () use ($classGroup, $period, $by, $reason) {
+            $all = PeriodLock::where('grading_period_id', $period->id)->lockForUpdate()->get();
+            if ($classGroup && $all->contains(fn ($l) => $l->class_group_id === null)) {
+                throw new SisRuleException(__('sis_gradebook.error_school_lock'));
+            }
+            $locks = $classGroup ? $all->where('class_group_id', $classGroup->id) : $all;
+            if ($locks->isEmpty()) {
+                throw new SisRuleException(__('sis_gradebook.error_unlock_none'));
+            }
+            foreach ($locks as $lock) {
+                SisAudit::record('sis.grades.unlock', $lock, $lock->toArray(), ['reason' => $reason, 'unlocked_at' => now()->toDateTimeString()], 'ui', $by);
+                $lock->delete();
+            }
+
+            return $locks->count();
         });
     }
 
@@ -254,6 +286,9 @@ class Gradebook
         Sis::assertEnabled();
         if ($correction->status !== 'pending') {
             throw ValidationException::withMessages(['status' => __('sis_gradebook.error_already_decided')]);
+        }
+        if ((int) $correction->requested_by === (int) $by->id) {
+            throw ValidationException::withMessages(['status' => __('sis_gradebook.error_own_correction')]);
         }
 
         return DB::transaction(function () use ($correction, $approve, $note, $by) {

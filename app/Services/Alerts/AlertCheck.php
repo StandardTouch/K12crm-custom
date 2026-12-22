@@ -8,6 +8,7 @@ use App\Models\School;
 use App\Models\SystemAlert;
 use App\Models\User;
 use App\Notifications\SystemAlertNotification;
+use App\Services\StaffMembers;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -74,7 +75,7 @@ class AlertCheck
 
     private static function idle(School $school, array &$counts): void
     {
-        $userIds = DB::table('school_user')->where('school_id', $school->id)->pluck('user_id');
+        $userIds = StaffMembers::activeUserIds($school->id)->pluck('school_user.user_id');
         if ($userIds->isEmpty()) {
             return; // no staff yet, the tenant health view already flags that
         }
@@ -134,7 +135,7 @@ class AlertCheck
     {
         app(PermissionRegistrar::class)->setPermissionsTeamId($school->id);
 
-        $admins = User::whereIn('id', DB::table('school_user')->where('school_id', $school->id)->pluck('user_id'))
+        $admins = User::whereIn('id', StaffMembers::activeUserIds($school->id))
             ->get()
             ->filter(fn (User $u) => $u->hasRole('School administrator'));
 

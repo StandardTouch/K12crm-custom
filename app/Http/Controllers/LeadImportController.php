@@ -20,7 +20,7 @@ class LeadImportController extends Controller
             'preview' => $preview ? [
                 'counts' => $preview['counts'],
                 'rows' => collect($preview['rows'])->map(fn ($r) => ['line' => $r['line'], 'status' => $r['status'], 'reason' => $r['reason'],
-                    'name' => $r['data']['child_name'] ?? null])->values(),
+                    'name' => $r['data']['child_name'] ?? null, 'phone' => $r['data']['phone'] ?? null])->values(),
             ] : null,
         ]);
     }

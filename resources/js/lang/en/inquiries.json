@@ -1,5 +1,19 @@
 {
   "inquiries": {
+    "addChild": "Add another child",
+    "removeChild": "Remove",
+    "gender": "Gender",
+    "genderMale": "Boy",
+    "genderFemale": "Girl",
+    "genderUnset": "Not given",
+    "gradeSuggested": "Suggested from date of birth: {grade}",
+    "importCols": {
+      "line": "Line",
+      "child": "Child",
+      "phone": "Phone",
+      "result": "Result",
+      "reason": "Reason"
+    },
     "title": "Inquiries",
     "new": "New inquiry",
     "searchPlaceholder": "Search name or reference",
@@ -69,10 +83,10 @@
       "note": "Note"
     },
     "statuses": {
-      "New": "New",
+      "New": "New Inquiry",
       "Contacted": "Contacted",
       "Follow-up": "Follow-up",
-      "Tour Booked": "Tour Booked",
+      "Tour Booked": "School Visit Booked",
       "Application Started": "Application Started",
       "Waitlisted": "Waitlisted",
       "Lost": "Lost",
@@ -91,7 +105,31 @@
     "importNoteXlsx": "Excel (.xlsx) files work directly. Only the first sheet is read.",
     "chooseReason": "Choose a reason",
     "lostNote": "Tell us more",
-    "saveLost": "Save as lost"
+    "saveLost": "Save as lost",
+    "statusHistory": "Status history",
+    "system": "System",
+    "noStatusHistory": "No status changes yet.",
+    "academicYear": "Academic year",
+    "academicYearDefault": "Next year (default)",
+    "emptyNone": "No inquiries yet. Add one, or they will arrive from your enquiry form.",
+    "visits": "Tours and interviews",
+    "bookVisit": "Book",
+    "visitType": {
+      "tour": "Tour",
+      "interview": "Interview",
+      "assessment": "Assessment",
+      "open_day": "Open day"
+    },
+    "visitStatus": {
+      "booked": "Booked",
+      "attended": "Attended",
+      "no_show": "No-show",
+      "cancelled": "Cancelled"
+    },
+    "markAttended": "Attended",
+    "markNoShow": "No-show",
+    "duration": "Minutes",
+    "when": "Date and time"
   },
   "dashboard": {
     "overview": "Admissions overview, this year",
@@ -127,7 +165,11 @@
     "child": "Child",
     "source": "Source",
     "score": "Score",
-    "status": "Status"
+    "status": "Status",
+    "welcomeTitle": "Welcome, {name}",
+    "welcomeBody": "You are signed in to {school}. Use the menu to open the pages your role can use.",
+    "openSis": "Open the student information system",
+    "openSecurity": "Security and password"
   },
   "inbox": {
     "title": "Inbox",

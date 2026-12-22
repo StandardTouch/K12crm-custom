@@ -20,7 +20,11 @@
     "alumni": "Alumni",
     "voice": "AI voice",
     "security": "Security",
-    "newSchool": "New school"
+    "newSchool": "New school",
+    "home": "Home",
+    "group": "Group overview",
+    "myReviews": "My reviews",
+    "approvals": "Approvals"
   },
   "common": {
     "save": "Save",
@@ -40,7 +44,9 @@
     "aiAssistant": "AI assistant",
     "devPanel": "Dev panel",
     "configPending": "Configuration pending",
-    "optional": "Optional"
+    "optional": "Optional",
+    "pager": "Page {page} of {pages} · {total} total",
+    "prev": "Previous"
   },
   "parent": {
     "welcome": "Welcome",
@@ -64,7 +70,7 @@
     "forgotPassword": "Forgot your password?",
     "parentSignIn": "Parent portal sign-in",
     "demoAccounts": "Demo accounts (one click)",
-    "demoNote": "Every demo user has the password demo1234. Each role sees only what its permissions allow.",
+    "demoNote": "Pick a demo user to fill in the sign-in form. Each role sees only what its permissions allow.",
     "twoFactorTitle": "Two-factor check",
     "codeHint": "Enter the 6-digit code from your authenticator app.",
     "recoveryHint": "Enter one of your recovery codes. Each code works once.",
@@ -102,7 +108,8 @@
     "password": "Password",
     "currentPassword": "Current password",
     "changePassword": "Change password",
-    "idleNote": "You are signed out after {minutes} minutes without activity."
+    "idleNote": "You are signed out after {minutes} minutes without activity.",
+    "twoFactorRequired": "Your role needs two-factor sign-in. Turn it on below to continue."
   },
   "calendar": {
     "title": "Calendar",
@@ -128,6 +135,7 @@
     "book": "Book"
   },
   "settings": {
+    "markDone": "Mark done",
     "demoTitle": "Demo data",
     "demoHelp": "Removes the demo inquiries, applications, families and demo sign-ins for this school. School setup, campuses, forms, roles and real staff stay.",
     "removeDemo": "Remove demo data",
@@ -175,7 +183,9 @@
     "vatCustom": "Other rate",
     "currencyLabel": "Currency",
     "decimalsNote": "Amounts use {n} decimal places for this currency.",
-    "timezoneLabel": "Time zone"
+    "timezoneLabel": "Time zone",
+    "isDemo": "Demo school (sample data, test sign-ins, dev panel)",
+    "isDemoHelp": "Leave this off for a real school. It cannot be changed later on this screen."
   },
   "assistant": {
     "aiOffNotice": "The AI coach is off for this school, so answers come from the knowledge base only.",

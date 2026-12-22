@@ -30,7 +30,7 @@ function gbFixture(bool $withPeriod = true): array
 
     return inSchool($school, function () use ($school, $year, $campus, $since, $withPeriod, $teacher, $head, $other) {
         Grading::createFromPreset('percentage');
-        $subject = Subject::create(['code' => 'MA', 'name_en' => 'Maths', 'name_ar' => 'رياضيات']);
+        $subject = Subject::create(['code' => 'MA', 'name_en' => 'Maths', 'name_ar' => 'رياضيات', 'head_user_id' => $head->id]);
         $course = Course::create(['subject_id' => $subject->id, 'grade_id' => Grade::first()->id, 'is_mandatory' => true]);
         $group = ClassGroup::create([
             'course_id' => $course->id, 'academic_year_id' => $year->id, 'campus_id' => $campus, 'name' => 'Maths 5A',

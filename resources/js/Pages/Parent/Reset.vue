@@ -1,10 +1,10 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
 
-const props = defineProps({ token: String, email: String });
+const props = defineProps({ token: String, email: String, action: String });
 const form = useForm({ token: props.token, email: props.email, password: '', password_confirmation: '' });
 function submit() {
-    form.post('/parent/reset', { onFinish: () => form.reset('password', 'password_confirmation') });
+    form.post(props.action, { onFinish: () => form.reset('password', 'password_confirmation') });
 }
 </script>
 

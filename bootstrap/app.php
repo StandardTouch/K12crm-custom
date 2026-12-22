@@ -27,9 +27,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetLocale::class,
             IdleTimeout::class,
+            \App\Http\Middleware\SupportModeGuard::class,
             ResolveUrlSchool::class,
             HandleInertiaRequests::class,
             ResolveSchool::class,
+            \App\Http\Middleware\EnsureSchoolActive::class,
+            \App\Http\Middleware\RequireTwoFactor::class,
         ]);
         // Provider webhooks come from outside the app, so they carry no CSRF token. They are verified by signature.
         $middleware->validateCsrfTokens(except: ['s/*/hooks/*']);

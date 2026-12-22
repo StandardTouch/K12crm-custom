@@ -14,4 +14,7 @@ return [
     'tabs_checks' => 'الحقول المطلوبة',
     'tabs_authority' => 'الجهات',
     'tabs_exports' => 'التصدير',
+    'error_reason_needed' => 'اذكر سبب هذه النتيجة.',
+    'flash_outcome_partial' => 'تم حفظ النتيجة لعدد :count من الطلاب. غير موجود في الملف: :unknown',
+    'error_no_numbers_matched' => 'لا يوجد أي من أرقام الطلاب هذه في الملف.',
 ];

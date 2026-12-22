@@ -9,8 +9,10 @@ use App\Models\Sis\SavedView;
 use App\Models\User;
 use App\Services\Sis\Leadership;
 use App\Services\Sis\SavedViews;
+use App\Services\Sis\SisAudit;
 use App\Services\Sis\SisRuleException;
 use App\Services\Sis\SisPolicy;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -83,9 +85,13 @@ class LeadershipController extends Controller
         $item = EvidenceItem::findOrFail($request->route('item'));
         $data = $request->validate([
             'status' => ['nullable', 'in:open,submitted,acknowledged'],
-            'acknowledgement' => ['nullable', 'string', 'max:2000'],
-        ]);
+            'acknowledgement' => ['nullable', 'required_if:status,acknowledged', 'string', 'max:2000'],
+        ], ['acknowledgement.required_if' => __('sis_leadership.error_ack_needed')]);
+        $before = ['status' => $item->status];
         $item->forceFill(array_filter(['status' => $data['status'] ?? null, 'acknowledgement' => $data['acknowledgement'] ?? null], fn ($v) => $v !== null))->save();
+        if ($item->wasChanged('status')) {
+            SisAudit::record('evidence.status', $item, $before, ['status' => $item->status, 'reason' => $data['acknowledgement'] ?? null], 'ui', auth('web')->user());
+        }
 
         return back()->with('success', __('sis_leadership.flash_evidence_updated'));
     }
@@ -136,11 +142,15 @@ class LeadershipController extends Controller
     }
 
     /** Staff and the permissions their roles give, for the access list in the evidence folder. */
-    private function accessList(): array
+    private function accessList(): \Illuminate\Contracts\Pagination\LengthAwarePaginator
     {
-        return User::orderBy('name')->limit(200)->get(['id', 'name', 'email'])->map(fn (User $u) => [
-            'id' => $u->id, 'name' => $u->name, 'email' => $u->email,
-        ])->values()->all();
+        // Only this school's members. Spatie team mode limits roles to the current school.
+        return Tenant::school()->users()->with('roles')->orderBy('users.name')
+            ->paginate(50, ['users.id', 'users.name', 'users.email'], 'access_page')->withQueryString()
+            ->through(fn (User $u) => [
+                'id' => $u->id, 'name' => $u->name, 'email' => $u->email,
+                'roles' => $u->roles->pluck('name')->values()->all(),
+            ]);
     }
 
     private function viewPayload(SavedView $v, User $user): array

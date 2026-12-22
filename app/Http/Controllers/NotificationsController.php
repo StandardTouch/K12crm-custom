@@ -11,9 +11,9 @@ class NotificationsController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $items = $user->notifications()->latest()->limit(100)->get()->map(fn ($n) => [
+        $items = $user->schoolNotifications()->latest()->limit(100)->get()->map(fn ($n) => [
             'id' => $n->id,
-            'message' => $n->data['message'] ?? '',
+            'message' => isset($n->data['key']) ? __($n->data['key'], $n->data['params'] ?? []) : ($n->data['message'] ?? ''),
             'detail' => $n->data['detail'] ?? null,
             'path' => $n->data['path'] ?? null,
             'read' => $n->read_at !== null,
@@ -25,7 +25,7 @@ class NotificationsController extends Controller
 
     public function readAll(Request $request)
     {
-        $request->user()->unreadNotifications()->update(['read_at' => now()]);
+        $request->user()->schoolNotifications()->whereNull('read_at')->update(['read_at' => now()]);
 
         return back();
     }

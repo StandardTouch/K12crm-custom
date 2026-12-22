@@ -65,14 +65,16 @@ class Tenant
         $user = auth('web')->user();
         if ($user) {
             // The super admin in support mode works in the school they entered, with no membership.
-            $supportSchool = (int) session('support_school_id');
+            $supportSchool = (int) \App\Services\SupportMode::active(request());
             if ($user->is_super_admin && $supportSchool && ($school = School::find($supportSchool))) {
                 return $school;
             }
 
             $sessionSchool = (int) session('school_id');
 
-            return $user->schools()->where('schools.id', $sessionSchool)->first()
+            // A suspended school is only returned when there is nothing else, so EnsureSchoolActive can sign out.
+            return $user->schools()->where('schools.id', $sessionSchool)->whereNull('schools.suspended_at')->first()
+                ?? $user->schools()->whereNull('schools.suspended_at')->orderBy('schools.id')->first()
                 ?? $user->schools()->orderBy('schools.id')->first();
         }
 

@@ -10,11 +10,6 @@ class AdekEsis extends AuthorityLayout
         return 'adek_esis';
     }
 
-    public function label(): string
-    {
-        return 'ADEK eSIS (Abu Dhabi)';
-    }
-
     public function requiredFields(): array
     {
         return ['nationality', 'dob', 'grade', 'national_id'];

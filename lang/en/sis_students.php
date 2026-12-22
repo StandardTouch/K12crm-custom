@@ -2,6 +2,7 @@
 
 return [
     'error_no_active_year' => 'There is no active academic year for this campus. Set one up first.',
+    'error_possible_duplicate' => 'This may be a student who is already registered: :names. If this is a different child, give a reason and register again.',
     'error_no_enrollment' => 'This student has no active enrolment on that date, so they cannot be placed.',
     'error_date_before_placement' => 'The move date is before the current placement started. Pick a later date.',
     'flash_registered' => 'Student registered.',
@@ -22,4 +23,12 @@ return [
     'tab_safety' => 'Safety',
     'tab_wellbeing' => 'Wellbeing',
     'widget_my_day' => 'My day',
+    'error_section_campus' => 'This section is on another campus.',
+    'error_section_grade' => 'Section :section is for a different grade from the enrolment.',
+    'error_section_year' => 'This section belongs to a different academic year.',
+    'error_section_full' => 'Section :name is full (:max seats). Give a reason to place over capacity.',
+    'tab_group_record' => 'Record',
+    'tab_group_learning' => 'Learning',
+    'tab_group_care' => 'Care',
+    'tab_group_finance' => 'Fees',
 ];

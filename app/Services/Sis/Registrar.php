@@ -91,7 +91,7 @@ class Registrar
 
         return $rows->map(fn ($row) => [
             'key' => (string) $row->k,
-            'name' => $byGrade ? (string) ($gradeNames[$row->k] ?? 'Grade '.$row->k) : (string) $row->name,
+            'name' => $byGrade ? (string) ($gradeNames[$row->k] ?? __('ui.registrar.grade', ['grade' => $row->k])) : (string) $row->name,
             'studentNo' => $row->student_no,
             'total' => (int) $row->total,
             'present' => (int) $row->present,

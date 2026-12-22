@@ -56,6 +56,22 @@ class SchoolCalendar
         return in_array($day->dayOfWeekIso, CountryRules::workingDaysFor(Tenant::school()), true);
     }
 
+    /** Why the school is closed on a date (holiday name or weekend), or null on a school day. */
+    public static function closedReason(CarbonInterface|DateTimeInterface|string $date, ?int $campusId = null): ?string
+    {
+        Sis::assertEnabled();
+        $day = self::day($date);
+        $row = self::dayRow($day->toDateString(), $campusId);
+        if ($row && $row->type === 'holiday') {
+            return (app()->getLocale() === 'ar' && $row->name_ar) ? $row->name_ar : ($row->name_en ?: __('sis_attendance.closed_holiday'));
+        }
+        if (! $row && ! in_array($day->dayOfWeekIso, CountryRules::workingDaysFor(Tenant::school()), true)) {
+            return __('sis_attendance.closed_weekend');
+        }
+
+        return null;
+    }
+
     /** The bell schedule for a date at a campus, or null when the school has none. */
     public static function scheduleFor(CarbonInterface|DateTimeInterface|string $date, ?int $campusId = null): ?BellSchedule
     {

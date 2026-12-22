@@ -129,12 +129,13 @@ class DemoSeeder extends Seeder
         }
 
         // Group administrator: sees all three demo schools.
-        $group = User::create(['name' => 'Group Administrator', 'email' => 'group@demo.test', 'password' => Hash::make(self::PASSWORD), 'is_demo' => true]);
+        $groupAdmin = User::create(['name' => 'Group Administrator', 'email' => 'group@demo.test', 'password' => Hash::make(self::PASSWORD), 'is_demo' => true]);
         foreach ($schools as $school) {
-            $group->schools()->attach($school->id);
+            $groupAdmin->schools()->attach($school->id);
             app(PermissionRegistrar::class)->setPermissionsTeamId($school->id);
-            $group->assignRole(Role::where('name', 'Group administrator')->where('school_id', $school->id)->first());
+            $groupAdmin->assignRole(Role::where('name', 'Group administrator')->where('school_id', $school->id)->first());
         }
+        DB::table('education_group_admins')->insertOrIgnore(['education_group_id' => $group->id, 'user_id' => $groupAdmin->id, 'created_at' => now(), 'updated_at' => now()]);
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         Tenant::clear();
 
@@ -160,10 +161,7 @@ class DemoSeeder extends Seeder
     /** Roles are per school. Safe to call again: existing roles get their permissions refreshed. */
     private function ensureRoles(School $school): void
     {
-        foreach (array_keys(Access::ROLES) as $roleName) {
-            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web', 'school_id' => $school->id]);
-            $role->syncPermissions(Access::expand(Access::ROLES[$roleName]));
-        }
+        \App\Services\BuiltInRoles::sync($school);
     }
 
     private function seedCampusesAndGrades(School $school, array $def): void
@@ -181,7 +179,7 @@ class DemoSeeder extends Seeder
             Grade::create(['name' => $name, 'sort_order' => $i + 1, 'min_age' => $minAge, 'max_age' => $minAge + 1]);
         }
 
-        IntegrationSetting::insert(collect(['whatsapp', 'telephony', 'sms', 'email', 'payments', 'lead_sources', 'calendar', 'sis', 'llm'])
+        IntegrationSetting::insert(collect(\App\Http\Controllers\SettingsController::WIZARD_SERVICES)
             ->map(fn ($s) => ['school_id' => $school->id, 'service' => $s, 'driver' => 'fake', 'created_at' => now(), 'updated_at' => now()])->all());
     }
 
@@ -245,16 +243,16 @@ class DemoSeeder extends Seeder
             'name' => 'New inquiry: callback task and welcome WhatsApp', 'trigger' => 'inquiry.created', 'is_active' => true,
             'actions' => [
                 ['type' => 'create_task', 'title' => 'Call the parent within 24 hours', 'due_hours' => 24],
-                ['type' => 'send_whatsapp', 'subject' => 'Welcome', 'body' => 'Hello {parent}, thank you for your interest. Our team will call you soon.'],
+                ['type' => 'send_whatsapp', 'subject_en' => 'Welcome', 'body_en' => 'Hello {parent}, thank you for your interest. Our team will call you soon.', 'subject_ar' => 'أهلًا بكم', 'body_ar' => 'مرحبًا {parent}، شكرًا لاهتمامكم. سيتصل بكم فريقنا قريبًا.'],
             ],
         ]);
         Workflow::create([
             'name' => 'Documents pending: remind the parent', 'trigger' => 'application.stage_changed', 'is_active' => true,
-            'actions' => [['type' => 'send_whatsapp', 'subject' => 'Documents', 'body' => 'Hello {parent}, please upload the documents for {ref}.']],
+            'actions' => [['type' => 'send_whatsapp', 'subject_en' => 'Documents', 'body_en' => 'Hello {parent}, please upload the documents for {ref}.', 'subject_ar' => 'المستندات', 'body_ar' => 'مرحبًا {parent}، يرجى رفع مستندات الطلب {ref}.']],
         ]);
         Workflow::create([
             'name' => 'Document rejected: notify the parent', 'trigger' => 'document.rejected', 'is_active' => true,
-            'actions' => [['type' => 'send_email', 'subject' => 'Please re-upload', 'body' => 'Hello {parent}, one of your documents needs a new upload.']],
+            'actions' => [['type' => 'send_email', 'subject_en' => 'Please re-upload', 'body_en' => 'Hello {parent}, one of your documents needs a new upload.', 'subject_ar' => 'يرجى إعادة الرفع', 'body_ar' => 'مرحبًا {parent}، أحد مستنداتكم يحتاج إلى رفع جديد.']],
         ]);
         Workflow::create([
             'name' => 'Invoice paid: create enrolment task', 'trigger' => 'payment.received', 'is_active' => true,
@@ -459,6 +457,9 @@ class DemoSeeder extends Seeder
      */
     public function loadSections(School $school, array $sections): array
     {
+        if (! $school->isDemo()) {
+            throw new \DomainException('Demo data can only be loaded into a demo school.');
+        }
         $wanted = array_flip($sections);
         if (isset($wanted['admissions']) || isset($wanted['capacity']) || isset($wanted['calendar'])) {
             $wanted['structure'] = true;

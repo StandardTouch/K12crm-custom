@@ -38,4 +38,9 @@ class Ticket extends Model
     {
         return $this->hasOne(TicketSurvey::class);
     }
+
+    public function statusChanges()
+    {
+        return $this->morphMany(\App\Models\StatusChange::class, 'subject')->latest('id');
+    }
 }

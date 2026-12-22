@@ -20,6 +20,6 @@ class ReferenceController extends Controller
 
         References::send($application, $data['referee_name'], $data['referee_email'], $request->user()->id);
 
-        return $this->ok('Reference request sent to '.$data['referee_name'].'.');
+        return $this->ok(__('ui.references.reference_request_sent_to', ['name' => $data['referee_name']]));
     }
 }

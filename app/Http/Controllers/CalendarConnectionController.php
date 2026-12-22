@@ -81,7 +81,7 @@ class CalendarConnectionController extends Controller
         ];
         IntegrationSetting::updateOrCreate(['service' => 'calendar'], ['driver' => 'oauth', 'config' => $config]);
 
-        return $this->ok('Calendar settings saved.');
+        return $this->ok(__('ui.calendar.calendar_settings_saved'));
     }
 
     public function connect(Request $request, string $provider)
@@ -89,7 +89,7 @@ class CalendarConnectionController extends Controller
         $this->must('calendar.sync');
         abort_unless(in_array($provider, CalendarApi::PROVIDERS, true), 404);
         if (!CalendarApi::configured($provider)) {
-            return redirect('/calendar/connections')->withErrors(['calendar' => 'The school has not set up this calendar yet. An admin enters the app keys in calendar settings.']);
+            return redirect('/calendar/connections')->withErrors(['calendar' => __('ui.calendar.the_school_has_not_set')]);
         }
         $state = Str::random(40);
         $request->session()->put('calendar_oauth', ['provider' => $provider, 'state' => $state, 'user' => $request->user()->id]);
@@ -105,7 +105,7 @@ class CalendarConnectionController extends Controller
             && hash_equals((string) $expected['state'], (string) $request->query('state')), 403);
 
         if ($request->query('error') || !$request->query('code')) {
-            return redirect('/calendar/connections')->withErrors(['calendar' => 'The calendar was not connected.']);
+            return redirect('/calendar/connections')->withErrors(['calendar' => __('ui.calendar.the_calendar_was_not_connected')]);
         }
 
         try {
@@ -146,6 +146,6 @@ class CalendarConnectionController extends Controller
             $conn->delete();
         }
 
-        return $this->ok('Calendar disconnected. Events already in it stay there.');
+        return $this->ok(__('ui.calendar.calendar_disconnected_events_already_in'));
     }
 }

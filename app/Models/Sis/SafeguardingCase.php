@@ -14,7 +14,7 @@ class SafeguardingCase extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['opened_on' => 'date', 'closed_on' => 'date'];
+    protected $casts = ['opened_on' => 'date', 'closed_on' => 'date', 'summary' => 'encrypted'];
 
     public function entries()
     {

@@ -5,7 +5,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
-    tab: String, counts: Object, filters: Object, handoffs: Object, autoApprove: Boolean, canApprove: Boolean,
+    tab: String, counts: Object, filters: Object, handoffs: Object, autoApprove: Boolean, canApprove: Boolean, canSetup: Boolean,
 });
 const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
@@ -88,16 +88,29 @@ function runSearch() {
                             <div class="font-medium">{{ row.childName }}</div>
                             <div v-if="row.childNameAr" dir="rtl" lang="ar" class="text-sm text-muted">{{ row.childNameAr }}</div>
                             <div class="text-xs text-muted">{{ row.guardianName }}<span v-if="row.guardianPhone" dir="ltr"> · {{ row.guardianPhone }}</span></div>
+                            <details v-if="row.history?.length" class="mt-1 text-xs text-muted">
+                                <summary class="cursor-pointer">{{ $t('sis_handoff.history') }}</summary>
+                                <ul class="ps-3">
+                                    <li v-for="(h, i) in row.history" :key="i">
+                                        {{ h.at }} · {{ h.by ?? $t('sis_handoff.by_system') }} ·
+                                        <template v-if="h.action === 'handoff.hold'">{{ $t('sis_handoff.hold') }}</template>
+                                        <template v-else>{{ $t('sis_handoff.status.' + (h.from ?? 'new')) }} → {{ $t('sis_handoff.status.' + h.to) }}</template>
+                                        <span v-if="h.kind"> · {{ $t('sis_handoff.kind.' + h.kind) }}</span>
+                                        <span v-if="h.note"> · {{ h.note }}</span>
+                                    </li>
+                                </ul>
+                            </details>
                         </td>
                         <td class="td font-mono text-xs">{{ row.applicationRef }}</td>
                         <td class="td">{{ row.gradeName }}</td>
                         <td class="td">{{ row.campusName }}</td>
                         <td class="td space-y-1">
                             <StatusChip v-if="row.status === 'done'" tone="ok" :label="$t('sis_handoff.status.done') + (row.studentNo ? ' · ' + row.studentNo : '')" />
-                            <StatusChip v-else-if="row.status === 'failed'" tone="bad" :label="$t('sis_handoff.status.failed')" :title="row.lastError" />
+                            <StatusChip v-else-if="row.status === 'failed'" tone="bad" :label="$t('sis_handoff.status.failed')" />
                             <StatusChip v-else-if="row.status === 'review'" tone="warn" :label="$t('sis_handoff.status.review')" :title="row.reviewKind ? $t('sis_handoff.kind.' + row.reviewKind) : ''" />
                             <StatusChip v-else tone="info" :label="$t('sis_handoff.status.waiting')" />
                             <div v-if="row.status === 'failed' && row.lastError" class="text-xs text-brand-danger">{{ row.lastError }}</div>
+                            <Link v-if="row.status === 'failed' && row.errorCode === 'no_year' && canSetup" :href="`${base}/setup/years`" class="text-xs text-brand-primary underline">{{ $t('sis_handoff.fix_in_setup') }}</Link>
                         </td>
                         <td class="td text-end whitespace-nowrap">
                             <Link v-if="row.reviewId && canApprove" :href="`${base}/handoff/review/${row.reviewId}`" class="btn-ghost">{{ $t('sis_handoff.review') }}</Link>

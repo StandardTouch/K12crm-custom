@@ -2,7 +2,9 @@
 import { Link, useForm, router } from '@inertiajs/vue3';
 
 import { reactive } from 'vue';
+import { useDataLabel } from '../../labels';
 
+const dataLabel = useDataLabel();
 const props = defineProps({ schoolName: String, tickets: Array, categories: Array });
 const create = useForm({ subject: '', body: '', category: 'general' });
 // One reply form per ticket, so drafts never mix.
@@ -35,13 +37,13 @@ function rate(t, rating) {
             <form class="card space-y-2" @submit.prevent="submitNew">
                 <div class="font-semibold">{{ $t('parentPages.newTicket') }}</div>
                 <input v-model="create.subject" class="input" :placeholder="$t('parentPages.subject')" required />
-                <select v-model="create.category" class="input"><option v-for="c in categories" :key="c" :value="c">{{ c }}</option></select>
+                <select v-model="create.category" class="input"><option v-for="c in categories" :key="c" :value="c">{{ dataLabel('ticketCategories', c) }}</option></select>
                 <textarea v-model="create.body" class="input" rows="3" :placeholder="$t('parentPages.details')" required></textarea>
                 <button class="btn-primary w-full" :disabled="create.processing">{{ $t('parentPages.send') }}</button>
             </form>
 
             <div v-for="t in tickets" :key="t.id" class="card space-y-2">
-                <div class="flex justify-between text-sm"><span class="font-semibold">{{ t.ref }} · {{ t.subject }}</span><span class="text-muted">{{ t.status }}</span></div>
+                <div class="flex justify-between text-sm"><span class="font-semibold">{{ t.ref }} · {{ t.subject }}</span><span class="text-muted">{{ dataLabel('ticketStatuses', t.status) }}</span></div>
                 <div v-for="(m, idx) in t.messages" :key="idx" class="rounded-lg p-2 text-sm" :class="m.author === 'parent' ? 'bg-canvas' : 'bg-brand-primary/10'">
                     <div class="text-xs text-muted">{{ m.at }}</div>
                     <div class="whitespace-pre-line">{{ m.body }}</div>

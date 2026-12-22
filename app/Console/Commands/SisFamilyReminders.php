@@ -23,7 +23,7 @@ class SisFamilyReminders extends Command
             $tomorrow = Carbon::now(AttendanceSchemes::timezone())->addDay()->toDateString();
             ConferenceSlot::with(['event', 'guardian.family', 'student'])
                 ->whereNotNull('booked_at')->whereNull('reminded_at')->whereNotNull('guardian_id')
-                ->whereHas('event', fn ($q) => $q->whereDate('event_date', $tomorrow))
+                ->whereHas('event', fn ($q) => $q->whereNull('cancelled_at')->whereDate('event_date', $tomorrow))
                 ->get()
                 ->each(function (ConferenceSlot $slot) use (&$sent) {
                     $guardian = $slot->guardian;
@@ -34,7 +34,7 @@ class SisFamilyReminders extends Command
                     }
                     $body = 'Reminder: meeting about '.$slot->student?->fullName().' tomorrow at '.substr((string) $slot->starts_at, 0, 5).'.'
                         .($slot->room ? ' Room: '.$slot->room.'.' : '');
-                    Notices::deliver('conference', $channel, $guardian, $slot->student_id, null, 'Conference reminder', $body, 'conference:'.$slot->id.':reminder');
+                    Notices::deliver('conference', $channel, $guardian, $slot->student_id, null, 'Conference reminder', $body, 'conference:'.$slot->id.':'.$slot->booked_at->timestamp.':reminder');
                     $slot->forceFill(['reminded_at' => now()])->save();
                     $sent++;
                 });

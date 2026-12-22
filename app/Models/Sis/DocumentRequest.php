@@ -20,6 +20,7 @@ class DocumentRequest extends Model
     protected $casts = [
         'due_on' => 'date',
         'uploaded_at' => 'datetime',
+        'reviewed_at' => 'datetime',
         'is_demo' => 'boolean',
     ];
 

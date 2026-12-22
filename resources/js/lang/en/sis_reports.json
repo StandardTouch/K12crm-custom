@@ -71,6 +71,7 @@
         "download": "Download",
         "suggest_for": "Suggest for {subject}",
         "suggest_homeroom": "Suggest homeroom comment",
-        "ai_failed": "The suggestion could not be made. Write the comment yourself."
+        "ai_failed": "The suggestion could not be made. Write the comment yourself.",
+        "notify_families": "Notify families"
     }
 }

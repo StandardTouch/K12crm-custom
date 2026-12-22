@@ -96,7 +96,7 @@ class SisPolicy
     }
 
     /**
-     * Whole-school staff: registrars and admins (sis_students.edit), view-all attendance, sensitive view, principals,
+     * Whole-school staff: registrars and admins (sis_students.edit), view-all attendance, sensitive view, principals and group administrators,
      * the nurse (sis_clinic.view), counsellors (sis_support.view) and safeguarding staff (sis_safeguarding.view). The last
      * three need every student for referrals and cases. Teachers are not whole-school.
      */
@@ -108,7 +108,7 @@ class SisPolicy
             || $user->can('sis_clinic.view')
             || $user->can('sis_support.view')
             || $user->can('sis_safeguarding.view')
-            || $user->hasRole('Principal');
+            || $user->hasRole(['Principal', 'Group administrator']);
     }
 
     private static function guardianCanSee(Guardian $guardian, Student $student): bool

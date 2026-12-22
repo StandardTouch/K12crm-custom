@@ -21,6 +21,8 @@ class AuthoritySubmission extends Model
 
     protected $casts = [
         'enrollment_ids' => 'array',
+        'skipped_rows' => 'array',
+        'rejected_enrollment_ids' => 'array',
         'submitted_at' => 'datetime',
         'reconciled_at' => 'datetime',
         'is_demo' => 'boolean',

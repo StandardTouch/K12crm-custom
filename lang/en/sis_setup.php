@@ -9,4 +9,6 @@ return [
     'error_term_outside_year' => 'Each term must fall inside the academic year.',
     'error_term_overlap' => 'Terms cannot overlap. Check the term dates.',
     'error_period_outside_term' => 'Each grading period must fall inside its term.',
+    'error_term_in_use' => 'Term :name has :count marks, results or report cards, so it cannot be removed. Change its dates instead.',
+    'error_period_in_use' => 'Grading period :name has :count marks, results or report cards, so it cannot be removed. Change its dates instead.',
 ];

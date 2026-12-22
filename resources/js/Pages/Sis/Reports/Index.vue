@@ -10,6 +10,7 @@ const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
 const selected = ref([]);
 const gen = reactive({ section_id: props.filters?.section ?? '' });
 const note = ref('');
+const notify = ref(true);
 
 const tone = { draft: 'info', review: 'warn', approved: 'ok', published: 'ok' };
 
@@ -22,7 +23,7 @@ function generate() {
 }
 function move(to) {
     if (!selected.value.length) return;
-    router.post(`${base.value}/reports/transition`, { ids: selected.value, to, note: note.value || null }, {
+    router.post(`${base.value}/reports/transition`, { ids: selected.value, to, note: note.value || null, ...(to === 'published' ? { notify: notify.value } : {}) }, {
         preserveScroll: true,
         onSuccess: () => { selected.value = []; note.value = ''; },
     });
@@ -86,6 +87,7 @@ function toggleAll(event) {
                     <button v-if="can.approve" class="btn-secondary" type="button" @click="move('approved')">{{ $t('sis_reports.approve') }}</button>
                     <button v-if="can.approve" class="btn-secondary" type="button" @click="move('draft')">{{ $t('sis_reports.return') }}</button>
                     <button v-if="can.publish" class="btn-primary" type="button" @click="move('published')">{{ $t('sis_reports.publish') }}</button>
+                    <label v-if="can.publish" class="flex items-center gap-2 text-sm"><input v-model="notify" type="checkbox" /> {{ $t('sis_reports.notify_families') }}</label>
                 </div>
 
                 <div class="overflow-x-auto rounded-lg border border-line bg-white">

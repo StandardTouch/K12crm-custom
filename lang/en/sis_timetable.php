@@ -12,6 +12,7 @@ return [
     'covered' => 'Cover saved.',
     'imported' => ':count lessons saved as a draft.',
     'errors' => [
+        'cover_teacher_busy' => 'That teacher already teaches or covers in this period.',
         'cycle_range' => 'A cycle has 5 days (weekly) or 6 to 10 days (rotating).',
         'not_draft' => 'Only a draft can be approved.',
         'clashes_block_approval' => 'Fix the clashes before you approve.',
@@ -20,6 +21,7 @@ return [
         'read_only' => 'This version is published or archived, so it is read only.',
         'archive_published' => 'A published version cannot be archived. Publish a newer one instead.',
         'period_break' => 'Lessons cannot go in a break.',
+        'room_not_campus' => 'That room is not on this timetable\'s campus.',
         'unknown_group' => 'That class is not in this campus and year.',
         'teacher_not_staff' => 'That teacher is not a staff user with a teaching role.',
         'slot_has_no_teacher' => 'This lesson has no teacher to cover.',
@@ -40,4 +42,6 @@ return [
         'unknown_room' => 'Room not found on this campus.',
         'unknown_teacher' => 'No staff user with that email.',
     ],
+    'cover_subject' => 'Cover lesson on :date',
+    'cover_line' => 'You are covering :group, :period, on :date.',
 ];

@@ -21,6 +21,6 @@ class CorrectionRequestController extends Controller
 
         CorrectionRequests::open($application, $data['fields'] ?? [], $data['documents'] ?? [], $data['note'], $request->user()->id);
 
-        return $this->ok('Correction requested. The family has been told.');
+        return $this->ok(__('ui.corrections.correction_requested_the_family_has'));
     }
 }

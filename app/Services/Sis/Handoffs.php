@@ -5,6 +5,7 @@ namespace App\Services\Sis;
 use App\Models\Application;
 use App\Models\Guardian;
 use App\Models\School;
+use App\Models\Section;
 use App\Models\Sis\Enrollment;
 use App\Models\Sis\Handoff;
 use App\Models\Sis\ReconciliationItem;
@@ -39,8 +40,11 @@ class Handoffs
             ['school_id' => $app->school_id, 'idempotency_key' => "app:{$app->id}", 'status' => 'waiting', 'attempts' => 0]
         );
 
-        if ($handoff->wasRecentlyCreated && self::autoApprove($app->school_id)) {
-            return self::approve($handoff, null);
+        if ($handoff->wasRecentlyCreated) {
+            self::logStatus($handoff, null, 'waiting', null);
+            if (self::autoApprove($app->school_id)) {
+                return self::approve($handoff, null);
+            }
         }
 
         return $handoff;
@@ -72,6 +76,7 @@ class Handoffs
     {
         Sis::assertEnabled();
         $id = $handoff->getKey();
+        $from = Handoff::whereKey($id)->value('status');
 
         try {
             return DB::transaction(fn () => self::attempt($id, $by));
@@ -79,10 +84,15 @@ class Handoffs
             Handoff::whereKey($id)->update([
                 'status' => 'failed',
                 'error' => Str::limit($e->getMessage(), 1000),
+                'error_code' => $e instanceof SisRuleException ? ($e->errorCode ?? 'rule') : 'unexpected',
             ]);
             Handoff::whereKey($id)->increment('attempts');
 
-            return Handoff::findOrFail($id);
+            // Written after the rollback, so the history row is kept.
+            $fresh = Handoff::findOrFail($id);
+            self::logStatus($fresh, $from, 'failed', $by, ['error' => Str::limit($e->getMessage(), 300), 'error_code' => $fresh->error_code]);
+
+            return $fresh;
         }
     }
 
@@ -106,6 +116,7 @@ class Handoffs
 
             if ($action === 'hold') {
                 $item->update(['resolution' => 'hold', 'note' => $note]);
+                SisAudit::record('handoff.hold', $handoff, ['status' => $handoff->status], ['status' => $handoff->status, 'item_id' => $item->id, 'note' => $note], 'ui', $by);
 
                 return $handoff->id;
             }
@@ -149,13 +160,20 @@ class Handoffs
 
         $app = Application::with(['family', 'campus', 'grade'])->findOrFail($handoff->application_id);
         $school = School::findOrFail($app->school_id);
-        $year = Sis::currentYear($app->campus_id);
+        $intake = (int) $app->academic_year;
+        $year = Sis::yearForIntake((int) $app->campus_id, $intake);
         if (! $year) {
-            throw new SisRuleException(__('sis_handoff.error_no_active_year'));
+            throw SisRuleException::coded(__('sis_handoff.error_no_intake_year', ['year' => \App\Support\YearLabel::format($intake, $school, app()->getLocale() === 'ar')]), 'no_year');
         }
 
         $explicit = $handoff->student_id !== null;
         $student = $explicit ? Student::findOrFail($handoff->student_id) : Student::findOrFail($app->student_id);
+
+        // Before the missing-field and identity checks, so form answers count in both.
+        if ($student->id === $app->student_id) {
+            Students::fillFromApplication($student, $app);
+            $student->refresh();
+        }
 
         $missing = collect(['first_name', 'last_name', 'date_of_birth'])->filter(fn (string $f) => blank($student->{$f}))->values();
         if ($missing->isNotEmpty()) {
@@ -165,7 +183,7 @@ class Handoffs
                 'candidates' => [], 'status' => 'open',
             ]);
             $item->update(['candidates' => ['missing' => $missing->all()]]);
-            $handoff->update(['status' => 'review']);
+            self::sendToReview($handoff, 'missing_field', $by);
 
             return $handoff->refresh();
         }
@@ -181,7 +199,7 @@ class Handoffs
                     'candidates' => [], 'status' => 'open',
                 ]);
                 $item->update(['candidates' => $matches->values()->all()]);
-                $handoff->update(['status' => 'review']);
+                self::sendToReview($handoff, 'student_match', $by);
 
                 return $handoff->refresh();
             }
@@ -192,29 +210,40 @@ class Handoffs
             'sis_status' => 'active',
         ])->save();
 
+        $guardian = \App\Services\Guardians::ensureForApplication($app, $student->family);
         Students::linkGuardians($student);
+        if ($guardian) {
+            $handoffId = $handoff->id;
+            DB::afterCommit(fn () => \App\Services\Guardians::invite($guardian, 'handoff:'.$handoffId));
+        }
 
+        $startsOn = Students::startDateFor($year);
         $enrollment = Enrollment::firstOrCreate(
             ['application_id' => $app->id],
             [
                 'school_id' => $handoff->school_id, 'student_id' => $student->id, 'academic_year_id' => $year->id,
                 'campus_id' => $app->campus_id, 'grade_id' => $app->grade_id, 'status' => 'active',
-                'starts_on' => $year->starts_on, 'source' => 'crm', 'is_demo' => (bool) $app->is_demo,
+                'starts_on' => $startsOn->toDateString(), 'source' => 'crm', 'is_demo' => (bool) $app->is_demo,
             ]
         );
 
         if ($app->section_id && ! SectionPlacement::where('enrollment_id', $enrollment->id)->exists()) {
-            SectionPlacement::create([
-                'school_id' => $handoff->school_id, 'enrollment_id' => $enrollment->id, 'student_id' => $student->id,
-                'section_id' => $app->section_id, 'starts_on' => $enrollment->starts_on,
-            ]);
+            // A section of another grade, campus or year is skipped: the child shows as unplaced. No seat check,
+            // because admissions already counted this seat in sections.enrolled.
+            $section = Section::find($app->section_id);
+            if ($section && Students::sectionProblem($section, $enrollment) === null) {
+                SectionPlacement::create([
+                    'school_id' => $handoff->school_id, 'enrollment_id' => $enrollment->id, 'student_id' => $student->id,
+                    'section_id' => $section->id, 'starts_on' => $enrollment->starts_on,
+                ]);
+            }
         }
 
         $app->forceFill(['sis_enrollment_id' => $enrollment->id])->save();
 
         $before = ['status' => $handoff->status];
         $handoff->forceFill([
-            'status' => 'done', 'student_id' => $student->id, 'enrollment_id' => $enrollment->id, 'error' => null,
+            'status' => 'done', 'student_id' => $student->id, 'enrollment_id' => $enrollment->id, 'error' => null, 'error_code' => null,
             'attempts' => $handoff->attempts + 1, 'approved_by' => $by?->id, 'approved_at' => now(),
         ])->save();
 
@@ -227,26 +256,41 @@ class Handoffs
         return $handoff->refresh();
     }
 
+    private static function sendToReview(Handoff $handoff, string $kind, ?User $by): void
+    {
+        $was = $handoff->status;
+        $handoff->update(['status' => 'review']);
+        if ($was !== 'review') {
+            self::logStatus($handoff, $was, 'review', $by, ['kind' => $kind]);
+        }
+    }
+
+    /** One history row per status change: who, when, from and to. */
+    private static function logStatus(Handoff $handoff, ?string $from, string $to, ?User $by, array $extra = []): void
+    {
+        SisAudit::record('handoff.status', $handoff, ['status' => $from], ['status' => $to] + $extra, $by ? 'ui' : 'system', $by);
+    }
+
     /**
      * Existing students of the school that look like the incoming child: same normalised name and date of birth
      * in another family, or the same national ID anywhere in the school.
      *
      * @return \Illuminate\Support\Collection<int, array<string, mixed>>
      */
-    public static function matches(Student $student): \Illuminate\Support\Collection
+    public static function matches(Student $student, bool $includeSameFamily = false): \Illuminate\Support\Collection
     {
         $name = self::normaliseName($student);
         $nationalId = self::normaliseId($student->national_id);
 
         return Student::query()
-            ->where('id', '!=', $student->id)
+            ->when($student->exists, fn ($q) => $q->where('id', '!=', $student->id))
             ->where(function ($q) use ($student) {
                 $q->where('date_of_birth', $student->date_of_birth)->orWhereNotNull('national_id');
             })
             ->get()
-            ->filter(function (Student $other) use ($student, $name, $nationalId) {
+            ->filter(function (Student $other) use ($student, $name, $nationalId, $includeSameFamily) {
                 $sameName = self::normaliseName($other) === $name && $other->date_of_birth?->toDateString() === $student->date_of_birth?->toDateString()
-                    && $other->family_id !== $student->family_id;
+                    && ($includeSameFamily || $other->family_id !== $student->family_id);
                 $sameId = $nationalId !== '' && self::normaliseId($other->national_id) === $nationalId;
 
                 return $sameName || $sameId;

@@ -25,4 +25,5 @@ return [
     'widget_houses' => 'نقاط البيوت',
     'tab_achievements' => 'الإنجازات',
     'section_journal' => 'يوميات الأسرة',
+    'error_wrong_house' => 'هذا الطالب ينتمي إلى بيت آخر.',
 ];

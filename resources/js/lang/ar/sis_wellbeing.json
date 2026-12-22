@@ -106,6 +106,17 @@
         "add_immunization": "إضافة سجل",
         "no_visits": "لا توجد زيارات مسجلة.",
         "search_placeholder": "بحث",
-        "open_page": "فتح صفحة الرفاه"
+        "open_page": "فتح صفحة الرفاه",
+        "care_inbox": "صندوق الرعاية",
+        "care_active_alerts": "التنبيهات الطبية النشطة",
+        "care_visits_today": "زيارات العيادة اليوم",
+        "care_my_cases": "حالاتي المفتوحة",
+        "care_reviews_due": "خطط دعم حان موعد مراجعتها",
+        "open_wellbeing": "فتح الرعاية",
+        "open_safety": "فتح السلامة",
+        "void": "إلغاء",
+        "void_reason": "سبب الإلغاء",
+        "voided": "ملغى",
+        "send_message": "مراسلة العائلة"
     }
 }

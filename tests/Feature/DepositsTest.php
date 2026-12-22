@@ -52,7 +52,7 @@ it('invoices the deposit when an offer is accepted, and prefers the grade rule o
     expect($line->description)->toBe('Deposit (non-refundable)');
 });
 
-it('marks the deposit paid once its invoice is paid, then credits it to the next fee invoice', function () {
+it('marks the deposit paid once its invoice is paid, then credits it to the fee invoice', function () {
     setDeposit($this, null, 100000);
     $this->actingAs($this->guardian, 'parent')->withSession($this->session)
         ->post('/parent/offers/'.$this->offer->id.'/respond', ['decision' => 'accept'])->assertRedirect();
@@ -61,7 +61,7 @@ it('marks the deposit paid once its invoice is paid, then credits it to the next
     inSchool($this->school, function () use ($depositInvoice) {
         Finance::recordPayment($depositInvoice, $depositInvoice->total_minor, 'card', 'dep-1');
     });
-    expect(inSchool($this->school, fn () => Deposit::first()->status))->toBe('Paid');
+    expect(inSchool($this->school, fn () => Deposit::first()->status))->toBe('Applied');
 
     $fees = inSchool($this->school, function () {
         $app = Application::find($this->application->id);
@@ -70,7 +70,9 @@ it('marks the deposit paid once its invoice is paid, then credits it to the next
     });
     expect($fees->lines()->count())->toBeGreaterThan(1)
         ->and(inSchool($this->school, fn () => InvoiceLine::where('invoice_id', $fees->id)->where('description', 'Deposit credit')->value('amount_minor')))->toBe(-100000)
-        ->and($fees->total_minor)->toBe(500000 + (int) round(500000 * $this->school->vat_basis_points / 10000) - 100000)
+        ->and($fees->total_minor)->toBe(500000 + 25000 - (100000 + 5000))
+        ->and($fees->vat_minor)->toBe(25000 - 5000)
+        ->and(inSchool($this->school, fn () => Deposit::first()->invoice_id))->toBeLessThan($fees->id)
         ->and(inSchool($this->school, fn () => Deposit::first()->status))->toBe('Applied');
 });
 
@@ -93,8 +95,8 @@ it('invoices nothing extra when the school has no deposit', function () {
     expect(inSchool($this->school, fn () => Deposit::count()))->toBe(0);
 });
 
-it('lets only settings editors change deposits', function () {
-    $this->actingAs($this->officer)->withSession($this->session)->post('/settings/deposits', ['amount' => 1000, 'refundable' => true])->assertForbidden();
-    $this->actingAs($this->admin)->withSession($this->session)->post('/settings/deposits', ['amount' => 1000, 'refundable' => true])->assertRedirect();
+it('lets only finance editors change deposits', function () {
+    $this->actingAs($this->officer)->withSession($this->session)->post('/finance/deposits', ['amount' => 1000, 'refundable' => true])->assertForbidden();
+    $this->actingAs($this->admin)->withSession($this->session)->post('/finance/deposits', ['amount' => 1000, 'refundable' => true])->assertRedirect();
     expect(inSchool($this->school, fn () => DepositRule::whereNull('grade_id')->value('amount_minor')))->toBe(100000);
 });

@@ -1,7 +1,10 @@
 <?php
 
 return [
+    'error_unexpected' => 'This row could not be imported. Check the values and try again, or ask support to look at the log.',
     'type' => [
+        'results' => 'Past results',
+        'attendance' => 'Past attendance',
         'students' => 'Students',
         'guardians' => 'Guardians',
         'links' => 'Family links',
@@ -24,4 +27,18 @@ return [
     'error_preview_first' => 'Preview the file before you import it.',
     'flash_done' => 'Import finished. Download the results to see each row.',
     'flash_failed' => 'Import finished with some failed rows. Fix them and run again, or re-upload a corrected file.',
+    'flash_queued' => 'Import queued. This page updates as it runs.',
+    'flash_undone' => ':count row(s) undone, :blocked kept because they are in use.',
+    'error_undo_blocked' => 'Kept: other records now use this.',
+    'error_undo_order' => 'Only the latest finished import of this type can be undone.',
+    'error_result_exists' => 'A result already exists for this student, class and period.',
+    'error_already_marked' => 'Attendance is already marked for this student.',
+    'error_no_section_on_date' => 'The student had no section on this date.',
+    'error_future_date' => 'The date is in the future.',
+    'error_not_school_day' => 'The school was closed on this date.',
+    'error_session' => 'That session is not used at this campus.',
+    'error_unknown_code' => 'Unknown attendance code.',
+    'error_number' => ':field must be a number.',
+    'what_class_group' => 'class group',
+    'what_grading_period' => 'grading period',
 ];

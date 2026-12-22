@@ -49,6 +49,7 @@
         "oneroster_note": "Zip of CSV files for a learning platform (OneRoster 1.2). Restricted: every download is logged with your reason.",
         "reason": "Reason",
         "download_zip": "Download zip",
-        "error_reason": "Say why you need this export."
+        "error_reason": "Say why you need this export.",
+        "confirm_lower": "I understand that more leavers will be archived"
     }
 }

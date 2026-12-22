@@ -6,6 +6,12 @@ use App\Models\Campus;
 use App\Models\Family;
 use App\Models\Grade;
 use App\Models\Guardian;
+use App\Models\Sis\AttendanceCode;
+use App\Models\Sis\AttendanceMark;
+use App\Models\Sis\AttendanceRegister;
+use App\Models\Sis\ClassGroup;
+use App\Models\Sis\GradingPeriod;
+use App\Models\Sis\TermResult;
 use App\Models\Sis\AcademicYear;
 use App\Models\Sis\Enrollment;
 use App\Models\Sis\ImportBatch;
@@ -20,7 +26,9 @@ use App\Support\Tenant;
 use App\Support\XlsxWriter;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -34,11 +42,12 @@ use Throwable;
  * A row's hash covers its mapped data. A re-upload of a corrected file skips every row whose hash already
  * imported, and only processes the rest. Students created here get no CRM application. Enrolments are their own type.
  *
- * Not built yet: historical results and historical attendance totals (see the import page for the note).
+ * A finished batch can be undone: only what the batch newly created (created_ids._new) is removed, and only when
+ * nothing else refers to it.
  */
 class Imports
 {
-    public const TYPES = ['students', 'guardians', 'links', 'sections', 'enrollments'];
+    public const TYPES = ['students', 'guardians', 'links', 'sections', 'enrollments', 'results', 'attendance'];
 
     /** Field definitions per type. aliases are header names (English and Arabic) that map to the field. */
     public static function definitions(): array
@@ -47,65 +56,86 @@ class Imports
             'students' => [
                 'required' => ['first_name', 'last_name', 'date_of_birth', 'family_name'],
                 'fields' => [
-                    'student_no' => ['Student no', ['student_no', 'student number', 'student no', 'رقم الطالب']],
-                    'legacy_id' => ['Legacy ID', ['legacy_id', 'legacy id', 'old id', 'الرقم القديم']],
-                    'first_name' => ['First name', ['first_name', 'first name', 'الاسم الأول']],
-                    'last_name' => ['Last name', ['last_name', 'last name', 'اسم العائلة']],
-                    'first_name_ar' => ['First name (Arabic)', ['first_name_ar', 'arabic first name', 'الاسم الأول بالعربية']],
-                    'last_name_ar' => ['Last name (Arabic)', ['last_name_ar', 'arabic last name', 'اسم العائلة بالعربية']],
-                    'date_of_birth' => ['Date of birth', ['date_of_birth', 'dob', 'date of birth', 'تاريخ الميلاد']],
-                    'gender' => ['Gender', ['gender', 'sex', 'الجنس']],
-                    'nationality' => ['Nationality', ['nationality', 'الجنسية']],
-                    'national_id' => ['National ID', ['national_id', 'national id', 'emirates id', 'الهوية الوطنية']],
-                    'family_name' => ['Family name', ['family_name', 'family', 'family name', 'اسم الأسرة']],
-                    'guardian_name' => ['Guardian name', ['guardian_name', 'guardian', 'guardian name', 'اسم ولي الأمر']],
-                    'guardian_phone' => ['Guardian phone', ['guardian_phone', 'phone', 'guardian phone', 'هاتف ولي الأمر']],
-                    'guardian_email' => ['Guardian email', ['guardian_email', 'email', 'guardian email', 'بريد ولي الأمر']],
+                    'student_no' => [__('ui.import_fields.student_no'), ['student_no', 'student number', 'student no', 'رقم الطالب']],
+                    'legacy_id' => [__('ui.import_fields.legacy_id'), ['legacy_id', 'legacy id', 'old id', 'الرقم القديم']],
+                    'first_name' => [__('ui.import_fields.first_name'), ['first_name', 'first name', 'الاسم الأول']],
+                    'last_name' => [__('ui.import_fields.last_name'), ['last_name', 'last name', 'اسم العائلة']],
+                    'first_name_ar' => [__('ui.import_fields.first_name_arabic'), ['first_name_ar', 'arabic first name', 'الاسم الأول بالعربية']],
+                    'last_name_ar' => [__('ui.import_fields.last_name_arabic'), ['last_name_ar', 'arabic last name', 'اسم العائلة بالعربية']],
+                    'date_of_birth' => [__('ui.import_fields.date_of_birth'), ['date_of_birth', 'dob', 'date of birth', 'تاريخ الميلاد']],
+                    'gender' => [__('ui.import_fields.gender'), ['gender', 'sex', 'الجنس']],
+                    'nationality' => [__('ui.import_fields.nationality'), ['nationality', 'الجنسية']],
+                    'national_id' => [__('ui.import_fields.national_id'), ['national_id', 'national id', 'emirates id', 'الهوية الوطنية']],
+                    'family_name' => [__('ui.import_fields.family_name'), ['family_name', 'family', 'family name', 'اسم الأسرة']],
+                    'guardian_name' => [__('ui.import_fields.guardian_name'), ['guardian_name', 'guardian', 'guardian name', 'اسم ولي الأمر']],
+                    'guardian_phone' => [__('ui.import_fields.guardian_phone'), ['guardian_phone', 'phone', 'guardian phone', 'هاتف ولي الأمر']],
+                    'guardian_email' => [__('ui.import_fields.guardian_email'), ['guardian_email', 'email', 'guardian email', 'بريد ولي الأمر']],
                 ],
             ],
             'guardians' => [
                 'required' => ['guardian_name'],
                 'fields' => [
-                    'family_name' => ['Family name', ['family_name', 'family', 'family name', 'اسم الأسرة']],
-                    'guardian_name' => ['Guardian name', ['guardian_name', 'guardian', 'guardian name', 'اسم ولي الأمر']],
-                    'guardian_phone' => ['Phone', ['guardian_phone', 'phone', 'guardian phone', 'الهاتف']],
-                    'guardian_email' => ['Email', ['guardian_email', 'email', 'البريد']],
-                    'relationship' => ['Relationship', ['relationship', 'relation', 'العلاقة']],
-                    'is_primary' => ['Primary (yes/no)', ['is_primary', 'primary', 'أساسي']],
+                    'family_name' => [__('ui.import_fields.family_name'), ['family_name', 'family', 'family name', 'اسم الأسرة']],
+                    'guardian_name' => [__('ui.import_fields.guardian_name'), ['guardian_name', 'guardian', 'guardian name', 'اسم ولي الأمر']],
+                    'guardian_phone' => [__('ui.import_fields.phone'), ['guardian_phone', 'phone', 'guardian phone', 'الهاتف']],
+                    'guardian_email' => [__('ui.import_fields.email'), ['guardian_email', 'email', 'البريد']],
+                    'relationship' => [__('ui.import_fields.relationship'), ['relationship', 'relation', 'العلاقة']],
+                    'is_primary' => [__('ui.import_fields.primary_yes_no'), ['is_primary', 'primary', 'أساسي']],
                 ],
             ],
             'links' => [
                 'required' => ['student_no', 'guardian_phone'],
                 'fields' => [
-                    'student_no' => ['Student no', ['student_no', 'student number', 'رقم الطالب']],
-                    'guardian_phone' => ['Guardian phone', ['guardian_phone', 'phone', 'هاتف ولي الأمر']],
-                    'relationship' => ['Relationship', ['relationship', 'relation', 'العلاقة']],
-                    'can_view' => ['Can view (yes/no)', ['can_view', 'view', 'يرى']],
-                    'can_pickup' => ['Can pick up (yes/no)', ['can_pickup', 'pickup', 'الاستلام']],
-                    'is_emergency' => ['Emergency contact (yes/no)', ['is_emergency', 'emergency', 'طوارئ']],
-                    'receives_reports' => ['Receives reports (yes/no)', ['receives_reports', 'reports', 'التقارير']],
-                    'restricted' => ['Restricted (yes/no)', ['restricted', 'restriction', 'مقيد']],
+                    'student_no' => [__('ui.import_fields.student_no'), ['student_no', 'student number', 'رقم الطالب']],
+                    'guardian_phone' => [__('ui.import_fields.guardian_phone'), ['guardian_phone', 'phone', 'هاتف ولي الأمر']],
+                    'relationship' => [__('ui.import_fields.relationship'), ['relationship', 'relation', 'العلاقة']],
+                    'can_view' => [__('ui.import_fields.can_view_yes_no'), ['can_view', 'view', 'يرى']],
+                    'can_pickup' => [__('ui.import_fields.can_pick_up_yes_no'), ['can_pickup', 'pickup', 'الاستلام']],
+                    'is_emergency' => [__('ui.import_fields.emergency_contact_yes_no'), ['is_emergency', 'emergency', 'طوارئ']],
+                    'receives_reports' => [__('ui.import_fields.receives_reports_yes_no'), ['receives_reports', 'reports', 'التقارير']],
+                    'restricted' => [__('ui.import_fields.restricted_yes_no'), ['restricted', 'restriction', 'مقيد']],
                 ],
             ],
             'sections' => [
                 'required' => ['campus', 'grade', 'academic_year', 'name'],
                 'fields' => [
-                    'campus' => ['Campus', ['campus', 'branch', 'الفرع']],
-                    'grade' => ['Grade', ['grade', 'الصف']],
-                    'academic_year' => ['Academic year', ['academic_year', 'year', 'school year', 'السنة الدراسية']],
-                    'name' => ['Section name', ['section', 'section name', 'name', 'الشعبة']],
-                    'max_seats' => ['Seats', ['max_seats', 'seats', 'capacity', 'المقاعد']],
+                    'campus' => [__('ui.import_fields.campus'), ['campus', 'branch', 'الفرع']],
+                    'grade' => [__('ui.import_fields.grade'), ['grade', 'الصف']],
+                    'academic_year' => [__('ui.import_fields.academic_year'), ['academic_year', 'year', 'school year', 'السنة الدراسية']],
+                    'name' => [__('ui.import_fields.section_name'), ['section', 'section name', 'name', 'الشعبة']],
+                    'max_seats' => [__('ui.import_fields.seats'), ['max_seats', 'seats', 'capacity', 'المقاعد']],
+                ],
+            ],
+            'results' => [
+                'required' => ['student_no', 'academic_year', 'class_group', 'grading_period'],
+                'fields' => [
+                    'student_no' => [__('ui.import_fields.student_no'), ['student_no', 'student number', 'رقم الطالب']],
+                    'academic_year' => [__('ui.import_fields.academic_year'), ['academic_year', 'year', 'school year', 'السنة الدراسية']],
+                    'class_group' => [__('ui.import_fields.class_group'), ['class_group', 'class group', 'class', 'المجموعة']],
+                    'grading_period' => [__('ui.import_fields.grading_period'), ['grading_period', 'grading period', 'period', 'فترة التقييم']],
+                    'percent' => [__('ui.import_fields.percent'), ['percent', 'mark', 'score', 'النسبة']],
+                    'band' => [__('ui.import_fields.band'), ['band', 'grade letter', 'التقدير']],
+                    'points' => [__('ui.import_fields.points'), ['points', 'gpa points', 'النقاط']],
+                ],
+            ],
+            'attendance' => [
+                'required' => ['student_no', 'date', 'code'],
+                'fields' => [
+                    'student_no' => [__('ui.import_fields.student_no'), ['student_no', 'student number', 'رقم الطالب']],
+                    'date' => [__('ui.import_fields.date'), ['date', 'attendance date', 'التاريخ']],
+                    'code' => [__('ui.import_fields.code'), ['code', 'attendance code', 'الرمز']],
+                    'session' => [__('ui.import_fields.session'), ['session', 'الفترة']],
                 ],
             ],
             'enrollments' => [
                 'required' => ['student_no', 'academic_year', 'campus', 'grade'],
                 'fields' => [
-                    'student_no' => ['Student no', ['student_no', 'student number', 'رقم الطالب']],
-                    'academic_year' => ['Academic year', ['academic_year', 'year', 'school year', 'السنة الدراسية']],
-                    'campus' => ['Campus', ['campus', 'branch', 'الفرع']],
-                    'grade' => ['Grade', ['grade', 'الصف']],
-                    'section' => ['Section', ['section', 'الشعبة']],
-                    'starts_on' => ['Start date', ['starts_on', 'start date', 'enrolled on', 'تاريخ البداية']],
+                    'student_no' => [__('ui.import_fields.student_no'), ['student_no', 'student number', 'رقم الطالب']],
+                    'academic_year' => [__('ui.import_fields.academic_year'), ['academic_year', 'year', 'school year', 'السنة الدراسية']],
+                    'campus' => [__('ui.import_fields.campus'), ['campus', 'branch', 'الفرع']],
+                    'grade' => [__('ui.import_fields.grade'), ['grade', 'الصف']],
+                    'section' => [__('ui.import_fields.section'), ['section', 'الشعبة']],
+                    'starts_on' => [__('ui.import_fields.start_date'), ['starts_on', 'start date', 'enrolled on', 'تاريخ البداية']],
                 ],
             ],
         ];
@@ -121,6 +151,8 @@ class Imports
             'links' => ['AS2600001', '0501234567', 'Father', 'yes', 'yes', 'yes', 'yes', 'no'],
             'sections' => ['Main', 'Grade 3', '2026-2027', 'A', '24'],
             'enrollments' => ['AS2600001', '2026-2027', 'Main', 'Grade 3', 'A', '01/09/2026'],
+            'results' => ['AS2600001', '2025-2026', 'Maths 3A', 'Term 1', '82', 'B', ''],
+            'attendance' => ['AS2600001', '01/09/2026', 'P', ''],
         ];
 
         return ['headers' => $fields, 'sample' => $samples[$type] ?? []];
@@ -277,7 +309,7 @@ class Imports
 
         $batch->rows()->where(function ($q) {
             $q->whereIn('status', ['pending', 'error'])->orWhere(fn ($d) => $d->where('status', 'duplicate')->where('choice', 'create'));
-        })->get()->each(fn (ImportRow $row) => self::runRow($batch, $row));
+        })->get()->each(fn (ImportRow $row) => self::runRow($batch, $row, $by));
 
         $totals = $batch->rows()->reorder()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n);
         $batch->forceFill([
@@ -291,7 +323,7 @@ class Imports
         return $batch->refresh();
     }
 
-    private static function runRow(ImportBatch $batch, ImportRow $row): void
+    private static function runRow(ImportBatch $batch, ImportRow $row, ?User $by): void
     {
         try {
             $errors = self::validate($batch, $row->data ?? []);
@@ -300,15 +332,18 @@ class Imports
 
                 return;
             }
-            $created = DB::transaction(fn () => self::create($batch, $row->data));
+            $created = DB::transaction(fn () => self::create($batch, $row->data, $by));
             $row->forceFill(['status' => 'ok', 'created_ids' => $created, 'errors' => null])->save();
-        } catch (Throwable $e) {
+        } catch (SisRuleException $e) {
             $row->forceFill(['status' => 'error', 'errors' => [['field' => 'row', 'message' => Str::limit($e->getMessage(), 300)]]])->save();
+        } catch (Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('sis.import.row_failed', ['batch' => $row->batch_id, 'row' => $row->id, 'error' => $e->getMessage()]);
+            $row->forceFill(['status' => 'error', 'errors' => [['field' => 'row', 'message' => __('sis_import.error_unexpected')]]])->save();
         }
     }
 
     /** Creates the records for one row. Returns the ids created (or found) for the result download. */
-    private static function create(ImportBatch $batch, array $data): array
+    private static function create(ImportBatch $batch, array $data, ?User $by): array
     {
         return match ($batch->type) {
             'students' => self::createStudent($data),
@@ -316,6 +351,8 @@ class Imports
             'links' => self::createLink($data),
             'sections' => self::createSection($data, $batch),
             'enrollments' => self::createEnrollment($data),
+            'results' => self::createResult($data, $batch),
+            'attendance' => self::createAttendance($data, $by),
         };
     }
 
@@ -324,9 +361,16 @@ class Imports
         $school = Tenant::school();
         $family = self::familyFor($data);
         $guardianId = null;
+        $new = ['student'];
+        if ($family->wasRecentlyCreated) {
+            $new[] = 'family';
+        }
         if (! empty($data['guardian_name'])) {
             $guardian = self::guardianFor($family, $data);
             $guardianId = $guardian->id;
+            if ($guardian->wasRecentlyCreated) {
+                $new[] = 'guardian';
+            }
         }
 
         $student = Student::create([
@@ -340,8 +384,12 @@ class Imports
             'sis_status' => 'active', 'is_demo' => false,
         ]);
         Students::linkGuardians($student);
+        $links = StudentGuardian::where('student_id', $student->id)->pluck('id')->all();
+        if ($links) {
+            $new[] = 'links';
+        }
 
-        return array_filter(['student' => $student->id, 'family' => $family->id, 'guardian' => $guardianId]);
+        return array_filter(['student' => $student->id, 'family' => $family->id, 'guardian' => $guardianId, 'links' => $links]) + ['_new' => $new];
     }
 
     private static function createGuardian(array $data): array
@@ -349,7 +397,9 @@ class Imports
         $family = self::familyFor(['family_name' => $data['family_name'] ?? $data['guardian_name'], 'guardian_phone' => $data['guardian_phone'] ?? null, 'guardian_email' => $data['guardian_email'] ?? null]);
         $guardian = self::guardianFor($family, $data);
 
-        return ['family' => $family->id, 'guardian' => $guardian->id];
+        $new = array_keys(array_filter(['family' => $family->wasRecentlyCreated, 'guardian' => $guardian->wasRecentlyCreated]));
+
+        return ['family' => $family->id, 'guardian' => $guardian->id, '_new' => $new];
     }
 
     private static function createLink(array $data): array
@@ -376,7 +426,7 @@ class Imports
             ]
         );
 
-        return ['student' => $student->id, 'guardian' => $guardian->id, 'link' => $link->id];
+        return ['student' => $student->id, 'guardian' => $guardian->id, 'link' => $link->id, '_new' => $link->wasRecentlyCreated ? ['link'] : []];
     }
 
     private static function createSection(array $data, ImportBatch $batch): array
@@ -390,7 +440,7 @@ class Imports
             ['academic_year' => (int) $year->starts_on->year, 'max_seats' => (int) ($data['max_seats'] ?? 24), 'enrolled' => 0]
         );
 
-        return ['section' => $section->id, 'year' => $year->id];
+        return ['section' => $section->id, 'year' => $year->id, '_new' => $section->wasRecentlyCreated ? ['section'] : []];
     }
 
     private static function createEnrollment(array $data): array
@@ -409,7 +459,7 @@ class Imports
             ]
         );
 
-        $ids = ['student' => $student->id, 'enrollment' => $enrollment->id];
+        $ids = ['student' => $student->id, 'enrollment' => $enrollment->id, '_new' => $enrollment->wasRecentlyCreated ? ['enrollment'] : []];
         if (! empty($data['section'])) {
             $section = Section::where('campus_id', $campus->id)->where('grade_id', $grade->id)
                 ->where('academic_year_id', $year->id)->where('name', $data['section'])->first();
@@ -421,6 +471,9 @@ class Imports
                 ['school_id' => $student->school_id, 'student_id' => $student->id, 'starts_on' => $startsOn]
             );
             $ids['placement'] = $placement->id;
+            if ($placement->wasRecentlyCreated) {
+                $ids['_new'][] = 'placement';
+            }
         }
 
         return $ids;
@@ -429,7 +482,7 @@ class Imports
     /** Dates are written as ISO once they parse, so the row hash does not depend on the file's date style. */
     private static function normalise(ImportBatch $batch, array $data): array
     {
-        foreach (['date_of_birth', 'starts_on'] as $field) {
+        foreach (['date_of_birth', 'starts_on', 'date'] as $field) {
             if (! empty($data[$field])) {
                 try {
                     $data[$field] = self::date($data[$field], $batch->date_format)->toDateString();
@@ -452,7 +505,7 @@ class Imports
                 $errors[] = ['field' => $field, 'message' => __('sis_import.error_required', ['field' => $def['fields'][$field][0]])];
             }
         }
-        foreach (['date_of_birth', 'starts_on'] as $dateField) {
+        foreach (['date_of_birth', 'starts_on', 'date'] as $dateField) {
             if (! empty($data[$dateField])) {
                 try {
                     self::date($data[$dateField], 'iso');
@@ -462,7 +515,173 @@ class Imports
             }
         }
 
+        if ($batch->type === 'results' && blank($data['percent'] ?? null) && blank($data['band'] ?? null)) {
+            $errors[] = ['field' => 'percent', 'message' => __('sis_import.error_required', ['field' => $def['fields']['percent'][0]])];
+        }
+        foreach (['percent', 'points'] as $number) {
+            if ($batch->type === 'results' && filled($data[$number] ?? null) && (! is_numeric($data[$number]) || $data[$number] < 0 || $data[$number] > 999)) {
+                $errors[] = ['field' => $number, 'message' => __('sis_import.error_number', ['field' => $def['fields'][$number][0]])];
+            }
+        }
+
         return $errors;
+    }
+
+    private static function createResult(array $data, ImportBatch $batch): array
+    {
+        $student = self::findStudent($data['student_no']);
+        $year = self::yearFor($data['academic_year']);
+        $period = GradingPeriod::where('name', $data['grading_period'])->whereHas('term', fn ($q) => $q->where('academic_year_id', $year->id))->first()
+            ?? throw new SisRuleException(__('sis_import.error_not_found', ['what' => __('sis_import.what_grading_period'), 'value' => $data['grading_period']]));
+        $group = ClassGroup::where('academic_year_id', $year->id)->where('name', $data['class_group'])->first()
+            ?? throw new SisRuleException(__('sis_import.error_not_found', ['what' => __('sis_import.what_class_group'), 'value' => $data['class_group']]));
+        if (TermResult::where(['student_id' => $student->id, 'class_group_id' => $group->id, 'grading_period_id' => $period->id])->exists()) {
+            throw new SisRuleException(__('sis_import.error_result_exists'));
+        }
+        $result = TermResult::create([
+            'student_id' => $student->id, 'class_group_id' => $group->id, 'grading_period_id' => $period->id,
+            'percent' => $data['percent'] ?? null, 'band' => $data['band'] ?? null, 'points' => $data['points'] ?? null,
+            'rule_version' => 'import:'.$batch->id, 'computed_at' => now(), 'is_demo' => false,
+        ]);
+
+        return ['student' => $student->id, 'term_result' => $result->id, '_new' => ['term_result']];
+    }
+
+    private static function createAttendance(array $data, ?User $by): array
+    {
+        $student = self::findStudent($data['student_no']);
+        $date = Carbon::parse($data['date'])->startOfDay();
+        $iso = $date->toDateString();
+        if ($iso > Carbon::now(AttendanceSchemes::timezone())->toDateString()) {
+            throw new SisRuleException(__('sis_import.error_future_date'));
+        }
+        $placement = SectionPlacement::onDate($iso)->where('student_id', $student->id)->first()
+            ?? throw new SisRuleException(__('sis_import.error_no_section_on_date'));
+        $section = Section::findOrFail($placement->section_id);
+        if (! SchoolCalendar::isSchoolDay($iso, $section->campus_id)) {
+            throw new SisRuleException(__('sis_import.error_not_school_day'));
+        }
+        $sessions = AttendanceSchemes::sessionsFor(AttendanceSchemes::forCampus($section->campus_id));
+        $session = strtolower($data['session'] ?? ($sessions[0] ?? 'day'));
+        if (! in_array($session, $sessions, true)) {
+            throw new SisRuleException(__('sis_import.error_session'));
+        }
+        AttendanceCodes::forSchool($section->school_id);
+        $code = AttendanceCode::where('code', strtoupper($data['code']))->first()
+            ?? throw new SisRuleException(__('sis_import.error_unknown_code'));
+
+        $keys = ['section_id' => $section->id, 'class_group_id' => null, 'date' => $iso, 'session' => $session];
+        $register = AttendanceRegister::where('section_id', $section->id)->whereDate('date', $iso)->where('session', $session)->first()
+            ?? AttendanceRegister::create($keys + ['school_id' => Tenant::id(), 'status' => 'submitted', 'submitted_at' => now(), 'taken_by' => $by?->id]);
+        if (AttendanceMark::where('register_id', $register->id)->where('student_id', $student->id)->exists()) {
+            throw new SisRuleException(__('sis_import.error_already_marked'));
+        }
+        $mark = AttendanceMark::create(['school_id' => Tenant::id(), 'register_id' => $register->id, 'student_id' => $student->id, 'code_id' => $code->id]);
+
+        $new = ['attendance_mark'];
+        if ($register->wasRecentlyCreated) {
+            $new[] = 'register';
+        }
+
+        return ['student' => $student->id, 'register' => $register->id, 'attendance_mark' => $mark->id, '_new' => $new];
+    }
+
+    /** Created ids as users see them, without the bookkeeping keys. */
+    public static function publicIds(?array $ids): array
+    {
+        return Arr::except($ids ?? [], ['_new', 'links']);
+    }
+
+    /** Can this batch be undone? */
+    public static function canUndo(ImportBatch $batch): bool
+    {
+        return in_array($batch->status, ['done', 'failed'], true) && ! $batch->undone_at
+            && ImportRow::where('batch_id', $batch->id)->where('status', 'ok')->whereNotNull('created_ids->_new')->exists();
+    }
+
+    /** @return array{undone: int, blocked: int} */
+    public static function undo(ImportBatch $batch, User $by): array
+    {
+        Sis::assertEnabled();
+        if (! in_array($batch->status, ['done', 'failed'], true) || $batch->undone_at) {
+            throw new SisRuleException(__('sis_import.error_undo_order'));
+        }
+        $later = ImportBatch::where('type', $batch->type)->where('id', '>', $batch->id)->whereNull('undone_at')->whereIn('status', ['done', 'failed', 'queued', 'importing'])->exists();
+        if ($later) {
+            throw new SisRuleException(__('sis_import.error_undo_order'));
+        }
+
+        $undone = 0;
+        $blocked = 0;
+        $rows = ImportRow::where('batch_id', $batch->id)->where('status', 'ok')->orderByDesc('row_number')->get()
+            ->filter(fn (ImportRow $r) => ! empty($r->created_ids['_new']));
+
+        foreach ($rows as $row) {
+            try {
+                DB::transaction(fn () => self::undoRow($row->created_ids));
+                $row->forceFill(['status' => 'undone', 'errors' => null])->save();
+                $undone++;
+            } catch (Throwable) {
+                $row->forceFill(['errors' => [['field' => 'undo', 'message' => __('sis_import.error_undo_blocked')]]])->save();
+                $blocked++;
+            }
+        }
+
+        $old = $batch->status;
+        $batch->forceFill(['status' => 'undone', 'undone_at' => now(), 'undone_by' => $by->id])->save();
+        SisAudit::record('import.undo', $batch, ['status' => $old], ['status' => 'undone', 'undone' => $undone, 'blocked' => $blocked], 'ui', $by);
+
+        return ['undone' => $undone, 'blocked' => $blocked];
+    }
+
+    /** Deletes only what the row newly created, children first. Throws to roll the whole row back. */
+    private static function undoRow(array $ids): void
+    {
+        $tables = [
+            'attendance_mark' => 'sis_attendance_marks', 'register' => 'sis_attendance_registers', 'term_result' => 'sis_term_results',
+            'placement' => 'sis_section_placements', 'enrollment' => 'sis_enrollments', 'link' => 'sis_student_guardian',
+            'links' => 'sis_student_guardian', 'student' => 'students', 'guardian' => 'guardians', 'family' => 'families', 'section' => 'sections',
+        ];
+        $guarded = ['students', 'guardians', 'families', 'sections', 'sis_enrollments'];
+
+        foreach ($tables as $key => $table) {
+            if (! in_array($key, $ids['_new'], true)) {
+                continue;
+            }
+            foreach ((array) ($ids[$key] ?? []) as $id) {
+                if ($key === 'register' && DB::table('sis_attendance_marks')->where('register_id', $id)->exists()) {
+                    continue;
+                }
+                if (in_array($table, $guarded, true) && self::referenced($table, (int) $id)) {
+                    throw new SisRuleException(__('sis_import.error_undo_blocked'));
+                }
+                DB::table($table)->where('school_id', Tenant::id())->where('id', $id)->delete();
+            }
+        }
+    }
+
+    /** Does any row in any table still point at this record through a foreign key? */
+    private static function referenced(string $table, int $id): bool
+    {
+        static $keys = [];
+        if (! isset($keys[$table])) {
+            $keys[$table] = [];
+            foreach (Schema::getTables() as $other) {
+                foreach (Schema::getForeignKeys($other['name']) as $fk) {
+                    if ($fk['foreign_table'] === $table && count($fk['columns']) === 1) {
+                        $keys[$table][] = [$other['name'], $fk['columns'][0]];
+                    }
+                }
+            }
+        }
+
+        foreach ($keys[$table] as [$other, $column]) {
+            if (DB::table($other)->where($column, $id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Maps one file row to field => value. Dates are normalised later in validate(). */
@@ -620,7 +839,7 @@ class Imports
     public static function resultRows(ImportBatch $batch): array
     {
         return $batch->rows()->get()->map(fn (ImportRow $r) => [
-            $r->row_number, $r->status, json_encode($r->created_ids ?? []), collect($r->errors ?? [])->pluck('message')->implode('; '),
+            $r->row_number, $r->status, json_encode(self::publicIds($r->created_ids)), collect($r->errors ?? [])->pluck('message')->implode('; '),
         ])->all();
     }
 

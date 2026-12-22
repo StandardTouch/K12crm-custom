@@ -11,7 +11,12 @@ class Review extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['scores' => 'array'];
+    protected $casts = ['scores' => 'array', 'due_on' => 'date', 'assigned_at' => 'datetime'];
+
+    public function application()
+    {
+        return $this->belongsTo(Application::class);
+    }
 
     public function reviewer()
     {

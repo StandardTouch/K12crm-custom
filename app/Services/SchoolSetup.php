@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Campus;
+use App\Models\DocumentType;
 use App\Models\EducationGroup;
 use App\Models\Grade;
 use App\Models\IntegrationSetting;
@@ -37,23 +38,16 @@ class SchoolSetup
             'timezone' => $data['timezone'] ?? $preset['timezone'],
             'default_locale' => $data['default_locale'] ?? $preset['locale'],
             'theme' => 'standard',
-            'is_demo' => false,
+            'is_demo' => (bool) $group->is_demo || (bool) ($data['is_demo'] ?? false),
             'settings' => ['setup' => []],
         ]);
 
-        foreach (Access::allPermissions() as $name) {
-            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
-        }
+        BuiltInRoles::sync($school);
 
         $previous = Tenant::school();
         Tenant::set($school);
         app(PermissionRegistrar::class)->setPermissionsTeamId($school->id);
         try {
-            foreach (Access::ROLES as $roleName => $abilities) {
-                $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web', 'school_id' => $school->id]);
-                $role->syncPermissions(Access::expand($abilities));
-            }
-
             Campus::create(['name' => $data['city'] ?: __('schools.main_campus'), 'address' => $data['city'] ?? null, 'is_demo' => false]);
 
             $names = ['KG1', 'KG2'];
@@ -65,9 +59,12 @@ class SchoolSetup
                 Grade::create(['name' => $name, 'sort_order' => $i + 1, 'min_age' => $minAge, 'max_age' => $minAge + 1]);
             }
 
+            self::seedDocumentTypes($school);
+
             // Every integration starts as "Not set up" (null driver), so nothing sends until it is configured.
-            IntegrationSetting::insert(collect(['whatsapp', 'telephony', 'sms', 'email', 'payments', 'lead_sources', 'calendar', 'sis', 'llm'])
-                ->map(fn ($s) => ['school_id' => $school->id, 'service' => $s, 'driver' => 'null', 'created_at' => now(), 'updated_at' => now()])->all());
+            // Demo schools get the demo driver for messaging, chosen explicitly: 'null' never falls back to it.
+            IntegrationSetting::insert(collect(\App\Http\Controllers\SettingsController::WIZARD_SERVICES)
+                ->map(fn ($s) => ['school_id' => $school->id, 'service' => $s, 'driver' => $school->is_demo && in_array($s, ['whatsapp', 'email', 'sms'], true) ? 'fake' : 'null', 'created_at' => now(), 'updated_at' => now()])->all());
 
             $creator->schools()->attach($school->id);
             $creator->assignRole(Role::where('name', 'School administrator')->where('school_id', $school->id)->first());
@@ -76,9 +73,25 @@ class SchoolSetup
             app(PermissionRegistrar::class)->setPermissionsTeamId($previous?->id);
         }
 
-        \App\Jobs\ProvisionHermesProfile::dispatch($school->id)->afterCommit();
+        // Sets its own team. Covers every way a school is created.
+        GroupAdmins::syncSchool($school);
 
         return $school;
+    }
+
+    /** Adds the country's document types that are missing. The current tenant must be $school. */
+    public static function seedDocumentTypes(School $school): int
+    {
+        $created = 0;
+        foreach (Countries::documents($school->country) as $d) {
+            $type = DocumentType::firstOrCreate(
+                ['name' => Countries::documentLabel($d['key'], $school->country, $school->default_locale)],
+                ['is_confidential' => (bool) $d['confidential'], 'requires_expiry' => (bool) $d['expiry']],
+            );
+            $created += $type->wasRecentlyCreated ? 1 : 0;
+        }
+
+        return $created;
     }
 
     private static function uniqueSlug(string $name): string

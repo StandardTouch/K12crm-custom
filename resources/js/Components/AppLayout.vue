@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Link, usePage, router } from '@inertiajs/vue3';
+import { Head, Link, usePage, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import DevPanel from './DevPanel.vue';
 import AiAssistant from './AiAssistant.vue';
@@ -9,6 +9,7 @@ const page = usePage();
 const { t, locale } = useI18n();
 const can = computed(() => page.props.auth?.can ?? {});
 const school = computed(() => page.props.school);
+const pageTitle = computed(() => (school.value ? (school.value.isDemo ? `${school.value.name} · ${t('common.demo')}` : school.value.name) : ''));
 const dir = computed(() => page.props.dir);
 const showAi = ref(false);
 const showThemes = ref(false);
@@ -16,6 +17,9 @@ const showMenu = ref(false);
 const logoUrl = computed(() => (school.value?.logo ? school.value.logo : null));
 const crmOn = computed(() => school.value?.crmEnabled !== false);
 const sisNav = computed(() => (page.props.sis?.enabled ? page.props.sis?.nav ?? [] : []));
+const sisGroups = computed(() => ['daily', 'students', 'care', 'reports', 'setup']
+    .map((g) => ({ key: g, items: sisNav.value.filter((i) => (i.group ?? 'daily') === g) }))
+    .filter((g) => g.items.length));
 const isSuperAdmin = computed(() => !!page.props.auth?.user?.is_super_admin);
 // Only one SIS entry is highlighted: the longest href that the current page sits under (so /sis is not lit on /sis/setup).
 const activeSisHref = computed(() => {
@@ -35,16 +39,20 @@ const themeVars = computed(() => {
 
 const base = computed(() => page.props.schoolBase ?? '');
 const nav = computed(() => [
-    { href: base.value + '/', label: t('nav.dashboard'), show: true },
+    { href: base.value + '/', label: t('nav.home'), show: true },
+    { href: base.value + '/group', label: t('nav.group'), show: can.value['group.view'] },
     { href: base.value + '/inquiries', label: t('nav.inquiries'), show: can.value['inquiries.view'] },
     { href: base.value + '/pipeline', label: t('nav.pipeline'), show: can.value['applications.view'] },
     { href: base.value + '/applications', label: t('nav.applications'), show: can.value['applications.view'] },
+    { href: base.value + '/reviews/mine', label: t('nav.myReviews'), show: can.value['reviews.create'] },
+    { href: base.value + '/approvals', label: t('nav.approvals'), show: can.value['offers.approve'] || can.value['applications.approve'] },
     { href: base.value + '/forms', label: t('nav.forms'), show: can.value['forms.view'] },
     { href: base.value + '/seats', label: t('nav.seats'), show: can.value['seats.view'] },
     { href: base.value + '/calendar', label: t('nav.calendar'), show: can.value['calendar.view'] },
     { href: base.value + '/inbox', label: t('nav.inbox'), show: can.value['inbox.view'] },
     { href: base.value + '/finance', label: t('nav.finance'), show: can.value['invoices.view'] },
     { href: base.value + '/reports', label: t('nav.reports'), show: can.value['reports.view'] },
+    { href: base.value + '/marketing', label: t('nav.marketing'), show: can.value['marketing.view'] },
     { href: base.value + '/automation', label: t('nav.automation'), show: can.value['automation.view'] },
     { href: base.value + '/reenrolment', label: t('nav.reenrolment'), show: can.value['reenrolment.view'] },
     { href: base.value + '/support', label: t('nav.support'), show: can.value['tickets.view'] },
@@ -56,7 +64,12 @@ function switchSchool(e) {
     // The super admin picks any school, which enters it in support mode. Everyone else switches between their own schools.
     if (!e.target.value) return;
     if (isSuperAdmin.value) {
-        router.post(`/platform/schools/${e.target.value}/enter`);
+        const reason = window.prompt(t('platform.supportReasonPrompt'));
+        if (!reason || reason.trim().length < 5) {
+            e.target.value = school.value?.id ?? '';
+            return;
+        }
+        router.post(`/platform/schools/${e.target.value}/enter`, { reason: reason.trim() });
         return;
     }
     router.post(`/switch-school/${e.target.value}`);
@@ -76,6 +89,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
 
 <template>
     <div :dir="dir" :style="themeVars" class="min-h-screen lg:flex">
+        <Head :title="pageTitle" />
         <aside class="w-full bg-sidebar text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto">
             <div class="flex items-center gap-3 px-5 py-4">
                 <img v-if="logoUrl" :src="logoUrl" alt="" class="h-10 w-auto rounded bg-white/90 p-0.5" />
@@ -96,15 +110,18 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                 </Link>
                 <template v-if="sisNav.length">
                     <div class="whitespace-nowrap px-3 pt-3 text-xs font-semibold uppercase tracking-wide text-white/50 lg:pt-4">{{ t('sis_nav.section') }}</div>
-                    <Link
-                        v-for="item in sisNav"
-                        :key="item.href"
-                        :href="item.href"
-                        class="whitespace-nowrap rounded-lg px-3 py-2 text-sm"
-                        :class="item.href === activeSisHref ? 'bg-white/15 font-semibold text-white shadow-inner' : 'text-white/75 hover:bg-white/10'"
-                    >
-                        {{ t(item.label) }}
-                    </Link>
+                    <template v-for="g in sisGroups" :key="g.key">
+                        <div class="whitespace-nowrap px-3 pt-2 text-[11px] font-medium text-white/40">{{ t('sis_nav.groups.' + g.key) }}</div>
+                        <Link
+                            v-for="item in g.items"
+                            :key="item.href"
+                            :href="item.href"
+                            class="whitespace-nowrap rounded-lg px-3 py-2 text-sm"
+                            :class="item.href === activeSisHref ? 'bg-white/15 font-semibold text-white shadow-inner' : 'text-white/75 hover:bg-white/10'"
+                        >
+                            {{ t(item.label) }}
+                        </Link>
+                    </template>
                 </template>
             </nav>
             <div class="mt-auto hidden px-5 py-4 text-xs text-white/50 lg:block">{{ $t('common.poweredBy') }}</div>
@@ -117,7 +134,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                         <option v-if="!school" value="">{{ t('platform.chooseSchool') }}</option>
                         <option v-for="s in page.props.schools" :key="s.id" :value="s.id">{{ s.name }}</option>
                     </select>
-                    <span v-if="page.props.demo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
+                    <span v-if="school?.isDemo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <Link href="/notifications" class="btn-ghost">{{ t('alerts.bell') }}<span v-if="page.props.alerts?.unread" class="ms-1 badge bg-brand-accent/30 text-ink">{{ page.props.alerts.unread }}</span></Link>
@@ -145,6 +162,9 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
             <main class="mx-auto max-w-7xl space-y-4 p-4 lg:p-6">
                 <div v-if="page.props.flash?.success" class="rounded-lg border border-brand-primary/30 bg-white px-4 py-3 text-sm font-medium text-brand-primary">
                     {{ page.props.flash.success }}
+                </div>
+                <div v-if="page.props.flash?.warning" class="rounded-lg border border-brand-accent bg-brand-accent/20 px-4 py-3 text-sm text-ink" role="alert">
+                    {{ page.props.flash.warning }}
                 </div>
                 <div v-if="page.props.flash?.error" class="rounded-lg bg-brand-danger/10 px-4 py-3 text-sm text-brand-danger">
                     {{ page.props.flash.error }}

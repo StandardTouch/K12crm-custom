@@ -23,7 +23,7 @@ class AttendanceSyncController extends Controller
 {
     public function sync(Request $request)
     {
-        $this->mustAny(['sis_attendance.take', 'sis_attendance.amend']);
+        $this->mustAny(['sis_attendance.take', 'sis_attendance.amend', 'sis_attendance.amend_own']);
         $user = auth('web')->user();
         $register = AttendanceRegister::with(['section', 'classGroup'])->findOrFail($request->route('register'));
         if (! Attendance::canChange($user, $register)) {

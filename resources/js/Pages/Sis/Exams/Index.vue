@@ -7,6 +7,7 @@ const props = defineProps({
     sessions: Array,
     session: Object,
     canEdit: Boolean,
+    canApprove: Boolean,
     subjects: Array,
     rooms: Array,
     staff: Array,
@@ -103,7 +104,7 @@ function toggleRoom(id) {
                 </div>
             </form>
             <span v-if="session" class="text-sm text-muted">
-                {{ session.starts_on }} to {{ session.ends_on }}<span v-if="session.board"> · {{ session.board }}</span>
+                {{ session.starts_on }} {{ $t('ui.common.to') }} {{ session.ends_on }}<span v-if="session.board"> · {{ session.board }}</span>
             </span>
         </div>
 
@@ -148,7 +149,7 @@ function toggleRoom(id) {
                                 <Link :href="base + '/sis/exams?session=' + session.id + '&paper=' + p.id" class="font-medium">{{ p.name || p.subject }}</Link>
                                 <div class="text-xs text-muted">{{ p.subject }} <span v-if="p.paper_code">· {{ p.paper_code }}</span></div>
                             </td>
-                            <td class="td" dir="ltr">{{ p.date }} {{ p.starts_at }} · {{ p.duration }} min</td>
+                            <td class="td" dir="ltr">{{ p.date }} {{ p.starts_at }} · {{ p.duration }} {{ $t('ui.common.min') }}</td>
                             <td class="td">{{ p.candidates }} <span class="text-xs text-muted">({{ $t('sis_exams.seated', { count: p.seated }) }})</span></td>
                             <td class="td text-xs">
                                 <span v-if="results[p.id]">{{ $t('sis_exams.result_counts', results[p.id]) }}</span>
@@ -276,7 +277,7 @@ function toggleRoom(id) {
                     <p class="mt-1 text-xs text-muted">{{ $t('sis_exams.results_hint') }}</p>
                 </div>
                 <button type="button" class="btn-ghost" :disabled="!importForm.file" @click="importResults">{{ $t('sis_exams.import_results') }}</button>
-                <button type="button" class="btn-primary" @click="approve">{{ $t('sis_exams.approve_results') }}</button>
+                <button v-if="canApprove" type="button" class="btn-primary" @click="approve">{{ $t('sis_exams.approve_results') }}</button>
             </div>
             <p v-if="page.props.flash?.success" class="text-sm text-emerald-800">{{ page.props.flash.success }}</p>
             <p v-if="page.props.flash?.error" class="text-sm text-brand-danger">{{ page.props.flash.error }}</p>

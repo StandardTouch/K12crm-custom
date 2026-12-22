@@ -37,6 +37,6 @@ class PublicReferenceController extends Controller
 
         References::submit($ref, $data['answers'], $request->file('letter'));
 
-        return redirect("/s/{$school}/references/{$token}")->with('success', 'Thank you. Your reference has been received.');
+        return redirect("/s/{$school}/references/{$token}")->with('success', __('ui.public.thank_you_your_reference_has'));
     }
 }

@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
 
 /**
  * Public kiosk page at /s/{school}/event/{code}. The tablet saves leads on the device first and sends
@@ -64,8 +65,8 @@ class EventKioskController extends Controller
             'child_name' => 'required|string|max:120',
             'phone' => 'nullable|string|max:30',
             'email' => 'nullable|email',
-            'campus_id' => 'nullable|exists:campuses,id',
-            'grade_id' => 'nullable|exists:grades,id',
+            'campus_id' => ['nullable', 'integer', new SchoolExists('campuses')],
+            'grade_id' => ['nullable', 'integer', new SchoolExists('grades')],
             'language' => 'nullable|in:en,ar',
             'message' => 'nullable|string|max:900',
             'consent' => 'accepted',

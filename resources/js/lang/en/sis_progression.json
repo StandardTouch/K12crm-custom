@@ -65,6 +65,10 @@
         "choose": "Choose",
         "choose_by": "Choose by",
         "tab_progress": "Progress",
-        "tab_choices": "Subject choices"
+        "tab_choices": "Subject choices",
+        "remove": "Remove",
+        "prerequisites_title": "Prerequisites",
+        "no_prerequisites": "No prerequisites yet.",
+        "confirm_remove": "Remove this item? This cannot be undone."
     }
 }

@@ -57,7 +57,7 @@ class IntegrationsController extends Controller
         $data = $request->validate($this->rules($provider));
         Defaults::saveOverride(Tenant::school(), $provider, $data);
 
-        return back()->with('success', 'Saved for this school.');
+        return back()->with('success', __('settings.school_saved'));
     }
 
     /** Super admin: save the platform default for one provider. */
@@ -68,7 +68,7 @@ class IntegrationsController extends Controller
         $data = $request->validate($this->rules($provider));
         Defaults::savePlatform($provider, $data, $request->user('web')->id);
 
-        return back()->with('success', 'Platform default saved.');
+        return back()->with('success', __('settings.platform_saved'));
     }
 
     /**
@@ -83,7 +83,7 @@ class IntegrationsController extends Controller
         $data = $request->validate(['enabled' => 'required|boolean']);
         Defaults::setSchoolEnabled(Tenant::school(), $provider, (bool) $data['enabled']);
 
-        return back()->with('success', 'Switched '.($data['enabled'] ? 'on' : 'off').' for this school.');
+        return back()->with('success', __($data['enabled'] ? 'settings.switched_on' : 'settings.switched_off'));
     }
 
     /** Super admin: switch one connector on or off for every school that has no own switch. */
@@ -94,7 +94,7 @@ class IntegrationsController extends Controller
         $data = $request->validate(['enabled' => 'required|boolean']);
         Defaults::setPlatformEnabled($provider, (bool) $data['enabled'], $request->user('web')->id);
 
-        return back()->with('success', 'Platform switch set '.($data['enabled'] ? 'on' : 'off').'.');
+        return back()->with('success', __($data['enabled'] ? 'settings.platform_switch_on' : 'settings.platform_switch_off'));
     }
 
     public function test(Request $request, string $provider)
@@ -105,7 +105,7 @@ class IntegrationsController extends Controller
         $result = match ($provider) {
             'openrouter' => $this->check(fn () => Http::withToken((string) Defaults::effective($school, 'openrouter', 'api_key') ?: (string) \App\Services\Ai::openrouterKey($school))->timeout(10)->get('https://openrouter.ai/api/v1/auth/key')),
             'anthropic' => $this->check(fn () => Http::withHeaders(['x-api-key' => (string) \App\Services\Ai::anthropicKey($school), 'anthropic-version' => '2023-06-01'])->timeout(10)->get('https://api.anthropic.com/v1/models')),
-            default => ['ok' => null, 'message' => 'This connector is saved but has no live check yet.'],
+            default => ['ok' => null, 'message' => __('settings.test_no_check')],
         };
 
         $flash = $result['ok'] === true ? 'success' : 'error';
@@ -118,12 +118,12 @@ class IntegrationsController extends Controller
         try {
             $response = $call();
         } catch (\Throwable $e) {
-            return ['ok' => false, 'message' => 'Could not reach the service: '.$e->getMessage()];
+            return ['ok' => false, 'message' => __('settings.test_unreachable', ['error' => $e->getMessage()])];
         }
 
         return $response->successful()
-            ? ['ok' => true, 'message' => 'Connection works.']
-            : ['ok' => false, 'message' => 'The service answered '.$response->status().'. Check the key.'];
+            ? ['ok' => true, 'message' => __('settings.test_ok')]
+            : ['ok' => false, 'message' => __('settings.test_status', ['status' => $response->status()])];
     }
 
     /** Validation per field, from Defaults::FIELDS. */
@@ -144,20 +144,15 @@ class IntegrationsController extends Controller
         return $rules;
     }
 
-    private const NAMES = [
-        'openrouter' => 'OpenRouter',
-        'anthropic' => 'Claude (Anthropic API)',
-        'smtp' => 'Email (SMTP)',
-        'sms' => 'SMS (generic HTTP provider)',
-        'unifonic' => 'SMS (Unifonic)',
-    ];
+    /** Providers with a translated display name in integrations_hub.names. */
+    private const NAMES = ['openrouter', 'anthropic', 'smtp', 'sms', 'unifonic'];
 
     /** Connectors that take a key or settings here, with the values each page may show. */
     private function forms(?School $school): array
     {
         return collect(Defaults::FIELDS)->map(fn ($fields, $key) => [
             'key' => $key,
-            'name' => self::NAMES[$key] ?? $key,
+            'name' => in_array($key, self::NAMES, true) ? __('integrations_hub.names.'.$key) : $key,
             'testable' => in_array($key, ['openrouter', 'anthropic'], true),
             'fields' => Defaults::view($school, $key),
             // Shows "in use" only where something is set. An unset, unconfigured connector stays off in the view.
@@ -168,7 +163,7 @@ class IntegrationsController extends Controller
     private function groups(array $items): array
     {
         return collect(Catalogue::GROUPS)->map(fn ($g) => [
-            'name' => $g,
+            'name' => __('integrations_hub.groups.'.\Illuminate\Support\Str::slug($g, '_')),
             'items' => collect($items)->where('group', $g)->values(),
         ])->filter(fn ($g) => $g['items']->isNotEmpty())->values()->all();
     }
@@ -176,11 +171,11 @@ class IntegrationsController extends Controller
     private function legend(): array
     {
         return [
-            Catalogue::CONNECTED => 'Connected',
-            Catalogue::PARTIAL => 'Partly set up',
-            Catalogue::NOT_SET => 'Not set up',
-            Catalogue::NOT_BUILT => 'Not built yet',
-            Catalogue::DISABLED => 'Off',
+            Catalogue::CONNECTED => __('integrations_hub.legend.connected'),
+            Catalogue::PARTIAL => __('integrations_hub.legend.partial'),
+            Catalogue::NOT_SET => __('integrations_hub.legend.not_set'),
+            Catalogue::NOT_BUILT => __('integrations_hub.legend.not_built'),
+            Catalogue::DISABLED => __('integrations_hub.legend.disabled'),
         ];
     }
 }

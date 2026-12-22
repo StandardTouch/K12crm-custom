@@ -45,7 +45,8 @@
             "scheduled": "Scheduled",
             "sending": "Sending",
             "sent": "Sent",
-            "rejected": "Rejected"
+            "rejected": "Rejected",
+            "queued": "Queued"
         },
         "none": "No notices yet.",
         "settings_title": "Alerts and approval",
@@ -71,7 +72,8 @@
             "failed": "Failed",
             "skipped_opt_out": "Opted out",
             "skipped_no_contact": "No contact on file",
-            "queued": "Queued"
+            "queued": "Queued",
+            "not_configured": "Channel not set up"
         },
         "section_title": "School notices",
         "new_count": "{count} new",

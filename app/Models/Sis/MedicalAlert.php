@@ -15,7 +15,10 @@ class MedicalAlert extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['active' => 'boolean'];
+    protected $casts = [
+        'active' => 'boolean', 'condition' => 'encrypted', 'medication' => 'encrypted',
+        'instructions_en' => 'encrypted', 'instructions_ar' => 'encrypted',
+    ];
 
     public function student()
     {

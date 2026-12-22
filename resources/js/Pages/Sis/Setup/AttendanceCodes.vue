@@ -26,7 +26,7 @@ function saveScheme(campus, scheme) {
 }
 const settingsForm = useForm({
     cutoffDay: props.settings.cutoffDay, cutoffAm: props.settings.cutoffAm, cutoffPm: props.settings.cutoffPm,
-    cutoffAfterPeriod: props.settings.cutoffAfterPeriod,
+    cutoffAfterPeriod: props.settings.cutoffAfterPeriod, amendWindowDays: props.settings.amendWindowDays,
 });
 function saveSettings() {
     settingsForm.put(`${base.value}/setup/attendance-settings`, { preserveScroll: true });
@@ -112,6 +112,7 @@ function saveSettings() {
                 <label class="text-sm">{{ $t('sis_attendance.cutoff_am') }}<input v-model="settingsForm.cutoffAm" class="input mt-1" type="time" dir="ltr" /></label>
                 <label class="text-sm">{{ $t('sis_attendance.cutoff_pm') }}<input v-model="settingsForm.cutoffPm" class="input mt-1" type="time" dir="ltr" /></label>
                 <label class="text-sm">{{ $t('sis_attendance.cutoff_after_period') }}<input v-model.number="settingsForm.cutoffAfterPeriod" class="input mt-1" type="number" min="0" max="240" /></label>
+                <label class="text-sm">{{ $t('sis_attendance.amend_window_days') }}<input v-model.number="settingsForm.amendWindowDays" class="input mt-1" type="number" min="0" max="60" /><span class="mt-1 block text-xs text-muted">{{ $t('sis_attendance.amend_window_hint') }}</span></label>
                 <div class="md:col-span-4"><button type="submit" class="btn-primary min-h-11" :disabled="settingsForm.processing">{{ $t('sis_attendance.save') }}</button></div>
             </form>
         </section>

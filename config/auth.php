@@ -2,6 +2,9 @@
 
 return [
 
+    /** Off by default (decision D1: two-factor is optional). When on, the super admin and live-school administrators must turn it on. */
+    'require_two_factor' => (bool) env('AUTH_REQUIRE_TWO_FACTOR', false),
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

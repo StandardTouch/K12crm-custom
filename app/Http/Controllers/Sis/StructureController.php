@@ -45,6 +45,7 @@ class StructureController extends Controller
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name'])->all(),
             'curricula' => Curriculum::orderBy('name_en')->get(['id', 'name_en'])->map(fn (Curriculum $c) => ['id' => $c->id, 'name' => $c->name_en])->values(),
             'subjects' => $this->subjects(),
+            'headOptions' => Structure::staffOptions()->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->values(),
         ];
 
         if ($tab === 'courses') {
@@ -196,7 +197,7 @@ class StructureController extends Controller
             'campus_ids' => ['present', 'array'],
             'campus_ids.*' => ['integer', Rule::exists('campuses', 'id')->where('school_id', Tenant::id())],
         ]);
-        Structure::setCampuses(User::findOrFail($request->route('user')), $data['campus_ids'], auth('web')->user());
+        Structure::setCampuses(Tenant::school()->users()->whereKey((int) $request->route('user'))->firstOrFail(), $data['campus_ids'], auth('web')->user());
 
         return $this->ok(__('sis_structure.campuses_saved'));
     }
@@ -205,14 +206,14 @@ class StructureController extends Controller
     {
         return Subject::withCount('courses')->orderBy('code')->get()->map(fn (Subject $s) => [
             'id' => $s->id, 'code' => $s->code, 'name_en' => $s->name_en, 'name_ar' => $s->name_ar,
-            'is_core' => $s->is_core, 'courses' => $s->courses_count,
+            'is_core' => $s->is_core, 'head_user_id' => $s->head_user_id, 'courses' => $s->courses_count,
         ])->values();
     }
 
     private function courses()
     {
-        return Course::with(['subject:id,code,name_en', 'grade:id,name'])->orderBy('grade_id')->get()->map(fn (Course $c) => [
-            'id' => $c->id, 'subject_id' => $c->subject_id, 'subject' => $c->subject?->name_en, 'grade_id' => $c->grade_id,
+        return Course::with(['subject:id,code,name_en,name_ar', 'grade:id,name'])->orderBy('grade_id')->get()->map(fn (Course $c) => [
+            'id' => $c->id, 'subject_id' => $c->subject_id, 'subject' => $c->subject?->displayName(), 'grade_id' => $c->grade_id,
             'grade' => $c->grade?->name, 'curriculum_id' => $c->curriculum_id, 'credits' => $c->credits,
             'is_mandatory' => $c->is_mandatory, 'is_elective' => $c->is_elective,
         ])->values();
@@ -221,18 +222,18 @@ class StructureController extends Controller
     /** Class groups of the year, and the selected group with its members, candidates and assignments. */
     private function groupsPayload(Request $request, ?\App\Models\Sis\AcademicYear $year): array
     {
-        $groups = ClassGroup::with(['course.subject:id,name_en', 'section:id,name', 'campus:id,name'])
+        $groups = ClassGroup::with(['course.subject:id,name_en,name_ar', 'section:id,name', 'campus:id,name'])
             ->withCount(['members as members_count' => fn ($q) => $q->onDate(Carbon::today()->toDateString())])
             ->when($year, fn ($q) => $q->where('academic_year_id', $year->id))
             ->orderBy('name')->get()->map(fn (ClassGroup $g) => [
-                'id' => $g->id, 'name' => $g->name, 'code' => $g->code, 'subject' => $g->course?->subject?->name_en,
+                'id' => $g->id, 'name' => $g->name, 'code' => $g->code, 'subject' => $g->course?->subject?->displayName(),
                 'section' => $g->section?->name, 'campus' => $g->campus?->name, 'campus_id' => $g->campus_id,
                 'members' => $g->members_count, 'course_id' => $g->course_id,
             ])->values();
 
         $detail = null;
         if ($request->query('group')) {
-            $group = ClassGroup::with('course.subject:id,name_en')->find($request->query('group'));
+            $group = ClassGroup::with('course.subject:id,name_en,name_ar')->find($request->query('group'));
             if ($group) {
                 $detail = $this->groupDetail($group, (string) $request->query('q', ''));
             }
@@ -273,7 +274,7 @@ class StructureController extends Controller
             ])->values();
 
         return [
-            'id' => $group->id, 'name' => $group->name, 'course' => $group->course?->subject?->name_en,
+            'id' => $group->id, 'name' => $group->name, 'course' => $group->course?->subject?->displayName(),
             'members' => $members, 'candidates' => $candidates, 'assignments' => $assignments,
             'query' => $q,
         ];
@@ -294,6 +295,7 @@ class StructureController extends Controller
             'name_en' => ['required', 'string', 'max:120'],
             'name_ar' => ['nullable', 'string', 'max:120'],
             'is_core' => ['boolean'],
+            'head_user_id' => ['nullable', 'integer', Rule::in(Structure::staffOptions()->pluck('id')->all())],
         ]);
     }
 

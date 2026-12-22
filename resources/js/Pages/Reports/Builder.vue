@@ -27,15 +27,15 @@ function saveReport() {
 <template>
     <AppLayout>
         <div>
-            <h1 class="text-2xl font-bold">Report builder</h1>
-            <p class="text-sm text-muted">Choose a dataset and columns. Only the fields listed here can be reported on.</p>
+            <h1 class="text-2xl font-bold">{{ $t('ui.report_builder.report_builder') }}</h1>
+            <p class="text-sm text-muted">{{ $t('ui.report_builder.choose_a_dataset_and_columns') }}</p>
         </div>
 
         <form class="card space-y-2" @submit.prevent="ask">
-            <label class="text-sm font-semibold" for="ai-question">Ask a question</label>
+            <label class="text-sm font-semibold" for="ai-question">{{ $t('ui.report_builder.ask_a_question') }}</label>
             <div class="flex flex-wrap gap-2">
-                <input id="ai-question" v-model="question" class="input flex-1" maxlength="200" placeholder="e.g. how many enrolled in 2027, open tickets, leads from WhatsApp" required />
-                <button class="btn-primary" type="submit">Build report</button>
+                <input id="ai-question" v-model="question" class="input flex-1" maxlength="200" :placeholder="$t('ui.report_builder.e_g_how_many_enrolled')" required />
+                <button class="btn-primary" type="submit">{{ $t('ui.report_builder.build_report') }}</button>
             </div>
             <p v-if="note" class="text-sm text-muted">{{ note }}</p>
         </form>
@@ -47,8 +47,8 @@ function saveReport() {
             <div class="grid grid-cols-2 gap-1 text-sm">
                 <label v-for="c in current.columns" :key="c" class="flex items-center gap-2"><input v-model="chosen" type="checkbox" :value="c" /> {{ c }}</label>
             </div>
-            <label v-if="canGroup" class="flex items-center gap-1 text-sm"><input v-model="group" type="checkbox" /> All schools in the group</label>
-            <button class="btn-primary" :disabled="!chosen.length" @click="run">Run</button>
+            <label v-if="canGroup" class="flex items-center gap-1 text-sm"><input v-model="group" type="checkbox" /> {{ $t('ui.report_builder.all_schools_in_the_group') }}</label>
+            <button class="btn-primary" :disabled="!chosen.length" @click="run">{{ $t('ui.report_builder.run') }}</button>
         </div>
 
         <div v-if="result" class="card overflow-x-auto p-0">
@@ -60,14 +60,14 @@ function saveReport() {
             </table>
         </div>
         <div v-if="result" class="flex gap-2">
-            <a class="btn" href="/reports/schedules">Scheduled reports</a>
-            <a class="btn" :href="`/report-builder/csv?dataset=${dataset}&columns=${chosen.join(',')}${group ? '&scope=group' : ''}`">Export CSV</a>
-            <a class="btn" :href="`/report-builder/csv?format=xlsx&dataset=${dataset}&columns=${chosen.join(',')}${group ? '&scope=group' : ''}`">Export Excel</a>
+            <a class="btn" href="/reports/schedules">{{ $t('ui.report_builder.scheduled_reports') }}</a>
+            <a class="btn" :href="`/report-builder/csv?dataset=${dataset}&columns=${chosen.join(',')}${group ? '&scope=group' : ''}`">{{ $t('ui.report_builder.export_csv') }}</a>
+            <a class="btn" :href="`/report-builder/csv?format=xlsx&dataset=${dataset}&columns=${chosen.join(',')}${group ? '&scope=group' : ''}`">{{ $t('ui.report_builder.export_excel') }}</a>
             <form class="flex flex-1 gap-2" @submit.prevent="saveReport">
-                <input v-model="save.name" class="input" placeholder="Save as" required />
-                <button class="btn">Save</button>
+                <input v-model="save.name" class="input" :placeholder="$t('ui.report_builder.save_as')" required />
+                <button class="btn">{{ $t('ui.report_builder.save') }}</button>
             </form>
         </div>
-        <div v-if="saved.length" class="card text-sm">Saved: {{ saved.map((s) => s.name + ' (' + s.dataset + ')').join(' · ') }}</div>
+        <div v-if="saved.length" class="card text-sm">{{ $t('ui.report_builder.saved') }}: {{ saved.map((s) => s.name + ' (' + s.dataset + ')').join(' · ') }}</div>
     </AppLayout>
 </template>

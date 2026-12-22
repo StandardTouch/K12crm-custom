@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Signs staff or parents out after SESSION_IDLE_MINUTES without a request.
+ * Signs staff, parents or students out after SESSION_IDLE_MINUTES without a request.
  * The last activity time lives in the session, so it works without Redis.
  */
 class IdleTimeout
@@ -16,7 +16,7 @@ class IdleTimeout
     public function handle(Request $request, Closure $next): Response
     {
         $minutes = (int) config('session.idle_minutes', 30);
-        $guard = $request->user('web') ? 'web' : ($request->user('parent') ? 'parent' : null);
+        $guard = $request->user('web') ? 'web' : ($request->user('parent') ? 'parent' : ($request->user('student') ? 'student' : null));
 
         if ($minutes <= 0 || !$guard || !$request->hasSession()) {
             return $next($request);
@@ -28,7 +28,7 @@ class IdleTimeout
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect($guard === 'parent' ? '/parent/login' : '/login')
+            return redirect(match ($guard) { 'parent' => '/parent/login', 'student' => '/student/login', default => '/login' })
                 ->with('status', __('auth.idle_timeout', ['minutes' => $minutes]));
         }
 

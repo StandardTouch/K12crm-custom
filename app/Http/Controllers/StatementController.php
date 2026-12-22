@@ -20,16 +20,16 @@ class StatementController extends Controller
 
     public function parent(Request $request)
     {
-        return $this->render($request, $request->user()->family);
+        return $this->render($request, $request->user()->family, $request->user()->visibleStudentIds());
     }
 
-    private function render(Request $request, Family $family)
+    private function render(Request $request, Family $family, ?array $studentIds = null)
     {
         $data = $request->validate(['from' => 'nullable|date', 'to' => 'nullable|date']);
         $from = isset($data['from']) ? Carbon::parse($data['from']) : null;
         $to = isset($data['to']) ? Carbon::parse($data['to']) : null;
 
-        $statement = Statements::forFamily($family, $from, $to);
+        $statement = Statements::forFamily($family, $from, $to, $studentIds);
         $school = Tenant::school();
 
         $period = ($from ? $from->format('d M Y') : __('statements.all_time')).' – '.($to ? $to->format('d M Y') : now()->format('d M Y'));

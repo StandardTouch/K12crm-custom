@@ -14,5 +14,5 @@ class ClinicVisit extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['visited_at' => 'datetime', 'sent_home' => 'boolean', 'guardian_notified_at' => 'datetime'];
+    protected $casts = ['visited_at' => 'datetime', 'sent_home' => 'boolean', 'guardian_notified_at' => 'datetime', 'reason' => 'encrypted', 'treatment' => 'encrypted', 'medication_given' => 'encrypted'];
 }

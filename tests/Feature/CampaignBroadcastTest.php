@@ -21,7 +21,7 @@ it('sends once per lead, skips opted-out and contactless leads, and reports the 
     $first = Broadcasts::send($campaign, 'meta-lead-ad', 'Hi {parent}', $user->id);
     $again = Broadcasts::send($campaign, 'meta-lead-ad', 'Hi {parent}', $user->id);
 
-    expect($first)->toBe(['sent' => 1, 'skipped_opt_out' => 1, 'skipped_no_contact' => 1])
+    expect($first)->toMatchArray(['sent' => 1, 'skipped_opt_out' => 1, 'skipped_no_contact' => 1])
         ->and($again['sent'])->toBe(0)
         ->and(Message::where('idempotency_key', 'like', 'campaign:'.$campaign->id.':%')->count())->toBe(1);
 });

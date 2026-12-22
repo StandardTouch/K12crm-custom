@@ -15,4 +15,19 @@ class LetterRequest extends Model
     protected $guarded = [];
 
     protected $casts = ['decided_at' => 'datetime', 'issued_at' => 'datetime'];
+
+    public function student()
+    {
+        return $this->belongsTo(\App\Models\Student::class);
+    }
+
+    public function guardian()
+    {
+        return $this->belongsTo(\App\Models\Guardian::class);
+    }
+
+    public function decider()
+    {
+        return $this->belongsTo(\App\Models\User::class, 'decided_by');
+    }
 }

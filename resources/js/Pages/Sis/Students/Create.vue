@@ -14,6 +14,7 @@ const form = useForm({
     first_name: '', last_name: '', first_name_ar: '', last_name_ar: '', date_of_birth: '',
     gender: '', nationality: '', id_type: '', national_id: '',
     campus_id: props.campuses[0]?.id ?? '', grade_id: '', section_id: '',
+    duplicate_reason: '',
 });
 
 const sectionOptions = computed(() => props.sections.filter((s) => String(s.campusId) === String(form.campus_id) && String(s.gradeId) === String(form.grade_id)));
@@ -101,6 +102,12 @@ function submit() {
                 </div>
                 <p class="text-xs text-muted">{{ $t('sis_students.year_note', { year: year?.name ?? '-' }) }}</p>
             </section>
+
+            <div v-if="form.errors.duplicate" class="rounded-lg bg-brand-danger/10 p-3 text-sm text-brand-danger" role="alert">{{ form.errors.duplicate }}</div>
+            <div v-if="form.errors.duplicate">
+                <label class="label" for="duplicate-reason">{{ $t('sis_students.duplicate_reason') }}</label>
+                <textarea id="duplicate-reason" v-model="form.duplicate_reason" class="input" rows="2" maxlength="255"></textarea>
+            </div>
 
             <div class="flex justify-end gap-2">
                 <Link :href="`${base}/students`" class="btn-ghost">{{ $t('sis_students.cancel') }}</Link>

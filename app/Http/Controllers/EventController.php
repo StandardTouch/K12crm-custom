@@ -36,7 +36,7 @@ class EventController extends Controller
         ]);
         EventCapture::setPin($event, $data['pin']);
 
-        return $this->ok('Event created. Open the kiosk link on the tablet.');
+        return $this->ok(__('ui.events.event_created_open_the_kiosk'));
     }
 
     public function pin(Request $request, MarketingCampaign $campaign)
@@ -46,7 +46,7 @@ class EventController extends Controller
         $data = $request->validate(['pin' => 'required|digits_between:4,8']);
         EventCapture::setPin($campaign, $data['pin']);
 
-        return $this->ok('Kiosk PIN changed.');
+        return $this->ok(__('ui.events.kiosk_pin_changed'));
     }
 
     public function close(MarketingCampaign $campaign)
@@ -55,6 +55,6 @@ class EventController extends Controller
         abort_unless($campaign->type === 'event', 404);
         $campaign->update(['closed_at' => now()]);
 
-        return $this->ok('Event closed. The kiosk link no longer takes leads.');
+        return $this->ok(__('ui.events.event_closed_the_kiosk_link'));
     }
 }

@@ -15,4 +15,7 @@ return [
     'flash_done' => 'Rollover applied. Nothing is applied twice if you run it again.',
     'flash_failed' => 'Some rows failed. Fix the cause and retry the failed rows.',
     'flash_cancelled' => 'Preview cancelled.',
+    'error_override_reason' => 'Give a reason for changing the proposed action.',
+    'flash_applying' => 'Rollover started. This page updates as it runs.',
+    'flash_stopped' => 'Rollover stopped. Press Resume to carry on.',
 ];

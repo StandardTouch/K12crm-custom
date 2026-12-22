@@ -10,11 +10,6 @@ class Madares extends AuthorityLayout
         return 'madares';
     }
 
-    public function label(): string
-    {
-        return 'Madares (Saudi Arabia)';
-    }
-
     public function requiredFields(): array
     {
         return ['national_id', 'dob', 'grade'];
