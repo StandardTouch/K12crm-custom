@@ -196,6 +196,7 @@ foreach ($sisRouteFiles('student') as $file) {
 
 // StandardTouch platform admin (SaaS operator). Not under any school prefix. Super admin flag only.
 Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->group(function () {
+    Route::get('/', \App\Http\Controllers\Platform\HomeController::class)->name('platform.home');
     Route::get('/schools', [PlatformSchoolsController::class, 'index'])->name('platform.schools.index');
     Route::get('/schools/new', [PlatformSchoolsController::class, 'create'])->name('platform.schools.new');
     Route::post('/schools', [PlatformSchoolsController::class, 'store'])->name('platform.schools.store');

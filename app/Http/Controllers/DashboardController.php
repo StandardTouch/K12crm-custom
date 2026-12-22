@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Services\AdmissionStages;
 use App\Services\GoLive;
 use App\Services\Sis\Sis;
+use App\Services\SupportMode;
 use Illuminate\Http\Request;
 use App\Models\Campus;
 use App\Models\Inquiry;
@@ -23,6 +24,10 @@ class DashboardController extends Controller
     public function __invoke(Request $request)
     {
         $user = $request->user('web');
+        // The super admin's home is the platform. A school dashboard opens only after entering that school.
+        if ($user->is_super_admin && ! $request->route('school') && ! SupportMode::active($request)) {
+            return redirect('/platform');
+        }
         $school = Tenant::school();
 
         // Each role lands on its own home. Group and school admins can still open this page with ?admissions=1.

@@ -9,7 +9,7 @@ const page = usePage();
 const { t, locale } = useI18n();
 const can = computed(() => page.props.auth?.can ?? {});
 const school = computed(() => page.props.school);
-const pageTitle = computed(() => (school.value ? (school.value.isDemo ? `${school.value.name} · ${t('common.demo')}` : school.value.name) : ''));
+const pageTitle = computed(() => (school.value && !platformMode.value ? (school.value.isDemo ? `${school.value.name} · ${t('common.demo')}` : school.value.name) : ''));
 const dir = computed(() => page.props.dir);
 const showAi = ref(false);
 const showThemes = ref(false);
@@ -38,7 +38,18 @@ const themeVars = computed(() => {
 });
 
 const base = computed(() => page.props.schoolBase ?? '');
-const nav = computed(() => [
+// The super admin sees the platform menu until they enter a school, and on every platform page.
+const platformMode = computed(() => isSuperAdmin.value && (!page.props.support || /^\/platform(\/|\?|$)/.test(page.url)));
+const platformNav = computed(() => [
+    { href: '/platform', label: t('platformHome.nav'), exact: true },
+    { href: '/platform/groups', label: t('platformHome.groups') },
+    { href: '/platform/schools', label: t('platformHome.schools') },
+    { href: '/platform/integrations', label: t('platformHome.integrations') },
+    { href: '/platform/email', label: t('platformHome.email') },
+    { href: '/platform/audit', label: t('platformHome.audit') },
+    { href: '/security', label: t('platformHome.security') },
+]);
+const schoolNav = computed(() => [
     { href: base.value + '/', label: t('nav.home'), show: true },
     { href: base.value + '/group', label: t('nav.group'), show: can.value['group.view'] },
     { href: base.value + '/inquiries', label: t('nav.inquiries'), show: can.value['inquiries.view'] },
@@ -59,6 +70,7 @@ const nav = computed(() => [
     { href: base.value + '/alumni', label: t('nav.alumni'), show: can.value['alumni.view'] },
     { href: base.value + '/settings', label: t('nav.settings'), show: can.value['settings.view'], always: true },
 ].filter((i) => i.show && (crmOn.value || i.always)));
+const nav = computed(() => (platformMode.value ? platformNav.value : schoolNav.value));
 
 function switchSchool(e) {
     // The super admin picks any school, which enters it in support mode. Everyone else switches between their own schools.
@@ -84,7 +96,7 @@ function logout() {
 function exitSupport() {
     router.post('/platform/exit');
 }
-const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.startsWith(href));
+const isActive = (href) => (href.endsWith('/') || href === '/platform' ? page.url === href : page.url.startsWith(href));
 </script>
 
 <template>
@@ -92,10 +104,10 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
         <Head :title="pageTitle" />
         <aside class="w-full bg-sidebar text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto">
             <div class="flex items-center gap-3 px-5 py-4">
-                <img v-if="logoUrl" :src="logoUrl" alt="" class="h-10 w-auto rounded bg-white/90 p-0.5" />
+                <img v-if="logoUrl && !platformMode" :src="logoUrl" alt="" class="h-10 w-auto rounded bg-white/90 p-0.5" />
                 <div class="min-w-0">
-                    <div class="truncate text-sm font-bold">{{ school?.name }}</div>
-                    <div class="truncate text-xs text-white/60">{{ school?.tagline }}</div>
+                    <div class="truncate text-sm font-bold">{{ platformMode ? t('platformHome.brand') : school?.name }}</div>
+                    <div class="truncate text-xs text-white/60">{{ platformMode ? t('platformHome.brandLine') : school?.tagline }}</div>
                 </div>
             </div>
             <nav class="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible">
@@ -108,7 +120,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
                 >
                     {{ item.label }}
                 </Link>
-                <template v-if="sisNav.length">
+                <template v-if="sisNav.length && !platformMode">
                     <div class="whitespace-nowrap px-3 pt-3 text-xs font-semibold uppercase tracking-wide text-white/50 lg:pt-4">{{ t('sis_nav.section') }}</div>
                     <template v-for="g in sisGroups" :key="g.key">
                         <div class="whitespace-nowrap px-3 pt-2 text-[11px] font-medium text-white/40">{{ t('sis_nav.groups.' + g.key) }}</div>
@@ -128,25 +140,25 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
         </aside>
 
         <div class="min-w-0 flex-1">
-            <header class="sticky top-0 z-20 flex flex-nowrap items-center justify-between gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur">
-                <div class="flex items-center gap-2">
-                    <select v-if="page.props.schools?.length > 1 || isSuperAdmin" class="input w-auto" :value="school?.id ?? ''" @change="switchSchool">
+            <header class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur">
+                <div class="flex min-w-0 items-center gap-2">
+                    <select v-if="!platformMode && (page.props.schools?.length > 1 || isSuperAdmin)" class="input w-auto min-w-0 max-w-[12rem] lg:max-w-none" :value="school?.id ?? ''" @change="switchSchool">
                         <option v-if="!school" value="">{{ t('platform.chooseSchool') }}</option>
                         <option v-for="s in page.props.schools" :key="s.id" :value="s.id">{{ s.name }}</option>
                     </select>
-                    <span v-if="school?.isDemo" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
+                    <span v-if="school?.isDemo && !platformMode" class="badge bg-brand-accent/30 text-ink">{{ $t('common.demo') }}</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <Link href="/notifications" class="btn-ghost">{{ t('alerts.bell') }}<span v-if="page.props.alerts?.unread" class="ms-1 badge bg-brand-accent/30 text-ink">{{ page.props.alerts.unread }}</span></Link>
-                    <Link v-if="isSuperAdmin" href="/platform/schools" class="btn-ghost">{{ t('sis_platform.link') }}</Link>
+                <div class="ms-auto flex flex-wrap items-center gap-2">
+                    <Link v-if="!platformMode" href="/notifications" class="btn-ghost">{{ t('alerts.bell') }}<span v-if="page.props.alerts?.unread" class="ms-1 badge bg-brand-accent/30 text-ink">{{ page.props.alerts.unread }}</span></Link>
+                    <Link v-if="isSuperAdmin && !platformMode" href="/platform" class="btn-ghost">{{ t('sis_platform.link') }}</Link>
                     <button class="btn-ghost" :aria-expanded="showMenu" @click="showMenu = !showMenu">{{ t('platform.menu') }}</button>
                 </div>
                 <div v-if="showMenu" class="card absolute end-4 top-16 z-30 w-72 space-y-2 p-3">
-                    <button v-if="school" class="btn-ghost w-full justify-start" @click="showMenu = false; showThemes = true">{{ $t('common.themes') }}</button>
-                    <button v-if="school" class="btn-accent w-full" @click="showMenu = false; showAi = true">{{ $t('common.aiAssistant') }}</button>
+                    <button v-if="school && !platformMode" class="btn-ghost w-full justify-start" @click="showMenu = false; showThemes = true">{{ $t('common.themes') }}</button>
+                    <button v-if="school && !platformMode" class="btn-accent w-full" @click="showMenu = false; showAi = true">{{ $t('common.aiAssistant') }}</button>
                     <button class="btn-ghost w-full justify-start" @click="showMenu = false; setLocale()">{{ $t('common.language') }}</button>
                     <span v-if="page.props.auth?.user || page.props.auth?.guardian" class="block px-1 text-sm text-muted">{{ page.props.auth?.user?.name ?? page.props.auth?.guardian?.name }}</span>
-                    <Link v-if="page.props.auth?.user" :href="(base || '') + '/security'" class="btn-ghost block w-full">{{ $t('accountSecurity.link') }}</Link>
+                    <Link v-if="page.props.auth?.user" :href="(platformMode ? '' : base || '') + '/security'" class="btn-ghost block w-full">{{ $t('accountSecurity.link') }}</Link>
                     <button v-if="page.props.auth?.user" class="btn-ghost w-full justify-start" @click="logout">{{ $t('common.logout') }}</button>
                 </div>
                 <div v-if="showThemes && school" class="card absolute end-4 top-16 z-30 w-72">
@@ -175,7 +187,7 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
             <footer class="border-t border-line px-4 py-3 text-center text-xs text-muted">{{ $t('common.poweredBy') }}</footer>
         </div>
 
-        <DevPanel v-if="page.props.school?.isDemo && page.props.auth?.user" />
+        <DevPanel v-if="page.props.school?.isDemo && page.props.auth?.user && !platformMode" />
         <AiAssistant v-if="showAi" :open="showAi" @close="showAi = false" />
     </div>
 </template>
