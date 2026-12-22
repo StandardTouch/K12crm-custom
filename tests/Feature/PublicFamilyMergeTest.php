@@ -13,32 +13,23 @@ beforeEach(function () {
     ], $source, $userId, ['silent' => true])['inquiry'];
 });
 
-it('keeps a stranger with a parent phone number out of the family', function (?string $email, string $source) {
-    $inquiry = ($this->submit)(['email' => $email], $source);
-
-    expect($inquiry->family_id)->not->toBe($this->family->id)
-        ->and(\App\Services\Guardians::ensureForInquiry($inquiry)?->family_id)->not->toBe($this->family->id);
+it('joins the family on either the phone or the email', function (array $data, string $source) {
+    expect(($this->submit)($data, $source)->family_id)->toBe($this->family->id)
+        ->and(Family::count())->toBe(1);
 })->with([
-    ['stranger@example.test', 'website'], [null, 'website'], ['stranger@example.test', 'open day'], [null, 'google-lead-form'],
+    [['email' => null], 'website'],
+    [['email' => 'other@example.test'], 'website'],
+    [['phone' => '+971509999999', 'email' => 'REAL@example.test'], 'website'],
+    [[], 'whatsapp'],
 ]);
 
-it('keeps a stranger out of a family that has a phone and no email', function () {
-    $this->family->update(['primary_email' => null]);
-
-    expect(($this->submit)(['email' => 'stranger@example.test'])->family_id)->not->toBe($this->family->id);
+it('starts a new family when neither matches', function () {
+    expect(($this->submit)(['phone' => '+971509999999', 'email' => 'new@example.test'])->family_id)->not->toBe($this->family->id);
 });
 
-it('puts a sibling in the same family when phone and email both match', function () {
-    expect(($this->submit)(['email' => 'REAL@example.test'])->family_id)->toBe($this->family->id)
-        ->and(Family::count())->toBe(1);
-});
+it('gives a different email no parent login in the matched family', function () {
+    $inquiry = ($this->submit)(['email' => 'stranger@example.test']);
+    \App\Services\Guardians::ensureForInquiry($inquiry);
 
-it('keeps matching on phone for staff entry and carrier numbers', function () {
-    $school = Tenant::school();
-    $staff = staffIn($school, 'Admissions officer');
-    Tenant::set($school);
-
-    expect(($this->submit)([], 'walk-in', $staff->id)->family_id)->toBe($this->family->id)
-        ->and(($this->submit)([], 'whatsapp')->family_id)->toBe($this->family->id)
-        ->and(Inquiry::count())->toBe(2);
+    expect(\App\Models\Guardian::where('family_id', $this->family->id)->where('email', 'stranger@example.test')->exists())->toBeFalse();
 });

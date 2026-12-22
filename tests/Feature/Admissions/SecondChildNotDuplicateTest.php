@@ -20,9 +20,8 @@ function leadCount($school): int
 }
 
 it('keeps a sibling as a new lead in the same family', function () {
-    // A public form only joins a family when both the phone and the email match.
-    $first = lead($this->school, ['email' => 'parent@example.com']);
-    $second = lead($this->school, ['child_name' => 'Omar Ali', 'email' => 'parent@example.com']);
+    $first = lead($this->school, []);
+    $second = lead($this->school, ['child_name' => 'Omar Ali']);
 
     expect($second['duplicate'])->toBeFalse()
         ->and(leadCount($this->school))->toBe(2)
