@@ -15,6 +15,7 @@ use App\Support\Countries;
 use App\Support\Phone;
 use App\Support\Tenant;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Corrects phone numbers stored with the wrong country code, adds missing document types and replaces the old
@@ -26,7 +27,7 @@ class CountryPackBackfill extends Command
 
     private const OLD_ID_LABEL = 'National ID / Iqama / Emirates ID';
 
-    protected $signature = 'country-pack:backfill {--school= : Only this school id} {--apply : Write changes; without it this is a dry run}';
+    protected $signature = 'country-pack:backfill {--school= : Only this school id} {--apply : Write changes; without it this is a dry run} {--fix-ae-mobiles : With --apply, also rewrite +9665 numbers to +9715 in UAE schools. Check the list first: +9665 is a real Saudi prefix}';
 
     protected $description = 'Fix phone numbers, document types and ID labels to match each school\'s country.';
 
@@ -66,6 +67,13 @@ class CountryPackBackfill extends Command
                 foreach ($models as $model) {
                     $old = $model->{$column};
                     if (str_contains((string) $old, '@')) {
+                        continue;
+                    }
+                    // A +9665 number in a UAE school may be a Saudi parent, so it is only reported unless asked for.
+                    if ($country === 'AE' && preg_match('/^\+9665\d{8}$/', (string) $old) && ! $this->option('fix-ae-mobiles')) {
+                        $note = "{$school->id} {$table} #{$model->id} ...".substr($old, -4).' needs checking: Saudi prefix in a UAE school';
+                        $this->warn($note);
+                        Log::warning('country-pack:backfill '.$note);
                         continue;
                     }
                     $new = $this->fixPhone($old, $country, $pack);

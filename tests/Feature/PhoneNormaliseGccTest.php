@@ -94,6 +94,10 @@ it('backfills wrong numbers once', function () {
 
     $this->artisan('country-pack:backfill', ['--apply' => true])->assertSuccessful();
     $this->artisan('country-pack:backfill', ['--apply' => true])->assertSuccessful();
+    // The UAE number with a Saudi prefix is left alone until someone asks for it.
+    expect($phones())->toBe(['+966501234567', '+96891234567'])->and($notes())->toBe(0);
+
+    $this->artisan('country-pack:backfill', ['--apply' => true, '--fix-ae-mobiles' => true])->assertSuccessful();
     expect($phones())->toBe(['+971501234567', '+96891234567'])->and($notes())->toBe(1);
 });
 

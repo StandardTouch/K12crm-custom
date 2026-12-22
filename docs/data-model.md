@@ -61,4 +61,4 @@ A suspended school (schools.suspended_at, suspended_reason) keeps all its data. 
 - Application checklist keys are stable: `birth_certificate`, `passport`, `id_card`, `previous_report`, `transfer_certificate`, `vaccination`. The old English keys are still read.
 - The parent-form field type `country` stores the ISO alpha-2 code.
 - Phones are stored as E.164, normalised with the school's country.
-- The data migration `2026_12_26_000002_backfill_country_pack_data` runs `country-pack:backfill --apply` once.
+- The data migration `2026_12_26_000002_backfill_country_pack_data` runs `country-pack:backfill --apply` once. UAE numbers starting +9665 are only logged, because that is a real Saudi prefix. After checking them, run `php artisan country-pack:backfill --apply --fix-ae-mobiles --school=<id>`.
