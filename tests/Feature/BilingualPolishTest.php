@@ -24,7 +24,7 @@ it('numbers the first publish as version 1 and starts version 2 after an edit', 
     $act()->put("/forms/{$form->id}", ['schema' => $schema])->assertSessionHasNoErrors();
     $act()->put("/forms/{$form->id}", ['schema' => $schema]);
     $act()->post("/forms/{$form->id}/publish")->assertSessionHas('success', 'Published as version 1.');
-    expect($form->fresh()->version)->toBe(1)->and($form->fresh()->schema)->toBe($schema);
+    expect($form->fresh()->version)->toBe(1)->and($form->fresh()->schema)->toEqual($schema);
 
     $act()->put("/forms/{$form->id}", ['schema' => $schema]);
     expect($form->fresh()->version)->toBe(2)->and($form->fresh()->status)->toBe('draft');

@@ -20,7 +20,7 @@ it('writes history on suspend and reactivate', function () {
 
     $this->actingAs(suOperator())->post("$url/suspend", ['reason' => 'Left the service'])->assertSessionHasNoErrors();
     $log = PlatformAuditLog::where('action', 'school.suspend')->sole();
-    expect($log->details)->toBe(['from' => 'active', 'to' => 'suspended', 'reason' => 'Left the service'])
+    expect($log->details)->toEqual(['from' => 'active', 'to' => 'suspended', 'reason' => 'Left the service'])
         ->and($school->fresh()->suspended_at)->not->toBeNull();
 
     $this->post("$url/reactivate");

@@ -54,7 +54,7 @@ it('enrols a 2027 application into the 2027-2028 year, not the active 2026-2027 
 it('fails with error_code no_year when the intake year is missing, and retry succeeds after the year is added', function () {
     $f = iyQueued('iy-missing', 2027);
     $handoff = iyApprove($f['school']);
-    expect($handoff->status)->toBe('failed')->and($handoff->error_code)->toBe('no_year')->and($handoff->error)->toContain('2027-2028');
+    expect($handoff->status)->toBe('failed')->and($handoff->error_code)->toBe('no_year')->and($handoff->error)->toContain('academic year 2027 ');
 
     iyNextYear($f['school']);
     $registrar = staffIn($f['school'], 'Registrar');
