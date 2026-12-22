@@ -70,7 +70,7 @@ class Reenrolment
 
     private static function respond(ReenrolmentRecord $record, callable $change, ?int $guardianId = null): ReenrolmentRecord
     {
-        return DB::transaction(function () use ($record, $change) {
+        return DB::transaction(function () use ($record, $change, $guardianId) {
             $locked = ReenrolmentRecord::lockForUpdate()->findOrFail($record->id);
             $locked->load('cycle');
             if (in_array($locked->status, ['Confirmed', 'Not returning'], true)) {
