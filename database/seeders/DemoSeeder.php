@@ -129,12 +129,13 @@ class DemoSeeder extends Seeder
         }
 
         // Group administrator: sees all three demo schools.
-        $group = User::create(['name' => 'Group Administrator', 'email' => 'group@demo.test', 'password' => Hash::make(self::PASSWORD), 'is_demo' => true]);
+        $groupAdmin = User::create(['name' => 'Group Administrator', 'email' => 'group@demo.test', 'password' => Hash::make(self::PASSWORD), 'is_demo' => true]);
         foreach ($schools as $school) {
-            $group->schools()->attach($school->id);
+            $groupAdmin->schools()->attach($school->id);
             app(PermissionRegistrar::class)->setPermissionsTeamId($school->id);
-            $group->assignRole(Role::where('name', 'Group administrator')->where('school_id', $school->id)->first());
+            $groupAdmin->assignRole(Role::where('name', 'Group administrator')->where('school_id', $school->id)->first());
         }
+        DB::table('education_group_admins')->insertOrIgnore(['education_group_id' => $group->id, 'user_id' => $groupAdmin->id, 'created_at' => now(), 'updated_at' => now()]);
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         Tenant::clear();
 

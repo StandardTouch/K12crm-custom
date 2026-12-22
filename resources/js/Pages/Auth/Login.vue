@@ -1,8 +1,9 @@
 <script setup>
-import { useForm, Link } from '@inertiajs/vue3';
+import { useForm, usePage, Link } from '@inertiajs/vue3';
 import AuthCard from '../../Components/AuthCard.vue';
 
 const props = defineProps({ demoAccounts: Array, canResetPassword: Boolean, status: String });
+const page = usePage();
 const form = useForm({ email: '', password: '', remember: false });
 
 function signIn(email) {
@@ -16,6 +17,7 @@ function signIn(email) {
     <div class="flex min-h-screen items-center justify-center p-4">
         <div class="grid w-full max-w-4xl gap-6 md:grid-cols-2">
             <AuthCard :title="$t('auth.signInTitle')" :subtitle="$t('auth.staffSignIn')" class="max-w-none">
+                <div v-if="page.props.flash?.error" class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ page.props.flash.error }}</div>
                 <p v-if="status" class="rounded-lg bg-brand-accent/20 p-3 text-sm">{{ status }}</p>
                 <form class="space-y-3" @submit.prevent="form.post('/login', { onFinish: () => form.reset('password') })">
                     <div>

@@ -1,0 +1,19 @@
+{
+    "group": {
+        "title": "Group overview",
+        "intro": "Schools in {group} for admission year {year}. Each school's figures are its own.",
+        "year": "Year",
+        "school": "School",
+        "inquiries": "Inquiries",
+        "applications": "Applications",
+        "enrolled": "Enrolled",
+        "conversion": "Conversion",
+        "seatsUsed": "Seats used",
+        "outstanding": "Outstanding",
+        "ticketsBreached": "Tickets past SLA",
+        "headcount": "Students on roll",
+        "total": "Group total",
+        "openSchool": "Open",
+        "noSchools": "No schools in this group."
+    }
+}

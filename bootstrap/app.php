@@ -31,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ResolveUrlSchool::class,
             HandleInertiaRequests::class,
             ResolveSchool::class,
+            \App\Http\Middleware\EnsureSchoolActive::class,
             \App\Http\Middleware\RequireTwoFactor::class,
         ]);
         // Provider webhooks come from outside the app, so they carry no CSRF token. They are verified by signature.

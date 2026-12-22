@@ -20,11 +20,22 @@ class School extends Model
         'sis_enabled' => 'boolean',
         'crm_enabled' => 'boolean',
         'sis_enabled_at' => 'datetime',
+        'suspended_at' => 'datetime',
     ];
 
     public function educationGroup()
     {
         return $this->belongsTo(EducationGroup::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 
     /** The staff user who last switched SIS on (phase 5). */

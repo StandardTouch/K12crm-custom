@@ -9,7 +9,7 @@ it('shows a teacher no admissions figures or family names', function () {
     inquiryIn($school, ['parent_name' => 'Hidden Parent']);
 
     $res = $this->actingAs($teacher)->withSession(['school_id' => $school->id])->get('/');
-    $res->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Dashboard/Welcome')->missing('kpis')->missing('recent'));
+    $res->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Home/NoHome')->missing('kpis')->missing('recent'));
     expect($res->getContent())->not->toContain('Hidden Parent');
 });
 

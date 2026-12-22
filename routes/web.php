@@ -185,6 +185,18 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::get('/schools', [PlatformSchoolsController::class, 'index'])->name('platform.schools.index');
     Route::get('/schools/new', [PlatformSchoolsController::class, 'create'])->name('platform.schools.new');
     Route::post('/schools', [PlatformSchoolsController::class, 'store'])->name('platform.schools.store');
+    Route::get('/schools/{schoolId}', [PlatformSchoolsController::class, 'show'])->whereNumber('schoolId')->name('platform.schools.show');
+    Route::patch('/schools/{schoolId}', [PlatformSchoolsController::class, 'update'])->whereNumber('schoolId')->name('platform.schools.update');
+    Route::post('/schools/{schoolId}/suspend', [PlatformSchoolsController::class, 'suspend'])->whereNumber('schoolId')->name('platform.schools.suspend');
+    Route::post('/schools/{schoolId}/reactivate', [PlatformSchoolsController::class, 'reactivate'])->whereNumber('schoolId')->name('platform.schools.reactivate');
+    Route::post('/schools/{schoolId}/demo-flag', [PlatformSchoolsController::class, 'setDemo'])->whereNumber('schoolId')->name('platform.schools.demoFlag');
+    Route::get('/groups', [\App\Http\Controllers\Platform\GroupsController::class, 'index'])->name('platform.groups.index');
+    Route::post('/groups', [\App\Http\Controllers\Platform\GroupsController::class, 'store'])->name('platform.groups.store');
+    Route::get('/groups/{group}', [\App\Http\Controllers\Platform\GroupsController::class, 'show'])->whereNumber('group')->name('platform.groups.show');
+    Route::patch('/groups/{group}', [\App\Http\Controllers\Platform\GroupsController::class, 'update'])->whereNumber('group')->name('platform.groups.update');
+    Route::post('/groups/{group}/delete', [\App\Http\Controllers\Platform\GroupsController::class, 'destroy'])->whereNumber('group')->name('platform.groups.destroy');
+    Route::post('/groups/{group}/admins', [\App\Http\Controllers\Platform\GroupsController::class, 'addAdmin'])->whereNumber('group')->name('platform.groups.admins.add');
+    Route::post('/groups/{group}/admins/{user}/remove', [\App\Http\Controllers\Platform\GroupsController::class, 'removeAdmin'])->whereNumber(['group', 'user'])->name('platform.groups.admins.remove');
     Route::post('/schools/{schoolId}/sis', [PlatformSchoolsController::class, 'toggle'])->name('platform.schools.sis');
     Route::post('/schools/{schoolId}/crm', [PlatformSchoolsController::class, 'toggleCrm'])->name('platform.schools.crm');
     Route::post('/schools/{schoolId}/plan', [PlatformSchoolsController::class, 'setPlan'])->name('platform.schools.plan');
@@ -206,6 +218,7 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
 // The closure runs for both mounts. The school-prefixed mount gets the name prefix "scoped." (see below).
 $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/', DashboardController::class);
+    Route::get('/home/finance', [\App\Http\Controllers\HomeController::class, 'finance']);
 
     Route::get('/setup', fn () => redirect('/settings'));
     Route::get('/security', [SecurityController::class, 'index']);

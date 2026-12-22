@@ -1,7 +1,8 @@
 <script setup>
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 
 const props = defineProps({ demoParents: Array, schoolChoices: { type: Array, default: null } });
+const page = usePage();
 const form = useForm({ email: '', password: '', school: '' });
 
 function openSchool(slug) {
@@ -20,6 +21,7 @@ function signIn(email) {
     <div class="flex min-h-screen items-center justify-center p-4">
         <div class="card w-full max-w-md space-y-4">
             <h1 class="text-xl font-bold">{{ $t('parentPortal.login.title') }}</h1>
+            <div v-if="page.props.flash?.error" class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ page.props.flash.error }}</div>
             <form class="space-y-3" @submit.prevent="form.post('/parent/login')">
                 <div>
                     <label class="label" for="pemail">{{ $t('parentPortal.login.email') }}</label>

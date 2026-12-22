@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Platform audit log with filters, and CSV export. Super admin only (EnsureSuperAdmin). */
 class AuditController extends Controller
 {
-    private const ACTIONS = ['support.enter', 'support.exit', 'school.create', 'school.delete', 'sis.on', 'sis.off', 'sis.demo_load', 'crm.on', 'crm.off', 'plan.set', 'support.write', 'support.expire', 'user.delete'];
+    private const ACTIONS = ['support.enter', 'support.exit', 'school.create', 'school.delete', 'sis.on', 'sis.off', 'sis.demo_load', 'crm.on', 'crm.off', 'plan.set', 'support.write', 'support.expire', 'user.delete', 'group.create', 'group.update', 'group.delete', 'group.admin_add', 'group.admin_remove', 'school.update', 'school.suspend', 'school.reactivate', 'school.demo_on', 'school.demo_off'];
 
     public function index(Request $request)
     {

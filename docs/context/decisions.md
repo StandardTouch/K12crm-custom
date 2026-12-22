@@ -85,3 +85,11 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - Super admins are left out of staff lists and counts.
 - Custom roles with `inquiries.assign` receive leads.
 - Deactivated officers keep their open leads.
+
+## 2026-12-22: education groups, suspension and role home pages
+
+- Group administrators are stored per group and mirrored as a role in each school of the group.
+- Suspending a school blocks sign-in and public pages, including provider webhooks. Data is kept, nothing is deleted, and scheduled jobs still run.
+- A school in a demo group must be a demo school. demo:reset refuses to run otherwise.
+- A new group administrator without an account gets a set-password link. An existing account is added after the super admin confirms.
+- After sign-in the order is: group overview for group administrators, admissions dashboard, finance, applications, forms, registrar, SIS, then a "no home page" notice. Adding ?admissions=1 opens the admissions dashboard for anyone with inquiries.view.

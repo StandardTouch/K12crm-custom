@@ -106,6 +106,13 @@
         "add_immunization": "Add record",
         "no_visits": "No visits recorded.",
         "search_placeholder": "Search",
-        "open_page": "Open the wellbeing page"
+        "open_page": "Open the wellbeing page",
+        "care_inbox": "Care inbox",
+        "care_active_alerts": "Active medical alerts",
+        "care_visits_today": "Clinic visits today",
+        "care_my_cases": "My open cases",
+        "care_reviews_due": "Support plan reviews due",
+        "open_wellbeing": "Open wellbeing",
+        "open_safety": "Open safety"
     }
 }

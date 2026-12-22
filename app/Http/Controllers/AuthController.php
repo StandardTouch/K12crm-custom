@@ -32,6 +32,7 @@ class AuthController extends Controller
         }
 
         abort_unless($user->schools()->where('schools.id', $school->id)->exists(), 404);
+        abort_if($school->suspended_at !== null, 404);
         $request->session()->put('school_id', $school->id);
         $request->session()->forget('support_school_id');
 
@@ -72,10 +73,11 @@ class AuthController extends Controller
         // The same email can exist in several schools. Only guardians whose password matches
         // count, so a reused password never opens a school the parent was not asked about.
         $matches = Guardian::withoutGlobalScopes()
-            ->with('school:id,name,slug')
+            ->with('school:id,name,slug,suspended_at')
             ->where('email', $data['email'])
             ->get()
             ->filter(fn ($g) => $g->password && Hash::check($data['password'], $g->password))
+            ->filter(fn ($g) => $g->school && $g->school->suspended_at === null)
             ->values();
 
         if ($data['school'] ?? null) {

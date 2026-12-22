@@ -20,7 +20,9 @@
     "alumni": "Alumni",
     "voice": "AI voice",
     "security": "Security",
-    "newSchool": "New school"
+    "newSchool": "New school",
+    "home": "Home",
+    "group": "Group overview"
   },
   "common": {
     "save": "Save",

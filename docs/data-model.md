@@ -4,7 +4,7 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 
 | Group | Tables | Notes |
 | --- | --- | --- |
-| Organisation | education_groups, schools, campuses, grades, school_user | Group → school → campus → grade. school_user.active (default true), deactivated_at and deactivated_by mark a deactivated membership. User::schools() returns active memberships only; allSchools() returns all. School has currency, VAT basis points, theme, settings (setup progress). |
+| Organisation | education_groups, schools, campuses, grades, school_user | Group → school → campus → grade. school_user.active (default true), deactivated_at and deactivated_by mark a deactivated membership. User::schools() returns active memberships only; allSchools() returns all. education_group_admins lists group administrators; schools.suspended_at / suspended_reason mark a suspended school. School has currency, VAT basis points, theme, settings (setup progress). |
 | Access | users, roles, permissions, model_has_roles, role_has_permissions, staff_invitations | spatie in team mode, team = school_id. Roles per school, 10 seeded (plus Group administrator, Forms designer). staff_invitations: hashed single-use token (sha256), 7-day expiry, school_id, roles and campus_ids as JSON. |
 | Families | families, guardians, students | Guardians log in via the `parent` guard. Students hold encrypted national_id and passport_no. |
 | Inquiries | inquiries | ref_no INQ-YY-NNNNNN. Duplicate check on phone, email, or child name + DOB. Score, source, status, lost reason. |
@@ -38,3 +38,11 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 - `messages` gains thread_ref, provider_message_id (unique per school), in_reply_to, references, sent_by, ai_action_id, inbound_event_id (unique per school).
 - `inquiries` gains last_parent_contact_at, next_task_at. `integration_settings` gains encrypted `config`.
 - AI settings live in `schools.settings.ai`: enabled (master), features (one switch per feature, all off by default), forecast_days, autopilot limits, provider and model.
+
+## Education groups and suspension (2026-12-22)
+
+Group administrators are stored in education_group_admins (education_group_id, user_id, added_by). The list is the source of truth. It is mirrored as the per-school "Group administrator" role in every school of the group, including schools added later.
+
+A group can only be deleted when it has no schools, because schools.education_group_id cascades on delete.
+
+A suspended school (schools.suspended_at, suspended_reason) keeps all its data. Staff, parents and students cannot sign in, and public pages answer 404.

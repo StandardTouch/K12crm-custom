@@ -15,6 +15,7 @@ function submit() {
     <div class="min-h-screen bg-canvas">
         <main class="mx-auto max-w-sm space-y-4 p-6" :dir="page.props.dir">
             <h1 class="text-xl font-bold">{{ $t('sis_portal.title') }}</h1>
+            <div v-if="page.props.flash?.error" class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ page.props.flash.error }}</div>
             <form class="card space-y-3" @submit.prevent="submit">
                 <div>
                     <label class="label" for="st-school">{{ $t('sis_portal.school') }}</label>

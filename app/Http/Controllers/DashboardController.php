@@ -12,6 +12,7 @@ use App\Models\Invoice;
 use App\Models\Message;
 use App\Models\SeatCapacity;
 use App\Models\User;
+use App\Support\RoleHome;
 use App\Support\Tenant;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -22,6 +23,15 @@ class DashboardController extends Controller
     {
         $user = $request->user('web');
         $school = Tenant::school();
+
+        // Each role lands on its own home. Group and school admins can still open this page with ?admissions=1.
+        $home = RoleHome::path($user, $school);
+        if ($home === RoleHome::NONE) {
+            return Inertia::render('Home/NoHome', ['isStudent' => $user->hasRole('Student')]);
+        }
+        if ($home !== null && ! ($request->boolean('admissions') && $user->can('inquiries.view'))) {
+            return redirect(($request->route('school') ? '/s/'.$school->slug : '').$home);
+        }
 
         // Staff without admissions rights (teachers, care roles, forms designers) get a short welcome page.
         // No admissions figure or family name is queried for them.

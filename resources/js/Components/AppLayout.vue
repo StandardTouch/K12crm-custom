@@ -35,7 +35,8 @@ const themeVars = computed(() => {
 
 const base = computed(() => page.props.schoolBase ?? '');
 const nav = computed(() => [
-    { href: base.value + '/', label: t('nav.dashboard'), show: true },
+    { href: base.value + '/', label: t('nav.home'), show: true },
+    { href: base.value + '/group', label: t('nav.group'), show: can.value['group.view'] },
     { href: base.value + '/inquiries', label: t('nav.inquiries'), show: can.value['inquiries.view'] },
     { href: base.value + '/pipeline', label: t('nav.pipeline'), show: can.value['applications.view'] },
     { href: base.value + '/applications', label: t('nav.applications'), show: can.value['applications.view'] },
@@ -45,6 +46,7 @@ const nav = computed(() => [
     { href: base.value + '/inbox', label: t('nav.inbox'), show: can.value['inbox.view'] },
     { href: base.value + '/finance', label: t('nav.finance'), show: can.value['invoices.view'] },
     { href: base.value + '/reports', label: t('nav.reports'), show: can.value['reports.view'] },
+    { href: base.value + '/marketing', label: t('nav.marketing'), show: can.value['marketing.view'] },
     { href: base.value + '/automation', label: t('nav.automation'), show: can.value['automation.view'] },
     { href: base.value + '/reenrolment', label: t('nav.reenrolment'), show: can.value['reenrolment.view'] },
     { href: base.value + '/support', label: t('nav.support'), show: can.value['tickets.view'] },

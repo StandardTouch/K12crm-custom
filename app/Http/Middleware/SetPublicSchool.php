@@ -13,7 +13,7 @@ class SetPublicSchool
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $school = School::where('slug', $request->route('school'))->firstOrFail();
+        $school = School::where('slug', $request->route('school'))->whereNull('suspended_at')->firstOrFail();
         Tenant::set($school);
         app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($school->id);
         app()->setLocale($school->default_locale);

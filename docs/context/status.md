@@ -60,3 +60,9 @@ Answered already: calendar OAuth apps belong to each school (per-school credenti
 - Email send path fix above.
 - Super admin: plan tiers confirmed by Hamzah, then enforce caps.
 - Live-site checks for the phase 2 super admin screens.
+
+## Education groups, platform school page and role homes (2026-12-22)
+
+Built: platform Education groups screens and group administrators, create-school changes, school list filters, a platform page per school (edit, plan, usage, health, demo mark, suspend), role home pages, finance home, care inbox widget, and a fuller group overview.
+
+To do on the live site after deploy: move the real school out of "Standard Touch demo group" into a real group from its platform page, and check it is not marked as demo. Do this before anyone runs demo:reset. The command now refuses until it is done.
