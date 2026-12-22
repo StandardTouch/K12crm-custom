@@ -33,7 +33,7 @@ class Inquiries
         // Campus and grade must belong to this school. Anything else falls back to the default campus.
         $campusId = !empty($data['campus_id']) && DB::table('campuses')->where('school_id', $schoolId)->where('id', $data['campus_id'])->exists() ? (int) $data['campus_id'] : self::defaultCampus($schoolId);
         $gradeId = !empty($data['grade_id']) && DB::table('grades')->where('school_id', $schoolId)->where('id', $data['grade_id'])->exists() ? (int) $data['grade_id'] : null;
-        $language = in_array($data['language'] ?? 'en', ['en', 'ar'], true) ? $data['language'] : 'en';
+        $language = in_array($data['language'] ?? null, ['en', 'ar'], true) ? $data['language'] : 'en';
         $utm = Str::limit((string) ($data['utm_campaign'] ?? ''), 120, '') ?: null;
 
         $familyData = ['name' => $data['parent_name'], 'primary_phone' => $data['phone'] ?? null, 'primary_email' => $data['email'] ?? null, 'preferred_language' => $language];
