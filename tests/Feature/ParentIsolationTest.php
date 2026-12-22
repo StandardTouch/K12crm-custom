@@ -44,3 +44,25 @@ it('lets a parent see their own child on the portal', function () {
     $this->actingAs($parent, 'parent')->get('/parent')->assertOk();
     expect($student->fresh())->not->toBeNull();
 });
+
+it('gives 404 on the fake pay and HyperPay return for another family in the same school', function () {
+    [$school, $parentA] = payInvoiceFor('iso-same');
+    [$famB, $parentB] = familyIn($school, 'Other');
+    $invoiceB = inSchool($school, fn () => Invoice::create([
+        'application_id' => Application::create([
+            'ref_no' => 'APP-ISO-B', 'student_id' => \App\Models\Student::where('family_id', $famB->id)->value('id'), 'family_id' => $famB->id,
+            'campus_id' => Campus::first()->id, 'grade_id' => Grade::first()->id, 'academic_year' => 2027, 'stage' => 'Payment Pending',
+        ])->id, 'number' => 'INV-ISO-B', 'currency' => 'AED', 'subtotal_minor' => 100, 'vat_minor' => 0, 'total_minor' => 100, 'status' => 'Unpaid',
+    ]));
+
+    $this->actingAs($parentA, 'parent')->post("/parent/invoices/{$invoiceB->id}/pay", ['result' => 'success', 'attempt' => 'FAKE-X'])->assertNotFound();
+    $this->actingAs($parentA, 'parent')->get("/parent/invoices/{$invoiceB->id}/hyperpay-return?id=X")->assertNotFound();
+});
+
+it('gives 404 on the fake pay and HyperPay return for an invoice in another school', function () {
+    [, $parentA] = payInvoiceFor('iso-a');
+    [, , $invoiceB] = payInvoiceFor('iso-b');
+
+    $this->actingAs($parentA, 'parent')->post("/parent/invoices/{$invoiceB->id}/pay", ['result' => 'success', 'attempt' => 'FAKE-X'])->assertNotFound();
+    $this->actingAs($parentA, 'parent')->get("/parent/invoices/{$invoiceB->id}/hyperpay-return?id=X")->assertNotFound();
+});

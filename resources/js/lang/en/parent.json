@@ -11,6 +11,8 @@
       "demoParents": "Demo parents"
     },
     "dashboard": {
+      "dueNow": "Due now",
+      "paymentsPending": "Online payment: configuration pending. Please contact the school to pay.",
       "hello": "Hello, {name}",
       "tabHome": "Home",
       "tabBookings": "Bookings",

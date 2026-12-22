@@ -10,17 +10,25 @@ use App\Models\DocumentType;
 use App\Models\Invoice;
 use App\Models\Offer;
 use App\Models\Payment;
+use App\Models\PaymentAttempt;
 use App\Models\Student;
 use App\Models\Application as ApplicationModel;
 use App\Services\Activities;
+use App\Services\Alerts\FailureLog;
 use App\Services\Automation;
+use App\Services\CreditNotes;
 use App\Services\Deposits;
 use App\Services\Finance;
 use App\Services\Messaging;
+use App\Services\PaymentReceipts;
+use App\Services\Payments\PaymentGateway;
 use App\Services\Pipeline;
 use App\Services\Sequences;
+use App\Support\Money;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 /**
@@ -33,6 +41,7 @@ class ParentController extends Controller
     {
         $guardian = $request->user('parent');
         $family = $guardian->family;
+        $online = PaymentGateway::driver() !== 'null';
 
         return Inertia::render('Parent/Dashboard', [
             'applicationsForBooking' => $family->applications()->whereIn('student_id', $guardian->visibleStudentIds())->get(['id', 'ref_no', 'stage'])->map(fn ($a) => ['id' => $a->id, 'label' => $a->ref_no.' · '.$a->stage]),
@@ -48,7 +57,7 @@ class ParentController extends Controller
                     'checklist' => $this->checklist($a),
                     'documents' => $a->documents->reject(fn ($d) => $d->documentType?->is_confidential)->map(fn ($d) => ['id' => $d->id, 'type' => $d->documentType->name, 'status' => $d->status, 'reason' => $d->reason, 'requires_expiry' => (bool) $d->documentType->requires_expiry, 'expires_at' => $d->expires_at?->toDateString()]),
                     'offers' => $a->offers->map(fn ($o) => ['id' => $o->id, 'status' => $o->status, 'body' => $o->body_en, 'conditions' => $o->conditions->map(fn ($c) => $c->text_en.($c->due_on ? ' (by '.$c->due_on->format('d M Y').')' : ''))->values()]),
-                    'invoices' => $a->invoices->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status, 'receipts' => $i->payments()->where('status', 'Succeeded')->get()->map(fn ($p) => ['id' => $p->id, 'amount' => Tenant::school()->formatMoney($p->amount_minor), 'paid_at' => $p->paid_at?->format('d M Y')])->values()]),
+                    'invoices' => $a->invoices->map(fn ($i) => ['id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status, 'dueNow' => Money::format(Finance::balanceDue($i), $i->currency), 'payable' => $online && $i->isOpen() && Finance::balanceDue($i) > 0, 'receipts' => $i->payments()->whereIn('status', Payment::REFUNDABLE)->get()->map(fn ($p) => ['id' => $p->id, 'amount' => Tenant::school()->formatMoney($p->amount_minor), 'paid_at' => $p->paid_at?->format('d M Y')])->values()]),
                     'nextStep' => $this->nextStep($a),
                     'correction' => $this->correction($a),
                 ]),
@@ -56,6 +65,7 @@ class ParentController extends Controller
             'slots' => Appointment::where('status', 'Booked')->where('starts_at', '>', now())->orderBy('starts_at')->limit(8)->get()->map(fn ($a) => [
                 'id' => $a->id, 'title' => $a->title, 'when' => $a->starts_at->format('D d M, H:i'), 'capacity' => $a->capacity,
             ]),
+            'paymentsPending' => ! $online,
         ]);
     }
 
@@ -178,8 +188,9 @@ class ParentController extends Controller
             $offer->update(['status' => 'Accepted', 'responded_at' => now()]);
             Pipeline::move($offer->application, 'Offer Accepted', null, 'Parent accepted the offer');
             Pipeline::move($offer->application, 'Payment Pending', null, 'Waiting for registration fee');
-            Finance::invoiceFor($offer->application);
+            // Deposit first, so the fee invoice comes after it and can be credited once it is paid.
             Deposits::invoiceOnAcceptance($offer->application);
+            Finance::invoiceFor($offer->application);
         } else {
             $offer->update(['status' => 'Declined', 'responded_at' => now()]);
             Pipeline::move($offer->application, 'Withdrawn', null, 'Parent declined the offer');
@@ -191,76 +202,169 @@ class ParentController extends Controller
     public function checkout(Invoice $invoice)
     {
         $this->ensureOwnsInvoice($invoice);
-        if ($invoice->status === 'Paid') {
-            return redirect('/parent')->with('success', 'This invoice is already paid.');
+        $due = Finance::balanceDue($invoice);
+        if (! $invoice->isOpen() || $due <= 0) {
+            return redirect('/parent')->with('success', __('payments.already_paid'));
         }
 
-        $hyper = $this->hyperPayCheckout($invoice);
-        if ($hyper) {
-            return $hyper;
+        $driver = PaymentGateway::driver();
+        if ($driver === 'null') {
+            return redirect('/parent')->withErrors(['payment' => __('payments.configuration_pending')]);
         }
+        if ($driver === 'hyperpay') {
+            return $this->hyperPayCheckout($invoice, $due);
+        }
+
+        $attempt = PaymentAttempt::create([
+            'invoice_id' => $invoice->id,
+            'driver' => 'fake',
+            'checkout_id' => 'FAKE-'.Str::ulid(),
+            'amount_minor' => $due,
+            'currency' => $invoice->currency,
+        ]);
 
         return Inertia::render('Parent/FakeCheckout', [
-            'invoice' => ['id' => $invoice->id, 'number' => $invoice->number, 'total' => Tenant::school()->formatMoney($invoice->total_minor)],
+            'invoice' => ['id' => $invoice->id, 'number' => $invoice->number, 'total' => Money::format($due, $invoice->currency)],
+            'attempt' => $attempt->checkout_id,
+            'payUrl' => '/parent/invoices/'.$invoice->id.'/pay',
         ]);
     }
 
     /**
-     * Real card page when the school has saved HyperPay keys: creates a checkout and shows the
-     * HyperPay widget. Returns null when the driver is not set up, so the fake page is used.
+     * Real card page when the school has HyperPay keys saved: creates a checkout for the amount
+     * due now and records an attempt that the return URL must match.
      */
-    private function hyperPayCheckout(Invoice $invoice)
+    private function hyperPayCheckout(Invoice $invoice, int $due)
     {
-        $setting = \App\Models\IntegrationSetting::where('service', 'payments')->first();
-        if (($setting?->driver ?? 'fake') !== 'hyperpay') {
-            return null;
-        }
-        $hp = \App\Services\Payments\HyperPay::fromConfig($setting->config ?? []);
+        $hp = PaymentGateway::hyperPay();
         $currency = $invoice->currency;
-        $res = $hp->createCheckout($invoice->total_minor, $currency, $invoice->number, \App\Support\Money::decimals($currency));
-        if (!$res['ok']) {
-            return redirect('/parent')->withErrors(['payment' => 'Card payment is unavailable right now. Please try again later.']);
+        $res = $hp->createCheckout($due, $currency, $invoice->number, Money::decimals($currency));
+        if (! $res['ok']) {
+            return redirect('/parent')->withErrors(['payment' => __('payments.unavailable')]);
         }
 
+        PaymentAttempt::create([
+            'invoice_id' => $invoice->id,
+            'driver' => 'hyperpay',
+            'checkout_id' => $res['checkout_id'],
+            'amount_minor' => $due,
+            'currency' => $currency,
+        ]);
+
         return Inertia::render('Parent/HyperPayCheckout', [
-            'invoice' => ['id' => $invoice->id, 'number' => $invoice->number, 'total' => Tenant::school()->formatMoney($invoice->total_minor)],
+            'invoice' => ['id' => $invoice->id, 'number' => $invoice->number, 'total' => Money::format($due, $currency)],
             'checkoutId' => $res['checkout_id'],
             'widgetUrl' => $hp->baseUrl().'/v1/paymentWidgets.js?checkoutId='.$res['checkout_id'],
             'returnUrl' => '/parent/invoices/'.$invoice->id.'/hyperpay-return',
         ]);
     }
 
-    /** HyperPay sends the parent back here. The payment is confirmed on the server before it is recorded. */
+    /** HyperPay sends the parent back here. The checkout must be one this server opened for this invoice. */
     public function hyperPayReturn(Request $request, Invoice $invoice)
     {
         $this->ensureOwnsInvoice($invoice);
+        abort_unless(PaymentGateway::driver() === 'hyperpay', 404);
         $checkoutId = (string) $request->query('id', '');
         abort_if($checkoutId === '', 404);
-        $setting = \App\Models\IntegrationSetting::where('service', 'payments')->first();
-        $status = \App\Services\Payments\HyperPay::fromConfig($setting?->config ?? [])->paymentStatus($checkoutId);
 
-        if (!$status['paid']) {
-            return redirect('/parent')->withErrors(['payment' => 'Payment was not completed. Please try again.']);
+        $attempt = PaymentAttempt::where('invoice_id', $invoice->id)->where('driver', 'hyperpay')->where('checkout_id', $checkoutId)->first();
+        abort_if(! $attempt, 404);
+
+        if ($attempt->status === 'Succeeded') {
+            return redirect('/parent')->with('success', __('payments.paid'));
         }
-        Finance::recordPayment($invoice, $invoice->total_minor, 'card', $checkoutId);
+        if ($attempt->status === 'Mismatch') {
+            return redirect('/parent')->withErrors(['payment' => __('payments.mismatch')]);
+        }
 
-        return redirect('/parent')->with('success', 'Payment received. Receipt sent by email.');
+        $status = PaymentGateway::hyperPay()->paymentStatus($checkoutId);
+        if (! $status['paid']) {
+            // The attempt stays Pending so the parent can try again.
+            return redirect('/parent')->withErrors(['payment' => __('payments.not_completed')]);
+        }
+
+        if (strtoupper((string) $status['currency']) !== $attempt->currency || $status['merchant_transaction_id'] !== $invoice->number || ! is_numeric($status['amount'])) {
+            $attempt->update(['status' => 'Mismatch']);
+            FailureLog::record('payments', 'HyperPay result does not match invoice', 'mismatch', ['attempt_id' => $attempt->id, 'invoice_id' => $invoice->id]);
+
+            return redirect('/parent')->withErrors(['payment' => __('payments.mismatch')]);
+        }
+
+        // Record what the gateway confirmed, never the invoice total.
+        $paid = Money::toMinor((string) $status['amount'], $attempt->currency);
+        if ($paid !== (int) $attempt->amount_minor) {
+            FailureLog::record('payments', 'Paid amount differs from amount asked', 'amount_mismatch', ['attempt_id' => $attempt->id, 'invoice_id' => $invoice->id, 'asked' => $attempt->amount_minor, 'paid' => $paid]);
+        }
+
+        $payment = $this->settle($invoice, $attempt, $paid, $status['payment_id'] ?? null);
+        if (! $payment) {
+            return redirect('/parent')->withErrors(['payment' => __('payments.already_paid')]);
+        }
+
+        $emailed = PaymentReceipts::email($payment);
+
+        return redirect('/parent')->with('success', $emailed ? __('payments.paid_receipt_emailed') : __('payments.paid'));
     }
 
-    /** Fake gateway return. The reference is the idempotency key, so a repeat records one payment. */
+    /** Fake gateway return. Only an attempt this server opened can settle, and only once. */
     public function pay(Request $request, Invoice $invoice)
     {
         $this->ensureOwnsInvoice($invoice);
-        $data = $request->validate(['result' => 'required|in:success,fail', 'reference' => 'required|string|max:64']);
+        abort_unless(PaymentGateway::driver() === 'fake', 404);
+        $data = $request->validate(['result' => 'required|in:success,fail', 'attempt' => 'required|string|max:100']);
+
+        $attempt = PaymentAttempt::where('invoice_id', $invoice->id)->where('driver', 'fake')->where('checkout_id', $data['attempt'])->first();
+        abort_if(! $attempt, 404);
 
         if ($data['result'] === 'fail') {
-            return redirect('/parent')->withErrors(['payment' => 'Payment was declined. Please try again.']);
+            if ($attempt->status === 'Pending') {
+                $attempt->update(['status' => 'Failed']);
+            }
+
+            return redirect('/parent')->withErrors(['payment' => __('payments.declined')]);
         }
 
-        Finance::recordPayment($invoice, $invoice->total_minor, 'card', $data['reference']);
-        Messaging::send('email', $invoice, $invoice->application->family->primary_email, 'Receipt '.$invoice->number, 'Thank you. Your payment for '.$invoice->number.' was received.', 'receipt:'.$invoice->id, purpose: Messaging::TRANSACTIONAL);
+        $payment = $this->settle($invoice, $attempt, (int) $attempt->amount_minor, $attempt->checkout_id);
+        if (! $payment) {
+            return redirect('/parent')->withErrors(['payment' => __('payments.already_paid')]);
+        }
 
-        return redirect('/parent')->with('success', 'Payment received. Receipt sent by email.');
+        $emailed = PaymentReceipts::email($payment);
+
+        return redirect('/parent')->with('success', $emailed ? __('payments.paid_receipt_emailed') : __('payments.paid'));
+    }
+
+    /**
+     * Records the payment for one attempt, once. Locks the invoice and the attempt so two
+     * requests cannot both read the balance before either commits. Fake payments never exceed
+     * what is owed now. HyperPay payments are recorded at the amount the gateway confirmed.
+     */
+    private function settle(Invoice $invoice, PaymentAttempt $attempt, int $amount, ?string $gatewayPaymentId = null): ?Payment
+    {
+        return DB::transaction(function () use ($invoice, $attempt, $amount, $gatewayPaymentId) {
+            $lockedInvoice = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
+            $locked = PaymentAttempt::whereKey($attempt->id)->lockForUpdate()->first();
+
+            if ($locked->payment_id) {
+                return Payment::find($locked->payment_id);
+            }
+            if ($locked->status !== 'Pending') {
+                return null;
+            }
+
+            if ($locked->driver === 'fake') {
+                $owed = CreditNotes::balance($lockedInvoice);
+                if (! $lockedInvoice->isOpen() || $owed <= 0) {
+                    return null;
+                }
+                $amount = min($amount, $owed);
+            }
+
+            $p = Finance::recordPayment($lockedInvoice, $amount, 'card', $locked->checkout_id, ['gateway_payment_id' => $gatewayPaymentId]);
+            $locked->update(['status' => 'Succeeded', 'paid_minor' => $amount, 'payment_id' => $p->id]);
+
+            return $p;
+        });
     }
 
     public function message(Request $request)

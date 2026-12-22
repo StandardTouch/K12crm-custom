@@ -157,7 +157,7 @@ class PipelineController extends Controller
                 ])->values(),
             ]),
             'invoices' => $application->invoices->map(fn ($i) => [
-                'id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status,
+                'id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status, 'kind' => $i->kind,
             ]),
             'histories' => $application->histories->map(fn ($h) => [
                 'from' => $h->from_stage, 'to' => $h->to_stage, 'reason' => $h->reason,

@@ -10,7 +10,6 @@ const props = defineProps({ schoolName: String, kpis: Object, funnel: Array, sou
 const { t, te } = useI18n();
 const page = usePage();
 const can = computed(() => page.props.auth?.can ?? {});
-const money = (minor) => (minor / 10 ** (page.props.school?.decimals ?? 2)).toLocaleString(undefined, { maximumFractionDigits: 0 });
 const maxFunnel = computed(() => Math.max(1, ...props.funnel.map((f) => f.count)));
 const setupLeft = computed(() => props.setup.filter((s) => !s.done && !s.skipped));
 const setupLabel = (k) => (te(`dashboard.setup.${k}`) ? t(`dashboard.setup.${k}`) : k);
@@ -47,7 +46,7 @@ const stageLbl = (v) => { const k = 'admissions.stages.' + String(v ?? '').toLow
             <div class="card"><div class="text-xs text-muted">{{ $t('dashboard.offersOut') }}</div><div class="text-2xl font-bold">{{ kpis.offers_out }}</div></div>
             <div class="card"><div class="text-xs text-muted">{{ $t('dashboard.enrolled') }}</div><div class="text-2xl font-bold text-brand-primary">{{ kpis.enrolled }}</div></div>
             <div class="card"><div class="text-xs text-muted">{{ $t('dashboard.conversion') }}</div><div class="text-2xl font-bold">{{ kpis.conversion }}%</div></div>
-            <div v-if="kpis.collected !== null" class="card"><div class="text-xs text-muted">{{ $t('dashboard.feesCollected') }}</div><div class="text-2xl font-bold">{{ money(kpis.collected) }}</div></div>
+            <div v-if="kpis.collected !== null" class="card"><div class="text-xs text-muted">{{ $t('dashboard.feesCollected') }}</div><div class="text-2xl font-bold">{{ kpis.collected_display ?? '—' }}</div></div>
         </div>
 
         <div class="grid gap-4 lg:grid-cols-3">

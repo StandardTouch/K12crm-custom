@@ -12,7 +12,7 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 | Documents | document_types, documents | Status Pending, Verified, Rejected, Expired. Confidential types flagged. |
 | Assessments | appointments, reviews, offers | Appointments for tours, interviews, assessments, open days. Offers go Draft → Pending approval → Sent → Accepted/Declined. |
 | Seats | seat_capacities, seat_reservations, waitlist_entries | Available = max − enrolled − active reservations. Reservations expire (scheduled daily). |
-| Finance | fee_items, invoices, invoice_lines, payments | VAT from school basis points. Payment reference is the idempotency key. |
+| Finance | fee_items, invoices, invoice_lines, payments | VAT from school basis points. See "Invoice ledger" below. |
 | Comms | messages, calls | Channels email, whatsapp, sms. Idempotency key on automated sends. |
 | Automation | workflows, workflow_runs | workflow_runs idempotency key stops repeats. |
 | Support | knowledge_entries | AI answers come only from these (en and ar). |
@@ -45,3 +45,17 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 - `admission_stages.notify_parent`: whether reaching the stage emails the family.
 - `campaign_broadcasts`: one row per broadcast (audience or source, body, status scheduled, sending, done or cancelled, send time, counts, who created or cancelled it).
 - `sis_notices.status` can also be `queued`.
+
+## Payment attempts (payments integrity)
+- `payment_attempts`: one row per card checkout a parent opens, fake or HyperPay. Columns: `school_id` (BelongsToSchool), `invoice_id`, `driver` (fake or hyperpay), `checkout_id` (up to 100 chars; the idempotency key, and it becomes `payments.reference`), `amount_minor` (asked for at checkout, from `Finance::balanceDue`), `currency` (3 letters), `status` (Pending, Succeeded, Failed or Mismatch), `paid_minor` (the amount the gateway confirmed, nullable), `payment_id` (nullable, the payment it created), timestamps. Unique on (`driver`, `checkout_id`); index on (`invoice_id`, `status`).
+- The row is the audit trail for gateway results: Pending moves to Succeeded, Failed or Mismatch. `SchoolRemoval` picks the table up because it has `school_id`.
+- Migration `2026_12_23_110000_create_payment_attempts_table`. No backfill.
+
+## Invoice ledger (branch claude/finance-ledger)
+- `invoices.kind`: `fee`, `deposit` or NULL (legacy duplicate). Unique on (`school_id`, `application_id`, `kind`).
+- `payments`: `refunded_minor`, `idempotency_key` (unique per school, `pay:{invoice}:{amount}:{reference}`, replacing the global unique reference), `gateway_payment_id`.
+- `refunds`: one row per refund (amount, reason, channel `gateway` or `manual`, gateway reference, idempotency key, user, time).
+- `invoice_status_histories`: changes to invoices, payments, instalments and bank lines (field, from, to, reason, user).
+- `bank_transactions.fingerprint`: the second and later identical lines in one file add an occurrence suffix before hashing.
+- `deposits.applied_minor` is gross (VAT included).
+- Invoice status: Refunded if refunds exist and nothing is kept, else Paid if the balance is 0, else PartiallyRefunded if any refund, else Unpaid.

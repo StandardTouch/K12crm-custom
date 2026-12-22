@@ -103,3 +103,17 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - Automatic messages use the family's language.
 - A lead gets one broadcast message per campaign.
 - CRM bell notifications are scoped by the school of the record.
+
+## 2026-12-22: Payments integrity
+
+- Parents pay the next instalment when an instalment plan exists, otherwise the open balance after part payments and credit notes. The full balance is shown as information.
+- Fake card pay is demo-only (driver `fake` and `is_demo`). Other schools show "Configuration pending".
+- The gateway amount is recorded even when it differs from the amount asked, with a payments failure event so finance can refund an overpayment.
+
+## 2026-12-22: Invoice ledger
+
+- A deposit is credited as a VAT-inclusive amount that lowers subtotal and VAT in proportion.
+- A refundable deposit that has been credited cannot be refunded (no reversal yet).
+- A fully refunded invoice is closed (Refunded) and is not collected.
+- One fee invoice and one deposit invoice per application.
+- Card refunds go through the payments driver. With no driver set up the refund is refused with "Configuration pending".

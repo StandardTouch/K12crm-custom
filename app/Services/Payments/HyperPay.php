@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * HyperPay (Copy and Pay) driver. Creates a checkout for an invoice and reads its result.
@@ -46,13 +47,37 @@ class HyperPay
         return ['ok' => $ok, 'checkout_id' => $json['id'] ?? null, 'error' => $ok ? null : ($json['result']['description'] ?? 'hyperpay_http_'.$res->status())];
     }
 
-    /** @return array{ok: bool, paid: bool, error: ?string} */
+    /** @return array{ok: bool, reference: ?string, error: ?string} */
+    public function refund(string $paymentId, int $amountMinor, string $currency, int $decimals): array
+    {
+        if ($this->entityId === '' || $this->token === '') {
+            return ['ok' => false, 'reference' => null, 'error' => 'configuration_pending'];
+        }
+        $res = Http::withToken($this->token)->asForm()->timeout(15)->post($this->baseUrl().'/v1/payments/'.$paymentId, [
+            'entityId' => $this->entityId, 'amount' => number_format($amountMinor / (10 ** $decimals), $decimals, '.', ''),
+            'currency' => $currency, 'paymentType' => 'RF',
+        ]);
+        $ok = $res->successful() && preg_match(self::SUCCESS, (string) $res->json('result.code')) === 1;
+        Log::info('hyperpay.refund', ['payment' => $paymentId, 'ok' => $ok, 'id' => $res->json('id')]);
+
+        return ['ok' => $ok, 'reference' => $res->json('id'), 'error' => $ok ? null : ($res->json('result.description') ?? 'hyperpay_http_'.$res->status())];
+    }
+
+    /** @return array{ok: bool, paid: bool, error: ?string, amount: ?string, currency: ?string, merchant_transaction_id: ?string} */
     public function paymentStatus(string $checkoutId): array
     {
         $res = Http::withToken($this->token)->timeout(15)->get($this->baseUrl().'/v1/checkouts/'.$checkoutId.'/payment', ['entityId' => $this->entityId]);
         $code = $res->json('result.code') ?? '';
         $paid = $res->successful() && preg_match(self::SUCCESS, $code) === 1;
 
-        return ['ok' => $res->successful(), 'paid' => $paid, 'error' => $paid ? null : ($res->json('result.description') ?? 'not_paid')];
+        return [
+            'ok' => $res->successful(),
+            'paid' => $paid,
+            'error' => $paid ? null : ($res->json('result.description') ?? 'not_paid'),
+            'amount' => $res->json('amount'),
+            'currency' => $res->json('currency'),
+            'merchant_transaction_id' => $res->json('merchantTransactionId'),
+            'payment_id' => $res->json('id'),
+        ];
     }
 }

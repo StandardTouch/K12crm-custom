@@ -63,3 +63,12 @@ Answered already: calendar OAuth apps belong to each school (per-school credenti
 ## Live school safety (PR 4, branch `claude/live-school-safety`)
 
 Closes PSA-01, NS-8, POR-19, CAR-03, CAR-04, NS-3, NS-16, NS-14, FN-3, SA-7, FB-2, AD-6, PSA-17, CAR-21, ADM-23, POR-17 and POR-16.
+
+## Payments integrity (branch claude/payments-integrity)
+
+- Built: payment_attempts, balance due, fake pay demo-only, HyperPay return checks against the attempt, MoneyInput for 3-decimal currencies, dashboard money with currency and decimals.
+- Open: HyperPay server-to-server webhook (see integrations.md). Settings > Integrations still lets a school admin save `fake` on a live school; the resolver ignores it.
+
+## Invoice ledger (branch claude/finance-ledger)
+
+- Invoice status is worked out from payments, credit notes and refunds. Staff see changes at GET /invoices/{invoice}/history.

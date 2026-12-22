@@ -5,7 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\BankTransaction;
 use App\Models\Invoice;
 use App\Services\BankReconciliation;
-use App\Services\CreditNotes;
+use App\Services\InvoiceHistory;
+use App\Support\Money;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -24,9 +25,9 @@ class BankReconciliationController extends Controller
                 'amount_minor' => $l->amount_minor, 'reference' => $l->reference, 'status' => $l->status,
                 'invoice' => $l->invoice?->number,
             ]),
-            'openInvoices' => Invoice::with('application.student')->where('status', 'Unpaid')->latest('id')->limit(300)->get()->map(fn ($i) => [
+            'openInvoices' => Invoice::open()->withLedgerSums()->with('application.student')->latest('id')->limit(300)->get()->map(fn ($i) => [
                 'id' => $i->id, 'number' => $i->number, 'student' => $i->application->student->fullName(),
-                'balance' => $school->formatMoney(CreditNotes::balance($i)), 'balance_minor' => CreditNotes::balance($i),
+                'balance' => $school->formatMoney($i->loadedBalance()), 'balance_minor' => $i->loadedBalance(),
             ]),
         ]);
     }
@@ -44,19 +45,33 @@ class BankReconciliationController extends Controller
     public function match(Request $request, BankTransaction $transaction)
     {
         $this->must('payments.create');
-        $data = $request->validate(['invoice_id' => 'required|integer|exists:invoices,id']);
-        $invoice = Invoice::findOrFail($data['invoice_id']);
+        $currency = Tenant::school()->currency;
+        // No exists: rule, which is not school scoped. The scoped lookup gives 404 instead.
+        $data = $request->validate([
+            'invoice_id' => 'required_without:allocations|integer',
+            'allocations' => 'required_without:invoice_id|array|min:1',
+            'allocations.*.invoice_id' => 'required|integer',
+            'allocations.*.amount' => ['required', 'numeric', 'min:0.001', Money::rule($currency)],
+        ]);
 
-        BankReconciliation::match($transaction, $invoice, $transaction->amount_minor);
+        if (empty($data['allocations'])) {
+            BankReconciliation::match($transaction, Invoice::findOrFail($data['invoice_id']), $transaction->amount_minor);
+        } else {
+            BankReconciliation::allocate($transaction, array_values(array_map(fn ($a) => [
+                'invoice_id' => (int) $a['invoice_id'], 'amount_minor' => Money::toMinor($a['amount'], $currency),
+            ], $data['allocations'])));
+        }
 
-        return back()->with('success', 'Matched to '.$invoice->number.'.');
+        return back()->with('success', __('finance.bank_matched'));
     }
 
-    public function ignore(BankTransaction $transaction)
+    public function ignore(Request $request, BankTransaction $transaction)
     {
         $this->must('payments.create');
-        abort_unless($transaction->status === 'Unmatched', 422, 'Only open lines can be ignored.');
+        $data = $request->validate(['reason' => 'nullable|string|max:255']);
+        abort_unless($transaction->status === 'Unmatched', 422, __('finance.line_not_open'));
         $transaction->update(['status' => 'Ignored']);
+        InvoiceHistory::record($transaction, 'status', 'Unmatched', 'Ignored', $data['reason'] ?? null);
 
         return back()->with('success', 'Line ignored.');
     }

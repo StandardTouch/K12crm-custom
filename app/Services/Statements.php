@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Family;
 use App\Models\Invoice;
+use App\Models\Payment;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -47,7 +48,7 @@ class Statements
     /** @return Collection<int, array> */
     private static function entries(Family $family, ?array $studentIds = null): Collection
     {
-        $invoices = Invoice::with(['application.student', 'creditNotes', 'payments'])
+        $invoices = Invoice::with(['application.student', 'creditNotes', 'payments', 'refunds.payment'])
             ->whereHas('application', fn ($q) => $q->where('family_id', $family->id))
             ->when($studentIds !== null, fn ($q) => $q->whereHas('application', fn ($a) => $a->whereIn('student_id', $studentIds)))
             ->get();
@@ -64,11 +65,14 @@ class Statements
             }
 
             foreach ($inv->payments as $payment) {
-                if ($payment->status === 'Succeeded') {
+                if (in_array($payment->status, Payment::COUNTED, true)) {
                     $entries->push(self::row($payment->paid_at ?? $payment->created_at, 'payment', $inv->number, $payment->method, 0, $payment->amount_minor));
-                } elseif ($payment->status === 'Refunded') {
-                    $entries->push(self::row($payment->updated_at, 'refund', $inv->number, $payment->method, $payment->amount_minor, 0));
                 }
+            }
+
+            foreach ($inv->refunds as $refund) {
+                $description = $refund->reason !== '' ? $refund->reason : (string) $refund->payment?->method;
+                $entries->push(self::row($refund->refunded_at, 'refund', $inv->number, $description, $refund->amount_minor, 0));
             }
         }
 

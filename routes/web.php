@@ -340,6 +340,7 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/invoices/{invoice}/plan', [FeeRulesController::class, 'plan']);
     Route::post('/invoices/{invoice}/pay', [FinanceController::class, 'manualPayment']);
     Route::post('/invoices/{invoice}/due-date', [FinanceController::class, 'setDueDate']);
+    Route::get('/invoices/{invoice}/history', [FinanceController::class, 'history']);
     Route::post('/payments/{payment}/refund', [FinanceController::class, 'refund']);
     Route::get('/finance/reconciliation', [BankReconciliationController::class, 'index']);
     Route::post('/finance/reconciliation/import', [BankReconciliationController::class, 'import']);
