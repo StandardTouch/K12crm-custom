@@ -52,9 +52,10 @@ it('does not send the same reminder twice on a repeat run', function () {
 
 it('stops once the invoice is paid', function () {
     Finance::recordPayment($this->invoice, $this->invoice->total_minor, 'bank_transfer', 'pr-paid-1');
+    $before = Message::count(); // paying can notify the family about the stage change
 
     expect(PaymentReminders::run(Carbon::parse('2026-12-15', $this->school->timezone)))->toBe(0)
-        ->and(Message::count())->toBe(0);
+        ->and(Message::count())->toBe($before);
 });
 
 it('uses the instalment dates when the invoice is on a plan', function () {

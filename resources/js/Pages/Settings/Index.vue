@@ -151,6 +151,7 @@ function loadDemo() {
             <Link href="/settings/integrations" class="btn-ghost mt-2 ms-2 inline-block">Integrations</Link>
             <Link href="/settings/curricula" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('curricula.title') }}</Link>
             <Link href="/settings/stages" class="btn-ghost mt-2 ms-2 inline-block">Admission stages</Link>
+            <Link v-if="$page.props.auth.can['settings.edit']" href="/settings/registration-checklist" class="btn-ghost mt-2 ms-2 inline-block">{{ $t('admissions.checklistSettings.title') }}</Link>
             <Link href="/settings/deposits" class="btn-ghost mt-2 ms-2 inline-block">Deposits</Link>
             <Link href="/settings/templates" class="btn-ghost mt-2 ms-2 inline-block">Message templates</Link>
             <Link href="/settings/telephony/phone-menu" class="btn-ghost mt-2 ms-2 inline-block">Phone menu</Link>

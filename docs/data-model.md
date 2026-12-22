@@ -50,3 +50,10 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 - `offers.drafted_by` (nullable user id, set null on delete). The approver must differ from the drafter. Offers drafted before this change keep NULL, so the check is skipped for them.
 - Seat backfill (`2026_12_23_120200`, data only): Active reservations of Enrolled applications become `Converted`; one Active reservation per application is kept (the newest), the rest become `Released`; one Waiting or Offered waitlist place per application is kept (lowest position, then lowest id), the rest become `Removed`; pipeline enrolments in grades with no sections are added to `seat_capacities.enrolled`, unless the grade has sections for that campus and year.
 - `seat_capacities.enrolled` now counts pipeline enrolments for grades with no sections. A grade with sections still counts through `sections.enrolled`.
+
+## Admissions workflow (Dec 2026)
+- `reviews.due_on` (date, nullable) and `reviews.assigned_at`; index (`school_id`, `reviewer_id`). Migration `2026_12_24_100000`.
+- An application can move from Enrolled to Withdrawn (migration `2026_12_24_100100` adds the row for existing schools). The move releases the section place or the seat.
+- Enrolment converts the active seat reservation and increments `seat_capacities.enrolled` (or the section's `enrolled`). Withdrawal decrements it, never below 0.
+- `schools.settings.registration_checklist` is a list of {key, label_en, label_ar, required, document_type_id}. Ticks are stored in `applications.checklist` by key.
+- Offers keep the stored status Draft with `approved_by` set and show "Approved, ready to send".

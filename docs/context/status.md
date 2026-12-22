@@ -22,6 +22,16 @@ Follow-ups:
 - The seat count is not lowered when an enrolled student later withdraws in SIS.
 - A Sent offer is not marked withdrawn when staff move the application to an ended stage.
 
+## Admissions workflow
+
+Next-step button and stage menu, prefill from the inquiry, tours on inquiries, registration checklist per school, one Enrol action, auto-advance on payment, withdrawal after enrolment, My reviews, Approvals, paged lists, rubric row editor, bulk seat capacity.
+
+Follow-ups:
+
+- SIS withdrawal is not synced.
+- Offer letter templates are not per school.
+- `seat_capacities.enrolled` is not recounted for enrolments made before this release.
+
 ## Known limits (from the phase notes)
 
 - Parent upload screen has no expiry field. Correction is only possible from the "Application submitted" stage.

@@ -42,6 +42,8 @@ class Application extends Model
         'Offer Accepted' => ['Payment Pending', 'Withdrawn'],
         'Payment Pending' => ['Registration Pending', 'Withdrawn'],
         'Registration Pending' => ['Enrolled', 'Withdrawn'],
+        // Withdrawing after enrolment needs the approve permission and a reason (see Pipeline).
+        'Enrolled' => ['Withdrawn'],
         'Waitlisted' => ['Under Review', 'Rejected', 'Withdrawn'],
     ];
 

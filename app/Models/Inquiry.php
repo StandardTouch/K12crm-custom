@@ -17,6 +17,18 @@ class Inquiry extends Model
      */
     public const STATUSES = ['New', 'Contacted', 'Follow-up', 'Tour Booked', 'Application Started', 'Waitlisted', 'Lost', 'Enrolled'];
 
+    /** Inquiry status => pipeline stage (and board column). */
+    public const STATUS_STAGE = [
+        'New' => 'New Inquiry',
+        'Contacted' => 'Contacted',
+        'Follow-up' => 'Follow-up',
+        'Tour Booked' => 'School Visit Booked',
+        'Application Started' => 'Application Started',
+        'Enrolled' => 'Enrolled',
+        'Waitlisted' => 'Waitlisted',
+        'Lost' => 'Rejected',
+    ];
+
     public const UNKNOWN_CHILD = 'Not given yet';
 
     protected $guarded = [];
@@ -26,6 +38,20 @@ class Inquiry extends Model
         'first_response_at' => 'datetime',
         'is_demo' => 'boolean',
     ];
+
+    /** The school's own name for a status, when it renamed the matching stage. Null means use the normal label. */
+    public static function statusLabels(): array
+    {
+        $stages = \App\Services\AdmissionStages::labels();
+        $out = [];
+        foreach (self::STATUSES as $status) {
+            $key = self::STATUS_STAGE[$status];
+            $label = $stages[$key] ?? null;
+            $out[$status] = $status !== 'Lost' && $label && $label !== $key ? $label : null;
+        }
+
+        return $out;
+    }
 
     public function campus()
     {

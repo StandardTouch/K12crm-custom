@@ -20,7 +20,7 @@ beforeEach(function () {
 function enrolAsPrincipal($test): void
 {
     $test->actingAs($test->principal)->withSession(['school_id' => $test->school->id])
-        ->post("/applications/{$test->app1->id}/enrol", ['checklist_confirmed' => 1])->assertSessionHasNoErrors();
+        ->post("/applications/{$test->app1->id}/enrol", ['override_reason' => 'Documents checked at the desk'])->assertSessionHasNoErrors();
 }
 
 it('uses up a seat when a grade has no sections', function () {

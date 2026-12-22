@@ -39,7 +39,7 @@ it('shows the decision error when a refused decision is sent', function () {
 
 it('lets a principal approve from Under Review', function () {
     $this->actingAs($this->principal)->withSession(['school_id' => $this->alpha->id])
-        ->post("/applications/{$this->application->id}/decision", ['decision' => 'approve'])
+        ->post("/applications/{$this->application->id}/decision", ['decision' => 'approve', 'acknowledge_warnings' => true])
         ->assertRedirect();
 
     expect($this->application->fresh()->stage)->toBe('Admission Approved');

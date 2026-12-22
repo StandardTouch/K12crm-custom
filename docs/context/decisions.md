@@ -87,3 +87,12 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - A new email gets no login when the family already holds a different one, or holds none but has enrolled children. Families are merged by phone number, so this stops a public inquiry from opening another family's account.
 - Invite idempotency keys are `portal-invite:{guardian}:{trigger}`. Invite links are signed, tied to `portal_invited_at`, and dropped when the guardian email changes.
 - Parent password reset links are per school (`/parent/s/{slug}/reset`).
+
+## 2026-12-22: admissions workflow
+- The application moves to Registration Pending only when every invoice for it is fully paid.
+- Enrol is one action, and the stage menu uses it too. It walks the remaining stages with one history row each and sends the parent one message.
+- Approving with open items needs an acknowledgement, recorded in history.
+- Enrolling with open required checklist items needs a reason of 10 characters or more.
+- Withdrawing after enrolment needs applications.approve and a reason, and frees the seat.
+- Staff can mark their own appointments without calendar.edit.
+- Reviewer and approver alerts are in-app only.

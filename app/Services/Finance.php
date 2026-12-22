@@ -15,10 +15,35 @@ use Illuminate\Support\Facades\DB;
  */
 class Finance
 {
+    /** The fee items billed to an application. */
+    public static function feeItemsFor(Application $app)
+    {
+        return FeeItem::orderBy('id')->get();
+    }
+
+    /** What the offer will cost, worked out the same way as the invoice. Amounts in the currency's own decimals. */
+    public static function quote(Application $app): array
+    {
+        $school = Tenant::school();
+        $items = self::feeItemsFor($app);
+        $subtotal = (int) $items->sum('amount_minor');
+        $vat = (int) round($subtotal * $school->vat_basis_points / 10000);
+        $deposit = Deposits::ruleFor($app->grade_id)?->amount_minor;
+
+        return [
+            'lines' => $items->map(fn ($i) => ['description' => $i->name, 'amount' => $school->formatMoney($i->amount_minor)])->values()->all(),
+            'subtotal' => $school->formatMoney($subtotal),
+            'vat' => $school->formatMoney($vat),
+            'total' => $school->formatMoney($subtotal + $vat),
+            'total_minor' => $subtotal + $vat,
+            'deposit' => $deposit ? $school->formatMoney($deposit) : null,
+        ];
+    }
+
     public static function invoiceFor(Application $app): Invoice
     {
         $school = Tenant::school();
-        $items = FeeItem::orderBy('id')->get();
+        $items = self::feeItemsFor($app);
 
         return DB::transaction(function () use ($app, $school, $items) {
             $subtotal = $items->sum('amount_minor');
@@ -75,6 +100,8 @@ class Finance
             $paid = $invoice->payments()->where('status', 'Succeeded')->sum('amount_minor');
             if ($paid >= $invoice->total_minor) {
                 $invoice->update(['status' => 'Paid']);
+                // After the outermost commit (bank matching wraps this), and only on the call that marks it Paid.
+                DB::afterCommit(fn () => AdmissionsFlow::afterInvoicePaid($invoice->fresh()));
                 Deposits::markPaid($invoice);
                 Automation::fire('payment.received', $invoice, ['event' => $reference]);
             }

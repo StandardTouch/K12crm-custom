@@ -2,18 +2,22 @@
 import AppLayout from '../../Components/AppLayout.vue';
 import StageBadge from '../../Components/StageBadge.vue';
 import PortalAccessCard from '../../Components/PortalAccessCard.vue';
+import VisitList from '../../Components/VisitList.vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import axios from 'axios';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ inquiry: Object, timeline: Array, tasks: Array, siblings: Array, returning: Object, application: Object, officers: Array, aiNext: Array, statuses: Array, histories: Array, lostReasons: Array, campuses: Array, grades: Array, portal: Array, canInvite: Boolean, hasEmail: Boolean });
+const props = defineProps({ inquiry: Object, timeline: Array, tasks: Array, siblings: Array, returning: Object, application: Object, officers: Array, aiNext: Array, statuses: Array, histories: Array, lostReasons: Array, campuses: Array, grades: Array, portal: Array, canInvite: Boolean, hasEmail: Boolean, statusLabels: Object, appointments: Array, canBook: Boolean });
 
 const { t, te } = useI18n();
 const lbl = (group, v) => (te(`inquiries.${group}.${v}`) ? t(`inquiries.${group}.${v}`) : v);
 const log = useForm({ type: 'call', body: '', outcome: '' });
 const task = useForm({ title: '', due_at: '' });
-const convert = useForm({ grade_id: '', campus_id: '', academic_year: '' });
+const convert = useForm({ grade_id: props.inquiry.grade_id ?? '', campus_id: props.inquiry.campus_id ?? (props.campuses.length === 1 ? props.campuses[0].id : ''), academic_year: '' });
+const statusLabel = (v) => props.statusLabels?.[v] ?? lbl('statuses', v);
+const booking = useForm({ inquiry_id: props.inquiry.id, type: 'tour', campus_id: props.inquiry.campus_id ?? '', starts_at: '', duration_minutes: 30 });
+const book = () => booking.post('/calendar', { preserveScroll: true, onSuccess: () => booking.reset('starts_at') });
 const thisYear = new Date().getFullYear();
 const summary = ref('');
 const draft = ref('');
@@ -128,7 +132,7 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                     </select>
                     <label class="label" for="status">{{ $t('inquiries.status') }}</label>
                     <select id="status" class="input" :value="inquiry.status" @change="setStatus">
-                        <option v-for="s in statuses" :key="s" :value="s">{{ lbl('statuses', s) }}</option>
+                        <option v-for="s in statuses" :key="s" :value="s">{{ statusLabel(s) }}</option>
                     </select>
                     <div v-if="chooseLost || inquiry.status === 'Lost'" class="space-y-2">
                         <label class="label" for="lost-reason">{{ $t('inquiries.lostReason') }}</label>
@@ -158,17 +162,32 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                     </ul>
                 </div>
 
+                <div class="card space-y-3">
+                    <h2 class="font-semibold">{{ $t('inquiries.visits') }}</h2>
+                    <VisitList :appointments="appointments" />
+                    <form v-if="canBook" class="space-y-2 border-t border-line pt-3" @submit.prevent="book">
+                        <select v-model="booking.type" class="input"><option v-for="k in ['tour', 'interview', 'assessment']" :key="k" :value="k">{{ $t(`inquiries.visitType.${k}`) }}</option></select>
+                        <select v-model="booking.campus_id" class="input" required><option value="">{{ $t('inquiries.campus') }}</option><option v-for="c in campuses" :key="c.id" :value="c.id">{{ c.name }}</option></select>
+                        <label class="label" for="visit-when">{{ $t('inquiries.when') }}</label>
+                        <input id="visit-when" v-model="booking.starts_at" type="datetime-local" class="input" required />
+                        <label class="label" for="visit-minutes">{{ $t('inquiries.duration') }}</label>
+                        <input id="visit-minutes" v-model.number="booking.duration_minutes" type="number" min="15" max="240" class="input" required />
+                        <p v-for="(e, k) in booking.errors" :key="k" class="text-sm text-brand-danger" role="alert">{{ e }}</p>
+                        <button class="btn-ghost w-full" :disabled="booking.processing">{{ $t('inquiries.bookVisit') }}</button>
+                    </form>
+                </div>
+
                 <div class="card space-y-2">
                     <h2 class="font-semibold">{{ $t('inquiries.siblings') }}</h2>
                     <div v-if="!siblings.length" class="text-sm text-muted">{{ $t('inquiries.noSiblings') }}</div>
-                    <div v-for="s in siblings" :key="s.id" class="text-sm">{{ s.child_name }} · {{ s.ref_no }} · {{ lbl('statuses', s.status) }}</div>
+                    <div v-for="s in siblings" :key="s.id" class="text-sm">{{ s.child_name }} · {{ s.ref_no }} · {{ statusLabel(s.status) }}</div>
                 </div>
 
                 <div class="card space-y-2">
                     <h2 class="font-semibold">{{ $t('inquiries.statusHistory') }}</h2>
                     <div v-if="!histories.length" class="text-sm text-muted">{{ $t('inquiries.noStatusHistory') }}</div>
                     <div v-for="(h, i) in histories" :key="i" class="text-start text-sm">
-                        <div>{{ lbl('statuses', h.from ?? '-') }} → {{ lbl('statuses', h.to) }}</div>
+                        <div>{{ statusLabel(h.from ?? '-') }} <span class="inline-block rtl:rotate-180">→</span> {{ statusLabel(h.to) }}</div>
                         <div class="text-xs text-muted">{{ h.user ?? $t('inquiries.system') }} · {{ h.at }}</div>
                         <div v-if="h.reason" class="text-xs text-muted">{{ h.reason }}</div>
                     </div>

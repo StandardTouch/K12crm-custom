@@ -48,6 +48,8 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\SupportTicketParentController;
 use App\Http\Controllers\ReenrolmentController;
+use App\Http\Controllers\RegistrationChecklistController;
+use App\Http\Controllers\AdmissionQueueController;
 use App\Http\Controllers\ReenrolmentParentController;
 use App\Http\Controllers\ParentPagesController;
 use App\Http\Controllers\AlumniController;
@@ -231,6 +233,8 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/settings/deposits', [DepositRuleController::class, 'store']);
     Route::delete('/settings/deposits/{rule}', [DepositRuleController::class, 'destroy']);
     Route::post('/settings/stages', [AdmissionStageController::class, 'save']);
+    Route::get('/settings/registration-checklist', [RegistrationChecklistController::class, 'index']);
+    Route::post('/settings/registration-checklist', [RegistrationChecklistController::class, 'update']);
     Route::get('/settings/roles', [RoleController::class, 'index']);
     Route::get('/settings/response', [ResponseRulesController::class, 'index']);
     Route::get('/settings/distribution', [AssignmentRuleController::class, 'index']);
@@ -294,6 +298,7 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/applications/{application}/references', [ReferenceController::class, 'send']);
     Route::post('/documents/{document}/expiry', [DocumentExpiryController::class, 'setExpiry']);
     Route::get('/offers/{offer}/letter', [PipelineController::class, 'offerLetter']);
+    Route::post('/offers/{offer}/update', [PipelineController::class, 'offerUpdate']);
     Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);
     Route::post('/offers/{offer}/send', [PipelineController::class, 'offerSend']);
     Route::post('/offers/{offer}/conditions', [OfferConditionController::class, 'store']);
@@ -332,6 +337,12 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/marketing/events/{campaign}/close', [EventController::class, 'close']);
     Route::get('/rubrics', [RubricController::class, 'index']);
     Route::post('/rubrics', [RubricController::class, 'store']);
+    Route::post('/rubrics/{rubric}', [RubricController::class, 'update']);
+    Route::post('/rubrics/{rubric}/toggle', [RubricController::class, 'toggle']);
+    Route::get('/reviews/mine', [AdmissionQueueController::class, 'myReviews']);
+    Route::get('/approvals', [AdmissionQueueController::class, 'approvals']);
+    Route::post('/seats/capacity/bulk', [SeatController::class, 'bulkCapacity']);
+    Route::post('/seats/capacity/copy-row', [SeatController::class, 'copyRow']);
     Route::post('/seats/capacity', [SeatController::class, 'setCapacity']);
     Route::post('/seats/release', [SeatController::class, 'release']);
 

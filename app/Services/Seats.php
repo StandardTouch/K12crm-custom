@@ -6,9 +6,11 @@ use App\Models\Application;
 use App\Models\School;
 use App\Models\SeatCapacity;
 use App\Models\SeatReservation;
+use App\Models\Section;
 use App\Models\WaitlistEntry;
 use App\Support\Tenant;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Seat reservations, expiry and waitlist.
@@ -77,17 +79,40 @@ class Seats
 
     /**
      * Uses up a seat on enrolment. A section enrolment is already counted on the section, so
-     * only a grade without sections adds to the capacity row.
+     * only a grade without sections adds to the capacity row. A full grade is refused unless a
+     * seat was reserved for this applicant.
      */
     public static function consumeOnEnrol(Application $app, bool $placedInSection): void
     {
         DB::transaction(function () use ($app, $placedInSection) {
             $cap = self::capFor($app, true);
+            $reserved = SeatReservation::where('application_id', $app->id)->where('status', 'Active')->where('expires_at', '>', now())->exists();
             if (!$placedInSection && $cap) {
+                if (!$reserved && $cap->availableSeats() <= 0) {
+                    throw ValidationException::withMessages(['seat' => __('admissions_flow.grade_full')]);
+                }
                 $cap->increment('enrolled');
             }
             SeatReservation::where('application_id', $app->id)->where('status', 'Active')->update(['status' => 'Converted']);
             WaitlistEntry::where('application_id', $app->id)->whereIn('status', ['Waiting', 'Offered'])->update(['status' => 'Removed']);
+            Activities::log($app, 'system', __($cap ? 'admissions_flow.seat_used' : 'admissions_flow.seat_no_capacity', [], 'en'));
+        });
+    }
+
+    /** Gives the place back when an enrolled student withdraws. Counters never go below zero. */
+    public static function releaseEnrolment(Application $app): ?SeatCapacity
+    {
+        return DB::transaction(function () use ($app) {
+            $cap = self::capFor($app, true);
+            if ($app->section_id) {
+                Section::whereKey($app->section_id)->where('enrolled', '>', 0)->decrement('enrolled');
+                $app->update(['section_id' => null]);
+            } elseif ($cap) {
+                SeatCapacity::whereKey($cap->id)->where('enrolled', '>', 0)->decrement('enrolled');
+            }
+            Activities::log($app, 'system', __('admissions_flow.seat_released', [], 'en'));
+
+            return $cap;
         });
     }
 

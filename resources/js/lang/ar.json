@@ -20,7 +20,9 @@
     "alumni": "الخريجون",
     "voice": "الصوت الذكي",
     "security": "الأمان",
-    "newSchool": "مدرسة جديدة"
+    "newSchool": "مدرسة جديدة",
+    "myReviews": "مراجعاتي",
+    "approvals": "الاعتمادات"
   },
   "common": {
     "save": "حفظ",
@@ -40,7 +42,9 @@
     "aiAssistant": "المساعد الذكي",
     "devPanel": "لوحة المحاكاة",
     "configPending": "الإعداد معلّق",
-    "optional": "اختياري"
+    "optional": "اختياري",
+    "pager": "صفحة {page} من {pages} · الإجمالي {total}",
+    "prev": "السابق"
   },
   "parent": {
     "welcome": "مرحباً",

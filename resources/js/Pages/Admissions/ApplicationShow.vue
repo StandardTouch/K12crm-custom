@@ -12,7 +12,7 @@ const tr = (group, v) => (v && te(`admissions.${group}.${slug(v)}`) ? t(`admissi
 const stageName = (v) => { const custom = props.stageLabels?.[v]; return custom && custom !== v ? custom : tr('stages', v); };
 
 const page = usePage();
-const pageErrors = computed(() => ['decision', 'stage', 'offer', 'seat', 'reason', 'checklist_confirmed'].map((k) => page.props.errors?.[k]).filter(Boolean));
+const pageErrors = computed(() => ['decision', 'stage', 'offer', 'seat', 'reason', 'payment', 'override_reason', 'section_id'].map((k) => page.props.errors?.[k]).filter(Boolean));
 const sisHref = (path) => (page.props.schoolBase || '') + '/sis' + path;
 const canViewSensitive = computed(() => !!page.props.auth?.can?.['students.view_sensitive']);
 const revealed = ref({});
@@ -23,6 +23,7 @@ async function reveal(key) {
 }
 import ClickToCall from '../../Components/ClickToCall.vue';
 import PortalAccessCard from '../../Components/PortalAccessCard.vue';
+import VisitList from '../../Components/VisitList.vue';
 
 const props = defineProps({
     portal: Array, canInvite: Boolean, canSeeMessages: Boolean, canReply: Boolean, messages: Array,
@@ -30,6 +31,7 @@ const props = defineProps({
     histories: Array, timeline: Array, documentTypes: Array, reviewers: Array, stages: Array, stageLabels: Object, corrections: Array, requestable: Object, references: Array, transitions: Array,
     canApprove: Boolean, canDraftOffer: Boolean, canDial: Boolean, rubric: Object, seat: Object, aiSummary: String, aiNext: Array, officers: Array,
     sis: Object,
+    nextAction: Object, readiness: Object, enrolment: Object, feeQuote: Object, appointments: Array,
 });
 
 const reject = ref({});
@@ -71,6 +73,30 @@ const draft = ref('');
 const moveTo = ref('');
 const moveReason = ref('');
 const checklistDone = computed(() => props.app.checklist.filter((c) => c.done).length);
+const ack = ref(false);
+const sectionId = ref('');
+const overrideReason = ref('');
+const canDecide = (stage) => props.canApprove && props.transitions.includes(stage);
+const anyDecision = computed(() => ['Admission Approved', 'Waitlisted', 'Rejected'].some((s) => props.transitions.includes(s)));
+const enrolBlocked = computed(() => props.enrolment.unpaid > 0 || (props.enrolment.checklistOpen.length > 0 && overrideReason.value.trim().length < 10));
+
+function runNext() {
+    const a = props.nextAction;
+    if (a.kind === 'post') post(a.url, a.payload);
+    if (a.kind === 'anchor') document.getElementById(a.url.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+}
+function enrol() {
+    post(`/applications/${props.app.id}/enrol`, { section_id: sectionId.value || null, override_reason: overrideReason.value || null });
+}
+const editingOffer = ref(null);
+const offerForm = useForm({ body_en: '', body_ar: '', expires_on: '' });
+function editOffer(o) {
+    editingOffer.value = o.id;
+    offerForm.body_en = o.body_en;
+    offerForm.body_ar = o.body_ar ?? '';
+    offerForm.expires_on = o.expires_iso ?? '';
+}
+const saveOffer = () => offerForm.post(`/offers/${editingOffer.value}/update`, { preserveScroll: true, onSuccess: () => { editingOffer.value = null; } });
 
 function post(url, data = {}, opts = {}) {
     router.post(url, data, { preserveScroll: true, ...opts });
@@ -80,15 +106,20 @@ function review(doc, status) {
     if (status === 'Rejected' && !reason) return;
     post(`/documents/${doc.id}/review`, { status, reason });
 }
-// Marking an offer accepted without the family's answer needs a reason. The server checks this too.
-const reasonNeeded = computed(() => moveTo.value === 'Offer Accepted' && props.app.stage === 'Offer Sent');
+// Some moves need a reason: an accept without the family, a submit with empty fields, a withdrawal after enrolment.
+const missingFieldsMove = computed(() => moveTo.value === 'Application Submitted' && props.app.stage === 'Application Started' && props.readiness?.missing_fields?.length > 0);
+const withdrawEnrolled = computed(() => moveTo.value === 'Withdrawn' && props.app.stage === 'Enrolled');
+const overrideAccept = computed(() => moveTo.value === 'Offer Accepted' && props.app.stage === 'Offer Sent');
+const reasonNeeded = computed(() => overrideAccept.value || missingFieldsMove.value || withdrawEnrolled.value);
 function move() {
     if (!moveTo.value) return;
     if (reasonNeeded.value && moveReason.value.trim().length < 10) return;
-    post(`/applications/${props.app.id}/stage`, { stage: moveTo.value, reason: moveReason.value || null });
+    post(`/applications/${props.app.id}/stage`, { stage: moveTo.value, reason: moveReason.value || null }, {
+        onSuccess: () => { moveTo.value = ''; moveReason.value = ''; },
+    });
 }
 function decide(d) {
-    post(`/applications/${props.app.id}/decision`, { decision: d, reason: decisionReason.value || null });
+    post(`/applications/${props.app.id}/decision`, { decision: d, reason: decisionReason.value || null, acknowledge_warnings: d === 'approve' && ack.value });
 }
 function toggle(item, done) {
     post(`/applications/${props.app.id}/checklist`, { item, done });
@@ -151,20 +182,70 @@ const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`,
                         <button class="btn-primary" :disabled="replyForm.processing">{{ $t('portalAccess.reply') }}</button>
                     </form>
                 </div>
-                <!-- Stage move -->
-                <div class="card space-y-3">
-                    <h2 class="font-semibold">{{ $t('admissions.show.moveStage') }}</h2>
-                    <div class="flex flex-wrap gap-2">
-                        <button v-for="s in transitions" :key="s" class="btn-ghost" @click="moveTo = s">{{ stageName(s) }}</button>
-                        <span v-if="!transitions.length" class="text-sm text-muted">{{ $t('admissions.show.noMoves', { stage: stageName(app.stage) }) }}</span>
+                <!-- Next step -->
+                <div class="card space-y-3 border-brand-primary/40">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <template v-if="nextAction">
+                            <h2 class="font-semibold">{{ $t('admissions.next.title') }}</h2>
+                            <span v-if="nextAction.kind === 'info'" class="text-sm text-muted">{{ $t('admissions.next.' + nextAction.key) }}</span>
+                            <Link v-else-if="nextAction.kind === 'link' && nextAction.allowed" :href="nextAction.url" class="btn-primary">{{ $t('admissions.next.' + nextAction.key) }}</Link>
+                            <button v-else type="button" class="btn-primary" :disabled="!nextAction.allowed" @click="runNext">{{ $t('admissions.next.' + nextAction.key) }}</button>
+                            <span v-if="!nextAction.allowed" class="text-xs text-muted">{{ $t('admissions.next.waitingFor', { permission: nextAction.permission }) }}</span>
+                        </template>
+                        <details v-if="transitions.length" class="relative ms-auto">
+                            <summary class="btn-ghost cursor-pointer list-none">{{ $t('admissions.next.moreMoves') }}</summary>
+                            <div class="absolute end-0 z-10 mt-1 w-56 rounded-lg border border-line bg-white p-1 shadow">
+                                <button v-for="s in transitions" :key="s" type="button" class="block w-full rounded px-3 py-2 text-start text-sm hover:bg-canvas" @click="moveTo = s; $event.target.closest('details').open = false">{{ stageName(s) }}</button>
+                            </div>
+                        </details>
+                        <span v-else class="text-sm text-muted">{{ $t('admissions.show.noMoves', { stage: stageName(app.stage) }) }}</span>
                     </div>
-                    <div v-if="moveTo" class="flex flex-wrap items-center gap-2">
-                        <span class="text-sm">{{ $t('admissions.show.moveTo') }} <strong>{{ stageName(moveTo) }}</strong>{{ $t('admissions.show.questionMark') }}</span>
-                        <input v-model="moveReason" class="input max-w-xs" :placeholder="reasonNeeded ? 'Reason (at least 10 characters)' : $t('admissions.show.reasonOptional')" :required="reasonNeeded" />
-                        <span v-if="reasonNeeded" class="text-xs text-muted">The family has not answered. This reason is recorded with the override.</span>
-                        <button class="btn-primary" :disabled="reasonNeeded && moveReason.trim().length < 10" @click="move">{{ $t('admissions.show.confirmMove') }}</button>
-                        <button class="btn-ghost" @click="moveTo = ''">{{ $t('common.cancel') }}</button>
+                    <div v-if="moveTo" class="space-y-2 border-t border-line pt-3">
+                        <p class="text-sm">{{ $t('admissions.show.moveConfirm', { stage: stageName(moveTo) }) }}</p>
+                        <div v-if="missingFieldsMove" class="text-xs text-muted">{{ $t('admissions.flow.missingFields') }}: {{ readiness.missing_fields.join(', ') }}</div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input v-model="moveReason" class="input max-w-xs" :placeholder="withdrawEnrolled ? $t('admissions.flow.withdrawReason') : reasonNeeded ? $t('admissions.flow.reasonMin') : $t('admissions.show.reasonOptional')" :required="reasonNeeded" />
+                            <span v-if="overrideAccept" class="text-xs text-muted">{{ $t('admissions.flow.overrideHint') }}</span>
+                            <button type="button" class="btn-primary" :disabled="reasonNeeded && moveReason.trim().length < 10" @click="move">{{ $t('admissions.show.confirmMove') }}</button>
+                            <button type="button" class="btn-ghost" @click="moveTo = ''">{{ $t('common.cancel') }}</button>
+                        </div>
+                        <p v-for="k in ['reason', 'stage']" :key="k" v-show="$page.props.errors?.[k]" class="text-sm text-brand-danger" role="alert">{{ $page.props.errors?.[k] }}</p>
                     </div>
+                </div>
+
+                <!-- Enrolment -->
+                <div v-if="enrolment.canEnrol || app.stage === 'Enrolled'" id="enrolment" class="card space-y-3">
+                    <h2 class="font-semibold">{{ $t('admissions.flow.enrolment') }}</h2>
+                    <div class="text-sm">
+                        <span v-if="enrolment.reservation">{{ $t('admissions.flow.reservedUntil', { date: enrolment.reservation }) }}</span>
+                        <span v-else-if="seat">{{ $t('admissions.show.seats', { available: seat.available, max: seat.max, grade: seat.grade }) }}</span>
+                        <span v-else>{{ $t('admissions.flow.noCapacity') }}</span>
+                    </div>
+                    <div v-if="enrolment.canEnrol" class="flex flex-wrap gap-2">
+                        <button type="button" class="btn-ghost text-xs" @click="seatReserve">{{ $t('admissions.show.reserveSeat') }}</button>
+                        <button type="button" class="btn-ghost text-xs" @click="seatWaitlist">{{ $t('admissions.show.addWaitlist') }}</button>
+                    </div>
+                    <label v-if="enrolment.canEnrol && enrolment.sections.length" class="block text-sm">{{ $t('admissions.flow.section') }}
+                        <select v-model="sectionId" class="input">
+                            <option value="">{{ $t('admissions.flow.autoPlace') }}</option>
+                            <option v-for="s in enrolment.sections" :key="s.id" :value="s.id" :disabled="s.free <= 0">{{ s.name }} · {{ $t('admissions.flow.free', { n: s.free }) }}</option>
+                        </select>
+                    </label>
+                    <div class="rounded-lg bg-canvas p-3 text-sm">
+                        {{ $t('admissions.show.checklist') }} {{ checklistDone }}/{{ app.checklist.length }}
+                        <label v-for="c in app.checklist" :key="c.key" class="mt-1 flex items-center gap-2 text-xs">
+                            <input type="checkbox" :checked="c.done" :disabled="!canEditApplication" @change="toggle(c.key, $event.target.checked)" /> {{ c.label }}
+                        </label>
+                    </div>
+                    <template v-if="enrolment.canEnrol">
+                        <div v-if="enrolment.checklistOpen.length" class="space-y-2">
+                            <div class="text-xs text-muted">{{ $t('admissions.flow.openItems') }}: {{ enrolment.checklistOpen.join(', ') }}</div>
+                            <input v-if="canApprove" v-model="overrideReason" class="input" maxlength="200" :placeholder="$t('admissions.flow.overrideReason')" />
+                        </div>
+                        <p v-if="enrolment.unpaid > 0" class="text-sm text-brand-danger">{{ $t('admissions.flow.unpaid') }}</p>
+                        <p v-for="k in ['payment', 'override_reason', 'section_id', 'seat', 'stage']" :key="k" v-show="$page.props.errors?.[k]" class="text-sm text-brand-danger" role="alert">{{ $page.props.errors?.[k] }}</p>
+                        <button v-if="canApprove" type="button" class="btn-accent" :disabled="enrolBlocked" @click="enrol">{{ $t('admissions.next.enrol') }}</button>
+                    </template>
                 </div>
 
                 <!-- Form answers -->
@@ -242,7 +323,7 @@ const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`,
                 </div>
 
                 <!-- Documents -->
-                <div class="card space-y-3">
+                <div id="documents" class="card space-y-3">
                     <h2 class="font-semibold">{{ $t('admissions.show.documents') }}</h2>
                     <a :href="`/applications/${app.id}/documents.zip`" class="text-xs font-medium text-brand-primary underline">Download all files (ZIP)</a>
                     <a :href="`/applications/${app.id}/export.pdf`" class="text-xs font-medium text-brand-primary underline">Export PDF</a>
@@ -264,12 +345,13 @@ const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`,
                 </div>
 
                 <!-- Reviews -->
-                <div class="card space-y-3">
+                <div id="reviews" class="card space-y-3">
                     <h2 class="font-semibold">{{ $t('admissions.show.reviews') }}</h2>
                     <div class="grid gap-3 md:grid-cols-2">
                         <div v-for="r in reviews" :key="r.id" class="rounded-lg bg-canvas p-3 text-sm">
                             <div class="font-semibold">{{ r.reviewer }} · {{ r.total }}/30 · {{ r.recommendation ? tr('recommendation', r.recommendation) : $t('admissions.show.pending') }}</div>
                             <div class="text-xs text-muted">{{ $t('admissions.show.academic') }} {{ r.scores.academic ?? '–' }} · {{ $t('admissions.show.readiness') }} {{ r.scores.readiness ?? '–' }} · {{ $t('admissions.show.fit') }} {{ r.scores.fit ?? '–' }}</div>
+                            <div v-if="r.due && !r.done" class="text-xs text-muted">{{ $t('admissions.myReviews.due') }} {{ r.due }}</div>
                             <div v-if="r.comment" class="mt-1 text-xs">{{ r.comment }}</div>
                         </div>
                     </div>
@@ -307,12 +389,21 @@ const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`,
                 <div class="card space-y-3">
                     <h2 class="font-semibold">{{ $t('admissions.show.offers') }}</h2>
                     <div v-for="o in offers" :key="o.id" class="rounded-lg border border-line p-3 text-sm">
-                        <div class="flex flex-wrap justify-between gap-2"><span class="font-semibold">{{ $t('admissions.show.offer') }} · {{ tr('offerStatus', o.status) }}</span><span class="text-xs text-muted">{{ $t('admissions.show.expires') }} {{ o.expires ?? '—' }}</span></div>
-                        <div class="mt-2 flex flex-wrap gap-2">
+                        <div class="flex flex-wrap justify-between gap-2"><span class="font-semibold">{{ $t('admissions.show.offer') }} · {{ tr('offerStatus', o.label_key) }}</span><span class="text-xs text-muted">{{ $t('admissions.show.expires') }} {{ o.expires ?? '—' }}</span></div>
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            <a :href="o.letter_url" target="_blank" rel="noopener" class="text-xs font-medium text-brand-primary underline">{{ $t('admissions.show.previewLetter') }}</a>
+                            <button v-if="o.editable && $page.props.auth.can['offers.create']" type="button" class="btn-ghost text-xs" @click="editOffer(o)">{{ $t('admissions.show.editOffer') }}</button>
                             <button v-if="o.status === 'Pending approval' && canWaive && !o.drafted_by_me" class="btn-accent text-xs" @click="post(`/offers/${o.id}/approve`)">{{ $t('admissions.show.approvePrincipal') }}</button>
                             <span v-if="o.status === 'Pending approval' && o.drafted_by_me" class="text-xs text-muted">{{ $t('admissions.show.otherApproverNeeded') }}</span>
-                            <button v-if="o.status === 'Draft' && canSendOffer" class="btn-primary text-xs" @click="post(`/offers/${o.id}/send`)">{{ $t('admissions.show.sendToParent') }}</button>
+                            <button v-if="o.label_key === 'approved_ready' && canSendOffer" class="btn-primary text-xs" @click="post(`/offers/${o.id}/send`)">{{ $t('admissions.show.sendToParent') }}</button>
                         </div>
+                        <form v-if="editingOffer === o.id && o.editable" class="mt-3 space-y-2" @submit.prevent="saveOffer">
+                            <label class="block text-xs">{{ $t('admissions.show.offerTextEn') }}<textarea v-model="offerForm.body_en" class="input" rows="5" required /></label>
+                            <label class="block text-xs">{{ $t('admissions.show.offerTextAr') }}<textarea v-model="offerForm.body_ar" class="input" rows="5" dir="rtl" /></label>
+                            <label class="block text-xs">{{ $t('admissions.show.expires') }}<input v-model="offerForm.expires_on" type="date" class="input" required /></label>
+                            <p v-for="(e, k) in offerForm.errors" :key="k" class="text-xs text-brand-danger">{{ e }}</p>
+                            <button class="btn-primary text-xs" :disabled="offerForm.processing">{{ $t('admissions.show.saveOffer') }}</button>
+                        </form>
                         <div v-if="o.conditions.length || canEditApplication" class="mt-3 space-y-2 border-t border-line pt-2">
                             <div class="text-xs font-semibold uppercase text-muted">Conditions</div>
                             <div v-for="c in o.conditions" :key="c.id" class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -330,6 +421,13 @@ const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`,
                             </form>
                         </div>
                     </div>
+                    <div v-if="feeQuote.lines.length" class="rounded-lg bg-canvas p-3 text-sm">
+                        <div class="font-semibold">{{ $t('admissions.show.feeSummary') }}</div>
+                        <div v-for="(l, i) in feeQuote.lines" :key="i" class="flex justify-between gap-2"><span>{{ l.description }}</span><span>{{ l.amount }}</span></div>
+                        <div class="flex justify-between gap-2 border-t border-line pt-1"><span>{{ $t('admissions.show.vat') }}</span><span>{{ feeQuote.vat }}</span></div>
+                        <div class="flex justify-between gap-2 font-semibold"><span>{{ $t('admissions.show.total') }}</span><span>{{ feeQuote.total }}</span></div>
+                        <div v-if="feeQuote.deposit" class="flex justify-between gap-2"><span>{{ $t('admissions.show.deposit') }}</span><span>{{ feeQuote.deposit }}</span></div>
+                    </div>
                     <div class="flex flex-wrap gap-2">
                         <button v-if="canDraftOffer" class="btn-primary" @click="post(`/applications/${app.id}/offer`)">{{ $t('admissions.show.draftOffer') }}</button>
                         <button v-if="!invoices.length" class="btn-ghost" @click="post(`/applications/${app.id}/invoice`)">{{ $t('admissions.show.createInvoice') }}</button>
@@ -341,26 +439,28 @@ const sendReply = () => replyForm.post(`/applications/${props.app.id}/messages`,
             <div class="space-y-4">
                 <PortalAccessCard :portal="portal" :can-invite="canInvite" :post-url="`/applications/${app.id}/portal-invite`" />
                 <!-- Decision panel -->
-                <div class="card space-y-3 border-brand-primary/40">
+                <div id="decision" class="card space-y-3 border-brand-primary/40">
                     <h2 class="font-semibold">{{ $t('admissions.show.decision') }}</h2>
                     <div class="text-xs text-muted">{{ $t('admissions.show.decisionNote') }}</div>
-                    <div class="rounded-lg bg-canvas p-3 text-sm">
-                        {{ $t('admissions.show.checklist') }} {{ checklistDone }}/{{ app.checklist.length }}
-                        <div v-for="c in app.checklist" :key="c.item" class="mt-1 flex items-center gap-2 text-xs">
-                            <input type="checkbox" :checked="c.done" @change="toggle(c.item, $event.target.checked)" /> {{ c.item }}
+                    <p v-if="!anyDecision && canApprove" class="text-sm">{{ $t('admissions.flow.decisionMade', { stage: stageName(app.stage) }) }}</p>
+                    <template v-if="canApprove && anyDecision">
+                        <ul v-if="canDecide('Admission Approved') && readiness.warnings.length" class="list-disc ps-5 text-sm text-brand-danger">
+                            <li v-for="w in readiness.warnings" :key="w.key">{{ w.text }}</li>
+                        </ul>
+                        <label v-if="canDecide('Admission Approved') && readiness.warnings.length" class="flex items-center gap-2 text-sm"><input v-model="ack" type="checkbox" /> {{ $t('admissions.flow.acknowledge') }}</label>
+                        <input v-model="decisionReason" class="input" :placeholder="$t('admissions.show.reasonNeeded')" />
+                        <div class="grid grid-cols-1 gap-2">
+                            <button v-if="canDecide('Admission Approved')" type="button" class="btn-primary" :disabled="readiness.warnings.length > 0 && !ack" @click="decide('approve')">{{ $t('admissions.show.approveAdmission') }}</button>
+                            <button v-if="canDecide('Waitlisted')" type="button" class="btn-ghost" @click="decide('waitlist')">{{ $t('admissions.recommendation.waitlist') }}</button>
+                            <button v-if="canDecide('Rejected')" type="button" class="btn-danger" @click="decide('reject')">{{ $t('admissions.show.reject') }}</button>
                         </div>
-                    </div>
-                    <div v-if="seat" class="rounded-lg bg-canvas p-3 text-sm">{{ $t('admissions.show.seats', { available: seat.available, max: seat.max, grade: seat.grade }) }}</div>
-                    <input v-if="canApprove" v-model="decisionReason" class="input" :placeholder="$t('admissions.show.reasonNeeded')" />
-                    <div class="grid grid-cols-1 gap-2">
-                        <button v-if="canApprove" class="btn-primary" @click="decide('approve')">{{ $t('admissions.show.approveAdmission') }}</button>
-                        <button v-if="canApprove" class="btn-ghost" @click="decide('waitlist')">{{ $t('admissions.recommendation.waitlist') }}</button>
-                        <button v-if="canApprove" class="btn-danger" @click="decide('reject')">{{ $t('admissions.show.reject') }}</button>
-                        <button class="btn-ghost" @click="seatReserve">{{ $t('admissions.show.reserveSeat') }}</button>
-                        <button class="btn-ghost" @click="seatWaitlist">{{ $t('admissions.show.addWaitlist') }}</button>
-                        <button v-if="app.stage === 'Registration Pending' && canApprove" class="btn-accent" @click="post(`/applications/${app.id}/enrol`, { checklist_confirmed: true })">{{ $t('admissions.show.markEnrolled') }}</button>
-                    </div>
+                    </template>
                     <p v-if="!canApprove" class="text-xs text-muted">{{ $t('admissions.show.needPermission') }}</p>
+                </div>
+
+                <div v-if="appointments.length" class="card space-y-2">
+                    <h2 class="font-semibold">{{ $t('inquiries.visits') }}</h2>
+                    <VisitList :appointments="appointments" />
                 </div>
 
                 <!-- AI assist -->

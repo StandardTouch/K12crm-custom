@@ -9,7 +9,7 @@ it('saves a rubric from the screen with its criteria parsed', function () {
     Tenant::set($school);
 
     $this->actingAs($staff)->withSession(['school_id' => $school->id])
-        ->post('/rubrics', ['name' => 'Grade 1', 'pass_percent' => 60, 'criteria' => 'Academic:10:2, Social:5:1'])
+        ->post('/rubrics', ['name' => 'Grade 1', 'pass_percent' => 60, 'criteria' => [['label' => 'Academic', 'max' => 10, 'weight' => 2], ['label' => 'Social', 'max' => 5, 'weight' => 1]]])
         ->assertRedirect();
 
     $r = Rubric::first();
@@ -22,6 +22,6 @@ it('refuses a rubric criterion without a weight', function () {
     Tenant::set($school);
 
     $this->actingAs($staff)->withSession(['school_id' => $school->id])
-        ->post('/rubrics', ['name' => 'Bad', 'pass_percent' => 60, 'criteria' => 'Academic:10'])
-        ->assertStatus(422);
+        ->post('/rubrics', ['name' => 'Bad', 'pass_percent' => 60, 'criteria' => [['label' => 'Academic', 'max' => 10]]])
+        ->assertSessionHasErrors('criteria.0.weight');
 });

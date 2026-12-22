@@ -47,8 +47,9 @@ class InquiryController extends Controller
 
         return Inertia::render('Inquiries/Index', [
             'filters' => $request->only(['status', 'source', 'search', 'mine']),
-            'inquiries' => $q->limit(200)->get()->map(fn ($i) => $this->row($i)),
+            'inquiries' => $q->paginate(50)->withQueryString()->through(fn ($i) => $this->row($i)),
             'statuses' => Inquiry::STATUSES,
+            'statusLabels' => Inquiry::statusLabels(),
             'sources' => ['website', 'whatsapp', 'google', 'meta', 'referral', 'walk-in', 'open day', 'call'],
         ]);
     }
@@ -115,6 +116,12 @@ class InquiryController extends Controller
             'officers' => User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get(['id', 'name']),
             'aiNext' => Ai::nextSteps($inquiry),
             'statuses' => Inquiry::STATUSES,
+            'statusLabels' => Inquiry::statusLabels(),
+            'appointments' => \App\Models\Appointment::where('subject_type', $inquiry->getMorphClass())->where('subject_id', $inquiry->id)->orderBy('starts_at')->get()->map(fn ($a) => [
+                'id' => $a->id, 'title' => $a->title, 'type' => $a->type, 'starts_at' => $a->starts_at->format('d M Y H:i'),
+                'status' => $a->status, 'mine' => $a->assignee_id === auth()->id(),
+            ]),
+            'canBook' => (bool) auth('web')->user()?->can('calendar.create'),
             'histories' => $inquiry->statusHistories()->with('user:id,name')->limit(30)->get()->map(fn ($h) => [
                 'from' => $h->from_status, 'to' => $h->to_status, 'reason' => $h->reason,
                 'user' => $h->user?->name, 'at' => $h->created_at->format('d M Y H:i'),
@@ -208,10 +215,13 @@ class InquiryController extends Controller
             $family = $locked->family ?? Family::create(['name' => $locked->parent_name, 'primary_phone' => $locked->phone, 'primary_email' => $locked->email,
                 'preferred_language' => $locked->language ?: 'en', 'is_demo' => (bool) $locked->is_demo,
             ]);
+            $name = trim(preg_replace('/\s+/u', ' ', (string) $locked->child_name));
+            $first = explode(' ', $name)[0];
+            $last = trim(mb_substr($name, mb_strlen($first)));
             $student = Student::create([
                 'family_id' => $family->id,
-                'first_name' => explode(' ', $locked->child_name)[0],
-                'last_name' => trim(str_replace(explode(' ', $locked->child_name)[0], '', $locked->child_name)) ?: '-',
+                'first_name' => $first,
+                'last_name' => $last !== '' ? $last : '-',
                 'date_of_birth' => $locked->child_dob,
             ]);
             $app = Application::create([
@@ -224,6 +234,12 @@ class InquiryController extends Controller
                 'assignee_id' => $locked->assignee_id,
                 'academic_year' => $data['academic_year'] ?? ((int) now()->format('Y') + 1),
                 'stage' => 'Application Started',
+                'form_id' => \App\Models\ApplicationForm::where('audience', 'parent')->where('status', 'published')->latest('version')->value('id'),
+                // Keys match the standard parent form, so the family does not type them again.
+                'answers' => array_filter([
+                    'student_first_name' => $first, 'student_last_name' => $last !== '' ? $last : null,
+                    'date_of_birth' => $locked->child_dob?->format('Y-m-d'),
+                ]),
             ]);
             $locked->update(['family_id' => $family->id]);
             InquiryService::changeStatus($locked, 'Application Started', $request->user()->id, null, null, false);

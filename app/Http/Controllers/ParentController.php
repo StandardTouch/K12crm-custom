@@ -15,6 +15,8 @@ use App\Models\PaymentAttempt;
 use App\Models\Student;
 use App\Models\Application as ApplicationModel;
 use App\Services\Activities;
+use App\Services\ApplicationForms;
+use App\Services\AppointmentConfirmations;
 use App\Services\Alerts\FailureLog;
 use App\Services\Automation;
 use App\Services\CreditNotes;
@@ -143,16 +145,7 @@ class ParentController extends Controller
             return $this->alreadyApplied();
         }
         $app = $this->upsertDraft($student, $latest, $data);
-        $form = $app->form ?? ApplicationForm::where('audience', 'parent')->where('status', 'published')->latest('version')->first();
-
-        $missing = [];
-        foreach ($form?->schema['steps'] ?? [] as $step) {
-            foreach ($step['fields'] ?? [] as $field) {
-                if (!empty($field['required']) && empty($app->answers[$field['key']] ?? null)) {
-                    $missing[] = $field['label'];
-                }
-            }
-        }
+        $missing = ApplicationForms::missingRequired($app);
         if ($missing) {
             return back()->withErrors(['submit' => __('parent_portal.fill_in', ['fields' => implode(', ', $missing)])]);
         }
@@ -241,23 +234,26 @@ class ParentController extends Controller
         if ($taken) {
             return back()->withErrors(['appointment' => __('parent_portal.already_booked')]);
         }
-        // One conditional UPDATE claims the slot, so two parents cannot both win it. The builder update keeps
-        // the school scope and the "no application yet" condition.
-        $claimed = Appointment::openSlots()->whereKey($data['appointment_id'])
-            ->update(['subject_type' => $application->getMorphClass(), 'subject_id' => $application->id]);
-        if ($claimed === 0) {
-            return back()->withErrors(['appointment' => __('parent_portal.slot_taken')]);
-        }
-        // A builder update fires no model events; this save triggers the calendar sync hook.
-        $appt = Appointment::findOrFail($data['appointment_id']);
-        $appt->update(['title' => ucfirst(str_replace('_', ' ', $appt->type)).' · '.$application->student->fullName()]);
-        Activities::log($application, 'system', 'Parent booked '.$appt->title.' for '.$appt->starts_at->format('d M H:i'), null);
-        // The slot is already claimed, so a refused stage move must not turn the booking into an error.
-        if (($application->stage === 'Application Started' || $application->stage === 'Contacted') && $application->canMoveTo('School Visit Booked')) {
-            Pipeline::move($application, 'School Visit Booked', null, 'Visit booked by parent');
-        }
+        // The lock makes two parents wait for each other, so only one gets the slot. Booking does not move the stage.
+        $appt = DB::transaction(function () use ($data, $application) {
+            $slot = Appointment::openSlots()->whereKey($data['appointment_id'])->lockForUpdate()->first();
+            if (! $slot) {
+                return null;
+            }
+            $slot->update([
+                'subject_type' => $application->getMorphClass(), 'subject_id' => $application->id,
+                'title' => ucfirst(str_replace('_', ' ', $slot->type)).' · '.$application->student->fullName(),
+            ]);
+            Activities::log($application, 'system', 'Parent booked '.$slot->title.' for '.$slot->starts_at->format('d M H:i'), null);
 
-        return redirect('/parent')->with('success', __('parent_portal.booked'));
+            return $slot;
+        });
+        if (! $appt) {
+            return back()->withErrors(['appointment' => __('admissions_flow.slot_taken')]);
+        }
+        AppointmentConfirmations::send($appt);
+
+        return redirect('/parent')->with('success', __('admissions_flow.visit_booked'));
     }
 
     public function acceptOffer(Request $request, Offer $offer)
