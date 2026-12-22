@@ -177,7 +177,7 @@ class InboxController extends Controller
         if (!$existing) {
             $result = Inquiries::create([
                 'parent_name' => $data['parent_name'] ?: 'WhatsApp contact',
-                'child_name' => $data['child_name'] ?: 'Not given yet',
+                'child_name' => $data['child_name'] ?: \App\Models\Inquiry::UNKNOWN_CHILD,
                 'phone' => $data['from'],
                 'message' => $data['body'],
                 'language' => preg_match('/\p{Arabic}/u', $data['body']) ? 'ar' : 'en',
@@ -205,7 +205,7 @@ class InboxController extends Controller
 
         if (!$data['answered']) {
             $inquiry = $match ?? Inquiries::create([
-                'parent_name' => 'Caller '.substr($data['from'], -4), 'child_name' => 'Not given yet',
+                'parent_name' => 'Caller '.substr($data['from'], -4), 'child_name' => \App\Models\Inquiry::UNKNOWN_CHILD,
                 'phone' => $data['from'], 'language' => $data['language'], 'message' => 'Missed call to '.$data['department'],
             ], 'call')['inquiry'];
             $inquiry->tasks()->create([

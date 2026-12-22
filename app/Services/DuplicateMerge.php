@@ -50,9 +50,19 @@ class DuplicateMerge
                     continue;
                 }
                 $seen[$key] = true;
-                $pairs[] = ['a' => $x, 'b' => $y];
+                $pairs[] = ['a' => $x, 'b' => $y, 'different_child' => self::differentChild($x, $y)];
             }
         }
+    }
+
+    /** Two named children that differ are probably siblings, not one lead entered twice. */
+    private static function differentChild(Inquiry $a, Inquiry $b): bool
+    {
+        if (blank($a->child_name) || blank($b->child_name) || in_array(Inquiry::UNKNOWN_CHILD, [$a->child_name, $b->child_name], true)) {
+            return false;
+        }
+
+        return mb_strtolower(trim($a->child_name)) !== mb_strtolower(trim($b->child_name));
     }
 
     /** @param array<string, string> $picks field => 'winner'|'duplicate' for fields that differ */

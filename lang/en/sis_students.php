@@ -2,6 +2,7 @@
 
 return [
     'error_no_active_year' => 'There is no active academic year for this campus. Set one up first.',
+    'error_possible_duplicate' => 'This may be a student who is already registered: :names. If this is a different child, give a reason and register again.',
     'error_no_enrollment' => 'This student has no active enrolment on that date, so they cannot be placed.',
     'error_date_before_placement' => 'The move date is before the current placement started. Pick a later date.',
     'flash_registered' => 'Student registered.',

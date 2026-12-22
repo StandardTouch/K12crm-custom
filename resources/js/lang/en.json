@@ -22,7 +22,9 @@
     "security": "Security",
     "newSchool": "New school",
     "home": "Home",
-    "group": "Group overview"
+    "group": "Group overview",
+    "myReviews": "My reviews",
+    "approvals": "Approvals"
   },
   "common": {
     "save": "Save",
@@ -42,7 +44,9 @@
     "aiAssistant": "AI assistant",
     "devPanel": "Dev panel",
     "configPending": "Configuration pending",
-    "optional": "Optional"
+    "optional": "Optional",
+    "pager": "Page {page} of {pages} · {total} total",
+    "prev": "Previous"
   },
   "parent": {
     "welcome": "Welcome",

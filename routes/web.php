@@ -53,6 +53,8 @@ use App\Http\Controllers\StaffInviteController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\SupportTicketParentController;
 use App\Http\Controllers\ReenrolmentController;
+use App\Http\Controllers\RegistrationChecklistController;
+use App\Http\Controllers\AdmissionQueueController;
 use App\Http\Controllers\ReenrolmentParentController;
 use App\Http\Controllers\ParentPagesController;
 use App\Http\Controllers\AlumniController;
@@ -142,8 +144,14 @@ Route::post('/parent/login', [AuthController::class, 'parentLogin']);
 Route::post('/parent/logout', [AuthController::class, 'parentLogout']);
 Route::get('/parent/forgot', [ParentRecoveryController::class, 'showForgot']);
 Route::post('/parent/forgot', [ParentRecoveryController::class, 'forgot']);
-Route::get('/parent/reset/{token}', [ParentRecoveryController::class, 'showReset']);
-Route::post('/parent/reset', [ParentRecoveryController::class, 'reset']);
+
+// Invite and reset links name the school. No CRM switch: SIS-only schools need them too.
+Route::prefix('parent/s/{school}')->middleware(SetPublicSchool::class)->group(function () {
+    Route::get('/invite/{guardian}', [\App\Http\Controllers\ParentInviteController::class, 'show'])->whereNumber('guardian')->middleware('signed')->name('parent.invite.show');
+    Route::post('/invite/{guardian}', [\App\Http\Controllers\ParentInviteController::class, 'accept'])->whereNumber('guardian')->middleware(['signed', 'throttle:10,1']);
+    Route::get('/reset/{token}', [ParentRecoveryController::class, 'showReset'])->name('parent.reset.show');
+    Route::post('/reset', [ParentRecoveryController::class, 'reset'])->middleware('throttle:10,1')->name('parent.reset');
+});
 
 Route::middleware('auth:parent')->prefix('parent')->group(function () use ($sisRouteFiles) {
     Route::get('/', [ParentController::class, 'dashboard']);
@@ -161,6 +169,7 @@ Route::middleware('auth:parent')->prefix('parent')->group(function () use ($sisR
     Route::get('/invoices/{invoice}/pdf', [ParentController::class, 'invoicePdf']);
     Route::get('/invoices/{invoice}/hyperpay-return', [ParentController::class, 'hyperPayReturn']);
     Route::post('/messages', [ParentController::class, 'message']);
+    Route::post('/children', [ParentController::class, 'addChild'])->middleware('throttle:10,1');
     Route::get('/reenrolment', [ParentPagesController::class, 'reenrolment']);
     Route::get('/fees', [ParentPagesController::class, 'fees']);
     Route::get('/preferences', [ParentPagesController::class, 'preferences']);
@@ -232,6 +241,9 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/security', [SecurityController::class, 'index']);
     Route::get('/security/access-log', [SensitiveAccessController::class, 'index']);
     Route::post('/applications/{application}/sensitive/{field}', [SensitiveAccessController::class, 'reveal']);
+    Route::post('/applications/{application}/portal-invite', [\App\Http\Controllers\PortalInviteController::class, 'application']);
+    Route::post('/inquiries/{inquiry}/portal-invite', [\App\Http\Controllers\PortalInviteController::class, 'inquiry']);
+    Route::post('/applications/{application}/messages', [\App\Http\Controllers\ApplicationMessageController::class, 'store']);
     Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::get('/settings/setup', [SettingsController::class, 'setup']);
@@ -264,6 +276,8 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::delete('/finance/deposits/{rule}', [DepositRuleController::class, 'destroy']);
     Route::redirect('/settings/deposits', '/finance/deposits');
     Route::post('/settings/stages', [AdmissionStageController::class, 'save']);
+    Route::get('/settings/registration-checklist', [RegistrationChecklistController::class, 'index']);
+    Route::post('/settings/registration-checklist', [RegistrationChecklistController::class, 'update']);
     Route::get('/settings/roles', [RoleController::class, 'index']);
     Route::get('/settings/response', [ResponseRulesController::class, 'index']);
     Route::get('/settings/distribution', [AssignmentRuleController::class, 'index']);
@@ -333,6 +347,7 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/applications/{application}/references', [ReferenceController::class, 'send']);
     Route::post('/documents/{document}/expiry', [DocumentExpiryController::class, 'setExpiry']);
     Route::get('/offers/{offer}/letter', [PipelineController::class, 'offerLetter']);
+    Route::post('/offers/{offer}/update', [PipelineController::class, 'offerUpdate']);
     Route::post('/offers/{offer}/approve', [PipelineController::class, 'offerApprove']);
     Route::post('/offers/{offer}/send', [PipelineController::class, 'offerSend']);
     Route::post('/offers/{offer}/conditions', [OfferConditionController::class, 'store']);
@@ -374,6 +389,12 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/marketing/events/{campaign}/close', [EventController::class, 'close']);
     Route::get('/rubrics', [RubricController::class, 'index']);
     Route::post('/rubrics', [RubricController::class, 'store']);
+    Route::post('/rubrics/{rubric}', [RubricController::class, 'update']);
+    Route::post('/rubrics/{rubric}/toggle', [RubricController::class, 'toggle']);
+    Route::get('/reviews/mine', [AdmissionQueueController::class, 'myReviews']);
+    Route::get('/approvals', [AdmissionQueueController::class, 'approvals']);
+    Route::post('/seats/capacity/bulk', [SeatController::class, 'bulkCapacity']);
+    Route::post('/seats/capacity/copy-row', [SeatController::class, 'copyRow']);
     Route::post('/seats/capacity', [SeatController::class, 'setCapacity']);
     Route::post('/seats/release', [SeatController::class, 'release']);
 

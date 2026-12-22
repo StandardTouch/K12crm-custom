@@ -6,7 +6,7 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 | --- | --- | --- |
 | Organisation | education_groups, schools, campuses, grades, school_user | Group → school → campus → grade. school_user.active (default true), deactivated_at and deactivated_by mark a deactivated membership. User::schools() returns active memberships only; allSchools() returns all. education_group_admins lists group administrators; schools.suspended_at / suspended_reason mark a suspended school. School has currency, VAT basis points, theme, settings (setup progress). |
 | Access | users, roles, permissions, model_has_roles, role_has_permissions, staff_invitations | spatie in team mode, team = school_id. Roles per school, 10 seeded (plus Group administrator, Forms designer). staff_invitations: hashed single-use token (sha256), 7-day expiry, school_id, roles and campus_ids as JSON. |
-| Families | families, guardians, students | Guardians log in via the `parent` guard. Students hold encrypted national_id and passport_no. |
+| Families | families, guardians, students | Guardians log in via the `parent` guard. Students hold encrypted national_id and passport_no. guardians.portal_invited_at and portal_activated_at track the portal invite; guardians.email is indexed. |
 | Inquiries | inquiries | ref_no INQ-YY-NNNNNN. Duplicate check on phone, email, or child name + DOB. Score, source, status, lost reason. |
 | Applications | applications, application_forms, application_status_histories, activities, tasks | Unique intake per school + student + year + campus. Stages and TRANSITIONS live on the Application model. History row on every stage change. |
 | Documents | document_types, documents | Status Pending, Verified, Rejected, Expired. Confidential types flagged. |
@@ -94,3 +94,17 @@ A suspended school (schools.suspended_at, suspended_reason) keeps all its data. 
 - `reenrolment_cycles`: `grade_ids`, `closed_at`, `closed_by`. `reenrolment_records`: `invoice_id`, `last_reminded_at`, `answered_by`.
 - `alumni`: `contact_phone`, `consent_at`, `consent_by`, `consent_source`.
 - New permission `discounts.approve` (Principal, School administrator). Finance officer gets `inbox.view` and `inbox.create`. Deposit rules moved to Finance under `invoices.view` and `invoices.edit`.
+
+## Admissions integrity (Dec 22, 2026)
+- `inquiry_status_histories` (school_id, inquiry_id, user_id nullable, from_status, to_status, reason, timestamps). One row per inquiry status change, written by `Inquiries::changeStatus`. Migration `2026_12_23_120000`.
+- `offer_status_histories` (school_id, offer_id, user_id nullable, from_status, to_status, reason, timestamps). One row per offer status change (draft, approve, send, accept, decline, expire). Migration `2026_12_23_120100`.
+- `offers.drafted_by` (nullable user id, set null on delete). The approver must differ from the drafter. Offers drafted before this change keep NULL, so the check is skipped for them.
+- Seat backfill (`2026_12_23_120200`, data only): Active reservations of Enrolled applications become `Converted`; one Active reservation per application is kept (the newest), the rest become `Released`; one Waiting or Offered waitlist place per application is kept (lowest position, then lowest id), the rest become `Removed`; pipeline enrolments in grades with no sections are added to `seat_capacities.enrolled`, unless the grade has sections for that campus and year.
+- `seat_capacities.enrolled` now counts pipeline enrolments for grades with no sections. A grade with sections still counts through `sections.enrolled`.
+
+## Admissions workflow (Dec 2026)
+- `reviews.due_on` (date, nullable) and `reviews.assigned_at`; index (`school_id`, `reviewer_id`). Migration `2026_12_24_100000`.
+- An application can move from Enrolled to Withdrawn (migration `2026_12_24_100100` adds the row for existing schools). The move releases the section place or the seat.
+- Enrolment converts the active seat reservation and increments `seat_capacities.enrolled` (or the section's `enrolled`). Withdrawal decrements it, never below 0.
+- `schools.settings.registration_checklist` is a list of {key, label_en, label_ar, required, document_type_id}. Ticks are stored in `applications.checklist` by key.
+- Offers keep the stored status Draft with `approved_by` set and show "Approved, ready to send".

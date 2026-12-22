@@ -26,7 +26,8 @@
             "phoneMenu": "قائمة الهاتف",
             "roles": "الأدوار",
             "response": "أوقات الرد",
-            "distribution": "توزيع الاستفسارات"
+            "distribution": "توزيع الاستفسارات",
+            "checklist": "قائمة التسجيل"
         },
         "services": {
             "whatsapp": "واتساب",

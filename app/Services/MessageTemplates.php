@@ -72,6 +72,13 @@ class MessageTemplates
                 'ar' => ['subject' => 'فاتورة متأخرة {{invoice.number}}', 'body' => 'مرحبًا {{family.name}}، الفاتورة {{invoice.number}} الخاصة بـ {{student.name}} كان موعد استحقاقها {{invoice.due_date}}، ولا يزال مبلغ {{invoice.balance}} غير مسدد. يرجى السداد من بوابة ولي الأمر، أو الرد على هذه الرسالة لنساعدكم.'],
             ],
         ],
+        'appointment.booked' => [
+            'label' => 'Appointment booked (confirmation)',
+            'languages' => [
+                'en' => ['subject' => 'Booked: {{appointment.title}}', 'body' => "Hello {{family.name}}, {{appointment.title}} is booked for {{appointment.when}}.\n\nAdd it to your calendar: {{appointment.calendar_link}}\n\nTo change it, reply to this message."],
+                'ar' => ['subject' => 'تم الحجز: {{appointment.title}}', 'body' => "مرحبًا {{family.name}}، تم حجز {{appointment.title}} بتاريخ {{appointment.when}}.\n\nأضفه إلى تقويمك: {{appointment.calendar_link}}\n\nلتغيير الموعد، ردّوا على هذه الرسالة."],
+            ],
+        ],
         'appointment.reminder' => [
             'label' => 'Appointment reminder (24 hours and 2 hours before)',
             'languages' => [

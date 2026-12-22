@@ -15,6 +15,11 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - **16 Dec 2026.** Money: each country's own decimal places. VAT default comes from the country, and the school admin can change it.
 - **17 Dec 2026.** Add-ons (AI sales, social media and voice, SIS) sit in the same product, each switched on per school. SIS is switched on by a super admin.
 
+- **22 Dec 2026.** A duplicate inquiry means the same contact and the same child. Siblings get separate inquiries and share a family.
+- **22 Dec 2026.** An offer approver must not be the person who drafted it.
+- **22 Dec 2026.** An expired offer closes the application (system actor) and frees the seat.
+- **22 Dec 2026.** Moving an inquiry on the board follows the same rules as the status action.
+
 ## AI sales engine
 
 - Hermes is one shared install. Each school gets its own Hermes profile (settings, memory, sessions) and its own OpenRouter key for tracking and spend caps. The profile is created when the school is added.
@@ -166,3 +171,19 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - VAT follows the taxable flag of each line.
 - The re-enrolment deposit is a non-refundable advance, credited to the fee invoice of the same student and year. VAT applies to it.
 - Fee frequency is a label only.
+
+## 2026-12-23: Parent portal accounts
+
+- `Guardians::ensureForApplication` is the single place that creates a portal guardian from admissions. One email per family within a school.
+- A new email gets no login when the family already holds a different one, or holds none but has enrolled children. Families are merged by phone number, so this stops a public inquiry from opening another family's account.
+- Invite idempotency keys are `portal-invite:{guardian}:{trigger}`. Invite links are signed, tied to `portal_invited_at`, and dropped when the guardian email changes.
+- Parent password reset links are per school (`/parent/s/{slug}/reset`).
+
+## 2026-12-22: admissions workflow
+- The application moves to Registration Pending only when every invoice for it is fully paid.
+- Enrol is one action, and the stage menu uses it too. It walks the remaining stages with one history row each and sends the parent one message.
+- Approving with open items needs an acknowledgement, recorded in history.
+- Enrolling with open required checklist items needs a reason of 10 characters or more.
+- Withdrawing after enrolment needs applications.approve and a reason, and frees the seat.
+- Staff can mark their own appointments without calendar.edit.
+- Reviewer and approver alerts are in-app only.

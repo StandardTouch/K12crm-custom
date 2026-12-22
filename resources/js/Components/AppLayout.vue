@@ -41,6 +41,8 @@ const nav = computed(() => [
     { href: base.value + '/inquiries', label: t('nav.inquiries'), show: can.value['inquiries.view'] },
     { href: base.value + '/pipeline', label: t('nav.pipeline'), show: can.value['applications.view'] },
     { href: base.value + '/applications', label: t('nav.applications'), show: can.value['applications.view'] },
+    { href: base.value + '/reviews/mine', label: t('nav.myReviews'), show: can.value['reviews.create'] },
+    { href: base.value + '/approvals', label: t('nav.approvals'), show: can.value['offers.approve'] || can.value['applications.approve'] },
     { href: base.value + '/forms', label: t('nav.forms'), show: can.value['forms.view'] },
     { href: base.value + '/seats', label: t('nav.seats'), show: can.value['seats.view'] },
     { href: base.value + '/calendar', label: t('nav.calendar'), show: can.value['calendar.view'] },
@@ -154,6 +156,9 @@ const isActive = (href) => (href.endsWith('/') ? page.url === href : page.url.st
             <main class="mx-auto max-w-7xl space-y-4 p-4 lg:p-6">
                 <div v-if="page.props.flash?.success" class="rounded-lg border border-brand-primary/30 bg-white px-4 py-3 text-sm font-medium text-brand-primary">
                     {{ page.props.flash.success }}
+                </div>
+                <div v-if="page.props.flash?.warning" class="rounded-lg border border-brand-accent bg-brand-accent/20 px-4 py-3 text-sm text-ink" role="alert">
+                    {{ page.props.flash.warning }}
                 </div>
                 <div v-if="page.props.flash?.error" class="rounded-lg bg-brand-danger/10 px-4 py-3 text-sm text-brand-danger">
                     {{ page.props.flash.error }}

@@ -26,7 +26,8 @@
             "phoneMenu": "Phone menu",
             "roles": "Roles",
             "response": "Response times",
-            "distribution": "Lead distribution"
+            "distribution": "Lead distribution",
+            "checklist": "Registration checklist"
         },
         "services": {
             "whatsapp": "WhatsApp",

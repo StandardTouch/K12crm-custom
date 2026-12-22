@@ -83,10 +83,10 @@
       "note": "ملاحظة"
     },
     "statuses": {
-      "New": "جديد",
+      "New": "استفسار جديد",
       "Contacted": "تم التواصل",
       "Follow-up": "متابعة",
-      "Tour Booked": "تم حجز جولة",
+      "Tour Booked": "تم حجز زيارة المدرسة",
       "Application Started": "بدأ التقديم",
       "Waitlisted": "في قائمة الانتظار",
       "Lost": "مفقود",
@@ -105,7 +105,31 @@
     "importNoteXlsx": "ملفات Excel (.xlsx) تُرفع مباشرة، ويُقرأ الورقة الأولى فقط.",
     "chooseReason": "اختر سببًا",
     "lostNote": "وضّح أكثر",
-    "saveLost": "حفظ كفاقد"
+    "saveLost": "حفظ كفاقد",
+    "statusHistory": "سجل الحالة",
+    "system": "النظام",
+    "noStatusHistory": "لا توجد تغييرات في الحالة بعد.",
+    "academicYear": "العام الدراسي",
+    "academicYearDefault": "العام القادم (افتراضي)",
+    "emptyNone": "لا توجد استفسارات بعد. أضف استفسارًا، أو ستصل من نموذج الاستفسار.",
+    "visits": "الزيارات والمقابلات",
+    "bookVisit": "حجز",
+    "visitType": {
+      "tour": "زيارة",
+      "interview": "مقابلة",
+      "assessment": "تقييم",
+      "open_day": "يوم مفتوح"
+    },
+    "visitStatus": {
+      "booked": "محجوز",
+      "attended": "حضر",
+      "no_show": "لم يحضر",
+      "cancelled": "ملغى"
+    },
+    "markAttended": "حضر",
+    "markNoShow": "لم يحضر",
+    "duration": "الدقائق",
+    "when": "التاريخ والوقت"
   },
   "dashboard": {
     "overview": "نظرة عامة على القبول لهذا العام",

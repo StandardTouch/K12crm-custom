@@ -1,0 +1,14 @@
+{
+  "seats": {
+    "bulkTitle": "Set for many cells",
+    "seatsLabel": "Seats",
+    "onlyEmpty": "Only empty cells",
+    "allGrades": "All grades",
+    "allCampuses": "All campuses",
+    "copyRow": "Copy row to…",
+    "copy": "Copy",
+    "apply": "Apply",
+    "sections": "Sections",
+    "edit": "Edit"
+  }
+}

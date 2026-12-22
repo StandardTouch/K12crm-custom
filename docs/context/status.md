@@ -16,6 +16,30 @@
 - PSA-15 is partly done. The hard rule ships behind `AUTH_REQUIRE_TWO_FACTOR` (off by default): super admin, and School administrators of non-demo schools. Still open: a per-school setting for which roles must use two-factor, and an active-sessions list with sign-out.
 - Before merging to `main`, run the full test suite and check the new env names on the server (see `deploy-and-live-site.md`). A merge to `main` deploys to the live test site.
 
+## Parent portal accounts
+
+Admissions families get a portal login: invite at application start, with the offer, at SIS handoff and by button, plus the `portal:link-guardians` backfill (no email without `--invite`). The parent wizard allows one application per child.
+
+## Admissions integrity (22 December)
+
+A second child in the same family gets their own lead. Inquiry and offer status changes write history. Enrolment uses a seat in grades without sections, a family holds one seat and one waitlist place, an offer needs a second person to approve it, and an expired offer closes the application and frees the seat.
+
+Follow-ups:
+
+- Waitlist entries marked Offered have no reply deadline.
+- The seat count is not lowered when an enrolled student later withdraws in SIS.
+- A Sent offer is not marked withdrawn when staff move the application to an ended stage.
+
+## Admissions workflow
+
+Next-step button and stage menu, prefill from the inquiry, tours on inquiries, registration checklist per school, one Enrol action, auto-advance on payment, withdrawal after enrolment, My reviews, Approvals, paged lists, rubric row editor, bulk seat capacity.
+
+Follow-ups:
+
+- SIS withdrawal is not synced.
+- Offer letter templates are not per school.
+- `seat_capacities.enrolled` is not recounted for enrolments made before this release.
+
 ## Known limits (from the phase notes)
 
 - Parent upload screen has no expiry field. Correction is only possible from the "Application submitted" stage.

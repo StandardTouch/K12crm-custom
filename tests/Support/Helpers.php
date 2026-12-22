@@ -173,3 +173,17 @@ function ledgerFixture(string $slug, int $fee = 100000): object
     return (object) ['school' => $school, 'admin' => $admin, 'session' => ['school_id' => $school->id],
         'family' => $family, 'guardian' => $guardian, 'app' => $app];
 }
+
+/** Creates an application at the given stage through real models and returns it. */
+function applicationIn(School $school, string $stage = 'Application Started', array $overrides = []): \App\Models\Application
+{
+    return inSchool($school, function () use ($school, $stage, $overrides) {
+        [$family, , $student] = _familyIn($school, 'App'.random_int(1, 99999));
+
+        return \App\Models\Application::create(array_merge([
+            'ref_no' => 'APP-'.uniqid(), 'student_id' => $student->id, 'family_id' => $family->id,
+            'campus_id' => \App\Models\Campus::first()->id, 'grade_id' => \App\Models\Grade::first()->id,
+            'academic_year' => 2027, 'stage' => $stage,
+        ], $overrides));
+    });
+}

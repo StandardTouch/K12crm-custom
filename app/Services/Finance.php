@@ -19,6 +19,27 @@ use Illuminate\Validation\ValidationException;
  */
 class Finance
 {
+    /** What the offer will cost, worked out by the invoice builder so it matches the invoice. */
+    public static function quote(Application $app): array
+    {
+        $school = Tenant::school();
+        $quote = InvoiceBuilder::quote([
+            'fee_item_ids' => InvoiceBuilder::defaultItemIds($app->grade_id, $app->academic_year),
+            'discount_rule_ids' => $app->student ? InvoiceBuilder::suggestedRuleIds($app->student) : [],
+        ]);
+        $deposit = Deposits::ruleFor($app->grade_id)?->amount_minor;
+
+        return [
+            'lines' => collect($quote['lines'])->where('status', 'applied')
+                ->map(fn ($l) => ['description' => $l['description'], 'amount' => $school->formatMoney($l['amount_minor'])])->values()->all(),
+            'subtotal' => $school->formatMoney($quote['totals']['subtotal']),
+            'vat' => $school->formatMoney($quote['totals']['vat']),
+            'total' => $school->formatMoney($quote['totals']['total']),
+            'total_minor' => $quote['totals']['total'],
+            'deposit' => $deposit ? $school->formatMoney($deposit) : null,
+        ];
+    }
+
     /** The application's one fee invoice, creating it if needed. Null when there is nothing to charge. */
     public static function invoiceFor(Application $app): ?Invoice
     {
@@ -79,6 +100,8 @@ class Finance
             InvoiceHistory::record($invoice, 'status', $old, $new, $reason, $userId);
         }
         if ($new === 'Paid' && $old !== 'Paid') {
+            // After the outermost commit (bank matching wraps this), and only on the call that marks it Paid.
+            DB::afterCommit(fn () => AdmissionsFlow::afterInvoicePaid($invoice->fresh()));
             Deposits::markPaid($invoice);
             Deposits::applyPaidDeposit($invoice);
             Automation::fire('payment.received', $invoice, ['event' => $event]);

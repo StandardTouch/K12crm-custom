@@ -25,7 +25,7 @@ it('runs the new-admission journey from review to enrolment with the right peopl
 
     // Principal approves the admission.
     $this->actingAs($principal)->withSession($scope)
-        ->post("/applications/{$app->id}/decision", ['decision' => 'approve'])->assertRedirect();
+        ->post("/applications/{$app->id}/decision", ['decision' => 'approve', 'acknowledge_warnings' => true])->assertRedirect();
     expect($app->fresh()->stage)->toBe('Admission Approved');
 
     // Manager drafts the offer, principal approves it, manager sends it.
@@ -53,9 +53,9 @@ it('runs the new-admission journey from review to enrolment with the right peopl
     expect($invoice->fresh()->status)->toBe('Paid');
     expect(\App\Models\Payment::where('reference', $attempt)->count())->toBe(1);
 
-    // Staff move to registration, then the principal marks the student enrolled and the SIS log is written.
-    $this->actingAs($manager)->withSession($scope)->post("/applications/{$app->id}/stage", ['stage' => 'Registration Pending'])->assertRedirect();
-    $this->actingAs($principal)->withSession($scope)->post("/applications/{$app->id}/enrol", ['checklist_confirmed' => true])->assertRedirect();
+    // Paying every invoice moves the application to registration. The principal then enrols and the SIS log is written.
+    expect($app->fresh()->stage)->toBe('Registration Pending');
+    $this->actingAs($principal)->withSession($scope)->post("/applications/{$app->id}/enrol", ['override_reason' => 'Documents checked on paper at the desk'])->assertRedirect();
 
     expect($app->fresh()->stage)->toBe('Enrolled');
     expect(SisSyncLog::where('application_id', $app->id)->where('status', 'Success')->count())->toBe(1);

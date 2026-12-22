@@ -1,0 +1,17 @@
+{
+  "portalAccess": {
+    "title": "Parent portal",
+    "invite": "Invite parent to portal",
+    "resend": "Send the invitation again",
+    "noEmail": "Add the parent email to send an invitation.",
+    "noGuardian": "No portal login yet.",
+    "invitedAt": "Invited {at}",
+    "status": { "none": "No login", "invited": "Invited", "active": "Active" },
+    "messagesTitle": "Messages with the family",
+    "reply": "Reply",
+    "replyPlaceholder": "Write a reply to the family",
+    "noMessages": "No messages yet.",
+    "in": "Family",
+    "out": "School"
+  }
+}

@@ -34,9 +34,9 @@ it('shows the Omani checklist, reads old ticks and validates keys', function () 
             $list = collect($list);
             $labels = $list->pluck('label')->implode(' ');
 
-            return $list->pluck('item')->all() === Countries::checklistKeys('OM')
+            return $list->pluck('key')->all() === Countries::checklistKeys('OM')
                 && str_contains($labels, 'Civil ID') && ! str_contains($labels, 'Emirates') && ! str_contains($labels, 'Iqama')
-                && $list->firstWhere('item', 'birth_certificate')['done'] === true;
+                && $list->firstWhere('key', 'birth_certificate')['done'] === true;
         }));
 
     $as()->post("/applications/{$app->id}/checklist", ['item' => 'emirates_id', 'done' => true])->assertSessionHasErrors('item');
