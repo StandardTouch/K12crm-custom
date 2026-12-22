@@ -39,8 +39,14 @@ it('shows the HyperPay widget when the payments driver is saved, and falls back 
 it('records a HyperPay payment once, only after the server confirms it is paid', function () {
     [$school, $parent, $invoice] = hyperPayInvoice('hp-b');
     IntegrationSetting::create(['service' => 'payments', 'driver' => 'hyperpay', 'config' => ['entity_id' => 'ent', 'access_token' => 'tok', 'mode' => 'test']]);
-    Http::fake(['eu-test.oppwa.com/v1/checkouts/CHK-B/payment*' => Http::response(['result' => ['code' => '000.100.110']], 200)]);
+    Http::fake([
+        'eu-test.oppwa.com/v1/checkouts' => Http::response(['id' => 'CHK-B', 'result' => ['code' => '000.200.100']], 200),
+        'eu-test.oppwa.com/v1/checkouts/CHK-B/payment*' => Http::response([
+            'result' => ['code' => '000.100.110'], 'amount' => '105.00', 'currency' => 'AED', 'merchantTransactionId' => $invoice->number,
+        ], 200),
+    ]);
 
+    $this->actingAs($parent, 'parent')->get('/parent/invoices/'.$invoice->id.'/pay')->assertOk();
     $this->actingAs($parent, 'parent')->get('/parent/invoices/'.$invoice->id.'/hyperpay-return?id=CHK-B')->assertRedirect('/parent');
     $this->actingAs($parent, 'parent')->get('/parent/invoices/'.$invoice->id.'/hyperpay-return?id=CHK-B')->assertRedirect('/parent');
 
@@ -51,9 +57,14 @@ it('records a HyperPay payment once, only after the server confirms it is paid',
 it('does not record a HyperPay payment that is not paid', function () {
     [$school, $parent, $invoice] = hyperPayInvoice('hp-c');
     IntegrationSetting::create(['service' => 'payments', 'driver' => 'hyperpay', 'config' => ['entity_id' => 'ent', 'access_token' => 'tok', 'mode' => 'test']]);
-    Http::fake(['eu-test.oppwa.com/v1/checkouts/CHK-C/payment*' => Http::response(['result' => ['code' => '800.900.300', 'description' => 'declined']], 200)]);
+    Http::fake([
+        'eu-test.oppwa.com/v1/checkouts' => Http::response(['id' => 'CHK-C', 'result' => ['code' => '000.200.100']], 200),
+        'eu-test.oppwa.com/v1/checkouts/CHK-C/payment*' => Http::response(['result' => ['code' => '800.900.300', 'description' => 'declined']], 200),
+    ]);
 
+    $this->actingAs($parent, 'parent')->get('/parent/invoices/'.$invoice->id.'/pay')->assertOk();
     $this->actingAs($parent, 'parent')->get('/parent/invoices/'.$invoice->id.'/hyperpay-return?id=CHK-C')->assertRedirect('/parent');
 
-    expect(Payment::where('reference', 'CHK-C')->exists())->toBeFalse();
+    expect(Payment::where('reference', 'CHK-C')->exists())->toBeFalse()
+        ->and(\App\Models\PaymentAttempt::where('checkout_id', 'CHK-C')->value('status'))->toBe('Pending');
 });

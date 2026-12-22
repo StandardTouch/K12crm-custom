@@ -3,7 +3,7 @@
 namespace App\Services\Sis;
 
 use App\Exceptions\NoAccess;
-use App\Models\ContactPreference;
+use App\Jobs\SendNotice;
 use App\Models\Family;
 use App\Models\Guardian;
 use App\Models\Sis\Enrollment;
@@ -103,7 +103,9 @@ class Notices
             return $notice->refresh();
         }
 
-        self::send($notice);
+        $notice->update(['status' => 'queued']);
+        SisAudit::record('notice.queue', $notice, null, ['status' => 'queued'], 'ui');
+        SendNotice::dispatch(Tenant::id(), $notice->id);
 
         return $notice->refresh();
     }
@@ -116,6 +118,13 @@ class Notices
             self::send($notice);
             $count++;
         });
+
+        // Resume anything a failed job or request left behind. Delivery dedupe keys stop a second send.
+        Notice::whereIn('status', ['queued', 'sending'])->where('updated_at', '<=', now()->subMinutes(30))->get()
+            ->each(function (Notice $notice) use (&$count) {
+                self::send($notice);
+                $count++;
+            });
 
         return $count;
     }
@@ -268,12 +277,18 @@ class Notices
         }
 
         try {
-            $message = Messaging::send($channel, null, $to, $subject, $body, $dedupe, $user?->id);
+            $message = Messaging::send($channel, null, $to, $subject, $body, $dedupe, $user?->id, purpose: Messaging::TRANSACTIONAL);
+            [$status, $error] = match ($message?->status) {
+                'Not configured' => ['not_configured', 'not_configured'],
+                'Failed' => ['failed', $message->error],
+                'Skipped' => ['skipped_opt_out', null],
+                default => ['sent', null],
+            };
 
             return NoticeDelivery::create($base + [
-                'status' => $message === null || $message->status !== 'Failed' ? 'sent' : 'failed',
+                'status' => $status,
                 'provider_id' => $message?->provider_message_id,
-                'error' => $message?->status === 'Failed' ? 'Provider refused the message' : null,
+                'error' => $error,
             ]);
         } catch (Throwable $e) {
             return NoticeDelivery::create($base + ['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 255)]);
@@ -301,7 +316,7 @@ class Notices
     /** Does the contact ask not to be messaged on this channel? */
     public static function optedOut(string $contact, string $channel): bool
     {
-        return ContactPreference::where('contact', $contact)->whereIn('channel', ['all', $channel])->exists();
+        return Messaging::optedOut($contact, $channel);
     }
 
     /** The channel a family's absence alert goes by: their choice, else WhatsApp with a phone, else email. */

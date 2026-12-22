@@ -19,6 +19,9 @@
             "Paid": "مدفوعة",
             "Refunded": "مستردة"
         },
-        "due": "الاستحقاق {date}"
+        "due": "الاستحقاق {date}",
+        "amount": "الإجمالي {total} · الرصيد {balance}",
+        "pay": "ادفع",
+        "downloadPdf": "تنزيل PDF"
     }
 }

@@ -142,7 +142,7 @@
     "colStatus": "الحالة",
     "vat": "الضريبة {vat}",
     "recordManual": "تسجيل دفعة يدوية",
-    "noInvoices": "لا توجد فواتير بعد. أنشئ فاتورة من طلب تقديم.",
+    "noInvoices": "لا توجد فواتير بعد. استخدم «فاتورة جديدة» لإصدار واحدة.",
     "manualMethod": "طريقة الدفع اليدوي والمرجع:",
     "bankTransfer": "تحويل بنكي",
     "cash": "نقداً",
@@ -153,7 +153,42 @@
     "refund": "استرداد",
     "refundConfirm": "هل تريد استرداد هذه الدفعة؟",
     "introDemo": "هذه مدرسة تجريبية، لذلك تمر المدفوعات بالبطاقة عبر صفحة الدفع التجريبية.",
-    "reconciliationLink": "التسوية البنكية"
+    "reconciliationLink": "التسوية البنكية",
+    "status": {
+      "Unpaid": "غير مدفوعة",
+      "Paid": "مدفوعة",
+      "PartiallyRefunded": "مستردة جزئيًا",
+      "Refunded": "مستردة"
+    },
+    "paymentStatus": {
+      "Succeeded": "مستلمة",
+      "PartiallyRefunded": "مستردة جزئيًا",
+      "Refunded": "مستردة",
+      "Failed": "فشلت"
+    },
+    "refundReasonPrompt": "ما سبب استرداد هذه الدفعة؟ (3 أحرف على الأقل)",
+    "refundAmountPrompt": "المبلغ المراد استرداده، حتى {max}. اتركه فارغًا لاسترداد المبلغ كله.",
+    "refunded": "تم استرداد {amount}",
+    "dueReasonPrompt": "سبب تغيير تاريخ الاستحقاق (اختياري)",
+    "history": "السجل",
+    "historyEmpty": "لا توجد تغييرات مسجلة بعد.",
+    "system": "النظام",
+    "historyFields": {
+      "status": "الحالة",
+      "due_on": "تاريخ الاستحقاق",
+      "plan": "خطة الأقساط",
+      "discount": "الخصم"
+    },
+    "filterAll": "كل الفواتير",
+    "prev": "السابق",
+    "next": "التالي",
+    "creditNote": "إشعار دائن",
+    "familyStatement": "كشف حساب الأسرة",
+    "dueLine": "الاستحقاق {due} · الرصيد {balance}",
+    "creditReasonPrompt": "سبب الإشعار الدائن (3 أحرف على الأقل)",
+    "creditAmountPrompt": "المبلغ الدائن على الفاتورة {number} قبل الضريبة",
+    "dueDateFor": "تاريخ استحقاق الفاتورة {number}",
+    "receipt": "إيصال"
   },
   "seats": {
     "title": "المقاعد {year}",

@@ -12,6 +12,8 @@ class InvoiceLine extends Model
 
     protected $guarded = [];
 
+    protected $casts = ['taxable' => 'boolean', 'decided_at' => 'datetime'];
+
     protected static function booted(): void
     {
         // Fallback when no tenant is set (webhook, job): copy the school from the invoice.
@@ -25,5 +27,15 @@ class InvoiceLine extends Model
     public function invoice()
     {
         return $this->belongsTo(Invoice::class);
+    }
+
+    public function discountRule()
+    {
+        return $this->belongsTo(DiscountRule::class);
+    }
+
+    public function scopeApplied($query)
+    {
+        return $query->where('status', 'applied');
     }
 }

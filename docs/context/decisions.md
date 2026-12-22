@@ -134,3 +134,35 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 ## Country rules (2026-12-23)
 
 - `config/countries.php` is the single source for currency, VAT, weekend, phone format, ID types, documents, regulator and term preset. A school administrator overrides VAT and currency in school settings and the weekend in Settings > Response times.
+
+## Messaging and notifications (22 Dec 2026)
+
+- A real school with no email, WhatsApp or SMS provider gets the Null channel: the message is saved as "Not configured". Demo schools keep the fake driver.
+- Every send has a purpose: conversation, transactional, automated or bulk. Automated and bulk respect opt-outs. Only conversation takes over autopilot and closes reply tasks.
+- Parent-facing stages by default: Application Submitted, Documents Pending, Assessment Scheduled, Waitlisted, Payment Pending, Registration Pending and Enrolled. Schools can change them. Payment Pending and Registration Pending were added because the parent has to act (decision D3).
+- Parents get an email when staff reply to their support ticket (decision D3).
+- Automatic messages use the family's language.
+- A lead gets one broadcast message per campaign.
+- CRM bell notifications are scoped by the school of the record.
+
+## 2026-12-22: Payments integrity
+
+- Parents pay the next instalment when an instalment plan exists, otherwise the open balance after part payments and credit notes. The full balance is shown as information.
+- Fake card pay is demo-only (driver `fake` and `is_demo`). Other schools show "Configuration pending".
+- The gateway amount is recorded even when it differs from the amount asked, with a payments failure event so finance can refund an overpayment.
+
+## 2026-12-22: Invoice ledger
+
+- A deposit is credited as a VAT-inclusive amount that lowers subtotal and VAT in proportion.
+- A refundable deposit that has been credited cannot be refunded (no reversal yet).
+- A fully refunded invoice is closed (Refunded) and is not collected.
+- One fee invoice and one deposit invoice per application.
+- Card refunds go through the payments driver. With no driver set up the refund is refused with "Configuration pending".
+
+## 2026-12-23: Fees and re-enrolment
+
+- A discount marked "needs approval" needs a second person (`discounts.approve`).
+- Discounts add up on the gross, never compound, and are capped at 100%.
+- VAT follows the taxable flag of each line.
+- The re-enrolment deposit is a non-refundable advance, credited to the fee invoice of the same student and year. VAT applies to it.
+- Fee frequency is a label only.

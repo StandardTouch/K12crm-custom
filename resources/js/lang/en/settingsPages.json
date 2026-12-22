@@ -1,19 +1,4 @@
 {
-    "depositsPage": {
-        "title": "Deposits on acceptance",
-        "intro": "When a family accepts an offer, the deposit for its grade is invoiced on its own. It is credited to the next fee invoice once paid. A grade rule overrides the all-grades rule. Saving for the same grade replaces the old amount.",
-        "grade": "Grade",
-        "allGrades": "All grades",
-        "amount": "Amount",
-        "amountIn": "Amount ({currency})",
-        "refundable": "Refundable",
-        "yes": "Yes",
-        "no": "No",
-        "remove": "Remove",
-        "removeConfirm": "Remove this deposit rule?",
-        "empty": "No deposit set. Accepting an offer invoices nothing extra.",
-        "save": "Save deposit"
-    },
     "stagesPage": {
         "title": "Admission stages",
         "intro": "Rename stages, change their order, and set which moves are allowed. Built-in stages can be renamed but not turned off. A custom stage can be turned off once no application is in it.",

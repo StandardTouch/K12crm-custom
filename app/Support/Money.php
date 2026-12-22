@@ -16,6 +16,12 @@ class Money
         return in_array(strtoupper($currency), self::THREE_DECIMALS, true) ? 3 : 2;
     }
 
+    /** Validation rule that caps the decimal places a typed amount may have for this currency. */
+    public static function rule(string $currency): string
+    {
+        return 'decimal:0,'.self::decimals($currency);
+    }
+
     public static function factor(string $currency): int
     {
         return 10 ** self::decimals($currency);

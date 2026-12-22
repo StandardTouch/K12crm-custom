@@ -27,7 +27,7 @@ class AdmissionStageController extends Controller
         return Inertia::render('Settings/Stages', [
             'stages' => AdmissionStages::all()->map(fn (AdmissionStage $s) => [
                 'key' => $s->key, 'label_en' => $s->label_en, 'label_ar' => $s->label_ar, 'sort' => $s->sort,
-                'colour' => $s->colour, 'is_system' => $s->is_system, 'ended' => $s->ended, 'active' => $s->active,
+                'colour' => $s->colour, 'is_system' => $s->is_system, 'ended' => $s->ended, 'active' => $s->active, 'notify_parent' => (bool) $s->notify_parent,
                 'applications' => (int) ($counts[$s->key] ?? 0),
             ])->values(),
             'transitions' => AdmissionStages::transitions(),
@@ -47,6 +47,7 @@ class AdmissionStageController extends Controller
             'stages.*.colour' => 'nullable|string|max:9',
             'stages.*.ended' => 'required|boolean',
             'stages.*.active' => 'required|boolean',
+            'stages.*.notify_parent' => 'nullable|boolean',
             'transitions' => 'array|max:2000',
             'transitions.*.from' => 'required|string|max:60',
             'transitions.*.to' => 'required|string|max:60',
@@ -120,6 +121,8 @@ class AdmissionStageController extends Controller
                     'sort' => $r['sort'], 'colour' => $r['colour'] ?: null,
                     'active' => $item['current']?->is_system ? true : (bool) $r['active'],
                     'ended' => $item['current']?->is_system ? $item['current']->ended : (bool) $r['ended'],
+                    // A payload without the field keeps the saved value.
+                    'notify_parent' => isset($r['notify_parent']) ? (bool) $r['notify_parent'] : (bool) ($item['current']?->notify_parent ?? false),
                 ];
                 if ($item['current']) {
                     $item['current']->update($attrs);

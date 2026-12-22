@@ -15,7 +15,7 @@ class ReenrolmentParentController extends Controller
         $data = $request->validate(['needs_transport' => 'boolean', 'note' => 'nullable|string|max:500']);
         Reenrolment::confirm($record, (bool) ($data['needs_transport'] ?? false), $data['note'] ?? null, $request->user('parent')->id);
 
-        return back()->with('success', 'Thank you. Your place is confirmed.');
+        return back()->with('success', __('reenrolment.parent_confirmed'));
     }
 
     public function notReturning(Request $request, ReenrolmentRecord $record)
@@ -24,7 +24,7 @@ class ReenrolmentParentController extends Controller
         $data = $request->validate(['reason' => 'required|string|max:300']);
         Reenrolment::notReturning($record, $data['reason'], $request->user('parent')->id);
 
-        return back()->with('success', 'Thank you for letting us know.');
+        return back()->with('success', __('reenrolment.parent_not_returning'));
     }
 
     private function ownRecord(Request $request, ReenrolmentRecord $record): void

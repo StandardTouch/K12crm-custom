@@ -64,6 +64,9 @@ class Inquiries
         ]);
 
         $inquiry->update(['assignee_id' => Assignment::forLead($inquiry)]);
+        if ($inquiry->assignee_id) {
+            CrmNotify::leadAssigned($inquiry, null);
+        }
         Attribution::record($inquiry, $source, $utm);
 
         Activities::log($inquiry, 'system', $silent
@@ -73,8 +76,11 @@ class Inquiries
                 : 'Inquiry created from '.$source.'. No officer was available, so it is unassigned.'), null);
 
         if (!$silent) {
-            Messaging::send('email', $inquiry, $inquiry->email, 'We received your inquiry',
-                self::acknowledgement($inquiry), 'ack:'.$inquiry->id, null);
+            // Phone-only leads get no acknowledgement row, so they do not fill the failed filter.
+            if ($inquiry->email) {
+                $m = MessageTemplates::forRecipient('admissions.inquiry.ack', ['family.name' => $inquiry->parent_name, 'inquiry.ref' => $inquiry->ref_no, 'school.name' => Tenant::school()?->name ?? ''], $inquiry);
+                Messaging::send('email', $inquiry, $inquiry->email, $m['subject'], $m['body'], 'ack:'.$inquiry->id, null, purpose: Messaging::TRANSACTIONAL);
+            }
 
             Automation::fire('inquiry.created', $inquiry);
         }
@@ -112,11 +118,5 @@ class Inquiries
     private static function defaultCampus(int $schoolId): ?int
     {
         return Campus::where('school_id', $schoolId)->orderBy('id')->value('id');
-    }
-
-    private static function acknowledgement(Inquiry $i): string
-    {
-        return "Dear {$i->parent_name},\n\nThank you for your interest in our school. Your reference is {$i->ref_no}. "
-            ."A member of our admissions team will contact you shortly.\n\nKind regards,\nAdmissions";
     }
 }

@@ -45,7 +45,8 @@
             "scheduled": "مجدول",
             "sending": "جارٍ الإرسال",
             "sent": "تم الإرسال",
-            "rejected": "مرفوض"
+            "rejected": "مرفوض",
+            "queued": "في قائمة الإرسال"
         },
         "none": "لا توجد إشعارات بعد.",
         "settings_title": "التنبيهات والموافقة",
@@ -71,7 +72,8 @@
             "failed": "فشل",
             "skipped_opt_out": "طلب عدم الاستقبال",
             "skipped_no_contact": "لا يوجد تواصل مسجل",
-            "queued": "في الانتظار"
+            "queued": "في الانتظار",
+            "not_configured": "القناة غير مُعدّة"
         },
         "section_title": "إشعارات المدرسة",
         "new_count": "{count} جديد",

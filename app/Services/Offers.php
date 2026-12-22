@@ -39,10 +39,10 @@ class Offers
                 continue;
             }
             $key = 'offer-remind:'.$offer->id.':'.$today->toDateString();
-            $message = Messaging::send('email', $offer->application, $family->primary_email,
-                'Your offer expires in '.$daysLeft.' day'.($daysLeft === 1 ? '' : 's'),
-                "Dear {$family->name},\n\nYour admission offer expires on {$offer->expires_on}. Please accept it in the parent portal to keep the place.",
-                $key, null);
+            $m = MessageTemplates::forRecipient('admissions.offer.reminder', [
+                'family.name' => $family->name, 'offer.expires_on' => Carbon::parse($offer->expires_on)->format('d M Y'), 'offer.days_left' => $daysLeft,
+            ], $family);
+            $message = Messaging::send('email', $offer->application, $family->primary_email, $m['subject'], $m['body'], $key, null, purpose: Messaging::TRANSACTIONAL);
             $sent += $message ? 1 : 0;
             Automation::fire('offer.expiring', $offer, ['event' => $today->toDateString()]);
         }

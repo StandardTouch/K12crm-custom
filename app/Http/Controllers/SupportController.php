@@ -79,8 +79,12 @@ class SupportController extends Controller
         $this->must('tickets.assign');
         $ids = $this->assigneeOptions()->pluck('id')->all();
         $data = $request->validate(['assignee_id' => ['nullable', 'integer', Rule::in($ids)]]);
+        $old = (int) $ticket->assignee_id;
         $ticket->update(['assignee_id' => $data['assignee_id'] ?? null]);
         Activities::log($ticket, 'system', 'Assigned to '.(User::find($data['assignee_id'] ?? 0)?->name ?? 'nobody').'.', auth('web')->id());
+        if ((int) $ticket->assignee_id !== $old) {
+            \App\Services\CrmNotify::ticketAssigned($ticket, auth()->id());
+        }
 
         return $this->ok(__('support.assigned'));
     }

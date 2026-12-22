@@ -77,9 +77,12 @@ class Seats
         $next = WaitlistEntry::where('seat_capacity_id', $cap->id)->where('status', 'Waiting')->orderBy('position')->first();
         if ($next) {
             $next->update(['status' => 'Offered']);
-            Messaging::send('email', $next->application, $next->application->family->primary_email,
-                'A seat is available', 'A seat is now available for your application '.$next->application->ref_no.'.',
-                'waitlist:'.$next->id);
+            $app = $next->application;
+            $family = $app->family;
+            if ($family?->primary_email) {
+                $m = MessageTemplates::forRecipient('admissions.seat.available', ['family.name' => $family->name, 'student.name' => $app->student?->fullName() ?? '', 'application.ref' => $app->ref_no], $family);
+                Messaging::send('email', $app, $family->primary_email, $m['subject'], $m['body'], 'waitlist:'.$next->id, purpose: Messaging::TRANSACTIONAL);
+            }
         }
 
         return $next;

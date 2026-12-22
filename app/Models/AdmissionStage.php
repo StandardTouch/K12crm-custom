@@ -11,5 +11,5 @@ class AdmissionStage extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['is_system' => 'boolean', 'ended' => 'boolean', 'active' => 'boolean'];
+    protected $casts = ['is_system' => 'boolean', 'ended' => 'boolean', 'active' => 'boolean', 'notify_parent' => 'boolean'];
 }

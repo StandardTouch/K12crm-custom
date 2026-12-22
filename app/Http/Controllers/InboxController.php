@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use App\Services\Activities;
 use App\Services\AiWhatsAppApprovals;
 use App\Services\AiWhatsAppReplies;
+use App\Services\Conversations;
 use App\Services\Inquiries;
 use App\Services\Messaging;
 use App\Services\Tickets;
@@ -20,17 +21,34 @@ class InboxController extends Controller
     {
         $this->must('inbox.view');
         $channel = $request->string('channel', 'whatsapp')->toString();
+        $filter = in_array($request->query('filter'), ['all', 'failed', 'mine', 'unlinked'], true) ? $request->query('filter') : 'all';
+        $conversation = $request->query('conversation');
 
-        $messages = Message::where('channel', $channel)->latest()->limit(80)->get()->reverse()->values();
-        $tickets = Ticket::whereIn('source_message_id', $messages->pluck('id'))->pluck('id', 'source_message_id');
+        $thread = null;
+        if (is_string($conversation) && $conversation !== '') {
+            $messages = Conversations::thread($channel, $conversation);
+            $tickets = Ticket::whereIn('source_message_id', $messages->pluck('id'))->pluck('id', 'source_message_id');
+            $first = $messages->first();
+            $record = $first->subject_type ? $first->regarding : null;
+            $thread = [
+                'key' => $conversation,
+                'label' => Conversations::label($first->subject_type, $record, $first->subject_id, $first->to_address),
+                'url' => Conversations::url($record),
+                'linked' => (bool) $first->subject_type,
+                'to' => $messages->whereNotNull('to_address')->last()?->to_address,
+                'messages' => $messages->map(fn ($m) => [
+                    'id' => $m->id, 'direction' => $m->direction, 'body' => $m->body, 'subject' => $m->subject,
+                    'at' => $m->created_at->format('d M H:i'), 'status' => $m->status, 'statusKey' => Message::statusKey($m->status),
+                    'errorKey' => Message::errorKey($m->error), 'aiGenerated' => (bool) $m->ai_generated, 'ticketId' => $tickets[$m->id] ?? null,
+                ])->values(),
+            ];
+        }
 
         return Inertia::render('Inbox/Index', [
             'channel' => $channel,
-            'messages' => $messages->map(fn ($m) => [
-                'id' => $m->id, 'direction' => $m->direction, 'body' => $m->body, 'status' => $m->status,
-                'to' => $m->to_address, 'subject' => $m->subject, 'at' => $m->created_at->format('d M H:i'),
-                'ticketId' => $tickets[$m->id] ?? null, 'aiGenerated' => (bool) $m->ai_generated,
-            ]),
+            'filter' => $filter,
+            'conversations' => Conversations::list($channel, $filter, $request->user()),
+            'thread' => $thread,
             'canTicket' => (bool) $request->user()?->can('tickets.create'),
             'aiReplies' => [
                 'enabled' => AiWhatsAppReplies::enabled(),
@@ -40,7 +58,7 @@ class InboxController extends Controller
                     'id' => $r['id'], 'label' => self::approvalLabel($r), 'approved_at' => $r['approved_at'],
                 ])->values(),
             ],
-            'counts' => ['whatsapp' => Message::where('channel', 'whatsapp')->count(), 'email' => Message::where('channel', 'email')->count(), 'sms' => Message::where('channel', 'sms')->count()],
+            'counts' => ['whatsapp' => Message::where('channel', 'whatsapp')->count(), 'email' => Message::where('channel', 'email')->count(), 'sms' => Message::where('channel', 'sms')->count(), 'failed' => Message::where('channel', $channel)->whereIn('status', Message::FAILED_STATUSES)->count()],
             'calls' => Call::latest()->limit(30)->get()->map(fn ($c) => [
                 'id' => $c->id, 'from' => $c->from_number, 'outcome' => $c->outcome, 'language' => $c->language,
                 'department' => $c->department, 'at' => $c->created_at->format('d M H:i'),
@@ -53,10 +71,25 @@ class InboxController extends Controller
     public function send(Request $request)
     {
         $this->must('inbox.create');
-        $data = $request->validate(['channel' => 'required|in:whatsapp,sms,email', 'body' => 'required|string|max:1000', 'to' => 'required|string|max:120']);
-        Messaging::send($data['channel'], null, $data['to'], 'Message', $data['body']);
+        $data = $request->validate([
+            'channel' => 'required|in:whatsapp,sms,email', 'body' => 'required|string|max:1000',
+            'conversation' => 'nullable|string|max:200', 'to' => 'required_without:conversation|nullable|string|max:120',
+        ]);
 
-        return $this->ok('Sent.');
+        if (! empty($data['conversation'])) {
+            ['subject' => $subject, 'to' => $to] = Conversations::resolve($data['channel'], $data['conversation']);
+            abort_unless($to, 422);
+        } else {
+            $to = $data['to'];
+            $subject = Conversations::matchContact($data['channel'], $to);
+        }
+        $message = Messaging::send($data['channel'], $subject, $to, __('messaging.inbox.subject'), $data['body'], null, auth('web')->id());
+
+        return match ($message?->status) {
+            'Not configured' => back()->with('error', __('messaging.flash.not_configured')),
+            'Failed' => back()->with('error', __('messaging.flash.failed')),
+            default => $this->ok(__('messaging.flash.sent')),
+        };
     }
 
     /** Demo schools only: advances Sent > Delivered > Read by hand. Live schools get status from provider webhooks. */

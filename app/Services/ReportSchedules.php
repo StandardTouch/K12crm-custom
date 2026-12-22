@@ -105,10 +105,8 @@ class ReportSchedules
             if (! $recipient->email) {
                 continue;
             }
-            $body = "The scheduled report \"{$saved->name}\" is ready ({$run->row_count} rows).\n\n"
-                ."Download it here (the link works for 7 days and needs a login): {$link}\n\n"
-                .'Sent by '.$school->name.'.';
-            $message = Messaging::send('email', null, $recipient->email, 'Report: '.$saved->name, $body, "report:{$run->id}:{$recipient->id}", $owner->id);
+            $m = MessageTemplates::render('reports.scheduled.ready', ['report.name' => $saved->name, 'report.rows' => $run->row_count, 'report.link' => $link, 'school.name' => $school->name], [MessageTemplates::languageOf(null)]);
+            $message = Messaging::send('email', null, $recipient->email, $m['subject'], $m['body'], "report:{$run->id}:{$recipient->id}", $owner->id, purpose: Messaging::TRANSACTIONAL);
             $sent += $message ? 1 : 0;
         }
 

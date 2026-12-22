@@ -34,7 +34,7 @@ class CreditNoteController extends Controller
     public function pdf(CreditNote $creditNote)
     {
         $this->must('invoices.view');
-        $creditNote->loadMissing('lines', 'invoice.application.student');
+        $creditNote->loadMissing('lines', 'invoice.student');
         $school = Tenant::school();
 
         return Pdf::render('pdf.credit-note', [

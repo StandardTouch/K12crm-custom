@@ -12,7 +12,7 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 | Documents | document_types, documents | Status Pending, Verified, Rejected, Expired. Confidential types flagged. |
 | Assessments | appointments, reviews, offers | Appointments for tours, interviews, assessments, open days. Offers go Draft → Pending approval → Sent → Accepted/Declined. |
 | Seats | seat_capacities, seat_reservations, waitlist_entries | Available = max − enrolled − active reservations. Reservations expire (scheduled daily). |
-| Finance | fee_items, invoices, invoice_lines, payments | VAT from school basis points. Payment reference is the idempotency key. invoice_lines carry school_id (BelongsToSchool), backfilled from invoices on 2026-12-22. |
+| Finance | fee_items, invoices, invoice_lines, payments | VAT from school basis points. Payment reference is the idempotency key. invoice_lines carry school_id (BelongsToSchool), backfilled from invoices on 2026-12-22. See "Invoice ledger" below. |
 | History | status_changes | Polymorphic who/when/from/to/reason for tickets and re-enrolment records (applications keep application_status_histories). |
 | Comms | messages, calls | Channels email, whatsapp, sms. Idempotency key on automated sends. |
 | Automation | workflows, workflow_runs | workflow_runs idempotency key stops repeats. |
@@ -63,3 +63,34 @@ A suspended school (schools.suspended_at, suspended_reason) keeps all its data. 
 - The parent-form field type `country` stores the ISO alpha-2 code.
 - Phones are stored as E.164, normalised with the school's country.
 - The data migration `2026_12_26_000002_backfill_country_pack_data` runs `country-pack:backfill --apply` once. UAE numbers starting +9665 are only logged, because that is a real Saudi prefix. After checking them, run `php artisan country-pack:backfill --apply --fix-ae-mobiles --school=<id>`.
+
+## Messaging and notifications
+
+- `messages.error` (nullable): why a message was not sent. Statuses: Queued, Sent, Delivered, Read, Failed, Not configured, Skipped. Index `messages_school_channel_status_idx`.
+- `admission_stages.notify_parent`: whether reaching the stage emails the family.
+- `campaign_broadcasts`: one row per broadcast (audience or source, body, status scheduled, sending, done or cancelled, send time, counts, who created or cancelled it).
+- `sis_notices.status` can also be `queued`.
+
+## Payment attempts (payments integrity)
+- `payment_attempts`: one row per card checkout a parent opens, fake or HyperPay. Columns: `school_id` (BelongsToSchool), `invoice_id`, `driver` (fake or hyperpay), `checkout_id` (up to 100 chars; the idempotency key, and it becomes `payments.reference`), `amount_minor` (asked for at checkout, from `Finance::balanceDue`), `currency` (3 letters), `status` (Pending, Succeeded, Failed or Mismatch), `paid_minor` (the amount the gateway confirmed, nullable), `payment_id` (nullable, the payment it created), timestamps. Unique on (`driver`, `checkout_id`); index on (`invoice_id`, `status`).
+- The row is the audit trail for gateway results: Pending moves to Succeeded, Failed or Mismatch. `SchoolRemoval` picks the table up because it has `school_id`.
+- Migration `2026_12_23_110000_create_payment_attempts_table`. No backfill.
+
+## Invoice ledger (branch claude/finance-ledger)
+- `invoices.kind`: `fee`, `deposit` or NULL (legacy duplicate). Unique on (`school_id`, `application_id`, `kind`).
+- `payments`: `refunded_minor`, `idempotency_key` (unique per school, `pay:{invoice}:{amount}:{reference}`, replacing the global unique reference), `gateway_payment_id`.
+- `refunds`: one row per refund (amount, reason, channel `gateway` or `manual`, gateway reference, idempotency key, user, time).
+- `invoice_status_histories`: changes to invoices, payments, instalments and bank lines (field, from, to, reason, user).
+- `bank_transactions.fingerprint`: the second and later identical lines in one file add an occurrence suffix before hashing.
+- `deposits.applied_minor` is gross (VAT included).
+- Invoice status: Refunded if refunds exist and nothing is kept, else Paid if the balance is 0, else PartiallyRefunded if any refund, else Unpaid.
+
+## Fees and re-enrolment (Dec 2026)
+
+- `fee_items`: `grade_id` and `academic_year` (null = every one), `frequency` (label only), `is_mandatory`, `is_active`, `sort_order`. `taxable` is applied per line.
+- `invoices`: `application_id` is now nullable; `student_id`, `family_id`, `academic_year`, `source_key` (unique per school); `kind` can also be `reenrolment`.
+- `invoice_lines`: `fee_item_id`, `kind` (fee, discount, deposit_credit), `taxable`, `vat_minor` (deposit credit lines only), `discount_rule_id`, `status` (applied, pending, rejected), `decided_by`, `decided_at`, `decision_reason`. Totals use applied lines only.
+- `deposits`: `application_id` is now nullable; `student_id`, `academic_year`.
+- `reenrolment_cycles`: `grade_ids`, `closed_at`, `closed_by`. `reenrolment_records`: `invoice_id`, `last_reminded_at`, `answered_by`.
+- `alumni`: `contact_phone`, `consent_at`, `consent_by`, `consent_source`.
+- New permission `discounts.approve` (Principal, School administrator). Finance officer gets `inbox.view` and `inbox.create`. Deposit rules moved to Finance under `invoices.view` and `invoices.edit`.

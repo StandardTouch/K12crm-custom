@@ -18,7 +18,7 @@ class InstalmentPayments
             return;
         }
 
-        $received = (int) $invoice->payments()->where('status', 'Succeeded')->sum('amount_minor');
+        $received = Finance::paidNet($invoice);
         $covered = 0;
         foreach ($installments as $installment) {
             $covered += $installment->amount_minor;
@@ -26,7 +26,9 @@ class InstalmentPayments
 
             $status = $isPaid ? 'Paid' : ($installment->status === 'Paid' ? 'Due' : $installment->status);
             if ($status !== $installment->status) {
+                $old = $installment->status;
                 $installment->update(['status' => $status]);
+                InvoiceHistory::record($installment, 'status', $old, $status);
             }
         }
     }

@@ -40,9 +40,15 @@
 
 - Isolation wave 1 (CRM/finance), branch `claude/isolation-crm-finance`: scoped id validation (SchoolExists, SchoolStaff, User::staffOf), group reports by education group, per-school ticket SLA check, status_changes history for tickets and re-enrolment, open visit slots only for parents, invoice_lines.school_id. Tests in `tests/Feature/Isolation/`.
 
+## Messaging and notifications (PR 11)
+
+- Messages show their real state. A real school with no provider gets "Not configured", and the inbox has a failed filter and conversation view.
+- Automatic parent messages use editable English and Arabic templates. Staff ticket replies now email the family.
+- Automation has a step editor, broadcasts are previewed and queued or scheduled, notices are sent by a queued job, and the bell shows CRM work.
+- Not checked yet: the new screens in a browser (English and Arabic), and the grouped inbox query on MySQL.
+
 ## Known bugs or checks to run first
 
-- Parent email sends: `Messaging::send('email')` stores parent emails as Sent without calling the mailbox driver. Only autopilot uses the email channel. Fix belongs with the alerts work (plan: `docs/alerts-plan.md`).
 - Live deploys: check the latest Actions run on `main` before you assume a change is live. A run can be blocked by Actions billing or minutes. Hamzah made the repo public on 20 December because Actions minutes had run out.
 - Calendar sync (Google and Microsoft) has been tested only against fake HTTP. It has not been run against live accounts.
 - Hermes has not been tested against a live install in the notes. Confirm before you rely on it.
@@ -87,3 +93,17 @@ Open: a `null` integration driver still falls back to the fake driver at send ti
 
 - Phone format, document checklist, ID labels, weekends, registrar authorities and term presets follow the school's country.
 - Still to confirm: the term preset dates in `config/countries.php` are approximate.
+
+## Payments integrity (branch claude/payments-integrity)
+
+- Built: payment_attempts, balance due, fake pay demo-only, HyperPay return checks against the attempt, MoneyInput for 3-decimal currencies, dashboard money with currency and decimals.
+- Open: HyperPay server-to-server webhook (see integrations.md). Settings > Integrations still lets a school admin save `fake` on a live school; the resolver ignores it.
+
+## Invoice ledger (branch claude/finance-ledger)
+
+- Invoice status is worked out from payments, credit notes and refunds. Staff see changes at GET /invoices/{invoice}/history.
+
+## Fees and re-enrolment (branch claude/fees-reenrolment)
+
+- Built: fee items per grade and year, invoices raised from Finance with discounts and preview, bilingual tax invoice PDF, deposits under Finance, re-enrolment window controls and deposit invoice, alumni consent.
+- Open: ZATCA QR and Phase 2, alumni self-consent link, CSV import of graduates, seats per grade in bulk, SIS terms preset. Arabic screens not yet checked in a browser. MySQL 8 migration run is left to CI.

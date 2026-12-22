@@ -12,11 +12,11 @@ class Access
 
     public const ROLES = [
         'School administrator' => ['*'],
-        'Principal' => ['*.view', 'sis.access', 'applications.approve', 'offers.approve', 'exceptions.approve', 'reports.export', 'sis_reports.approve', 'sis_exams.approve', 'sis_audit.view'],
+        'Principal' => ['*.view', 'sis.access', 'applications.approve', 'offers.approve', 'exceptions.approve', 'reports.export', 'sis_reports.approve', 'sis_exams.approve', 'sis_audit.view', 'discounts.approve'],
         'Admissions manager' => ['inquiries.*', 'applications.*', 'tickets.*', 'reenrolment.*', 'alumni.*', 'reviews.*', 'documents.*', 'seats.*', 'calendar.*', 'offers.*', 'invoices.view', 'reports.view', 'reports.export', 'reports.schedule', 'reports.admissions.view', 'reports.staff.view', 'forms.view', 'forms.edit', 'automation.*', 'inbox.*', 'ai.*', 'tags.*', 'forecast.view', 'settings.view', 'settings.admissions.manage', 'calls.*'],
         'Admissions officer' => ['inquiries.view', 'inquiries.create', 'inquiries.edit', 'inquiries.assign', 'applications.view', 'applications.create', 'applications.edit', 'documents.view', 'documents.edit', 'calendar.view', 'calendar.create', 'calendar.sync', 'inbox.view', 'inbox.create', 'ai.use', 'ai.coach', 'ai.assist', 'tags.apply', 'forecast.view', 'calls.dial', 'calls.view'],
         'Marketing manager' => ['inquiries.view', 'reports.view', 'reports.export', 'reports.admissions.view', 'marketing.*', 'inbox.view'],
-        'Finance officer' => ['invoices.*', 'payments.*', 'applications.view', 'reports.view', 'reports.export', 'reports.finance.view'],
+        'Finance officer' => ['invoices.*', 'payments.*', 'applications.view', 'reports.view', 'reports.export', 'reports.finance.view', 'inbox.view', 'inbox.create'],
         'Academic reviewer' => ['applications.view', 'reviews.*', 'documents.view', 'calendar.view', 'calendar.sync'],
         'Parent' => [],
         'Support agent' => ['inbox.view', 'inbox.create', 'inquiries.view', 'tickets.*'],
@@ -38,6 +38,7 @@ class Access
             'offers' => ['view', 'create', 'approve', 'send'],
             'invoices' => ['view', 'create', 'edit'],
             'payments' => ['view', 'create', 'refund'],
+            'discounts' => ['approve'],
             'inbox' => ['view', 'create'],
             'automation' => ['view', 'edit'],
             'marketing' => ['view', 'edit', 'send'],

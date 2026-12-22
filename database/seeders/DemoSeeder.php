@@ -243,16 +243,16 @@ class DemoSeeder extends Seeder
             'name' => 'New inquiry: callback task and welcome WhatsApp', 'trigger' => 'inquiry.created', 'is_active' => true,
             'actions' => [
                 ['type' => 'create_task', 'title' => 'Call the parent within 24 hours', 'due_hours' => 24],
-                ['type' => 'send_whatsapp', 'subject' => 'Welcome', 'body' => 'Hello {parent}, thank you for your interest. Our team will call you soon.'],
+                ['type' => 'send_whatsapp', 'subject_en' => 'Welcome', 'body_en' => 'Hello {parent}, thank you for your interest. Our team will call you soon.', 'subject_ar' => 'أهلًا بكم', 'body_ar' => 'مرحبًا {parent}، شكرًا لاهتمامكم. سيتصل بكم فريقنا قريبًا.'],
             ],
         ]);
         Workflow::create([
             'name' => 'Documents pending: remind the parent', 'trigger' => 'application.stage_changed', 'is_active' => true,
-            'actions' => [['type' => 'send_whatsapp', 'subject' => 'Documents', 'body' => 'Hello {parent}, please upload the documents for {ref}.']],
+            'actions' => [['type' => 'send_whatsapp', 'subject_en' => 'Documents', 'body_en' => 'Hello {parent}, please upload the documents for {ref}.', 'subject_ar' => 'المستندات', 'body_ar' => 'مرحبًا {parent}، يرجى رفع مستندات الطلب {ref}.']],
         ]);
         Workflow::create([
             'name' => 'Document rejected: notify the parent', 'trigger' => 'document.rejected', 'is_active' => true,
-            'actions' => [['type' => 'send_email', 'subject' => 'Please re-upload', 'body' => 'Hello {parent}, one of your documents needs a new upload.']],
+            'actions' => [['type' => 'send_email', 'subject_en' => 'Please re-upload', 'body_en' => 'Hello {parent}, one of your documents needs a new upload.', 'subject_ar' => 'يرجى إعادة الرفع', 'body_ar' => 'مرحبًا {parent}، أحد مستنداتكم يحتاج إلى رفع جديد.']],
         ]);
         Workflow::create([
             'name' => 'Invoice paid: create enrolment task', 'trigger' => 'payment.received', 'is_active' => true,

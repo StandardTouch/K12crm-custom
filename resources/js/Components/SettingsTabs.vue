@@ -21,7 +21,7 @@ const tabs = [
 const more = computed(() => [
     { group: 'school', links: [['lists', '/settings/lists'], ['curricula', '/settings/curricula'], can.value['roles.manage'] && ['roles', '/settings/roles']] },
     { group: 'admissions', links: [['stages', '/settings/stages'], ['response', '/settings/response'], ['distribution', '/settings/distribution']] },
-    { group: 'finance', links: [['deposits', '/settings/deposits']] },
+    { group: 'finance', links: [can.value['invoices.view'] && ['deposits', '/finance/deposits']] },
     { group: 'messages', links: [['templates', '/settings/templates'], can.value['telephony.manage'] && ['phoneMenu', '/settings/telephony/phone-menu']] },
     { group: 'integrations', links: [['integrations', '/settings/integrations']] },
 ].map((m) => ({ ...m, links: m.links.filter(Boolean) })));

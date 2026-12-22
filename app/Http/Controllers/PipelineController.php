@@ -19,6 +19,8 @@ use App\Services\Activities;
 use App\Services\Ai;
 use App\Services\Assignment;
 use App\Services\Automation;
+use App\Services\CrmNotify;
+use App\Services\MessageTemplates;
 use App\Services\Messaging;
 use App\Services\Pipeline;
 use App\Services\Seats;
@@ -166,7 +168,7 @@ class PipelineController extends Controller
                 ])->values(),
             ]),
             'invoices' => $application->invoices->map(fn ($i) => [
-                'id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status,
+                'id' => $i->id, 'number' => $i->number, 'total' => Tenant::school()->formatMoney($i->total_minor), 'status' => $i->status, 'kind' => $i->kind,
             ]),
             'histories' => $application->histories->map(fn ($h) => [
                 'from' => $h->from_stage, 'to' => $h->to_stage, 'reason' => $h->reason,
@@ -254,7 +256,11 @@ class PipelineController extends Controller
     {
         $this->must('applications.assign');
         $data = $request->validate(['assignee_id' => ['nullable', 'integer', new SchoolStaff]]);
+        $old = (int) $application->assignee_id;
         $application->update(['assignee_id' => $data['assignee_id'] ?? null]);
+        if ((int) $application->assignee_id !== $old) {
+            CrmNotify::applicationAssigned($application, auth()->id());
+        }
         Activities::log($application, 'system', 'Reassigned to '.(User::find($data['assignee_id'] ?? 0)?->name ?? 'nobody'));
 
         return $this->ok('Assigned.');
@@ -381,10 +387,10 @@ class PipelineController extends Controller
         Activities::log($document->application, 'system', "Document {$document->documentType->name} {$data['status']}".($data['reason'] ? ': '.$data['reason'] : ''));
 
         if ($data['status'] === 'Rejected') {
-            Messaging::send('whatsapp', $document->application, null, 'Document needs a new upload',
-                "Please re-upload your {$document->documentType->name}: {$data['reason']}", 'doc-reject:'.$document->id.':'.$document->version);
-            Messaging::send('email', $document->application, $document->application->family->primary_email, 'Document needs a new upload',
-                "Please re-upload your {$document->documentType->name}: {$data['reason']}", 'doc-reject-email:'.$document->id.':'.$document->version);
+            $family = $document->application->family;
+            $m = MessageTemplates::forRecipient('admissions.document.reupload', ['document.name' => $document->documentType->name, 'document.reason' => $data['reason']], $family);
+            Messaging::send('whatsapp', $document->application, $family?->primary_phone, $m['subject'], $m['body'], 'doc-reject:'.$document->id.':'.$document->version, purpose: Messaging::TRANSACTIONAL);
+            Messaging::send('email', $document->application, $family?->primary_email, $m['subject'], $m['body'], 'doc-reject-email:'.$document->id.':'.$document->version, purpose: Messaging::TRANSACTIONAL);
             Automation::fire('document.rejected', $document, ['event' => 'v'.$document->version]);
         }
 
@@ -424,9 +430,17 @@ class PipelineController extends Controller
         }
         $offer->update(['status' => 'Sent', 'sent_at' => now()]);
         Pipeline::move($offer->application, 'Offer Sent', auth()->id(), 'Offer sent to parent');
-        Messaging::send('email', $offer->application, $offer->application->family->primary_email, 'Your admission offer', $offer->body_en, 'offer:'.$offer->id, auth()->id());
+        $family = $offer->application->family;
+        $lang = MessageTemplates::languageOf($family);
+        $letter = ($lang === 'ar' && $offer->body_ar) ? $offer->body_ar : $offer->body_en;
+        $m = MessageTemplates::render('admissions.offer.sent', ['offer.letter' => $letter], [$lang]);
+        $message = Messaging::send('email', $offer->application, $family?->primary_email, $m['subject'], $m['body'], 'offer:'.$offer->id, auth()->id(), purpose: Messaging::TRANSACTIONAL);
 
-        return $this->ok('Offer sent to the parent.');
+        return match ($message?->status) {
+            'Not configured' => back()->with('error', __('messaging.flash.offer_saved_not_sent')),
+            'Failed' => back()->with('error', __('messaging.flash.offer_saved_failed')),
+            default => $this->ok(__('messaging.flash.offer_sent')),
+        };
     }
 
     public function enrol(Request $request, Application $application)

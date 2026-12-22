@@ -39,7 +39,7 @@ beforeEach(function () {
 
 it('refuses another school\'s grade on a deposit rule', function () {
     $this->actingAs($this->admin)->withSession($this->session)
-        ->post('/settings/deposits', ['grade_id' => $this->bGrade, 'amount' => '500', 'refundable' => '1'])
+        ->post('/finance/deposits', ['grade_id' => $this->bGrade, 'amount' => '500', 'refundable' => '1'])
         ->assertSessionHasErrors('grade_id');
 
     expect(DepositRule::withoutGlobalScopes()->where('school_id', $this->a->id)->count())->toBe(0);

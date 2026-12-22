@@ -1,5 +1,5 @@
 <script setup>
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 
 const props = defineProps({ schoolName: String, records: Array });
@@ -30,9 +30,15 @@ function decline(r) {
 
             <div v-for="r in records" :key="r.id" class="card space-y-3">
                 <div class="font-semibold">{{ r.student }} · {{ r.year }}</div>
-                <div v-if="r.status === 'Confirmed'" class="text-sm">{{ $t('parentPages.confirmed') }}</div>
+                <div v-if="r.status === 'Confirmed'" class="space-y-2 text-sm">
+                    <p>{{ $t('parentPages.confirmed') }}</p>
+                    <template v-if="r.invoice">
+                        <p>{{ $t('parentPages.depositInvoice') }}: {{ r.invoice.number }} · {{ $t(`finance.status.${r.invoice.status}`) }} · <a :href="`/parent/invoices/${r.invoice.id}/pdf`" class="text-brand-primary underline">{{ $t('parentPages.downloadPdf') }}</a></p>
+                        <button v-if="r.invoice.payable" type="button" class="btn-primary w-full" @click="router.get(`/parent/invoices/${r.invoice.id}/pay`)">{{ $t('parentPages.payDeposit') }}</button>
+                    </template>
+                </div>
                 <div v-else-if="r.status === 'Not returning'" class="text-sm">{{ $t('parentPages.notReturning') }}</div>
-                <div v-else-if="!r.open" class="text-sm text-muted">{{ $t('parentPages.closed') }}</div>
+                <div v-else-if="!r.open" class="text-sm text-muted">{{ $t('parentPages.closed') }} <span v-if="r.closes">{{ $t('parentPages.closesOn', { date: r.closes }) }}</span></div>
                 <template v-else>
                     <div class="text-sm text-muted">{{ $t('parentPages.deposit') }}: {{ r.deposit }}</div>
                     <form class="space-y-2" @submit.prevent="confirm(r)">

@@ -63,9 +63,9 @@ class CorrectionRequests
             Pipeline::move($application, self::STAGE, $userId, 'Correction requested: '.$note);
             Activities::log($application, 'system', 'Correction requested. '.$note, $userId);
 
-            $body = "Please review and correct the details on application {$application->ref_no}: {$note}. Open the parent portal to send the corrections.";
-            Messaging::send('whatsapp', $application, null, 'Corrections needed', $body, 'correction:'.$request->id.':wa', $userId);
-            Messaging::send('email', $application, $application->family?->primary_email, 'Corrections needed', $body, 'correction:'.$request->id.':email', $userId);
+            $m = MessageTemplates::forRecipient('admissions.correction.request', ['application.ref' => $application->ref_no, 'correction.note' => $note], $application->family);
+            Messaging::send('whatsapp', $application, $application->family?->primary_phone, $m['subject'], $m['body'], 'correction:'.$request->id.':wa', $userId, purpose: Messaging::TRANSACTIONAL);
+            Messaging::send('email', $application, $application->family?->primary_email, $m['subject'], $m['body'], 'correction:'.$request->id.':email', $userId, purpose: Messaging::TRANSACTIONAL);
 
             return $request;
         });

@@ -9,8 +9,8 @@ use App\Services\Sis\Sis;
 use Illuminate\Http\Request;
 use App\Models\Campus;
 use App\Models\Inquiry;
-use App\Models\Invoice;
 use App\Models\Message;
+use App\Models\Payment;
 use App\Models\SeatCapacity;
 use App\Models\User;
 use App\Support\RoleHome;
@@ -53,9 +53,10 @@ class DashboardController extends Controller
             'applications' => Application::count(),
             'enrolled' => Application::where('stage', 'Enrolled')->count(),
             'offers_out' => Application::where('stage', 'Offer Sent')->count(),
-            'collected' => $user->can('invoices.view') ? (int) Invoice::where('status', 'Paid')->sum('total_minor') : null,
+            'collected' => $user->can('invoices.view') ? (int) Payment::where('status', 'Succeeded')->sum('amount_minor') : null,
             'conversion' => Application::count() ? round(Application::where('stage', 'Enrolled')->count() / Application::count() * 100) : 0,
         ];
+        $kpis['collected_display'] = $school && $kpis['collected'] !== null ? $school->formatMoney($kpis['collected']) : null;
 
         $funnel = collect(AdmissionStages::columnKeys())->map(fn ($s) => [
             'stage' => $s,

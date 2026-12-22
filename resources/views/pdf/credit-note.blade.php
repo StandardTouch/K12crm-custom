@@ -4,7 +4,7 @@
     <h2>Credit note {{ $note->number }}</h2>
     <table>
         <tr><th style="width: 30%">Against invoice</th><td>{{ $note->invoice->number }}</td></tr>
-        <tr><th>Student</th><td>{{ \App\Services\Pdf::shape($note->invoice->application->student->fullName()) }}</td></tr>
+        <tr><th>Student</th><td>{{ \App\Services\Pdf::shape($note->invoice->student?->fullName()) }}</td></tr>
         <tr><th>Issued</th><td>{{ $note->issued_at->format('d M Y') }}</td></tr>
         @if($vatNumber)<tr><th>VAT number</th><td>{{ $vatNumber }}</td></tr>@endif
         <tr><th>Reason</th><td>{{ \App\Services\Pdf::shape($note->reason) }}</td></tr>
