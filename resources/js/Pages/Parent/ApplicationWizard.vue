@@ -5,11 +5,11 @@ import { Link, router, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ student: Object, form: Object, suggestedGrade: String, grades: Array, campuses: Array, draft: Object });
+const props = defineProps({ student: Object, form: Object, suggestedGrade: Object, grades: Array, campuses: Array, current: Object });
 
 const { t } = useI18n();
-const meta = useForm({ grade_id: '', campus_id: props.campuses[0]?.id ?? '' });
-const answers = ref({ ...(props.draft ?? {}) });
+const meta = useForm({ grade_id: props.current?.grade_id ?? props.suggestedGrade?.id ?? '', campus_id: props.current?.campus_id ?? props.campuses[0]?.id ?? '' });
+const answers = ref({ ...(props.current?.answers ?? {}) });
 const message = ref('');
 
 // Step 1 is grade and campus. Each form step after it can be skipped when optional.
@@ -39,9 +39,9 @@ function submit() {
                 </div>
                 <Link href="/parent" class="btn-ghost text-xs">{{ $t('common.back') }}</Link>
             </div>
-            <div v-if="suggestedGrade" class="rounded-lg bg-brand-info/25 p-3 text-sm">{{ $t('parentPortal.wizard.suggestedGrade', { grade: suggestedGrade }) }}</div>
+            <div v-if="!current?.grade_id && suggestedGrade" class="rounded-lg bg-brand-info/25 p-3 text-sm">{{ $t('parentPortal.wizard.suggestedGrade', { grade: suggestedGrade.name }) }}</div>
             <div v-if="message" class="rounded-lg bg-white p-3 text-sm text-brand-primary">{{ message }}</div>
-            <div v-if="$page.props.errors?.submit" class="rounded-lg bg-brand-danger/10 p-3 text-sm text-brand-danger">{{ $page.props.errors.submit }}</div>
+            <div v-if="$page.props.errors?.submit || $page.props.errors?.grade_id || $page.props.errors?.campus_id || $page.props.errors?.application" class="rounded-lg bg-brand-danger/10 p-3 text-sm text-brand-danger">{{ $page.props.errors.submit || $page.props.errors.grade_id || $page.props.errors.campus_id || $page.props.errors.application }}</div>
 
             <Wizard :steps="steps" :finish-label="$t('parentPortal.wizard.submitApplication')" @finish="submit">
                 <template #default="{ step, index }">

@@ -8,6 +8,7 @@ use App\Models\Appointment;
 use App\Models\Document;
 use App\Models\DocumentType;
 use App\Models\Invoice;
+use App\Models\Message;
 use App\Models\Offer;
 use App\Models\Payment;
 use App\Models\PaymentAttempt;
@@ -43,15 +44,29 @@ class ParentController extends Controller
         $family = $guardian->family;
         $online = PaymentGateway::driver() !== 'null';
 
+        $visibleIds = $guardian->visibleStudentIds();
+        $apps = Application::whereIn('student_id', $visibleIds)->get(['id', 'ref_no', 'stage']);
+        // Only what the family sent or received: application messages also go to referees.
+        $familyAddresses = $family->guardians()->get()->flatMap(fn ($g) => [$g->email, $g->phone])
+            ->push($family->primary_email, $family->primary_phone)->filter()->unique()->values();
+
         return Inertia::render('Parent/Dashboard', [
-            'applicationsForBooking' => $family->applications()->get(['id', 'ref_no', 'stage'])->map(fn ($a) => ['id' => $a->id, 'label' => $a->ref_no.' · '.$a->stage]),
+            'applicationsForBooking' => $apps->map(fn ($a) => ['id' => $a->id, 'label' => $a->ref_no.' · '.$a->stage])->values(),
+            'thread' => Message::where('subject_type', (new Application)->getMorphClass())->whereIn('subject_id', $apps->pluck('id'))
+                ->whereIn('channel', ['email', 'whatsapp', 'sms'])
+                ->where(fn ($q) => $q->where('direction', 'in')->orWhereIn('to_address', $familyAddresses))
+                ->latest('id')->limit(50)->get()->reverse()->values()->map(fn ($m) => [
+                    'id' => $m->id, 'application_id' => $m->subject_id, 'mine' => $m->direction === 'in', 'body' => $m->body,
+                    'at' => $m->created_at->format('d M Y H:i'),
+                ]),
             'guardian' => $guardian->name,
             'schoolName' => Tenant::school()->name,
-            'children' => Student::whereIn('id', $guardian->visibleStudentIds())->with(['applications' => fn ($q) => $q->with(['grade', 'campus', 'offers', 'invoices', 'documents.documentType'])])->get()->map(fn ($s) => [
+            'children' => Student::whereIn('id', $visibleIds)->with(['applications' => fn ($q) => $q->with(['grade', 'campus', 'offers', 'invoices', 'documents.documentType'])])->get()->map(fn ($s) => [
                 'id' => $s->id,
                 'name' => $s->fullName(),
                 'dob' => $s->date_of_birth?->format('d M Y'),
-                'sisUrl' => \App\Services\Sis\Sis::enabled() ? '/parent/sis/children/'.$s->id : null,
+                'sisUrl' => \App\Services\Sis\Sis::enabled() && filled($s->student_no) ? '/parent/sis/children/'.$s->id : null,
+                'canApply' => $s->applications->isEmpty(),
                 'applications' => $s->applications->map(fn ($a) => [
                     'id' => $a->id, 'ref' => $a->ref_no, 'stage' => $a->stage, 'grade' => $a->grade->name, 'campus' => $a->campus->name,
                     'checklist' => $this->checklist($a),
@@ -72,6 +87,10 @@ class ParentController extends Controller
     public function newApplication(Request $request, Student $student)
     {
         $this->ensureOwnsStudent($student);
+        $latest = $this->latestApplication($student);
+        if ($this->blocked($latest)) {
+            return $this->alreadyApplied();
+        }
         $form = ApplicationForm::where('audience', 'parent')->where('status', 'published')->latest('version')->first();
 
         return Inertia::render('Parent/ApplicationWizard', [
@@ -80,41 +99,47 @@ class ParentController extends Controller
             'suggestedGrade' => $this->suggestGrade($student),
             'grades' => \App\Models\Grade::orderBy('sort_order')->get(['id', 'name']),
             'campuses' => \App\Models\Campus::orderBy('name')->get(['id', 'name']),
-            'draft' => Application::where('student_id', $student->id)->where('stage', 'Application Started')->latest()->first()?->answers,
+            'current' => $latest ? ['grade_id' => $latest->grade_id, 'campus_id' => $latest->campus_id, 'answers' => $latest->answers ?? []] : null,
         ]);
+    }
+
+    /** A parent adds a sibling to their own family. */
+    public function addChild(Request $request)
+    {
+        $guardian = $request->user('parent');
+        $data = $request->validate([
+            'first_name' => 'required|string|max:80', 'last_name' => 'required|string|max:80',
+            'date_of_birth' => 'required|date|before:today', 'gender' => 'nullable|in:male,female',
+        ]);
+        $student = Student::create($data + ['family_id' => $guardian->family_id, 'is_demo' => (bool) $guardian->is_demo]);
+
+        return redirect('/parent/children/'.$student->id.'/apply')->with('success', __('parent_portal.child_added'));
     }
 
     /** Save as draft: creates or updates the application. Multiple sessions allowed. */
     public function saveDraft(Request $request, Student $student)
     {
         $this->ensureOwnsStudent($student);
-        $data = $request->validate([
-            'grade_id' => 'required|exists:grades,id', 'campus_id' => 'required|exists:campuses,id',
-            'answers' => 'required|array',
-        ]);
+        $data = $this->draftData($request);
+        $latest = $this->latestApplication($student);
+        if ($this->blocked($latest)) {
+            return $this->alreadyApplied();
+        }
+        $this->upsertDraft($student, $latest, $data);
 
-        $app = Application::where('student_id', $student->id)->where('stage', 'Application Started')->first()
-            ?? Application::create([
-                'ref_no' => Sequences::next('APP'),
-                'student_id' => $student->id,
-                'family_id' => $student->family_id,
-                'campus_id' => $data['campus_id'],
-                'grade_id' => $data['grade_id'],
-                'form_id' => ApplicationForm::where('audience', 'parent')->where('status', 'published')->value('id'),
-                'academic_year' => (int) now()->format('Y') + 1,
-                'stage' => 'Application Started',
-            ]);
-
-        $app->update(['answers' => $data['answers'], 'grade_id' => $data['grade_id'], 'campus_id' => $data['campus_id']]);
-
-        return redirect('/parent')->with('success', 'Draft saved. You can come back any time.');
+        return back()->with('success', __('parent_portal.draft_saved'));
     }
 
-    /** Submit: checks required fields, then moves to Application Submitted. */
+    /** Submit: saves what was posted, checks required fields, then moves to Application Submitted. */
     public function submit(Request $request, Student $student)
     {
         $this->ensureOwnsStudent($student);
-        $app = Application::where('student_id', $student->id)->where('stage', 'Application Started')->firstOrFail();
+        $data = $this->draftData($request);
+        $latest = $this->latestApplication($student);
+        if ($this->blocked($latest)) {
+            return $this->alreadyApplied();
+        }
+        $app = $this->upsertDraft($student, $latest, $data);
         $form = $app->form ?? ApplicationForm::where('audience', 'parent')->where('status', 'published')->latest('version')->first();
 
         $missing = [];
@@ -126,14 +151,60 @@ class ParentController extends Controller
             }
         }
         if ($missing) {
-            return back()->withErrors(['submit' => 'Please fill in: '.implode(', ', $missing)]);
+            return back()->withErrors(['submit' => __('parent_portal.fill_in', ['fields' => implode(', ', $missing)])]);
         }
 
         $app->update(['submitted_at' => now()]);
         Pipeline::move($app, 'Application Submitted', null, 'Parent submitted the application');
         $this->ensureDocumentChecklist($app);
 
-        return redirect('/parent')->with('success', 'Application submitted. Reference '.$app->ref_no.'.');
+        return redirect('/parent')->with('success', __('parent_portal.submitted', ['ref' => $app->ref_no]));
+    }
+
+    private function draftData(Request $request): array
+    {
+        $data = $request->validate(['grade_id' => 'required|integer', 'campus_id' => 'required|integer', 'answers' => 'nullable|array']);
+        // Scoped lookups: another school's id is a 404.
+        \App\Models\Grade::findOrFail($data['grade_id']);
+        \App\Models\Campus::findOrFail($data['campus_id']);
+
+        return $data;
+    }
+
+    private function latestApplication(Student $student): ?Application
+    {
+        return Application::where('student_id', $student->id)->latest('id')->first();
+    }
+
+    /** One application per child from the portal. Staff handle re-applications. */
+    private function blocked(?Application $app): bool
+    {
+        return $app !== null && $app->stage !== 'Application Started';
+    }
+
+    private function alreadyApplied()
+    {
+        return redirect('/parent')->withErrors(['application' => __('parent_portal.open_application')]);
+    }
+
+    private function upsertDraft(Student $student, ?Application $app, array $data): Application
+    {
+        $app ??= Application::create([
+            'ref_no' => Sequences::next('APP'),
+            'student_id' => $student->id,
+            'family_id' => $student->family_id,
+            'campus_id' => $data['campus_id'],
+            'grade_id' => $data['grade_id'],
+            'form_id' => ApplicationForm::where('audience', 'parent')->where('status', 'published')->value('id'),
+            'academic_year' => (int) now()->format('Y') + 1,
+            'stage' => 'Application Started',
+        ]);
+        $app->update([
+            'answers' => array_merge($app->answers ?? [], $data['answers'] ?? []),
+            'grade_id' => $data['grade_id'], 'campus_id' => $data['campus_id'],
+        ]);
+
+        return $app->fresh();
     }
 
     public function upload(Request $request, Document $document)
@@ -141,7 +212,7 @@ class ParentController extends Controller
         abort_unless($document->application->family_id === $request->user('parent')->family_id, 404);
         $data = $request->validate(['file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png', 'expires_at' => 'nullable|date|after:today']);
         if ($document->documentType?->requires_expiry && empty($data['expires_at'])) {
-            return back()->withErrors(['expires_at' => 'Please add the expiry date of this document.']);
+            return back()->withErrors(['expires_at' => __('parent_portal.expiry_required')]);
         }
         $file = $request->file('file');
         $path = $file->store('documents/'.Tenant::id(), 'local');
@@ -156,7 +227,7 @@ class ParentController extends Controller
         ]);
         Activities::log($document->application, 'system', 'Parent uploaded '.$document->documentType->name.' (v'.$document->version.')', null);
 
-        return redirect('/parent')->with('success', 'Uploaded. Our team will check it.');
+        return redirect('/parent')->with('success', __('parent_portal.uploaded'));
     }
 
     public function book(Request $request, Application $application)
@@ -368,12 +439,13 @@ class ParentController extends Controller
 
     public function message(Request $request)
     {
-        $data = $request->validate(['body' => 'required|string|max:800']);
+        $data = $request->validate(['application_id' => 'required|integer', 'body' => 'required|string|max:800']);
         $guardian = $request->user('parent');
-        $app = Application::where('family_id', $guardian->family_id)->latest()->first();
+        $app = Application::findOrFail($data['application_id']);
+        abort_unless($app->family_id === $guardian->family_id && \App\Services\Sis\SisPolicy::canSeeStudent($guardian, $app->student), 404);
         Messaging::receive('email', $app, $guardian->email, $data['body']);
 
-        return redirect('/parent')->with('success', 'Message sent to the admissions team.');
+        return redirect('/parent')->with('success', __('parent_portal.message_sent'));
     }
 
     /** The open correction request, with the asked fields and documents, for the portal. */
@@ -415,7 +487,7 @@ class ParentController extends Controller
         };
     }
 
-    private function suggestGrade(Student $student): ?string
+    private function suggestGrade(Student $student): ?array
     {
         if (!$student->date_of_birth) {
             return null;
@@ -425,7 +497,7 @@ class ParentController extends Controller
         $grades = \App\Models\Grade::with('curriculum')->orderByDesc('sort_order')->get();
         $grade = $grades->first(fn ($g) => \App\Services\Curricula::fitsGrade($student->date_of_birth, $g, $year));
 
-        return $grade?->name;
+        return $grade ? ['id' => $grade->id, 'name' => $grade->name] : null;
     }
 
     private function ensureDocumentChecklist(Application $app): void

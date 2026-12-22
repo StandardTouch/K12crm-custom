@@ -38,7 +38,26 @@
       "messagePlaceholder": "Write your message",
       "send": "Send",
       "receipt": "Receipt",
-      "statement": "Download statement (PDF)"
+      "statement": "Download statement (PDF)",
+      "startApplication": "Start an application",
+      "addChild": "Add a child",
+      "addChildIntro": "Applying for a brother or sister? Add them here and start the application.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "dateOfBirth": "Date of birth",
+      "gender": "Gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
+      "genderNone": "Prefer not to say",
+      "addChildSave": "Add and start application",
+      "fileTooBig": "This file is larger than 10 MB. Please upload a smaller copy.",
+      "expiryNeeded": "Add the expiry date before you upload this document.",
+      "uploading": "Uploading…",
+      "messageAbout": "About",
+      "you": "You",
+      "school": "School",
+      "messageNeedsApplication": "Start an application first to message the admissions team.",
+      "noMessages": "No messages yet."
     },
     "wizard": {
       "applicationFor": "Application for",
@@ -56,6 +75,15 @@
       "pay": "Pay",
       "simulateDecline": "Simulate a declined card",
       "note": "The gateway sends back a signed result. A repeated result with the same reference records one payment."
+    },
+    "invite": {
+      "title": "Set up your parent portal login",
+      "intro": "Choose a password for {email} at {school}.",
+      "password": "Password",
+      "confirm": "Confirm password",
+      "save": "Save and sign in",
+      "expired": "This invitation link has expired or was replaced by a newer one.",
+      "forgot": "Request a new link"
     }
   },
   "assistant": {

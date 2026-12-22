@@ -21,8 +21,6 @@ class ParentRecoveryController extends Controller
 {
     public const EXPIRE_MINUTES = 60;
 
-    private const SAME_REPLY = 'If that email is registered, we have sent a link to reset the password.';
-
     public function showForgot()
     {
         return Inertia::render('Parent/Forgot', ['status' => session('status')]);
@@ -35,53 +33,63 @@ class ParentRecoveryController extends Controller
         $key = 'parent-reset|'.$email.'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 3)) {
-            return back()->with('status', self::SAME_REPLY);
+            return back()->with('status', __('parent_portal.reset_same_reply'));
         }
         RateLimiter::hit($key, 900);
 
-        $guardian = Guardian::withoutGlobalScopes()->where('email', $email)->first();
-        if ($guardian) {
+        // Same cross-school lookup as the shared /parent/login: the school is not known yet.
+        $groups = Guardian::withoutGlobalScopes()->with(['school:id,name,slug', 'family:id,preferred_language'])
+            ->where('email', $email)->get()->groupBy('school_id');
+        $previous = Tenant::school();
+        foreach ($groups as $schoolId => $group) {
+            $g = $group->first();
             $token = Str::random(64);
             DB::table('password_reset_tokens')->updateOrInsert(
-                ['email' => 'parent:'.$email],
+                ['email' => 'parent:'.$schoolId.':'.$email],
                 ['token' => hash('sha256', $token), 'created_at' => now()],
             );
-
-            $previous = Tenant::school();
-            Tenant::set($guardian->school);
-            $link = url('/parent/reset/'.$token.'?email='.urlencode($email));
-            Messaging::send('email', null, $email, 'Reset your parent portal password',
-                "Dear {$guardian->name},\n\nUse this link to choose a new password. It works for ".self::EXPIRE_MINUTES." minutes.\n\n{$link}\n\nIf you did not ask for this, you can ignore this email.");
-            Tenant::set($previous);
+            Tenant::set($g->school);
+            $link = route('parent.reset.show', ['school' => $g->school->slug, 'token' => $token]).'?email='.urlencode($email);
+            $locale = $g->family?->preferred_language === 'ar' ? 'ar' : 'en';
+            Messaging::send('email', null, $email, __('parent_portal.reset_subject', [], $locale),
+                __('parent_portal.reset_body', ['name' => $g->name, 'school' => $g->school->name, 'minutes' => self::EXPIRE_MINUTES, 'link' => $link], $locale));
         }
+        Tenant::set($previous);
 
-        return back()->with('status', self::SAME_REPLY);
+        return back()->with('status', __('parent_portal.reset_same_reply'));
     }
 
-    public function showReset(Request $request, string $token)
+    public function showReset(Request $request, string $school, string $token)
     {
-        return Inertia::render('Parent/Reset', ['token' => $token, 'email' => (string) $request->query('email', '')]);
+        return Inertia::render('Parent/Reset', [
+            'token' => $token, 'email' => (string) $request->query('email', ''), 'action' => route('parent.reset', ['school' => $school]),
+        ]);
     }
 
-    public function reset(Request $request)
+    public function reset(Request $request, string $school)
     {
         $data = $request->validate([
             'token' => 'required|string', 'email' => 'required|email',
             'password' => 'required|string|min:8|confirmed',
         ]);
         $email = Str::lower($data['email']);
-        $row = DB::table('password_reset_tokens')->where('email', 'parent:'.$email)->first();
+        $key = 'parent:'.Tenant::id().':'.$email;
+        $row = DB::table('password_reset_tokens')->where('email', $key)->first();
 
         $valid = $row && hash_equals($row->token, hash('sha256', $data['token']))
             && \Illuminate\Support\Carbon::parse($row->created_at)->gt(now()->subMinutes(self::EXPIRE_MINUTES));
         if (! $valid) {
-            throw ValidationException::withMessages(['token' => 'This link has expired or was already used. Ask for a new one.']);
+            throw ValidationException::withMessages(['token' => __('parent_portal.reset_expired')]);
         }
 
-        $guardian = Guardian::withoutGlobalScopes()->where('email', $email)->first() ?? abort(404);
-        $guardian->update(['password' => Hash::make($data['password'])]);
-        DB::table('password_reset_tokens')->where('email', 'parent:'.$email)->delete();
+        // Scoped to the school in the URL.
+        $rows = Guardian::where('email', $email)->get();
+        abort_if($rows->isEmpty(), 404);
+        foreach ($rows as $g) {
+            $g->forceFill(['password' => Hash::make($data['password']), 'portal_activated_at' => $g->portal_activated_at ?? now()])->save();
+        }
+        DB::table('password_reset_tokens')->where('email', $key)->delete();
 
-        return redirect('/parent/login')->with('status', 'Your password has been updated. Please sign in.');
+        return redirect('/parent/login')->with('status', __('parent_portal.reset_done'));
     }
 }

@@ -55,6 +55,11 @@ class Application extends Model
         return $this->belongsTo(Family::class);
     }
 
+    public function inquiry()
+    {
+        return $this->belongsTo(Inquiry::class);
+    }
+
     public function campus()
     {
         return $this->belongsTo(Campus::class);

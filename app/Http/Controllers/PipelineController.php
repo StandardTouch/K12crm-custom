@@ -117,7 +117,17 @@ class PipelineController extends Controller
 
         $form = $application->form ?? ApplicationForm::where('audience', 'parent')->where('status', 'published')->latest('version')->first();
 
+        $canSee = (bool) auth('web')->user()?->can('inbox.view');
+
         return Inertia::render('Admissions/ApplicationShow', [
+            'portal' => \App\Services\Guardians::portalSummary($application->family),
+            'canInvite' => (bool) auth('web')->user()?->can('applications.edit'),
+            'canSeeMessages' => $canSee,
+            'canReply' => (bool) auth('web')->user()?->can('inbox.create'),
+            'messages' => $canSee ? \App\Models\Message::where('subject_type', $application->getMorphClass())->where('subject_id', $application->id)
+                ->latest('id')->limit(30)->get()->reverse()->values()->map(fn ($m) => [
+                    'id' => $m->id, 'direction' => $m->direction, 'body' => $m->body, 'status' => $m->status, 'at' => $m->created_at->format('d M Y H:i'),
+                ]) : [],
             'app' => [
                 'id' => $application->id,
                 'ref' => $application->ref_no,
@@ -411,6 +421,9 @@ class PipelineController extends Controller
         $offer->update(['status' => 'Sent', 'sent_at' => now()]);
         Pipeline::move($offer->application, 'Offer Sent', auth()->id(), 'Offer sent to parent');
         Messaging::send('email', $offer->application, $offer->application->family->primary_email, 'Your admission offer', $offer->body_en, 'offer:'.$offer->id, auth()->id());
+        if ($g = \App\Services\Guardians::ensureForApplication($offer->application)) {
+            \App\Services\Guardians::invite($g, 'offer:'.$offer->id, auth()->id());
+        }
 
         return $this->ok('Offer sent to the parent.');
     }

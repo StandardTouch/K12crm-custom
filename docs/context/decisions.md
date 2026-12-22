@@ -70,3 +70,10 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - Parents pay the next instalment when an instalment plan exists, otherwise the open balance after part payments and credit notes. The full balance is shown as information.
 - Fake card pay is demo-only (driver `fake` and `is_demo`). Other schools show "Configuration pending".
 - The gateway amount is recorded even when it differs from the amount asked, with a payments failure event so finance can refund an overpayment.
+
+## 2026-12-23: Parent portal accounts
+
+- `Guardians::ensureForApplication` is the single place that creates a portal guardian from admissions. One email per family within a school.
+- A new email gets no login when the family already holds a different one, or holds none but has enrolled children. Families are merged by phone number, so this stops a public inquiry from opening another family's account.
+- Invite idempotency keys are `portal-invite:{guardian}:{trigger}`. Invite links are signed, tied to `portal_invited_at`, and dropped when the guardian email changes.
+- Parent password reset links are per school (`/parent/s/{slug}/reset`).
