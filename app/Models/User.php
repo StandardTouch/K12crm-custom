@@ -21,9 +21,20 @@ class User extends Authenticatable
         'is_demo' => 'boolean',
         'is_super_admin' => 'boolean',
         'two_factor_confirmed_at' => 'datetime',
+        'last_login_at' => 'datetime',
     ];
 
+    /** Active memberships only. Use allSchools() for writes and for checks that must see inactive rows. */
     public function schools()
+    {
+        return $this->belongsToMany(School::class, 'school_user')
+            ->withPivot(['active', 'away_from_assignment'])
+            ->wherePivot('active', true)
+            ->withTimestamps();
+    }
+
+    /** Every membership, including deactivated ones. */
+    public function allSchools()
     {
         return $this->belongsToMany(School::class, 'school_user')->withTimestamps();
     }

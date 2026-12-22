@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AssignmentRule;
 use App\Models\Campus;
 use App\Models\Grade;
-use App\Models\User;
+use App\Services\Assignment;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,10 +19,7 @@ class AssignmentRuleController extends Controller
         $this->must('settings.view');
         $schoolId = Tenant::id();
 
-        $officers = User::query()
-            ->whereHas('schools', fn ($q) => $q->where('schools.id', $schoolId))
-            ->role(['Admissions officer', 'Admissions manager'])
-            ->orderBy('name')->get(['users.id', 'users.name']);
+        $officers = Assignment::officerQuery($schoolId)->orderBy('users.name')->get(['users.id', 'users.name']);
         $away = DB::table('school_user')->where('school_id', $schoolId)->where('away_from_assignment', true)->pluck('user_id');
 
         return Inertia::render('Settings/Distribution', [
@@ -59,8 +56,7 @@ class AssignmentRuleController extends Controller
         ]);
 
         $schoolId = Tenant::id();
-        $officerIds = User::query()->whereHas('schools', fn ($q) => $q->where('schools.id', $schoolId))
-            ->role(['Admissions officer', 'Admissions manager'])->pluck('id');
+        $officerIds = Assignment::officerQuery($schoolId)->pluck('users.id');
 
         // Everything named must belong to this school. Anything else is refused before a row changes.
         foreach ($data['rules'] as $row) {

@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\AssignmentRule;
 use App\Models\Inquiry;
 use App\Models\User;
+use App\Support\Access;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 
 /**
  * Who gets a new lead.
@@ -48,11 +50,30 @@ class Assignment
     {
         $awayIds = DB::table('school_user')->where('school_id', $schoolId)->where('away_from_assignment', true)->pluck('user_id');
 
-        return User::query()
-            ->whereHas('schools', fn ($q) => $q->where('schools.id', $schoolId))
-            ->role(['Admissions officer', 'Admissions manager'])
-            ->whereNotIn('id', $awayIds)
+        return self::officerQuery($schoolId)
+            ->whereNotIn('users.id', $awayIds)
+            ->pluck('users.id');
+    }
+
+    /**
+     * Staff who receive leads: the built-in officer and manager roles, plus any custom role that grants inquiries.assign.
+     * Filters model_has_roles directly, so it does not depend on spatie's current team id.
+     */
+    public static function officerQuery(int $schoolId): \Illuminate\Database\Eloquent\Builder
+    {
+        $roleIds = Role::where('school_id', $schoolId)
+            ->where(fn ($q) => $q->whereIn('name', ['Admissions officer', 'Admissions manager'])
+                ->orWhere(fn ($q2) => $q2->whereNotIn('name', array_keys(Access::ROLES))
+                    ->whereHas('permissions', fn ($p) => $p->where('name', 'inquiries.assign'))))
             ->pluck('id');
+
+        return User::query()
+            ->where('users.is_super_admin', false)
+            ->whereHas('schools', fn ($q) => $q->where('schools.id', $schoolId))
+            ->whereIn('users.id', DB::table('model_has_roles')
+                ->where('model_type', User::class)
+                ->whereIn('role_id', $roleIds)
+                ->select('model_id'));
     }
 
     /** Picks the candidate with the fewest open leads. Ties go to the lower id, so the choice is stable. */

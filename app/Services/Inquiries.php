@@ -56,7 +56,9 @@ class Inquiries
 
         Activities::log($inquiry, 'system', $silent
             ? 'Lead created from '.$source.' (silent: no acknowledgement, no workflows).'
-            : 'Inquiry created from '.$source.' and assigned.', null);
+            : ($inquiry->assignee_id
+                ? 'Inquiry created from '.$source.' and assigned to '.($inquiry->assignee?->name ?? '-').'.'
+                : 'Inquiry created from '.$source.'. No officer was available, so it is unassigned.'), null);
 
         if (!$silent) {
             Messaging::send('email', $inquiry, $inquiry->email, 'We received your inquiry',

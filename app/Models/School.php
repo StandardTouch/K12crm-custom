@@ -45,7 +45,7 @@ class School extends Model
 
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'school_user')->withTimestamps();
+        return $this->belongsToMany(User::class, 'school_user')->wherePivot('active', true)->withTimestamps();
     }
 
     public function formatMoney(int $minor): string

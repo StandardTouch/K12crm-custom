@@ -298,12 +298,12 @@ class SettingsController extends Controller
             $settings['setup'][$step] = false;
             $school->update(['settings' => $settings]);
 
-            return $this->ok('Skipped. You can finish this later from Settings.');
+            return $this->ok(__('settings.setupSkipped'));
         }
 
         $data = $request->validate([
             'name' => 'nullable|string|max:120', 'city' => 'nullable|string|max:80', 'tagline' => 'nullable|string|max:160',
-            'campus_names' => 'nullable|string|max:400', 'invite_emails' => 'nullable|string|max:400',
+            'campus_names' => 'nullable|string|max:400',
             'theme' => 'nullable|in:'.implode(',', array_keys(self::THEMES)),
             'logo' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
@@ -323,7 +323,7 @@ class SettingsController extends Controller
         $settings['setup'][$step.'_skipped'] = false;
         $school->update(['settings' => $settings]);
 
-        return $this->ok('Saved.');
+        return $this->ok(__('settings.setupSaved'));
     }
 
     /**

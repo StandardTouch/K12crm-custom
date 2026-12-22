@@ -15,6 +15,7 @@ use App\Models\Review;
 use App\Models\User;
 use App\Services\Activities;
 use App\Services\Ai;
+use App\Services\Assignment;
 use App\Services\Automation;
 use App\Services\Messaging;
 use App\Services\Pipeline;
@@ -192,7 +193,7 @@ class PipelineController extends Controller
                 'fields' => \App\Services\CorrectionRequests::fieldsFor($application),
                 'documents' => $application->documents->map(fn ($d) => ['id' => $d->id, 'type' => $d->documentType->name])->values(),
             ],
-            'officers' => User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get(['id', 'name']),
+            'officers' => Assignment::officerQuery(Tenant::id())->orderBy('users.name')->get(['users.id', 'users.name']),
         ]);
     }
 

@@ -12,6 +12,7 @@ use App\Models\Family;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\Ai;
+use App\Services\Assignment;
 use App\Services\Activities;
 use App\Services\Automation;
 use App\Services\Lookups;
@@ -75,13 +76,17 @@ class InquiryController extends Controller
             'message' => 'nullable|string|max:900',
         ]);
         if (empty($data['phone']) && empty($data['email'])) {
-            return back()->withErrors(['phone' => 'Add a phone or an email so we can reply.'])->withInput();
+            return back()->withErrors(['phone' => __('inquiries.phoneOrEmail')])->withInput();
         }
 
         $result = InquiryService::create($data, $data['source'], $request->user()->id);
+        $inq = $result['inquiry']->fresh('assignee');
+        $msg = $result['duplicate']
+            ? __('inquiries.linkedExisting')
+            : ($inq->assignee_id ? __('inquiries.createdAssigned', ['name' => $inq->assignee?->name]) : __('inquiries.createdUnassigned'));
 
-        return redirect('/inquiries/'.$result['inquiry']->id)
-            ->with('success', $result['duplicate'] ? 'This looks like an existing inquiry, so we linked it.' : 'Inquiry created and assigned.');
+        return redirect('/inquiries/'.$inq->id)
+            ->with('success', $msg);
     }
 
     public function show(Inquiry $inquiry)
@@ -104,7 +109,7 @@ class InquiryController extends Controller
             'siblings' => $siblings,
             'returning' => $returning,
             'application' => $application ? ['id' => $application->id, 'ref' => $application->ref_no, 'stage' => $application->stage] : null,
-            'officers' => User::role(['Admissions officer', 'Admissions manager'])->orderBy('name')->get(['id', 'name']),
+            'officers' => Assignment::officerQuery(Tenant::id())->orderBy('users.name')->get(['users.id', 'users.name']),
             'aiNext' => Ai::nextSteps($inquiry),
             'statuses' => ['New', 'Contacted', 'Follow-up', 'Tour Booked', 'Application Started', 'Waitlisted', 'Lost', 'Enrolled'],
             'lostReasons' => Lookups::options('lost_reason'),

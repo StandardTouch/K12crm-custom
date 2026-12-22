@@ -4,8 +4,8 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 
 | Group | Tables | Notes |
 | --- | --- | --- |
-| Organisation | education_groups, schools, campuses, grades, school_user | Group → school → campus → grade. School has currency, VAT basis points, theme, settings (setup progress). |
-| Access | users, roles, permissions, model_has_roles, role_has_permissions | spatie in team mode, team = school_id. Roles per school, 10 seeded (plus Group administrator, Forms designer). |
+| Organisation | education_groups, schools, campuses, grades, school_user | Group → school → campus → grade. school_user.active (default true), deactivated_at and deactivated_by mark a deactivated membership. User::schools() returns active memberships only; allSchools() returns all. School has currency, VAT basis points, theme, settings (setup progress). |
+| Access | users, roles, permissions, model_has_roles, role_has_permissions, staff_invitations | spatie in team mode, team = school_id. Roles per school, 10 seeded (plus Group administrator, Forms designer). staff_invitations: hashed single-use token (sha256), 7-day expiry, school_id, roles and campus_ids as JSON. |
 | Families | families, guardians, students | Guardians log in via the `parent` guard. Students hold encrypted national_id and passport_no. |
 | Inquiries | inquiries | ref_no INQ-YY-NNNNNN. Duplicate check on phone, email, or child name + DOB. Score, source, status, lost reason. |
 | Applications | applications, application_forms, application_status_histories, activities, tasks | Unique intake per school + student + year + campus. Stages and TRANSITIONS live on the Application model. History row on every stage change. |

@@ -119,7 +119,7 @@ class WellbeingController extends Controller
     {
         $this->must('sis_support.edit');
         $student = $this->visibleStudent($request);
-        $data = $request->validate(['user_id' => ['required', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())]]);
+        $data = $request->validate(['user_id' => ['required', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())->where('active', true)]]);
         try {
             Wellbeing::grantSupportAccess($student, (int) $data['user_id'], $request->user('web'));
         } catch (SisRuleException $e) {
@@ -146,7 +146,7 @@ class WellbeingController extends Controller
         $data = $request->validate([
             'category' => ['required', Rule::in(Safeguarding::CATEGORIES)],
             'summary' => ['nullable', 'string', 'max:5000'],
-            'lead_user_id' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())],
+            'lead_user_id' => ['nullable', Rule::exists('school_user', 'user_id')->where('school_id', Tenant::id())->where('active', true)],
         ]);
         Safeguarding::openCase($student, $data, $request->user('web'));
 
