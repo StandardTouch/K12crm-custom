@@ -113,6 +113,8 @@
         "cutoff_am": "AM",
         "cutoff_pm": "PM",
         "cutoff_after_period": "Minutes after a period ends",
+        "amend_window_days": "Days a teacher can correct a submitted register",
+        "amend_window_hint": "After this, only the attendance office can change it.",
         "tab": "Attendance",
         "tab_title": "Attendance",
         "present_pct": "Present {pct}%",

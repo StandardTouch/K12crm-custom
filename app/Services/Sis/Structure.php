@@ -50,6 +50,7 @@ class Structure
             'name_en' => trim($data['name_en']),
             'name_ar' => $data['name_ar'] ?? null,
             'is_core' => (bool) ($data['is_core'] ?? false),
+            'head_user_id' => ! empty($data['head_user_id']) ? (int) $data['head_user_id'] : null,
         ];
 
         return self::save(Subject::class, $subject, $attrs, 'structure.subject');

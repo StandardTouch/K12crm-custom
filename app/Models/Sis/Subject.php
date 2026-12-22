@@ -3,7 +3,9 @@
 namespace App\Models\Sis;
 
 use App\Models\Concerns\BelongsToSchool;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Subject extends Model
@@ -18,6 +20,11 @@ class Subject extends Model
         'is_core' => 'boolean',
         'is_demo' => 'boolean',
     ];
+
+    public function head(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'head_user_id');
+    }
 
     public function courses(): HasMany
     {

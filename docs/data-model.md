@@ -38,3 +38,9 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 - `messages` gains thread_ref, provider_message_id (unique per school), in_reply_to, references, sent_by, ai_action_id, inbound_event_id (unique per school).
 - `inquiries` gains last_parent_contact_at, next_task_at. `integration_settings` gains encrypted `config`.
 - AI settings live in `schools.settings.ai`: enabled (master), features (one switch per feature, all off by default), forecast_days, autopilot limits, provider and model.
+
+## SIS data safety (Dec 2026)
+
+- `sis_subjects.head_user_id` (nullable FK to users, nullOnDelete) is the head of department, used to scope grading.
+- Encrypted text columns, which cannot be searched or sorted in SQL: `sis_medical_alerts` (condition, medication, instructions_en, instructions_ar), `sis_clinic_visits` (reason, treatment, medication_given), `sis_safeguarding_cases` (summary), `sis_safeguarding_entries` (body), `sis_safety_incidents` (description, actions), `sis_support_plans` (needs).
+- Terms and grading periods with assessments, locks, term results, targets or report cards cannot be removed from the academic year form.

@@ -21,4 +21,5 @@ return [
     'error_rubric_empty' => 'Pick at least one rubric level.',
     'error_locked' => 'This period is locked. Request a correction instead.',
     'tab_grades' => 'Grades',
+    'error_own_correction' => 'You asked for this correction, so someone else must decide it.',
 ];

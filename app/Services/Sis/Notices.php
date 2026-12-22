@@ -31,6 +31,39 @@ use Throwable;
  */
 class Notices
 {
+    public const WIDE_AUDIENCES = ['school', 'campus', 'grade'];
+
+    public const PAID_CHANNELS = ['sms', 'whatsapp'];
+
+    /** Whole-school, campus or grade audiences, and paid channels, need sis_notices.send_wide. */
+    public static function isWide(Notice $notice): bool
+    {
+        return in_array($notice->audience_type, self::WIDE_AUDIENCES, true)
+            || array_intersect($notice->channels ?? [], self::PAID_CHANNELS) !== [];
+    }
+
+    /** Without send_wide, a section, class group or student audience must be the sender's own. */
+    private static function assertOwnAudience(array $data, User $by): void
+    {
+        if ($by->can('sis_notices.send_wide')) {
+            return;
+        }
+
+        $today = Carbon::today()->toDateString();
+        $assigned = fn (string $column) => StaffAssignment::where('user_id', $by->id)->onDate($today)->whereNotNull($column)
+            ->pluck($column)->map(fn ($v) => (int) $v)->all();
+        $own = match ($data['audience_type']) {
+            'section' => $assigned('section_id'),
+            'class_group' => $assigned('class_group_id'),
+            'students' => SisPolicy::visibleStudentIds($by),
+            default => null,
+        };
+
+        if ($own !== null && array_diff(array_map('intval', $data['audience_ids'] ?? []), $own) !== []) {
+            throw new SisRuleException(__('sis_notices.error_audience_not_yours'));
+        }
+    }
+
     /** Notices wait for a second person to approve when this school setting is on. */
     public static function requiresApproval(): bool
     {
@@ -46,6 +79,7 @@ class Notices
     {
         Sis::assertEnabled();
         $save = $data['save_as'] ?? 'draft';
+        self::assertOwnAudience($data, $by);
 
         $notice = Notice::create([
             'title' => mb_substr((string) $data['title'], 0, 120),
@@ -68,8 +102,9 @@ class Notices
             throw new NoAccess('sis_notices.send');
         }
 
-        if (self::requiresApproval()) {
+        if (self::requiresApproval() || (self::isWide($notice) && ! $by->can('sis_notices.send_wide'))) {
             $notice->update(['status' => 'pending_approval']);
+            SisAudit::record('notice.held', $notice, ['status' => 'draft'], ['status' => 'pending_approval'], 'ui', $by);
 
             return $notice->refresh();
         }
@@ -81,7 +116,7 @@ class Notices
     public static function approve(Notice $notice, User $by): Notice
     {
         Sis::assertEnabled();
-        if (! $by->can('sis_notices.send') || $notice->created_by === $by->id) {
+        if (! $by->can(self::isWide($notice) ? 'sis_notices.send_wide' : 'sis_notices.send') || $notice->created_by === $by->id) {
             throw new NoAccess('sis_notices.send');
         }
         if ($notice->status !== 'pending_approval') {

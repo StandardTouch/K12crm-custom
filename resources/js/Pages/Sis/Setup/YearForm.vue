@@ -106,7 +106,8 @@ function save() {
                     <div v-for="(term, i) in form.terms" :key="i" class="rounded-lg border border-line p-3">
                         <div class="mb-2 flex items-center justify-between">
                             <span class="font-semibold">{{ $t('sis_setup.term') }} {{ i + 1 }}</span>
-                            <button type="button" class="btn-ghost" @click="removeTerm(i)">{{ $t('sis_setup.remove_term') }}</button>
+                            <button v-if="!term.in_use" type="button" class="btn-ghost" @click="removeTerm(i)">{{ $t('sis_setup.remove_term') }}</button>
+                            <span v-else class="text-xs text-muted">{{ $t('sis_setup.in_use_hint') }}</span>
                         </div>
                         <div class="grid gap-3 md:grid-cols-3">
                             <label class="block">
@@ -148,7 +149,8 @@ function save() {
                                 <input v-model="p.ends_on" type="date" class="input mt-1 w-full" />
                                 <span v-if="form.errors[`terms.${i}.grading_periods.${j}.ends_on`]" class="text-xs text-brand-danger">{{ form.errors[`terms.${i}.grading_periods.${j}.ends_on`] }}</span>
                             </label>
-                            <button type="button" class="btn-ghost" @click="removePeriod(term, j)">{{ $t('sis_setup.remove_period') }}</button>
+                            <button v-if="!p.in_use" type="button" class="btn-ghost" @click="removePeriod(term, j)">{{ $t('sis_setup.remove_period') }}</button>
+                            <span v-else class="text-xs text-muted">{{ $t('sis_setup.in_use_hint') }}</span>
                         </div>
                         <button type="button" class="btn-ghost" @click="addPeriod(term)">{{ $t('sis_setup.add_period') }}</button>
                     </div>

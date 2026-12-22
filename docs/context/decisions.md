@@ -78,9 +78,10 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 ## SIS isolation and teaching permissions (2026-12-23)
 
 - `sis_attendance.amend_own` replaces `sis_attendance.amend` for homeroom teachers. They correct only their own registers, within `sis.attendance.amend_window_days` (default 7, 0 to 60). The attendance office keeps `sis_attendance.amend`.
-- `sis_grades.correct_all` (school administrators) grades every class group. Heads of department grade the class groups whose subject they head (`sis_subjects.head_user_id`, to be added with the grading scope pass).
+- `sis_grades.correct_all` (school administrators) grades every class group. Heads of department grade the class groups whose subject they head (`sis_subjects.head_user_id`, set in Setup > Structure). Nobody decides their own score correction.
 - `sis_exams.approve` (Registrar, Principal, School administrator) approves imported results. Heads of department can import but not approve.
 - `sis_notices.send_wide` (Registrar, School administrator) sends school, campus, grade-wide and SMS or WhatsApp notices. Teachers' notices to their own sections, class groups or students go straight through.
 - `sis_families.conferences` lets a subject teacher publish their own conference slots. They see only their own slots, not letters, consents or documents.
 - `sis_progression.manage` (Head of department, Registrar, School administrator) owns subject windows, requirements and prerequisites. These writes are audited.
 - Digital ID verify links carry the school slug. The verifier sets the tenant from the link before the scoped lookup. Cards issued before this change stop verifying and must be reissued.
+- 2026-12-23: Health and safeguarding narratives are encrypted at rest. Reading them stays behind the module permissions, not `view_sensitive`.

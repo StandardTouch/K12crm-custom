@@ -77,7 +77,8 @@ it('lets a teacher publish slots for themselves, and refuses slots for another t
         ])->assertRedirect();
     $this->actingAs($f['registrar'], 'web')->withSession(['school_id' => $f['school']->id])->get('/sis/family-workflows')
         ->assertOk()->assertInertia(fn ($page) => $page->has('events', 1));
-    $this->actingAs($f['teacher'], 'web')->withSession(['school_id' => $f['school']->id])->get('/sis/family-workflows')->assertForbidden();
+    $this->actingAs($f['teacher'], 'web')->withSession(['school_id' => $f['school']->id])->get('/sis/family-workflows')
+        ->assertOk()->assertInertia(fn ($page) => $page->where('canViewFamilies', false)->has('letters', 0));
 });
 
 it('lets a parent book one time per child per event, and only for their own child', function () {

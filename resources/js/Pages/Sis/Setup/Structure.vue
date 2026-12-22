@@ -13,6 +13,7 @@ const props = defineProps({
     grades: Array,
     curricula: Array,
     subjects: Array,
+    headOptions: { type: Array, default: () => [] },
     courses: { type: Array, default: () => [] },
     rooms: { type: Array, default: () => [] },
     groups: { type: Array, default: () => [] },
@@ -31,10 +32,10 @@ const tabUrl = (key) => url('?tab=' + key);
 
 // One form per tab. The form posts to a create or an update URL, depending on what is being edited.
 const editingSubject = ref(null);
-const subjectForm = useForm({ code: '', name_en: '', name_ar: '', is_core: false });
+const subjectForm = useForm({ code: '', name_en: '', name_ar: '', is_core: false, head_user_id: '' });
 function editSubject(s) {
     editingSubject.value = s;
-    Object.assign(subjectForm, { code: s.code, name_en: s.name_en, name_ar: s.name_ar ?? '', is_core: s.is_core });
+    Object.assign(subjectForm, { code: s.code, name_en: s.name_en, name_ar: s.name_ar ?? '', is_core: s.is_core, head_user_id: s.head_user_id ?? '' });
 }
 function resetSubject() {
     editingSubject.value = null;
@@ -184,6 +185,12 @@ function saveCampuses(userId) {
                 </div>
                 <label class="flex items-center gap-2 text-sm">
                     <input v-model="subjectForm.is_core" type="checkbox" /> {{ $t('sis_structure.col_core') }}
+                </label>
+                <label class="label">{{ $t('sis_structure.head_of_department') }}
+                    <select v-model="subjectForm.head_user_id" class="input mt-1">
+                        <option value="">{{ $t('sis_structure.no_head') }}</option>
+                        <option v-for="u in headOptions" :key="u.id" :value="u.id">{{ u.name }}</option>
+                    </select>
                 </label>
                 <div class="flex gap-2">
                     <button type="submit" class="btn-primary" :disabled="subjectForm.processing">{{ $t('sis_structure.save') }}</button>

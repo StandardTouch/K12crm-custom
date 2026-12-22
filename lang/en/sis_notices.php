@@ -10,4 +10,5 @@ return [
     'flash_approved' => 'Approved and sent.',
     'flash_settings' => 'Saved.',
     'section_title' => 'School notices',
+    'error_audience_not_yours' => 'You can only send to your own classes and students. Ask the office to send wider notices.',
 ];

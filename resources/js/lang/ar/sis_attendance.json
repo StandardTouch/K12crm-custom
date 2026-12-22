@@ -113,6 +113,8 @@
         "cutoff_am": "الصباحي",
         "cutoff_pm": "المسائي",
         "cutoff_after_period": "دقائق بعد انتهاء الحصة",
+        "amend_window_days": "عدد الأيام التي يمكن للمعلم فيها تصحيح سجل مُرسَل",
+        "amend_window_hint": "بعد ذلك يمكن لمكتب الحضور فقط تعديله.",
         "tab": "الحضور",
         "tab_title": "الحضور",
         "present_pct": "حضور {pct}%",

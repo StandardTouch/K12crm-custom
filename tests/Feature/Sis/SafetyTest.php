@@ -128,7 +128,8 @@ it('masks pickup ID numbers and shows validity for today', function () {
 
 it('resolves an alert so it no longer shows', function () {
     $fx = s3Fixture();
-    $alert = inSchool($fx['school'], fn () => MedicalAlert::where('condition', 'Asthma')->firstOrFail());
+    $alert = inSchool($fx['school'], fn () => MedicalAlert::get()->firstWhere('condition', 'Asthma'));
+    expect($alert)->not->toBeNull();
     $this->actingAs($fx['nurse'])->withSession(['school_id' => $fx['school']->id])
         ->post("/sis/safety/alerts/{$alert->id}/resolve")->assertSessionHasNoErrors();
     inSchool($fx['school'], fn () => expect(Safety::alertsFor($fx['teacher'], $fx['a'])->pluck('condition')->all())->toBe(['Peanut allergy']));

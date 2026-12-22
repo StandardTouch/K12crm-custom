@@ -45,6 +45,7 @@ class StructureController extends Controller
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name'])->all(),
             'curricula' => Curriculum::orderBy('name_en')->get(['id', 'name_en'])->map(fn (Curriculum $c) => ['id' => $c->id, 'name' => $c->name_en])->values(),
             'subjects' => $this->subjects(),
+            'headOptions' => Structure::staffOptions()->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->values(),
         ];
 
         if ($tab === 'courses') {
@@ -205,7 +206,7 @@ class StructureController extends Controller
     {
         return Subject::withCount('courses')->orderBy('code')->get()->map(fn (Subject $s) => [
             'id' => $s->id, 'code' => $s->code, 'name_en' => $s->name_en, 'name_ar' => $s->name_ar,
-            'is_core' => $s->is_core, 'courses' => $s->courses_count,
+            'is_core' => $s->is_core, 'head_user_id' => $s->head_user_id, 'courses' => $s->courses_count,
         ])->values();
     }
 
@@ -294,6 +295,7 @@ class StructureController extends Controller
             'name_en' => ['required', 'string', 'max:120'],
             'name_ar' => ['nullable', 'string', 'max:120'],
             'is_core' => ['boolean'],
+            'head_user_id' => ['nullable', 'integer', Rule::in(Structure::staffOptions()->pluck('id')->all())],
         ]);
     }
 

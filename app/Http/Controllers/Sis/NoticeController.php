@@ -8,14 +8,17 @@ use App\Models\Grade;
 use App\Models\Sis\ClassGroup;
 use App\Models\Sis\Notice;
 use App\Models\Sis\NoticeDelivery;
+use App\Models\Sis\StaffAssignment;
 use App\Models\Student;
 use App\Services\Sis\Notices;
 use App\Services\Sis\Sis;
 use App\Services\Sis\SisAudit;
+use App\Services\Sis\SisPolicy;
 use App\Services\Sis\SisRuleException;
 use App\Services\Sis\SisSections;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -33,6 +36,20 @@ class NoticeController extends Controller
         $notices = Notice::with('creator:id,name')->withCount('deliveries')->orderByDesc('id')->limit(50)->get();
         $from = $request->query('from') ? Notice::find($request->query('from')) : null;
 
+        // Without send_wide the pickers offer only the user's own sections, class groups and students.
+        $wide = $user->can('sis_notices.send_wide');
+        $assigned = fn (string $column) => StaffAssignment::where('user_id', $user->id)->onDate(Carbon::today()->toDateString())
+            ->whereNotNull($column)->pluck($column);
+        $sections = $year ? SisSections::forYear($year) : collect();
+        if (! $wide) {
+            $sections = $sections->whereIn('id', $assigned('section_id')->all());
+        }
+        $classGroups = $year
+            ? ClassGroup::where('academic_year_id', $year->id)->when(! $wide, fn ($q) => $q->whereIn('id', $assigned('class_group_id')))
+                ->orderBy('name')->get(['id', 'name'])
+            : collect();
+        $students = $wide ? Student::query() : SisPolicy::scopeStudents(Student::query(), $user);
+
         return Inertia::render('Sis/Notices/Index', [
             'notices' => $notices->map(fn (Notice $n) => $this->row($n))->values(),
             'waiting' => $notices->where('status', 'pending_approval')->where('created_by', '!=', $user->id)->values()
@@ -45,9 +62,9 @@ class NoticeController extends Controller
             'audiences' => [
                 'campuses' => Campus::orderBy('name')->get(['id', 'name'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
                 'grades' => Grade::orderBy('sort_order')->get(['id', 'name'])->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values(),
-                'sections' => $year ? SisSections::forYear($year)->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'grade' => $s->grade?->name])->values() : [],
-                'classGroups' => $year ? ClassGroup::where('academic_year_id', $year->id)->orderBy('name')->get(['id', 'name'])->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values() : [],
-                'students' => Student::orderBy('first_name')->limit(300)->get(['id', 'first_name', 'last_name', 'student_no'])
+                'sections' => $sections->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'grade' => $s->grade?->name])->values(),
+                'classGroups' => $classGroups->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values(),
+                'students' => $students->orderBy('first_name')->limit(300)->get(['id', 'first_name', 'last_name', 'student_no'])
                     ->map(fn (Student $s) => ['id' => $s->id, 'name' => $s->fullName(), 'studentNo' => $s->student_no])->values(),
             ],
             'settings' => [
@@ -57,6 +74,7 @@ class NoticeController extends Controller
                 'lateOn' => (bool) $school->setting('sis.alerts.late.enabled', false),
             ],
             'canSend' => (bool) $user->can('sis_notices.send'),
+            'canSendWide' => $wide,
             'canEditSettings' => (bool) $user->can('sis_setup.edit'),
             'audienceTypes' => Notice::AUDIENCES,
             'recipientTypes' => Notice::RECIPIENTS,

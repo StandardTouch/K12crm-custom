@@ -131,11 +131,13 @@ class SetupController extends Controller
                 'name' => $t->name,
                 'starts_on' => $t->starts_on->toDateString(),
                 'ends_on' => $t->ends_on->toDateString(),
+                'in_use' => AcademicYears::termUsage($t) > 0,
                 'grading_periods' => $t->gradingPeriods->map(fn ($p) => [
                     'id' => $p->id,
                     'name' => $p->name,
                     'starts_on' => $p->starts_on->toDateString(),
                     'ends_on' => $p->ends_on->toDateString(),
+                    'in_use' => AcademicYears::periodUsage($p->id) > 0,
                 ])->values(),
             ])->values(),
         ];

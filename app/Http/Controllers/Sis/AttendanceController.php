@@ -91,7 +91,7 @@ class AttendanceController extends Controller
 
     public function register(Request $request)
     {
-        $this->mustAny(['sis_attendance.take', 'sis_attendance.amend']);
+        $this->mustAny(['sis_attendance.take', 'sis_attendance.amend', 'sis_attendance.amend_own']);
         $user = auth('web')->user();
         $section = Section::with(['grade:id,name', 'campus:id,name'])->findOrFail($request->route('section'));
         $date = $this->date($request);
@@ -113,7 +113,7 @@ class AttendanceController extends Controller
 
     public function registerPeriod(Request $request)
     {
-        $this->mustAny(['sis_attendance.take', 'sis_attendance.amend']);
+        $this->mustAny(['sis_attendance.take', 'sis_attendance.amend', 'sis_attendance.amend_own']);
         $user = auth('web')->user();
         $group = ClassGroup::with('section.grade:id,name', 'section.campus:id,name')->findOrFail($request->route('group'));
         $period = Period::findOrFail($request->route('period'));
@@ -126,7 +126,7 @@ class AttendanceController extends Controller
 
     public function show(Request $request)
     {
-        $this->mustAny(['sis_attendance.take', 'sis_attendance.amend']);
+        $this->mustAny(['sis_attendance.take', 'sis_attendance.amend', 'sis_attendance.amend_own']);
         $user = auth('web')->user();
         $register = AttendanceRegister::with(['section.grade:id,name', 'section.campus:id,name', 'classGroup', 'period'])->findOrFail($request->route('register'));
         if (! Attendance::canChange($user, $register) && ! $this->canSeeRegister($user, $register)) {

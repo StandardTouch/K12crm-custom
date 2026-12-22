@@ -16,7 +16,7 @@ class SafetyIncident extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['occurred_at' => 'datetime', 'restricted' => 'boolean'];
+    protected $casts = ['occurred_at' => 'datetime', 'restricted' => 'boolean', 'description' => 'encrypted', 'actions' => 'encrypted'];
 
     public function student()
     {
