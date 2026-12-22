@@ -35,3 +35,7 @@ Every external service sits behind an interface with Fake, Real and Null drivers
 - Unifonic WhatsApp test credentials.
 - Hermes live install check (URL and admin key for the test site).
 - Confirmation of the AI WhatsApp rule for new contacts.
+
+## Hermes setup
+
+The Hermes connection is edited by the super admin at `/platform/schools/{id}/hermes`. Schools see only whether it is connected.

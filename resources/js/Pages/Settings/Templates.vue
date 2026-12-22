@@ -31,6 +31,8 @@ function unknown(text) {
     return [...new Set(found.filter((f) => !known.includes(f)))];
 }
 
+const waLabels = { 'Not submitted': 'statusNotSubmitted', Submitted: 'statusSubmitted', Approved: 'statusApproved', Rejected: 'statusRejected' };
+
 function token(name) {
     return '{' + '{' + name + '}' + '}';
 }
@@ -52,8 +54,8 @@ function setWaStatus(t, status) {
 <template>
     <AppLayout>
         <div>
-            <h1 class="text-2xl font-bold">Message templates</h1>
-            <p class="text-sm text-muted">Wording for automatic messages, in English and Arabic. Use the fields below to fill in names, amounts and dates. An Arabic text that is left empty uses the English one. WhatsApp only sends a template once it is approved. Until then, the message goes by SMS, or by email when there is no phone number.</p>
+            <h1 class="text-2xl font-bold">{{ $t('templatesPage.title') }}</h1>
+            <p class="text-sm text-muted">{{ $t('templatesPage.intro') }}</p>
         </div>
 
         <div v-for="t in templates" :key="t.key" class="card space-y-3">
@@ -70,35 +72,35 @@ function setWaStatus(t, status) {
 
             <form class="space-y-2" @submit.prevent="save(t)">
                 <div>
-                    <label class="label" :for="`s-${t.key}`">Subject</label>
+                    <label class="label" :for="`s-${t.key}`">{{ $t('templatesPage.subject') }}</label>
                     <input :id="`s-${t.key}`" v-model="forms[t.key].languages[current(t)].subject" class="input" :disabled="!canEdit" :dir="current(t) === 'ar' ? 'rtl' : 'ltr'" />
                 </div>
                 <div>
-                    <label class="label" :for="`b-${t.key}`">Message</label>
+                    <label class="label" :for="`b-${t.key}`">{{ $t('templatesPage.message') }}</label>
                     <textarea :id="`b-${t.key}`" v-model="forms[t.key].languages[current(t)].body" rows="5" class="input" :disabled="!canEdit" :dir="current(t) === 'ar' ? 'rtl' : 'ltr'"></textarea>
                     <div v-if="unknown(forms[t.key].languages[current(t)].body).length" class="text-xs text-brand-danger">
-                        Unknown field: {{ unknown(forms[t.key].languages[current(t)].body).map((u) => token(u)).join(', ') }}. Use one of the fields below.
+                        {{ $t('templatesPage.unknown', { list: unknown(forms[t.key].languages[current(t)].body).map((u) => token(u)).join(', ') }) }}
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-1 text-xs">
-                    <span class="text-muted">Fields:</span>
+                    <span class="text-muted">{{ $t('templatesPage.fields') }}</span>
                     <button v-for="f in fields" :key="f.key" type="button" class="badge bg-canvas" :disabled="!canEdit" :title="f.label" @click="insertField(t, f.key)">{{ token(f.key) }}</button>
                 </div>
-                <button v-if="canEdit" class="btn-primary text-sm" :disabled="forms[t.key].processing">Save</button>
+                <button v-if="canEdit" class="btn-primary text-sm" :disabled="forms[t.key].processing">{{ $t('templatesPage.save') }}</button>
             </form>
 
             <div class="rounded-lg bg-canvas p-3 text-sm">
-                <div class="text-xs text-muted">Preview with sample values</div>
+                <div class="text-xs text-muted">{{ $t('templatesPage.preview') }}</div>
                 <div class="font-semibold" :dir="current(t) === 'ar' ? 'rtl' : 'ltr'">{{ preview(forms[t.key].languages[current(t)].subject) }}</div>
                 <div class="whitespace-pre-line" :dir="current(t) === 'ar' ? 'rtl' : 'ltr'">{{ preview(forms[t.key].languages[current(t)].body) }}</div>
             </div>
 
             <div v-if="t.languages[current(t)].exists" class="flex flex-wrap items-center gap-2 text-xs">
-                <span class="text-muted">WhatsApp status ({{ current(t) }}):</span>
+                <span class="text-muted">{{ $t('templatesPage.waStatus', { lang: current(t) }) }}</span>
                 <select :value="t.languages[current(t)].wa_status" class="input text-xs" :disabled="!canEdit" @change="setWaStatus(t, $event.target.value)">
-                    <option v-for="s in waStatuses" :key="s" :value="s">{{ s }}</option>
+                    <option v-for="s in waStatuses" :key="s" :value="s">{{ waLabels[s] ? $t(`templatesPage.${waLabels[s]}`) : s }}</option>
                 </select>
-                <span class="text-muted">Set this after Meta approves the template.</span>
+                <span class="text-muted">{{ $t('templatesPage.waHint') }}</span>
             </div>
         </div>
     </AppLayout>

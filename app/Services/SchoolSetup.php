@@ -59,7 +59,7 @@ class SchoolSetup
             }
 
             // Every integration starts as "Not set up" (null driver), so nothing sends until it is configured.
-            IntegrationSetting::insert(collect(['whatsapp', 'telephony', 'sms', 'email', 'payments', 'lead_sources', 'calendar', 'sis', 'llm'])
+            IntegrationSetting::insert(collect(\App\Http\Controllers\SettingsController::WIZARD_SERVICES)
                 ->map(fn ($s) => ['school_id' => $school->id, 'service' => $s, 'driver' => 'null', 'created_at' => now(), 'updated_at' => now()])->all());
 
             $creator->schools()->attach($school->id);

@@ -72,3 +72,9 @@ To do on the live site after deploy: move the real school out of "Standard Touch
 ## Live school safety (PR 4, branch `claude/live-school-safety`)
 
 Closes PSA-01, NS-8, POR-19, CAR-03, CAR-04, NS-3, NS-16, NS-14, FN-3, SA-7, FB-2, AD-6, PSA-17, CAR-21, ADM-23, POR-17 and POR-16.
+
+## School settings (branch `claude/school-settings`)
+
+Built: settings split into six tabs, localisation settings, one CRM and SIS go-live checklist, inline campuses and grades, and the Hermes page in the platform area.
+
+Open: a `null` integration driver still falls back to the fake driver at send time. Check the new screens in Arabic in a browser.

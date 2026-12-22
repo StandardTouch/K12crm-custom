@@ -17,8 +17,8 @@ const tone = {
     <AppLayout>
         <div class="space-y-4">
             <div>
-                <h1 class="text-2xl font-bold">Integrations</h1>
-                <p class="text-sm text-muted">Third-party connectors for {{ school.name }}. Each one says where it is set up.</p>
+                <h1 class="text-2xl font-bold">{{ $t('integrationsHub.title') }}</h1>
+                <p class="text-sm text-muted">{{ $t('integrationsHub.intro', { school: school.name }) }}</p>
             </div>
 
             <div v-for="group in groups" :key="group.name" class="card space-y-2">
@@ -37,8 +37,8 @@ const tone = {
 
             <div class="card space-y-3">
                 <div>
-                    <div class="font-semibold">Connection settings for this school</div>
-                    <p class="text-xs text-muted">Leave a field blank to use the platform default. Secrets are stored encrypted and never shown again.</p>
+                    <div class="font-semibold">{{ $t('integrationsHub.schoolSettings') }}</div>
+                    <p class="text-xs text-muted">{{ $t('integrationsHub.schoolHelp') }}</p>
                 </div>
                 <IntegrationForm v-for="p in forms" :key="p.key" :provider="p" scope="school" />
             </div>

@@ -1,0 +1,137 @@
+{
+    "settings": {
+        "tabs": {
+            "general": "General",
+            "setup": "Setup wizard",
+            "knowledge": "Knowledge base",
+            "ai": "AI engine",
+            "playbooks": "Playbooks",
+            "customFields": "Custom fields"
+        },
+        "more": {
+            "title": "More settings",
+            "school": "School",
+            "admissions": "Admissions",
+            "finance": "Finance",
+            "messages": "Messages",
+            "integrations": "Integrations"
+        },
+        "links": {
+            "lists": "Choice lists",
+            "integrations": "Integrations hub",
+            "curricula": "Curricula",
+            "stages": "Admission stages",
+            "deposits": "Deposits",
+            "templates": "Message templates",
+            "phoneMenu": "Phone menu",
+            "roles": "Roles",
+            "response": "Response times",
+            "distribution": "Lead distribution"
+        },
+        "services": {
+            "whatsapp": "WhatsApp",
+            "email": "Email",
+            "sms": "SMS",
+            "telephony": "Phone calls",
+            "payments": "Online payments",
+            "lead_ads": "Lead ads",
+            "sis": "SIS export",
+            "erpnext": "ERPNext",
+            "calendar": "Calendar"
+        },
+        "general": {
+            "localisationTitle": "Currency, VAT, time zone and language",
+            "localisationHelp": "These apply to new invoices, reports and messages. Save once to confirm they are right.",
+            "currency": "Currency",
+            "currencyLocked": "The currency can only be changed by Standard Touch support, before the school has any money records.",
+            "vat": "VAT rate (%)",
+            "vatHelp": "New invoices and deposits use this rate.",
+            "timezone": "Time zone",
+            "defaultLanguage": "Default language",
+            "langEn": "English",
+            "langAr": "Arabic",
+            "save": "Save"
+        },
+        "checklist": {
+            "title": "Before go-live",
+            "help": "Finish these before families start using the school.",
+            "progress": "{done} of {total} done",
+            "open": "Open",
+            "crm": "Admissions",
+            "sis": "Student information system"
+        },
+        "campuses": {
+            "name": "Campus name",
+            "address": "Address",
+            "add": "Add campus",
+            "save": "Save",
+            "delete": "Delete",
+            "deleteConfirm": "Delete this campus?",
+            "empty": "No campuses yet.",
+            "markDone": "Mark step done"
+        },
+        "grades": {
+            "name": "Grade name",
+            "minAge": "Youngest age",
+            "maxAge": "Oldest age",
+            "order": "Order",
+            "add": "Add grade",
+            "save": "Save",
+            "delete": "Delete",
+            "deleteConfirm": "Delete this grade?",
+            "markDone": "Mark step done",
+            "openSeats": "Set seat capacity"
+        },
+        "integrationStatus": {
+            "connected": "Connected",
+            "demo": "Demo driver",
+            "switchOff": "Switch off",
+            "useDemo": "Use demo driver",
+            "openHub": "Open the integrations hub",
+            "intro": "Connections that are not set up show as configuration pending."
+        },
+        "features": {
+            "title": "What is switched on",
+            "help": "Read from this school's settings. Open a row to change it.",
+            "where": "Change",
+            "on": "On",
+            "off": "Off",
+            "crm": "Admissions CRM",
+            "sis": "Student information system",
+            "ai_engine": "AI engine",
+            "ai_assistant": "AI assistant",
+            "ai_autopilot": "AI autopilot",
+            "whatsapp": "WhatsApp",
+            "sms": "SMS",
+            "email": "Email",
+            "telephony": "Phone calls",
+            "payments": "Online payments"
+        },
+        "customFields": {
+            "title": "Student custom fields",
+            "help": "Extra fields on the student profile.",
+            "sisOff": "The student information system is not switched on for this school. These fields appear once it is.",
+            "key": "Key",
+            "keyHelp": "Small letters, numbers and underscores. Do not change it after data is entered.",
+            "labelEn": "Label (English)",
+            "labelAr": "Label (Arabic)",
+            "type": "Type",
+            "options": "Options",
+            "optionsHelp": "Separate choices with commas.",
+            "add": "Add field",
+            "remove": "Remove",
+            "save": "Save fields",
+            "empty": "No custom fields yet.",
+            "types": {
+                "text": "Text",
+                "date": "Date",
+                "select": "List"
+            }
+        },
+        "hermesStatus": {
+            "connected": "Hermes connected",
+            "notConnected": "Hermes not connected",
+            "managedByPlatform": "The Hermes connection is managed by Standard Touch."
+        }
+    }
+}

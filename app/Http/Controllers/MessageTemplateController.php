@@ -61,7 +61,7 @@ class MessageTemplateController extends Controller
             $unknown = MessageTemplates::unknownFields((string) ($text['subject'] ?? ''), $text['body']);
             if ($unknown) {
                 throw ValidationException::withMessages([
-                    "languages.$lang.body" => 'Unknown merge field: '.implode(', ', array_map(fn ($f) => '{{'.$f.'}}', $unknown)),
+                    "languages.$lang.body" => __('settings.unknown_merge_field', ['fields' => implode(', ', array_map(fn ($f) => '{{'.$f.'}}', $unknown))]),
                 ]);
             }
 
@@ -71,7 +71,7 @@ class MessageTemplateController extends Controller
             );
         }
 
-        return back()->with('success', 'Template saved.');
+        return back()->with('success', __('settings.template_saved'));
     }
 
     public function whatsapp(Request $request, string $key)
@@ -88,7 +88,7 @@ class MessageTemplateController extends Controller
         MessageTemplate::where('key', $key)->where('language', $data['language'])
             ->update(['wa_status' => $data['status']]);
 
-        return back()->with('success', 'WhatsApp status updated.');
+        return back()->with('success', __('settings.wa_status_updated'));
     }
 
     private function definition(string $key): array

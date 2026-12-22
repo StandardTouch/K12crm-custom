@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Services\AdmissionStages;
+use App\Services\GoLive;
 use App\Services\Sis\Sis;
 use Illuminate\Http\Request;
 use App\Models\Campus;
@@ -97,18 +98,7 @@ class DashboardController extends Controller
             'staff' => $staff,
             'recent' => $recent,
             'unread' => $user->can('inbox.view') ? Message::where('direction', 'in')->where('status', 'Sent')->count() : null,
-            'setup' => $this->setupStatus($school),
+            'setup' => $school ? collect(GoLive::checks($school))->reject(fn ($c) => $c['done'])->values()->all() : [],
         ]);
-    }
-
-    private function setupStatus($school): array
-    {
-        $done = $school?->setting('setup', []) ?? [];
-
-        return collect(['profile', 'campuses', 'grades', 'staff', 'integrations', 'forms'])->map(fn ($k) => [
-            'key' => $k,
-            'done' => (bool) ($done[$k] ?? false),
-            'skipped' => (bool) ($done[$k.'_skipped'] ?? false),
-        ])->all();
     }
 }

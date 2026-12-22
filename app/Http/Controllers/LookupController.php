@@ -24,7 +24,7 @@ class LookupController extends Controller
         return Inertia::render('Settings/Lists', [
             'lists' => collect(self::EDITABLE)->map(fn ($title, $key) => [
                 'key' => $key,
-                'title' => $title,
+                'title' => __('settings.list_titles.'.$key),
                 'items' => collect(Lookups::options($key, onlyActive: false))->map(fn ($o) => [
                     'key' => $o['key'], 'label_en' => $o['label_en'], 'label_ar' => $o['label_ar'], 'is_active' => $o['is_active'],
                 ])->values(),
@@ -47,8 +47,8 @@ class LookupController extends Controller
         ]);
 
         $keys = collect($data['items'])->pluck('key');
-        abort_if($keys->count() !== $keys->unique()->count(), 422, 'Each key must be unique.');
-        abort_unless(collect($data['items'])->contains('is_active', true), 422, 'Keep at least one active choice.');
+        abort_if($keys->count() !== $keys->unique()->count(), 422, __('settings.list_keys_unique'));
+        abort_unless(collect($data['items'])->contains('is_active', true), 422, __('settings.list_keep_active'));
 
         $school = Tenant::school();
         DB::transaction(function () use ($list, $data, $school) {
@@ -66,6 +66,6 @@ class LookupController extends Controller
             }
         });
 
-        return $this->ok('List saved.');
+        return $this->ok(__('settings.list_saved'));
     }
 }

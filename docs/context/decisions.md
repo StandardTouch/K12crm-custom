@@ -112,3 +112,11 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - The default AI spend cap is `AI_DEFAULT_SPEND_CAP_USD` (25). An empty cap means the default, and an explicit 0 means no cap.
 - Public rate limits: apply 5 a minute per school and IP plus 30 an hour per IP; assistant 10 a minute per IP plus 300 an hour per school; reference and RSVP forms 10 a minute; kiosk capture 120 a minute; kiosk PIN 5 a minute and 20 an hour; student sign-in 5 a minute per account plus 20 a minute per IP. The apply form also has a honeypot field.
 - The kiosk keeps queued leads on 419, 429 and server errors. Rejected leads (invalid, or the event closed) stay on the tablet for staff to download.
+
+## School settings (2026-12-22)
+
+- The Hermes connection is edited only in the platform area.
+- Feature state on Settings > General is read-only and derived from the real settings.
+- Currency changes only in support mode, and only while the school has no money rows: invoices, payments, deposits, deposit rules, credit notes, bank transactions, discount rules, SIS fee snapshots, or a non-zero amount on fee items, SIS fee verifications, re-enrolment deposits or marketing spend.
+- `settings.admissions.manage` lets admissions managers edit lead distribution, away status, response rules and stages.
+- `llm` and `lead_sources` are dropped from the setup wizard.

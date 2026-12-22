@@ -29,6 +29,6 @@ class PhoneMenuController extends Controller
         $menu = PhoneMenu::sanitise($request->all());
         PhoneMenu::save($menu);
 
-        return back()->with('success', 'Phone menu saved.');
+        return back()->with('success', __('settings.phone_menu_saved'));
     }
 }

@@ -12,7 +12,7 @@ beforeEach(function () {
     Notification::fake();
     $this->alpha = makeSchool('alpha');
     $this->done = fn () => inSchool($this->alpha, fn () => collect(GoLive::checks($this->alpha))
-        ->firstWhere('label', 'Staff beyond the first administrator are invited')['done']);
+        ->firstWhere('key', 'staff')['done']);
     $this->super = User::create(['name' => 'Root', 'email' => 'root@platform.test', 'password' => Str::random(20), 'is_super_admin' => true]);
     $this->super->allSchools()->attach($this->alpha->id);
     $this->invite = fn (string $email) => StaffInvites::invite($this->alpha, $email, null, [Role::where('school_id', $this->alpha->id)->value('id')], [], $this->super);
@@ -25,7 +25,7 @@ it('does not count the super admin, and counts pending invites', function () {
     ($this->invite)('soon@alpha.test');
     expect(($this->done)())->toBeTrue();
 
-    $this->actingAs($admin)->withSession(['school_id' => $this->alpha->id])->get('/settings')
+    $this->actingAs($admin)->withSession(['school_id' => $this->alpha->id])->get('/settings/setup')
         ->assertInertia(fn ($page) => $page->has('staff', 1)->where('staff.0.email', $admin->email));
 });
 
@@ -46,8 +46,8 @@ it('counts active staff only', function () {
 
 it('names the campus screen and lets grades be marked done', function () {
     $admin = staffIn($this->alpha, 'School administrator');
-    $where = inSchool($this->alpha, fn () => GoLive::checks($this->alpha)[0]['where']);
-    expect($where)->toBe('Settings > Setup > Campuses');
+    $check = inSchool($this->alpha, fn () => collect(GoLive::checks($this->alpha))->firstWhere('key', 'campuses'));
+    expect($check['href'])->toBe('/settings/setup?step=campuses');
 
     $this->actingAs($admin)->withSession(['school_id' => $this->alpha->id])->post('/settings/setup/grades')->assertSessionHasNoErrors();
     expect($this->alpha->fresh()->setting('setup.grades'))->toBeTrue();

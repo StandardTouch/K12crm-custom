@@ -114,6 +114,7 @@ class SchoolsController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge(['currency' => $request->filled('currency') ? strtoupper((string) $request->input('currency')) : null]);
         $data = $request->validate([
             'name' => 'required|string|max:120',
             'education_group_id' => ['nullable', 'required_without:new_group_name', Rule::exists('education_groups', 'id')],
@@ -123,7 +124,7 @@ class SchoolsController extends Controller
             'gulf_country' => ['required_if:country_choice,other', 'nullable', Rule::in(Countries::OTHER_GULF)],
             'city' => 'required|string|max:80',
             'vat_percent' => 'nullable|numeric|min:0|max:30',
-            'currency' => 'nullable|string|size:3',
+            'currency' => ['nullable', Rule::in(Countries::currencies())],
             'crm_enabled' => 'nullable|boolean',
             'sis_enabled' => 'nullable|boolean',
             'admin_name' => 'required|string|max:120',
@@ -176,7 +177,7 @@ class SchoolsController extends Controller
                 'country' => $country,
                 'city' => $data['city'],
                 'vat_basis_points' => isset($data['vat_percent']) ? (int) round($data['vat_percent'] * 100) : null,
-                'currency' => isset($data['currency']) ? strtoupper($data['currency']) : null,
+                'currency' => $data['currency'] ?? null,
             ],
             $group,
             $actor,

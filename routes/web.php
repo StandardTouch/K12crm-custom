@@ -202,6 +202,9 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::post('/schools/{schoolId}/crm', [PlatformSchoolsController::class, 'toggleCrm'])->name('platform.schools.crm');
     Route::post('/schools/{schoolId}/plan', [PlatformSchoolsController::class, 'setPlan'])->name('platform.schools.plan');
     Route::post('/schools/{schoolId}/sis-demo', [PlatformSchoolsController::class, 'loadDemo'])->name('platform.schools.demo');
+    Route::get('/schools/{schoolId}/hermes', [\App\Http\Controllers\Platform\HermesController::class, 'show'])->whereNumber('schoolId')->name('platform.schools.hermes');
+    Route::post('/schools/{schoolId}/hermes', [\App\Http\Controllers\Platform\HermesController::class, 'save'])->whereNumber('schoolId');
+    Route::post('/schools/{schoolId}/hermes/provision', [\App\Http\Controllers\Platform\HermesController::class, 'provision'])->whereNumber('schoolId');
     Route::post('/schools/{schoolId}/enter', [PlatformSchoolsController::class, 'enter'])->name('platform.schools.enter');
     Route::post('/schools/{schoolId}/invites/{invitationId}/resend', [PlatformSchoolsController::class, 'resendInvite'])->whereNumber(['schoolId', 'invitationId'])->name('platform.schools.invite.resend');
     Route::post('/schools/{schoolId}/delete', [PlatformSchoolsController::class, 'destroy'])->name('platform.schools.destroy');
@@ -221,12 +224,25 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::get('/', DashboardController::class);
     Route::get('/home/finance', [\App\Http\Controllers\HomeController::class, 'finance']);
 
-    Route::get('/setup', fn () => redirect('/settings'));
+    Route::get('/setup', fn () => redirect('/settings/setup'));
     Route::get('/security', [SecurityController::class, 'index']);
     Route::get('/security/access-log', [SensitiveAccessController::class, 'index']);
     Route::post('/applications/{application}/sensitive/{field}', [SensitiveAccessController::class, 'reveal']);
     Route::post('/settings/setup/{step}', [SettingsController::class, 'setupStep']);
     Route::get('/settings', [SettingsController::class, 'index']);
+    Route::get('/settings/setup', [SettingsController::class, 'setup']);
+    Route::get('/settings/knowledge', [SettingsController::class, 'knowledge']);
+    Route::get('/settings/ai', [SettingsController::class, 'ai']);
+    Route::get('/settings/playbooks', [SettingsController::class, 'playbooks']);
+    Route::get('/settings/custom-fields', [SettingsController::class, 'customFields']);
+    Route::post('/settings/custom-fields', [SettingsController::class, 'saveCustomFields']);
+    Route::post('/settings/localisation', [SettingsController::class, 'saveLocalisation']);
+    Route::post('/settings/campuses', [\App\Http\Controllers\CampusController::class, 'store']);
+    Route::put('/settings/campuses/{campus}', [\App\Http\Controllers\CampusController::class, 'update']);
+    Route::delete('/settings/campuses/{campus}', [\App\Http\Controllers\CampusController::class, 'destroy']);
+    Route::post('/settings/grades', [\App\Http\Controllers\GradeController::class, 'store']);
+    Route::put('/settings/grades/{grade}', [\App\Http\Controllers\GradeController::class, 'update']);
+    Route::delete('/settings/grades/{grade}', [\App\Http\Controllers\GradeController::class, 'destroy']);
     Route::get('/settings/integrations', [IntegrationsController::class, 'index']);
     Route::post('/settings/integrations/{provider}', [IntegrationsController::class, 'saveSchool'])->where('provider', '[a-z]+');
     Route::post('/settings/integrations/{provider}/test', [IntegrationsController::class, 'test'])->where('provider', '[a-z]+');
@@ -270,8 +286,6 @@ $staffApp = function (bool $plain = true) use ($sisRouteFiles) {
     Route::post('/settings/ai/test', [SettingsController::class, 'testAi']);
     Route::post('/settings/channel', [SettingsController::class, 'saveChannel']);
     Route::post('/settings/ai/spend', [SettingsController::class, 'saveAiSpend']);
-    Route::post('/settings/hermes', [SettingsController::class, 'saveHermes']);
-    Route::post('/settings/hermes/provision', [SettingsController::class, 'provisionHermes']);
 
     Route::get('/inquiries', [InquiryController::class, 'index']);
     Route::get('/inquiries/duplicates', [DuplicateController::class, 'index']);

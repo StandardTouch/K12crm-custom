@@ -123,6 +123,14 @@
         "suspendedSince": "Suspended since {at}: {reason}",
         "existingAdminTitle": "This person already has an account",
         "existingAdminBody": "{name} ({email}) already works in: {schools}.",
-        "existingAdminConfirm": "Yes, make {name} an administrator here too"
+        "existingAdminConfirm": "Yes, make {name} an administrator here too",
+        "hermes": {
+            "title": "Hermes connection",
+            "help": "Connection details for this school. Secrets are stored encrypted and never shown again.",
+            "open": "Hermes",
+            "back": "Back to schools",
+            "provision": "Set up the school on Hermes",
+            "save": "Save connection"
+        }
     }
 }

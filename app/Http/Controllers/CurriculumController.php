@@ -43,7 +43,7 @@ class CurriculumController extends Controller
 
         foreach ($data['curricula'] as $row) {
             // A day that does not exist (31 April, 30 February) is refused. 2024 is a leap year, so 29 February is allowed.
-            abort_unless(checkdate((int) $row['cutoff_month'], (int) $row['cutoff_day'], 2024), 422, 'That date does not exist.');
+            abort_unless(checkdate((int) $row['cutoff_month'], (int) $row['cutoff_day'], 2024), 422, __('settings.date_invalid'));
         }
 
         DB::transaction(function () use ($data) {
@@ -64,6 +64,6 @@ class CurriculumController extends Controller
             }
         });
 
-        return $this->ok('Curricula saved.');
+        return $this->ok(__('settings.curricula_saved'));
     }
 }

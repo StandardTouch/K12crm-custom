@@ -65,7 +65,7 @@ function enter(s) {
             <div>
                 <h1 class="text-2xl font-bold">{{ $t('sis_platform.title') }}</h1>
                 <p class="text-sm text-muted">{{ $t('sis_platform.subtitle') }}</p>
-                <a href="/platform/integrations" class="btn-ghost mt-2 inline-block">{{ $t('platform.integrationsLink') }}</a>
+                <a href="/platform/integrations" class="btn-ghost mt-2 inline-block">{{ $t('integrationsHub.allSchools') }}</a>
                 <Link href="/platform/groups" class="btn-ghost mt-2 ms-1 inline-block">{{ $t('platform.groupsLink') }}</Link>
             </div>
             <Link href="/platform/schools/new" class="btn-primary">{{ $t('platform.newSchool') }}</Link>
@@ -135,6 +135,7 @@ function enter(s) {
                         <td class="td">
                             <div class="flex flex-col items-start gap-1">
                             <button type="button" class="btn-ghost" @click="enter(s)">{{ $t('platform.enter') }}</button>
+                            <Link :href="`/platform/schools/${s.id}/hermes`" class="btn-ghost">{{ $t('platform.hermes.open') }}</Link>
                             <button v-if="s.is_demo" type="button" class="btn-ghost" :disabled="!s.sis_enabled" :title="s.sis_enabled ? $t('sis_platform.demo_hint') : $t('sis_platform.demo_hint_sis_off')" @click="loadDemo(s)">
                                 {{ $t('sis_platform.load_demo') }}
                             </button>

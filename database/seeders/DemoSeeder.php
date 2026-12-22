@@ -179,7 +179,7 @@ class DemoSeeder extends Seeder
             Grade::create(['name' => $name, 'sort_order' => $i + 1, 'min_age' => $minAge, 'max_age' => $minAge + 1]);
         }
 
-        IntegrationSetting::insert(collect(['whatsapp', 'telephony', 'sms', 'email', 'payments', 'lead_sources', 'calendar', 'sis', 'llm'])
+        IntegrationSetting::insert(collect(\App\Http\Controllers\SettingsController::WIZARD_SERVICES)
             ->map(fn ($s) => ['school_id' => $school->id, 'service' => $s, 'driver' => 'fake', 'created_at' => now(), 'updated_at' => now()])->all());
     }
 

@@ -104,8 +104,8 @@
       "Needs attention": "يحتاج مراجعة"
     },
     "hermesBase": "عنوان Hermes (https)",
-    "hermesSchoolRef": "معرّف المدرسة في Hermes (يملأ {id} في المسار)",
-    "hermesRoute": "نمط المسار ({id} يُستبدل بمعرّف المدرسة في Hermes)",
+    "hermesSchoolRef": "معرّف المدرسة في Hermes (يملأ {'{id}'} في المسار)",
+    "hermesRoute": "نمط المسار ({'{id}'} يُستبدل بمعرّف المدرسة في Hermes)",
     "hermesAdminKey": "مفتاح المدير (للإعداد)",
     "hermesSchoolKey": "مفتاح المدرسة (اختياري)",
     "hermesCfId": "معرّف عميل Cloudflare Access",

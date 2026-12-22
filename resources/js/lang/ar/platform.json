@@ -123,6 +123,14 @@
         "suspendedSince": "معلّقة منذ {at}: {reason}",
         "existingAdminTitle": "لهذا الشخص حساب بالفعل",
         "existingAdminBody": "{name} ({email}) يعمل بالفعل في: {schools}.",
-        "existingAdminConfirm": "نعم، اجعل {name} مديراً هنا أيضاً"
+        "existingAdminConfirm": "نعم، اجعل {name} مديراً هنا أيضاً",
+        "hermes": {
+            "title": "اتصال Hermes",
+            "help": "بيانات الاتصال لهذه المدرسة. تُحفظ الأسرار مشفّرة ولا تُعرض مرة أخرى.",
+            "open": "Hermes",
+            "back": "العودة إلى المدارس",
+            "provision": "إعداد المدرسة في Hermes",
+            "save": "حفظ الاتصال"
+        }
     }
 }

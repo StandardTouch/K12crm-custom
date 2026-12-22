@@ -46,6 +46,9 @@ return [
         'suspended' => 'The school is suspended.',
     ],
     'action' => [
+        'school.localisation' => 'Changed localisation settings',
+        'hermes.saved' => 'Saved a Hermes connection',
+        'hermes.provision' => 'Set up a school on Hermes',
         'group.create' => 'Created an education group',
         'group.update' => 'Edited an education group',
         'group.delete' => 'Deleted an education group',

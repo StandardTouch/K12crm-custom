@@ -32,13 +32,13 @@ class AssignmentRuleController extends Controller
             'campuses' => Campus::orderBy('name')->get(['id', 'name']),
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
             'sources' => ['website', 'whatsapp', 'google', 'meta', 'referral', 'walk-in', 'open day', 'call'],
-            'canEdit' => (bool) auth()->user()?->can('settings.edit'),
+            'canEdit' => (bool) (auth('web')->user()?->can('settings.edit') || auth('web')->user()?->can('settings.admissions.manage')),
         ]);
     }
 
     public function save(Request $request)
     {
-        $this->must('settings.edit');
+        $this->mustAny(['settings.edit', 'settings.admissions.manage']);
         $data = $request->validate([
             'rules' => 'present|array|max:100',
             'rules.*.id' => 'nullable|integer',
@@ -60,7 +60,7 @@ class AssignmentRuleController extends Controller
 
         // Everything named must belong to this school. Anything else is refused before a row changes.
         foreach ($data['rules'] as $row) {
-            abort_unless(collect($row['officer_ids'])->every(fn ($id) => $officerIds->contains($id)), 422, 'Choose officers from this school.');
+            abort_unless(collect($row['officer_ids'])->every(fn ($id) => $officerIds->contains($id)), 422, __('settings.officers_from_school'));
             if (! empty($row['campus_id'])) {
                 Campus::findOrFail($row['campus_id']);
             }
@@ -68,7 +68,7 @@ class AssignmentRuleController extends Controller
                 Grade::findOrFail($row['grade_id']);
             }
         }
-        abort_unless(collect($data['away'])->every(fn ($id) => $officerIds->contains($id)), 422, 'Choose officers from this school.');
+        abort_unless(collect($data['away'])->every(fn ($id) => $officerIds->contains($id)), 422, __('settings.officers_from_school'));
 
         DB::transaction(function () use ($data, $schoolId, $officerIds) {
             $keep = [];
@@ -91,6 +91,6 @@ class AssignmentRuleController extends Controller
             }
         });
 
-        return $this->ok('Lead distribution saved.');
+        return $this->ok(__('settings.distribution_saved'));
     }
 }

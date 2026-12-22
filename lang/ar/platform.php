@@ -46,6 +46,9 @@ return [
         'suspended' => 'المدرسة معلّقة.',
     ],
     'action' => [
+        'school.localisation' => 'تم تغيير إعدادات التوطين',
+        'hermes.saved' => 'تم حفظ اتصال Hermes',
+        'hermes.provision' => 'تم إعداد مدرسة في Hermes',
         'group.create' => 'أنشأ مجموعة تعليمية',
         'group.update' => 'عدّل مجموعة تعليمية',
         'group.delete' => 'حذف مجموعة تعليمية',

@@ -17,7 +17,7 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 | Automation | workflows, workflow_runs | workflow_runs idempotency key stops repeats. |
 | Support | knowledge_entries | AI answers come only from these (en and ar). |
 | Marketing | marketing_campaigns | Spend in minor units. |
-| Integrations | integration_settings, sis_sync_logs | Driver per service: fake, real, null. SIS log written on Enrolled. |
+| Integrations | integration_settings, sis_sync_logs | Driver per service: null, fake or a provider name. SIS log written on Enrolled. |
 | Audit | sensitive_access_logs | Table ready; view logging is not wired in the mock. |
 
 ## Changes on the full branch (Dec 16, 2026)
@@ -46,3 +46,11 @@ Group administrators are stored in education_group_admins (education_group_id, u
 A group can only be deleted when it has no schools, because schools.education_group_id cascades on delete.
 
 A suspended school (schools.suspended_at, suspended_reason) keeps all its data. Staff, parents and students cannot sign in, and public pages answer 404.
+
+## Settings keys and integration drivers (school settings)
+
+- `schools.settings.setup.localisation`: set when an administrator saves VAT, time zone and language on Settings > General.
+- `schools.settings.sis.custom_fields`: extra student fields (key, label_en, label_ar, type text/date/select, options), edited on Settings > Custom fields.
+- `integration_settings.driver`: `null`, `fake` (demo schools only) or a provider name. The old value `real` is retired and mapped to `null`.
+- Services listed by the setup wizard and seeded for a new school: whatsapp, email, sms, telephony, payments, lead_ads, sis, erpnext, calendar. Older `llm` and `lead_sources` rows stay but nothing reads them.
+- New permission `settings.admissions.manage` (School administrator, Admissions manager).

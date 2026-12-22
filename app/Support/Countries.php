@@ -42,6 +42,12 @@ class Countries
         ];
     }
 
+    /** The currencies a school may use. */
+    public static function currencies(): array
+    {
+        return array_values(array_unique(array_column(self::PRESETS, 0)));
+    }
+
     /** Options for the form, with names in the current locale. */
     public static function options(): array
     {
