@@ -39,3 +39,18 @@ it('rejects an unknown format and keeps the order in Arabic', function () {
     expect(YearLabel::format(2027, arabic: true))->toBe("\u{200E}2027-2028")
         ->and(YearLabel::format(null))->toBe('');
 });
+
+it('takes the choice when the school is created', function () {
+    $this->actingAs(\App\Models\User::factory()->create(['is_super_admin' => true]));
+    $group = \App\Models\EducationGroup::create(['name' => 'Year group']);
+    $body = fn (string $name, array $extra = []) => [
+        'name' => $name, 'education_group_id' => $group->id, 'country_choice' => 'AE', 'city' => 'Dubai',
+        'admin_name' => 'Head', 'admin_email' => \Illuminate\Support\Str::slug($name).'@example.com',
+    ] + $extra;
+
+    $this->post('/platform/schools', $body('Span School', ['year_format' => 'span']))->assertRedirect('/platform/schools');
+    $this->post('/platform/schools', $body('Single School'))->assertRedirect('/platform/schools');
+
+    expect(YearLabel::formatOf(\App\Models\School::where('name', 'Span School')->sole()))->toBe('span')
+        ->and(YearLabel::formatOf(\App\Models\School::where('name', 'Single School')->sole()))->toBe('single');
+});

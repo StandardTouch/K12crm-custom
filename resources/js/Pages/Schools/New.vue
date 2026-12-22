@@ -23,6 +23,7 @@ const form = useForm({
     new_group_name: '',
     confirm_existing_admin: false,
     is_demo: false,
+    year_format: 'single',
 });
 
 // Sample sections only make sense for a demo school. Clearing the tick clears the picks.
@@ -136,6 +137,16 @@ function submit() {
             <div>
                 <label class="label" for="scity">{{ $t('schools.city') }}</label>
                 <input id="scity" v-model="form.city" class="input" required />
+            </div>
+
+            <div>
+                <label class="label" for="syear">{{ $t('settings.general.yearFormat') }}</label>
+                <select id="syear" v-model="form.year_format" class="input">
+                    <option value="single">{{ $t('settings.general.yearSingle') }}</option>
+                    <option value="span">{{ $t('settings.general.yearSpan') }}</option>
+                </select>
+                <p class="text-xs text-muted">{{ $t('settings.general.yearFormatHelp') }}</p>
+                <div v-if="form.errors.year_format" class="err">{{ form.errors.year_format }}</div>
             </div>
 
             <fieldset v-if="platform" class="space-y-2">

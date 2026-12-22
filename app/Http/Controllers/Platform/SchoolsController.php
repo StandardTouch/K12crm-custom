@@ -133,6 +133,7 @@ class SchoolsController extends Controller
             'demo_sections' => 'nullable|array',
             'demo_sections.*' => 'string',
             'is_demo' => 'nullable|boolean',
+            'year_format' => 'nullable|in:single,span',
         ]);
 
         $crm = (bool) ($data['crm_enabled'] ?? true);
@@ -188,7 +189,9 @@ class SchoolsController extends Controller
             (new DemoSeeder)->loadSections($school, $sections);
         }
 
-        $school->update(['crm_enabled' => $crm]);
+        $settings = $school->settings ?? [];
+        data_set($settings, 'admissions.year_format', $data['year_format'] ?? \App\Support\YearLabel::SINGLE);
+        $school->update(['crm_enabled' => $crm, 'settings' => $settings]);
         if ($sis) {
             Sis::enable($school, $actor);
         }
