@@ -38,7 +38,9 @@
         "doc_status": {
             "requested": "Waiting for upload",
             "uploaded": "Uploaded",
-            "cancelled": "Cancelled"
+            "cancelled": "Cancelled",
+            "accepted": "Accepted",
+            "rejected": "Rejected"
         },
         "booked_with": "Meeting with {teacher} at {time}",
         "pick_a_time": "Choose a time:",
@@ -87,6 +89,19 @@
         "child_to_link": "Child of the other family",
         "same_person": "Same person: link",
         "different_people": "Different people",
-        "review_empty": "Nothing to review. No shared contacts are waiting."
+        "review_empty": "Nothing to review. No shared contacts are waiting.",
+        "view_file": "View file",
+        "accept": "Accept",
+        "reject": "Reject",
+        "reject_reason": "Reason for rejecting",
+        "reupload_needed": "Please upload again.",
+        "cancel_booking": "Cancel booking",
+        "change_time": "Change time",
+        "cancel_cutoff": "Changes close {hours} hours before the meeting.",
+        "event_edit": "Edit",
+        "event_cancel": "Cancel day",
+        "event_cancel_reason": "Reason for cancelling",
+        "cancelled_badge": "Cancelled",
+        "delete_slot": "Delete"
     }
 }

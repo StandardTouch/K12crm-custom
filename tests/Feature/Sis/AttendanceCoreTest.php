@@ -18,6 +18,9 @@ function s1AttendanceFixture(): array
     return $fixture;
 }
 
+beforeEach(fn () => Carbon::setTestNow(Carbon::parse('2026-12-21 08:00', 'Asia/Dubai')));
+afterEach(fn () => Carbon::setTestNow());
+
 it('seeds the five default codes per school on first use', function () {
     $school = s1School('alpha', true);
     inSchool($school, function () {

@@ -23,8 +23,8 @@ it('keeps the leadership access list to this school and shows each role', functi
 
     $response = $this->actingAs($admin)->withSession(['school_id' => $a->id])->get('/sis/leadership?tab=evidence');
     $response->assertOk()->assertInertia(fn ($page) => $page
-        ->where('access', fn ($rows) => collect($rows)->pluck('email')->doesntContain('b-teacher@example.test'))
-        ->where('access', fn ($rows) => collect($rows)->firstWhere('email', 'a-admin@example.test') !== null)
+        ->where('access.data', fn ($rows) => collect($rows)->pluck('email')->doesntContain('b-teacher@example.test'))
+        ->where('access.data', fn ($rows) => collect($rows)->firstWhere('email', 'a-admin@example.test') !== null)
     );
 });
 

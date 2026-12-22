@@ -13,7 +13,6 @@ use App\Models\Student;
 use App\Services\Sis\Notices;
 use App\Services\Sis\Sis;
 use App\Services\Sis\SisAudit;
-use App\Services\Sis\SisPolicy;
 use App\Services\Sis\SisRuleException;
 use App\Services\Sis\SisSections;
 use App\Support\Tenant;
@@ -48,7 +47,6 @@ class NoticeController extends Controller
             ? ClassGroup::where('academic_year_id', $year->id)->when(! $wide, fn ($q) => $q->whereIn('id', $assigned('class_group_id')))
                 ->orderBy('name')->get(['id', 'name'])
             : collect();
-        $students = $wide ? Student::query() : SisPolicy::scopeStudents(Student::query(), $user);
 
         return Inertia::render('Sis/Notices/Index', [
             'notices' => $notices->map(fn (Notice $n) => $this->row($n))->values(),
@@ -64,8 +62,6 @@ class NoticeController extends Controller
                 'grades' => Grade::orderBy('sort_order')->get(['id', 'name'])->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values(),
                 'sections' => $sections->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'grade' => $s->grade?->name])->values(),
                 'classGroups' => $classGroups->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values(),
-                'students' => $students->orderBy('first_name')->limit(300)->get(['id', 'first_name', 'last_name', 'student_no'])
-                    ->map(fn (Student $s) => ['id' => $s->id, 'name' => $s->fullName(), 'studentNo' => $s->student_no])->values(),
             ],
             'settings' => [
                 'requireApproval' => Notices::requiresApproval(),

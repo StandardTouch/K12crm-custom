@@ -18,7 +18,7 @@ const exp = reactive({ type: 'register', reason: '' });
 const gen = useForm({ authority: 'khda', campusId: f.campus });
 const outcomeForms = reactive({});
 function outcomeFor(s) {
-    if (!outcomeForms[s.id]) outcomeForms[s.id] = useForm({ status: 'accepted', ref: '', outcome: '', discrepancy: '' });
+    if (!outcomeForms[s.id]) outcomeForms[s.id] = useForm({ status: 'accepted', ref: '', outcome: '', discrepancy: '', rejected_numbers: '' });
     return outcomeForms[s.id];
 }
 const reconcileForms = reactive({});
@@ -187,9 +187,23 @@ function downloadUrl(s) {
                     </select>
                     <input v-model="outcomeFor(s).ref" class="input" :placeholder="$t('sis_registrar.ref')" maxlength="120" />
                     <input v-model="outcomeFor(s).outcome" class="input" :placeholder="$t('sis_registrar.outcome')" maxlength="2000" />
-                    <input v-model="outcomeFor(s).discrepancy" class="input" :placeholder="$t('sis_registrar.discrepancy')" maxlength="2000" />
+                    <input v-model="outcomeFor(s).discrepancy" class="input" :placeholder="$t('sis_registrar.discrepancy')" maxlength="2000" :required="outcomeFor(s).status !== 'accepted'" />
+                    <label v-if="outcomeFor(s).status !== 'accepted'" class="block text-xs sm:col-span-4">
+                        <span class="label">{{ $t('sis_registrar.rejected_numbers_label') }}</span>
+                        <textarea v-model="outcomeFor(s).rejected_numbers" class="input" rows="2" dir="ltr"></textarea>
+                        <span class="text-muted">{{ $t('sis_registrar.rejected_numbers_hint') }}</span>
+                    </label>
+                    <p v-if="outcomeFor(s).errors.discrepancy" class="text-brand-danger sm:col-span-4">{{ outcomeFor(s).errors.discrepancy }}</p>
                     <button class="btn-ghost sm:col-span-4 sm:w-fit" type="submit">{{ $t('sis_registrar.save_outcome') }}</button>
                 </form>
+
+                <p v-if="s.skipped === null" class="text-xs text-muted">{{ $t('sis_registrar.skipped_not_recorded') }}</p>
+                <details v-else-if="s.skipped.length">
+                    <summary class="cursor-pointer">{{ $t('sis_registrar.skipped_title') }} ({{ s.skipped.length }})</summary>
+                    <ul class="mt-1 space-y-1 text-xs">
+                        <li v-for="(k, i) in s.skipped" :key="i"><span dir="ltr">{{ k.student_no }}</span> · {{ k.name }} · {{ $t('sis_registrar.skipped_missing') }}: {{ (k.missing ?? []).join(', ') }}</li>
+                    </ul>
+                </details>
 
                 <form v-if="can.edit && ['rejected', 'needs_correction'].includes(s.status) && !s.reconciledAt" class="flex flex-wrap gap-2"
                     @submit.prevent="reconcileFor(s).post(`${base}/registrar/authority/${s.id}/reconcile`, { preserveScroll: true })">

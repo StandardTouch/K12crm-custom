@@ -151,6 +151,10 @@
         "offline_conflict_line": "{name}: أنت سجلت {yours}، والسجل يعرض الآن {theirs}.",
         "offline_keep_mine": "الاحتفاظ بما اخترته ({code})",
         "offline_keep_theirs": "الاحتفاظ بما في السجل ({code})",
-        "offline_apply": "حفظ اختياراتي"
+        "offline_apply": "حفظ اختياراتي",
+        "closed_banner": "المدرسة مغلقة في هذا اليوم ({reason}).",
+        "future_banner": "لا يمكن فتح سجلات لتاريخ مستقبلي.",
+        "remind": "تذكير",
+        "covering_badge": "تغطية"
     }
 }

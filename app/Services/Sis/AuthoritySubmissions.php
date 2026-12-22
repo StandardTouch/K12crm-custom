@@ -36,6 +36,9 @@ class AuthoritySubmissions
 
         $ready = $candidates->filter(fn (Enrollment $e) => $layout->missing($e) === []);
         $skipped = $candidates->count() - $ready->count();
+        $skippedRows = $candidates->reject(fn (Enrollment $e) => $layout->missing($e) === [])->take(1000)
+            ->map(fn (Enrollment $e) => ['student_no' => $e->student?->student_no, 'name' => $e->student?->fullName(), 'missing' => $layout->missing($e)])
+            ->values()->all();
 
         $dir = storage_path('app/sis-submissions/'.Tenant::id());
         if (! is_dir($dir)) {
@@ -58,6 +61,7 @@ class AuthoritySubmissions
             'row_count' => $ready->count(),
             'enrollment_ids' => $ready->pluck('id')->values()->all(),
             'status' => 'pending',
+            'skipped_rows' => $skippedRows,
             'created_by' => $by?->id,
             'is_demo' => false,
         ]);
@@ -71,13 +75,14 @@ class AuthoritySubmissions
      * Records what the authority answered. Accepted, rejected or needs correction. The reference and outcome are kept
      * on the submission and on each enrolment's authority fields. Internal status is not changed.
      */
-    public static function recordOutcome(AuthoritySubmission $submission, string $status, ?string $ref, ?string $outcome, ?string $discrepancy, ?User $by): AuthoritySubmission
+    public static function recordOutcome(AuthoritySubmission $submission, string $status, ?string $ref, ?string $outcome, ?string $discrepancy, ?User $by, ?array $rejectedEnrollmentIds = null): AuthoritySubmission
     {
         Sis::assertEnabled();
         if (! in_array($status, AuthoritySubmission::STATUSES, true) || $status === 'pending') {
             throw new SisRuleException(__('sis_registrar.error_status'));
         }
 
+        $before = ['status' => $submission->status, 'ref' => $submission->ref];
         $submission->forceFill([
             'status' => $status,
             'ref' => $ref ?: $submission->ref,
@@ -86,14 +91,49 @@ class AuthoritySubmissions
             'submitted_at' => $submission->submitted_at ?? now(),
         ])->save();
 
-        Enrollment::whereIn('id', $submission->enrollment_ids ?? [])->update([
-            'authority_status' => $status,
-            'authority_ref' => $ref ?: $submission->ref,
-        ]);
+        $all = array_map('intval', $submission->enrollment_ids ?? []);
+        $reference = $ref ?: $submission->ref;
+        $rejected = null;
+        if ($status === 'accepted') {
+            $rejected = [];
+        } elseif (! empty($rejectedEnrollmentIds)) {
+            $rejected = array_values(array_intersect($all, array_map('intval', $rejectedEnrollmentIds)));
+        }
+        if ($status !== 'accepted' && $rejected) {
+            Enrollment::whereIn('id', $rejected)->update(['authority_status' => $status, 'authority_ref' => $reference]);
+            Enrollment::whereIn('id', array_diff($all, $rejected))->update(['authority_status' => 'accepted', 'authority_ref' => $reference]);
+        } else {
+            Enrollment::whereIn('id', $all)->update(['authority_status' => $status, 'authority_ref' => $reference]);
+        }
+        $submission->forceFill(['rejected_enrollment_ids' => $rejected])->save();
+        $rejectedCount = $rejected === null ? count($all) : count($rejected);
 
-        SisAudit::record('authority.outcome', $submission, null, ['status' => $status, 'ref' => $ref], 'ui', $by);
+        SisAudit::record('authority.outcome', $submission, $before, ['status' => $status, 'ref' => $ref, 'reason' => $discrepancy, 'rejected_count' => $rejectedCount], 'ui', $by);
 
         return $submission->refresh();
+    }
+
+    /**
+     * Matches rejected student numbers to the enrolments in this file.
+     *
+     * @return array{ids: list<int>, unknown: list<string>}
+     */
+    public static function matchRejected(AuthoritySubmission $submission, array $studentNos): array
+    {
+        $numbers = collect($studentNos)->map(fn ($n) => trim((string) $n))->filter(fn ($n) => $n !== '')->unique()->values();
+        $byNumber = Enrollment::with('student:id,student_no')->whereIn('id', $submission->enrollment_ids ?? [])->get()
+            ->groupBy(fn (Enrollment $e) => trim((string) $e->student?->student_no));
+        $ids = [];
+        $unknown = [];
+        foreach ($numbers as $number) {
+            if ($byNumber->has($number)) {
+                $ids = array_merge($ids, $byNumber->get($number)->pluck('id')->all());
+            } else {
+                $unknown[] = $number;
+            }
+        }
+
+        return ['ids' => $ids, 'unknown' => $unknown];
     }
 
     /** A rejected or corrected file gets a reconciliation note: what was fixed and what happens next. */

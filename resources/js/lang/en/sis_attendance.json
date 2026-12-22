@@ -151,6 +151,10 @@
         "offline_conflict_line": "{name}: you set {yours}, the register now shows {theirs}.",
         "offline_keep_mine": "Keep mine ({code})",
         "offline_keep_theirs": "Keep theirs ({code})",
-        "offline_apply": "Save my choices"
+        "offline_apply": "Save my choices",
+        "closed_banner": "The school is closed on this day ({reason}).",
+        "future_banner": "Registers cannot be opened for a future date.",
+        "remind": "Remind",
+        "covering_badge": "Covering"
     }
 }

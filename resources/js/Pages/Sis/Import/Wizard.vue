@@ -2,13 +2,25 @@
 import AppLayout from '../../../Components/AppLayout.vue';
 import StatusChip from '../../../Components/Sis/StatusChip.vue';
 import { router, useForm, usePage, Link } from '@inertiajs/vue3';
-import { computed, reactive } from 'vue';
+import { computed, onBeforeUnmount, reactive, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
     types: Array, notBuilt: Array, batches: Array, batch: Object, columns: Array, fields: Array, required: Array,
     preview: Object, dateFormats: Array,
 });
 const page = usePage();
+const { t } = useI18n();
+const busy = computed(() => ['queued', 'importing'].includes(props.batch?.status));
+let timer = null;
+watch(busy, (on) => {
+    clearInterval(timer);
+    if (on) timer = setInterval(() => router.reload({ only: ['batch', 'preview', 'batches'] }), 3000);
+}, { immediate: true });
+onBeforeUnmount(() => clearInterval(timer));
+function undo() {
+    if (window.confirm(t('sis_import.undo_confirm'))) router.post(`${base.value}/import/${props.batch.id}/undo`, {}, { preserveScroll: true });
+}
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
 const errors = computed(() => page.props.errors ?? {});
 
@@ -59,7 +71,7 @@ const importable = computed(() => {
                         <a :href="t.templateUrl + '?format=csv'" class="text-brand-primary underline">{{ $t('sis_import.template_csv') }}</a>
                     </label>
                 </div>
-                <p class="text-xs text-muted">{{ $t('sis_import.not_built') }}: {{ $t('sis_import.not_built_note') }}</p>
+                <p v-if="notBuilt.length" class="text-xs text-muted">{{ $t('sis_import.not_built') }}: {{ $t('sis_import.not_built_note') }}</p>
                 <label class="block text-sm">
                     <span class="label">{{ $t('sis_import.upload') }}</span>
                     <input type="file" accept=".csv,.txt,.xlsx" class="input" required @change="upload.file = $event.target.files[0]" />
@@ -93,6 +105,8 @@ const importable = computed(() => {
                 <StatusChip :tone="batch.status === 'done' ? 'ok' : batch.status === 'failed' ? 'bad' : 'info'" :label="$t('sis_import.status.' + batch.status)" />
             </div>
 
+            <p v-if="busy" class="card text-sm" role="status">{{ $t('sis_import.running') }}</p>
+
             <form v-if="batch.status === 'mapped'" class="card space-y-3" @submit.prevent="saveMapping">
                 <h2 class="font-semibold">{{ $t('sis_import.map') }}</h2>
                 <p class="text-sm text-muted">{{ $t('sis_import.map_hint') }}</p>
@@ -117,7 +131,7 @@ const importable = computed(() => {
                 <button type="submit" class="btn-primary">{{ $t('sis_import.save_mapping') }}</button>
             </form>
 
-            <div v-else-if="batch.status === 'previewed' || batch.status === 'done' || batch.status === 'failed'" class="space-y-3">
+            <div v-else-if="batch.status === 'previewed' || batch.status === 'done' || batch.status === 'failed' || batch.status === 'undone'" class="space-y-3">
                 <div class="flex flex-wrap gap-2 text-sm">
                     <button type="button" class="badge" @click="filterBy('')">{{ $t('sis_import.filter_all') }} {{ batch.rowCount }}</button>
                     <button v-for="(n, k) in preview.counts" :key="k" type="button" class="badge" @click="filterBy(k)">
@@ -167,6 +181,7 @@ const importable = computed(() => {
 
             <div v-if="batch.status === 'done' || batch.status === 'failed'" class="flex flex-wrap gap-2">
                 <a :href="`${base}/import/${batch.id}/results.csv`" class="btn-ghost">{{ $t('sis_import.download_results') }}</a>
+                <button v-if="batch.canUndo" type="button" class="btn-ghost" @click="undo">{{ $t('sis_import.undo') }}</button>
             </div>
         </template>
     </AppLayout>

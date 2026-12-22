@@ -14,4 +14,7 @@ return [
     'tabs_checks' => 'Required fields',
     'tabs_authority' => 'Authorities',
     'tabs_exports' => 'Exports',
+    'error_reason_needed' => 'Give the reason for this outcome.',
+    'flash_outcome_partial' => 'Outcome saved for :count student(s). Not found in this file: :unknown',
+    'error_no_numbers_matched' => 'None of those student numbers are in this file.',
 ];

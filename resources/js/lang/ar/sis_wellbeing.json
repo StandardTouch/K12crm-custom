@@ -106,6 +106,10 @@
         "add_immunization": "إضافة سجل",
         "no_visits": "لا توجد زيارات مسجلة.",
         "search_placeholder": "بحث",
-        "open_page": "فتح صفحة الرفاه"
+        "open_page": "فتح صفحة الرفاه",
+        "void": "إلغاء",
+        "void_reason": "سبب الإلغاء",
+        "voided": "ملغى",
+        "send_message": "مراسلة العائلة"
     }
 }

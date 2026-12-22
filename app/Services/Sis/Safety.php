@@ -2,12 +2,19 @@
 
 namespace App\Services\Sis;
 
+use App\Exceptions\NoAccess;
 use App\Models\Sis\EscalationContact;
 use App\Models\Sis\MedicalAlert;
 use App\Models\Sis\PickupPerson;
+use App\Models\Sis\PickupRelease;
 use App\Models\Sis\SafetyIncident;
+use App\Models\Sis\StudentGuardian;
 use App\Models\Student;
 use App\Models\User;
+use App\Notifications\Sis\IncidentEscalated;
+use App\Support\Tenant;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -90,18 +97,16 @@ class Safety
     public static function pickupPeopleFor(Student $student): Collection
     {
         Sis::assertEnabled();
-        $today = Carbon::today();
-
         return PickupPerson::where('student_id', $student->id)->orderBy('name')->get()->map(fn (PickupPerson $p) => [
             'id' => $p->id,
             'name' => $p->name,
             'relation' => $p->relation,
             'phone' => $p->phone,
             'idMasked' => $p->id_number ? '…'.substr($p->id_number, -4) : null,
-            'photo' => null,
+            'photo' => $p->photo_path ? '/safety/pickup/'.$p->id.'/photo' : null,
             'validFrom' => $p->valid_from?->toDateString(),
             'validTo' => $p->valid_to?->toDateString(),
-            'validToday' => $p->active && (! $p->valid_from || $p->valid_from->lte($today)) && (! $p->valid_to || $p->valid_to->gte($today)),
+            'validToday' => self::validToday($p),
             'active' => $p->active,
         ]);
     }
@@ -153,15 +158,161 @@ class Safety
     {
         Sis::assertEnabled();
         $restricted = (bool) ($data['restricted'] ?? false) || $data['type'] === 'safeguarding';
+        self::assertTarget($data['escalated_to'] ?? null, $restricted);
         $incident = SafetyIncident::create([
             'student_id' => $student->id, 'occurred_at' => $data['occurred_at'], 'type' => $data['type'],
             'description' => $data['description'], 'actions' => $data['actions'] ?? null, 'restricted' => $restricted,
-            'reported_by' => $by->id, 'escalated_to' => $data['escalated_to'] ?? null,
+            'reported_by' => $by->id,
         ]);
         // The audit row names the type and the restriction only. The description stays in the restricted log.
         SisAudit::record('safety.incident', $student, null, ['incident_id' => $incident->id, 'type' => $incident->type, 'restricted' => $restricted], 'ui', $by);
 
+        self::escalate($incident, $data['escalated_to'] ?? null, $by);
+        if (! empty($data['notify_parent']) && in_array($incident->type, ['injury', 'illness'], true) && ! $incident->restricted) {
+            self::notifyParent($incident, $by);
+        }
+
         return $incident;
+    }
+
+    /** Only staff who can open the incident may be asked to deal with it. */
+    public static function canBeEscalatedTo(User $u, bool $restricted): bool
+    {
+        return $restricted
+            ? (bool) $u->can('sis_safeguarding.view')
+            : (bool) ($u->can('sis_safety.edit') || $u->can('sis_safeguarding.view'));
+    }
+
+    private static function assertTarget(mixed $userId, bool $restricted): ?User
+    {
+        if (! $userId) {
+            return null;
+        }
+        $user = User::find($userId);
+        if (! $user || ! self::canBeEscalatedTo($user, $restricted)) {
+            throw new SisRuleException(__('sis_safety.error_escalate_target'));
+        }
+
+        return $user;
+    }
+
+    private static function escalate(SafetyIncident $i, mixed $userId, User $by): void
+    {
+        if (! $userId || (int) $userId === (int) $i->escalated_to) {
+            return;
+        }
+        $user = self::assertTarget($userId, (bool) $i->restricted);
+        $i->forceFill(['escalated_to' => $user->id, 'escalated_at' => now(), 'escalation_acknowledged_at' => null])->save();
+        $user->notify(new IncidentEscalated($i));
+    }
+
+    public static function notifyParent(SafetyIncident $i, User $by): void
+    {
+        Sis::assertEnabled();
+        if ($i->restricted || ! in_array($i->type, ['injury', 'illness'], true)) {
+            throw new SisRuleException(__('sis_safety.error_parent_notice'));
+        }
+        Notices::messageStudentsFamilies('incident', 'sis_incident_parent', [$i->student_id],
+            ['incident.date' => $i->occurred_at->toDateString()] + Notices::label('incident.type', 'sis_safety.type.'.$i->type), 'incident:'.$i->id);
+        $i->forceFill(['parent_notified_at' => $i->parent_notified_at ?? now()])->save();
+        SisAudit::record('safety.incident_parent_notice', $i->student, null, ['incident_id' => $i->id], 'ui', $by);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public static function updateIncident(SafetyIncident $i, array $data, User $by): SafetyIncident
+    {
+        Sis::assertEnabled();
+        if ($i->status === 'closed') {
+            throw new SisRuleException(__('sis_safety.error_incident_closed'));
+        }
+        $restricted = (bool) $i->restricted || $data['type'] === 'safeguarding';
+        $target = $data['escalated_to'] ?? $i->escalated_to;
+        self::assertTarget($data['escalated_to'] ?? null, $restricted);
+        $i->fill(['type' => $data['type'], 'description' => $data['description'], 'actions' => $data['actions'] ?? null, 'restricted' => $restricted])->save();
+        $fields = array_values(array_diff(array_keys($i->getChanges()), ['updated_at']));
+        self::escalate($i, $target, $by);
+        // Field names only, never values.
+        SisAudit::record('safety.incident_update', $i->student, null, ['incident_id' => $i->id, 'fields' => $fields], 'ui', $by);
+
+        return $i;
+    }
+
+    public static function closeIncident(SafetyIncident $i, string $note, User $by): void
+    {
+        Sis::assertEnabled();
+        if ($i->status === 'closed') {
+            throw new SisRuleException(__('sis_safety.error_incident_closed'));
+        }
+        $i->forceFill(['status' => 'closed', 'closed_at' => now(), 'closed_by' => $by->id, 'close_note' => $note])->save();
+        SisAudit::record('safety.incident_close', $i->student, ['status' => 'open'], ['status' => 'closed', 'incident_id' => $i->id, 'reason' => $note], 'ui', $by);
+    }
+
+    public static function acknowledgeEscalation(SafetyIncident $i, User $by): void
+    {
+        Sis::assertEnabled();
+        if ((int) $i->escalated_to !== $by->id) {
+            throw new NoAccess('sis_safety.view');
+        }
+        $i->forceFill(['escalation_acknowledged_at' => now()])->save();
+        SisAudit::record('safety.incident_ack', $i->student, null, ['incident_id' => $i->id], 'ui', $by);
+    }
+
+    public static function setPickupPhoto(PickupPerson $p, UploadedFile $file, User $by): void
+    {
+        Sis::assertEnabled();
+        $old = $p->photo_path;
+        $p->forceFill(['photo_path' => $file->store('sis/pickup/'.Tenant::id(), 'local')])->save();
+        if ($old) {
+            Storage::disk('local')->delete($old);
+        }
+        SisAudit::record('safety.pickup_photo', $p->student, null, ['pickup_id' => $p->id], 'ui', $by);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public static function logRelease(Student $student, array $data, User $by): PickupRelease
+    {
+        Sis::assertEnabled();
+        $personId = $data['pickup_person_id'] ?? null;
+        $guardianId = $data['guardian_id'] ?? null;
+        $typed = trim((string) ($data['released_to_name'] ?? ''));
+        if (count(array_filter([$personId, $guardianId, $typed], fn ($v) => ! empty($v))) !== 1) {
+            throw new SisRuleException(__('sis_safety.error_release_choice'));
+        }
+
+        if ($personId) {
+            $person = PickupPerson::where('student_id', $student->id)->find($personId);
+            if (! $person || ! self::validToday($person)) {
+                throw new SisRuleException(__('sis_safety.error_pickup_not_valid'));
+            }
+            $name = $person->name;
+        } elseif ($guardianId) {
+            $link = StudentGuardian::where('student_id', $student->id)->where('guardian_id', $guardianId)->where('can_pickup', true)->with('guardian')->first();
+            if (! $link?->guardian) {
+                throw new SisRuleException(__('sis_safety.error_pickup_not_valid'));
+            }
+            $name = $link->guardian->name;
+        } else {
+            if (trim((string) ($data['note'] ?? '')) === '') {
+                throw new SisRuleException(__('sis_safety.error_release_note'));
+            }
+            $name = $typed;
+        }
+
+        $release = PickupRelease::create([
+            'student_id' => $student->id, 'pickup_person_id' => $personId ?: null, 'guardian_id' => $guardianId ?: null,
+            'released_to_name' => mb_substr((string) $name, 0, 120), 'released_by' => $by->id, 'released_at' => now(),
+            'note' => ($data['note'] ?? null) ?: null,
+        ]);
+        SisAudit::record('safety.release', $student, null, ['release_id' => $release->id, 'to' => $release->released_to_name], 'ui', $by);
+
+        return $release;
+    }
+
+    private static function validToday(PickupPerson $p): bool
+    {
+        $today = Carbon::today();
+
+        return $p->active && (! $p->valid_from || $p->valid_from->lte($today)) && (! $p->valid_to || $p->valid_to->gte($today));
     }
 
     /** Escalation contacts, optionally for one campus (campus rows plus whole-school rows). */

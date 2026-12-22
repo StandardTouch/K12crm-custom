@@ -68,6 +68,30 @@
         "contact_name": "الاسم أو الدور",
         "add_contact": "إضافة جهة اتصال",
         "no_contacts": "لا توجد جهات اتصال للتصعيد بعد.",
-        "open_page": "فتح صفحة السلامة"
+        "open_page": "فتح صفحة السلامة",
+        "status": {
+            "open": "مفتوحة",
+            "closed": "مغلقة"
+        },
+        "escalate_to": "رفع إلى",
+        "notify_parent": "إبلاغ العائلة",
+        "edit_incident": "تعديل",
+        "close_incident": "إغلاق",
+        "close_note": "ملاحظة الإغلاق",
+        "acknowledge": "إقرار",
+        "acknowledged": "تم الإقرار",
+        "notify_family_btn": "إبلاغ العائلة",
+        "parent_notified": "تم إبلاغ العائلة",
+        "edit_contact": "تعديل جهة الاتصال",
+        "delete_contact": "حذف",
+        "delete_contact_confirm": "هل تريد حذف جهة الاتصال؟",
+        "photo_upload": "رفع صورة",
+        "release_title": "تم التسليم إلى",
+        "released_to": "تم التسليم إلى",
+        "released_by": "سلّمه",
+        "released_at": "الوقت",
+        "release_note": "ملاحظة",
+        "release_other": "شخص آخر",
+        "release_save": "تسجيل التسليم"
     }
 }

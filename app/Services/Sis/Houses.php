@@ -32,7 +32,7 @@ class Houses
         $competition = self::runningCompetition();
         $points = HousePoint::query()
             ->when($competition, fn ($q) => $q->whereBetween('awarded_on', [$competition->starts_on->toDateString(), $competition->ends_on->toDateString()]))
-            ->selectRaw('house_id, SUM(points) as total')->groupBy('house_id')->pluck('total', 'house_id');
+            ->whereNull('voided_at')->selectRaw('house_id, SUM(points) as total')->groupBy('house_id')->pluck('total', 'house_id');
 
         $rows = House::withCount('members')->orderBy('sort')->orderBy('name')->get()
             ->map(fn (House $h) => ['id' => $h->id, 'name' => $h->name, 'color' => $h->color, 'members' => $h->members_count, 'points' => (int) ($points[$h->id] ?? 0)])
@@ -64,6 +64,9 @@ class Houses
     {
         Sis::assertEnabled();
         abort_if($points === 0 || abs($points) > self::MAX_POINTS, 422);
+        if ($student && self::houseFor($student)?->id !== $house->id) {
+            throw new SisRuleException(__('sis_engagement.error_wrong_house'));
+        }
         $row = HousePoint::create([
             'house_id' => $house->id, 'student_id' => $student?->id, 'points' => $points, 'reason' => $reason,
             'awarded_by' => $by->id, 'awarded_on' => Carbon::today(),

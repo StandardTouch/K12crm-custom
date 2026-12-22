@@ -27,7 +27,8 @@ function send() {
         <ul class="card divide-y divide-line p-0 text-sm">
             <li v-for="r in data.requests" :key="r.id" class="flex flex-wrap justify-between gap-2 px-4 py-3">
                 <span>{{ $t('sis_documents.type.' + r.type) }} · {{ r.createdOn }}</span>
-                <span>{{ $t('sis_documents.status.' + r.status) }}<span v-if="r.reason"> · {{ r.reason }}</span></span>
+                <span>{{ $t('sis_documents.status.' + r.status) }}<span v-if="r.reason"> · {{ r.reason }}</span>
+                    <a v-if="r.url" :href="r.url" target="_blank" rel="noopener" class="ms-2 text-brand-primary underline">{{ $t('sis_documents.download') }}</a></span>
             </li>
             <li v-if="!data.requests?.length" class="px-4 py-3 text-muted">{{ $t('sis_documents.none_yet') }}</li>
         </ul>

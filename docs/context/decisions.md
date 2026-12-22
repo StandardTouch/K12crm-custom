@@ -85,3 +85,12 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - `sis_progression.manage` (Head of department, Registrar, School administrator) owns subject windows, requirements and prerequisites. These writes are audited.
 - Digital ID verify links carry the school slug. The verifier sets the tenant from the link before the scoped lookup. Cards issued before this change stop verifying and must be reissued.
 - 2026-12-23: Health and safeguarding narratives are encrypted at rest. Reading them stays behind the module permissions, not `view_sensitive`.
+
+## SIS operations follow-through (2026-12-23)
+
+- The overdue job creates the expected registers after their cut-off. It seeds no marks and assumes no absences.
+- The office digest goes once a day per user, deduplicated through a `NoticeDelivery` marker.
+- Behaviour points count for the student's house by default (`sis.behaviour.points_to_house`).
+- Parents may cancel a conference booking until `sis.families.conference_cancel_hours` before it (default 24).
+- Anyone with `sis_safety.view` may log a pickup release.
+- Import undo removes only what the batch created, and keeps rows that other records reference through a foreign key.

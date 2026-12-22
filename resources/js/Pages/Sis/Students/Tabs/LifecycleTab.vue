@@ -64,8 +64,8 @@ function label(type) {
                 <input v-model="form.out_of_school" type="checkbox" /> {{ $t('sis_lifecycle.out_of_school') }}
             </label>
             <label v-if="['withdraw', 'transfer', 'graduate', 'archive'].includes(form.type) || form.out_of_school" class="block text-sm">
-                <span class="label">{{ $t('sis_lifecycle.reason') }}</span>
-                <input v-model="form.reason" class="input" maxlength="300" />
+                <span class="label">{{ ['transfer', 'withdraw', 'graduate'].includes(form.type) ? $t('sis_lifecycle.reason_required') : $t('sis_lifecycle.reason') }}</span>
+                <input v-model="form.reason" class="input" maxlength="300" :required="['transfer', 'withdraw', 'graduate'].includes(form.type)" />
             </label>
             <label v-if="form.type === 'withdraw'" class="flex items-center gap-2 text-sm">
                 <input v-model="form.leaving_letter" type="checkbox" /> {{ $t('sis_lifecycle.leaving_letter') }}

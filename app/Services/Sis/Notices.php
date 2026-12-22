@@ -35,6 +35,62 @@ class Notices
 
     public const PAID_CHANNELS = ['sms', 'whatsapp'];
 
+    /** Family messages for daily operations. Never put a description or health detail in these. */
+    public const FAMILY_TEMPLATES = [
+        'sis_report_published' => [
+            'en' => ['Report card ready: {{student.names}}', 'Hello {{family.name}}. The {{period.name}} report card for {{student.names}} at {{school.name}} is ready. Please open the parent portal to see it.'],
+            'ar' => ['بطاقة التقرير جاهزة: {{student.names}}', 'مرحبًا {{family.name}}. بطاقة تقرير {{period.name}} لـ {{student.names}} في {{school.name}} جاهزة. يرجى فتح بوابة ولي الأمر للاطلاع.'],
+        ],
+        'sis_document_requested' => [
+            'en' => ['Document needed: {{student.names}}', 'Hello {{family.name}}. {{school.name}} needs a document for {{student.names}}: {{document.title}}. Due: {{document.due}}. Please open the parent portal to upload it.'],
+            'ar' => ['مستند مطلوب: {{student.names}}', 'مرحبًا {{family.name}}. تحتاج {{school.name}} إلى مستند لـ {{student.names}}: {{document.title}}. الموعد: {{document.due}}. يرجى فتح بوابة ولي الأمر لرفعه.'],
+        ],
+        'sis_document_rejected' => [
+            'en' => ['Please upload again: {{student.names}}', 'Hello {{family.name}}. The document {{document.title}} for {{student.names}} could not be accepted. Reason: {{document.reason}}. Please open the parent portal to upload it again.'],
+            'ar' => ['يرجى إعادة الرفع: {{student.names}}', 'مرحبًا {{family.name}}. تعذر قبول المستند {{document.title}} لـ {{student.names}}. السبب: {{document.reason}}. يرجى فتح بوابة ولي الأمر لرفعه مرة أخرى.'],
+        ],
+        'sis_consent_requested' => [
+            'en' => ['Consent needed: {{student.names}}', 'Hello {{family.name}}. {{school.name}} asks for your consent for {{student.names}}: {{consent.title}}. Due: {{consent.due}}. Please open the parent portal to answer.'],
+            'ar' => ['موافقة مطلوبة: {{student.names}}', 'مرحبًا {{family.name}}. تطلب {{school.name}} موافقتكم لـ {{student.names}}: {{consent.title}}. الموعد: {{consent.due}}. يرجى فتح بوابة ولي الأمر للرد.'],
+        ],
+        'sis_letter_issued' => [
+            'en' => ['New letter: {{student.names}}', 'Hello {{family.name}}. {{school.name}} has issued a letter for {{student.names}}: {{letter.title}}. Please open the parent portal to see it.'],
+            'ar' => ['خطاب جديد: {{student.names}}', 'مرحبًا {{family.name}}. أصدرت {{school.name}} خطابًا لـ {{student.names}}: {{letter.title}}. يرجى فتح بوابة ولي الأمر للاطلاع.'],
+        ],
+        'sis_letter_request_approved' => [
+            'en' => ['Letter request approved: {{student.names}}', 'Hello {{family.name}}. Your request for a {{letter.type}} for {{student.names}} is approved. Please open the parent portal to see it.'],
+            'ar' => ['تمت الموافقة على طلب الخطاب: {{student.names}}', 'مرحبًا {{family.name}}. تمت الموافقة على طلبكم {{letter.type_ar}} لـ {{student.names}}. يرجى فتح بوابة ولي الأمر للاطلاع.'],
+        ],
+        'sis_letter_request_rejected' => [
+            'en' => ['Letter request declined: {{student.names}}', 'Hello {{family.name}}. Your request for a {{letter.type}} for {{student.names}} was declined. Reason: {{letter.reason}}. Please open the parent portal to see it.'],
+            'ar' => ['تم رفض طلب الخطاب: {{student.names}}', 'مرحبًا {{family.name}}. تم رفض طلبكم {{letter.type_ar}} لـ {{student.names}}. السبب: {{letter.reason}}. يرجى فتح بوابة ولي الأمر للاطلاع.'],
+        ],
+        'sis_letter_request_issued' => [
+            'en' => ['Letter ready: {{student.names}}', 'Hello {{family.name}}. The {{letter.type}} for {{student.names}} is ready to download. Please open the parent portal to see it.'],
+            'ar' => ['الخطاب جاهز: {{student.names}}', 'مرحبًا {{family.name}}. {{letter.type_ar}} لـ {{student.names}} جاهز للتنزيل. يرجى فتح بوابة ولي الأمر للاطلاع.'],
+        ],
+        'sis_incident_parent' => [
+            'en' => ['A note about {{student.names}}', 'Hello {{family.name}}. {{school.name}} recorded an incident ({{incident.type}}) for {{student.names}} on {{incident.date}}. Please open the parent portal or contact the school.'],
+            'ar' => ['ملاحظة بخصوص {{student.names}}', 'مرحبًا {{family.name}}. سجلت {{school.name}} حادثة ({{incident.type_ar}}) لـ {{student.names}} بتاريخ {{incident.date}}. يرجى فتح بوابة ولي الأمر أو التواصل مع المدرسة.'],
+        ],
+        'sis_behaviour_family' => [
+            'en' => ['Behaviour note: {{student.names}}', 'Hello {{family.name}}. {{school.name}} recorded a behaviour note ({{behaviour.kind}}) for {{student.names}} on {{behaviour.date}}. Please open the parent portal to see it.'],
+            'ar' => ['ملاحظة سلوكية: {{student.names}}', 'مرحبًا {{family.name}}. سجلت {{school.name}} ملاحظة سلوكية ({{behaviour.kind_ar}}) لـ {{student.names}} بتاريخ {{behaviour.date}}. يرجى فتح بوابة ولي الأمر للاطلاع.'],
+        ],
+        'sis_conference_booked' => [
+            'en' => ['Conference booked: {{student.names}}', 'Hello {{family.name}}. Your {{conference.title}} meeting for {{student.names}} is booked for {{conference.when}} with {{conference.teacher}}. Please open the parent portal to see it.'],
+            'ar' => ['تم حجز الاجتماع: {{student.names}}', 'مرحبًا {{family.name}}. تم حجز اجتماع {{conference.title}} لـ {{student.names}} في {{conference.when}} مع {{conference.teacher}}. يرجى فتح بوابة ولي الأمر للاطلاع.'],
+        ],
+        'sis_conference_cancelled' => [
+            'en' => ['Conference cancelled: {{student.names}}', 'Hello {{family.name}}. The {{conference.title}} meeting for {{student.names}} on {{conference.when}} was cancelled. Reason: {{conference.reason}}. Please open the parent portal to see it.'],
+            'ar' => ['تم إلغاء الاجتماع: {{student.names}}', 'مرحبًا {{family.name}}. تم إلغاء اجتماع {{conference.title}} لـ {{student.names}} في {{conference.when}}. السبب: {{conference.reason}}. يرجى فتح بوابة ولي الأمر للاطلاع.'],
+        ],
+        'sis_conference_changed' => [
+            'en' => ['Conference moved: {{student.names}}', 'Hello {{family.name}}. The {{conference.title}} meeting for {{student.names}} has a new date: {{conference.when}}, with {{conference.teacher}}. Please open the parent portal to see it.'],
+            'ar' => ['تغير موعد الاجتماع: {{student.names}}', 'مرحبًا {{family.name}}. تغير موعد اجتماع {{conference.title}} لـ {{student.names}} إلى {{conference.when}} مع {{conference.teacher}}. يرجى فتح بوابة ولي الأمر للاطلاع.'],
+        ],
+    ];
+
     /** Whole-school, campus or grade audiences, and paid channels, need sis_notices.send_wide. */
     public static function isWide(Notice $notice): bool
     {
@@ -343,6 +399,63 @@ class Notices
     public static function alertChannel(Family $family): string
     {
         return AppointmentReminders::channelFor($family);
+    }
+
+    /** Makes sure the family message templates exist in EN and AR for this school. */
+    public static function ensureFamilyTemplates(): void
+    {
+        $now = now();
+        foreach (self::FAMILY_TEMPLATES as $key => $languages) {
+            foreach ($languages as $language => [$subject, $body]) {
+                DB::table('message_templates')->insertOrIgnore([
+                    'school_id' => Tenant::id(), 'key' => $key, 'language' => $language,
+                    'subject' => $subject, 'body' => $body, 'wa_status' => 'Not submitted',
+                    'created_at' => $now, 'updated_at' => $now,
+                ]);
+            }
+        }
+    }
+
+    /** A translated label in both languages, to merge into template values. */
+    public static function label(string $field, string $langKey, array $replace = []): array
+    {
+        return [$field => __($langKey, $replace, 'en'), $field.'_ar' => __($langKey, $replace, 'ar')];
+    }
+
+    /** Sends one templated message to a guardian on their preferred channel. */
+    public static function messageGuardian(Guardian $guardian, ?int $studentId, string $kind, string $templateKey, array $values, string $dedupe): NoticeDelivery
+    {
+        $family = $guardian->family;
+        $channel = $family ? self::alertChannel($family) : 'email';
+        if (self::addressFor($channel, $guardian, null) === null) {
+            $channel = 'email';
+        }
+        self::ensureFamilyTemplates();
+        $message = MessageTemplates::render($templateKey, $values + [
+            'school.name' => Tenant::school()->name, 'family.name' => $family?->name ?? $guardian->name,
+        ], ['en', 'ar']);
+
+        return self::deliver($kind, $channel, $guardian, $studentId, null, $message['subject'], $message['body'], $dedupe);
+    }
+
+    /** One message per guardian about their children among these students. Returns how many were sent. */
+    public static function messageStudentsFamilies(string $kind, string $templateKey, iterable $studentIds, array $values, string $dedupePrefix): int
+    {
+        $pairs = self::guardiansFor(collect($studentIds)->map(fn ($id) => (int) $id));
+        $sent = 0;
+        foreach ($pairs->groupBy(fn ($row) => $row[0]->id) as $guardianId => $rows) {
+            $ids = $rows->map(fn ($row) => $row[1])->unique()->values();
+            $names = Student::whereIn('id', $ids)->get()->map->fullName()->implode(', ');
+            $delivery = self::messageGuardian(
+                $rows->first()[0], $ids->count() === 1 ? $ids->first() : null, $kind, $templateKey,
+                ['student.names' => $names] + $values, "{$dedupePrefix}:guardian:{$guardianId}"
+            );
+            if ($delivery->status === 'sent') {
+                $sent++;
+            }
+        }
+
+        return $sent;
     }
 
     /** Makes sure the absence and late alert templates exist in EN and AR (the shared defaults are not changed). */

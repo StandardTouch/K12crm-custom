@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '../../../Components/AppLayout.vue';
+import LookupPicker from '../../../Components/Sis/LookupPicker.vue';
 import StatusChip from '../../../Components/Sis/StatusChip.vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
@@ -31,7 +32,6 @@ const idsFor = computed(() => {
         case 'grade': return a.grades;
         case 'section': return a.sections;
         case 'class_group': return a.classGroups;
-        case 'students': return a.students.map((s) => ({ id: s.id, name: `${s.name} (${s.studentNo})` }));
         default: return [];
     }
 });
@@ -97,7 +97,8 @@ const statusTone = { draft: 'quiet', pending_approval: 'warn', scheduled: 'info'
                             <input v-model="form.audience_type" type="radio" :value="t" /> {{ $t('sis_notices.audience_types.' + t) }}
                         </label>
                     </div>
-                    <div v-if="form.audience_type !== 'school'" class="max-h-48 overflow-y-auto rounded-lg border border-line p-2">
+                    <LookupPicker v-if="form.audience_type === 'students'" v-model="form.audience_ids" endpoint="/lookup/students" multiple />
+                    <div v-else-if="form.audience_type !== 'school'" class="max-h-48 overflow-y-auto rounded-lg border border-line p-2">
                         <label v-for="o in idsFor" :key="o.id" class="flex min-h-9 items-center gap-2 text-sm">
                             <input type="checkbox" :checked="form.audience_ids.includes(o.id)" @change="toggle(form.audience_ids, o.id)" /> {{ o.name }}
                         </label>

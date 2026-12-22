@@ -1,14 +1,18 @@
 <script setup>
 import AppLayout from '../../../Components/AppLayout.vue';
 import StatusChip from '../../../Components/Sis/StatusChip.vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-defineProps({ date: String, canViewAll: Boolean, rows: Array, periodRows: Array, overdueCount: Number });
+defineProps({ date: String, canViewAll: Boolean, rows: Array, periodRows: Array, overdueCount: Number, closedReason: String, isFuture: Boolean });
 const { t } = useI18n();
 const page = usePage();
 const base = computed(() => (page.props.schoolBase ?? '') + '/sis');
+
+function remind(row, date) {
+    router.post(`${base.value}/attendance/remind`, { ...row.remind, date }, { preserveScroll: true });
+}
 
 function chip(row) {
     if (row.status === 'submitted') return { tone: 'ok', label: t('sis_attendance.status.submitted') + (row.submittedAt ? ' ' + row.submittedAt : '') };
@@ -40,6 +44,9 @@ function chip(row) {
             {{ $t('sis_attendance.overdue_banner', { count: overdueCount }) }}
         </p>
 
+        <p v-if="closedReason" class="rounded-lg border p-3 text-sm text-muted">{{ $t('sis_attendance.closed_banner', { reason: closedReason }) }}</p>
+        <p v-else-if="isFuture" class="rounded-lg border p-3 text-sm text-muted">{{ $t('sis_attendance.future_banner') }}</p>
+
         <h2 class="text-sm font-semibold text-muted">{{ $t('sis_attendance.section_registers') }}</h2>
         <ul class="space-y-2">
             <li v-for="row in rows" :key="row.key" class="card flex flex-wrap items-center justify-between gap-3">
@@ -49,7 +56,8 @@ function chip(row) {
                 </div>
                 <div class="flex items-center gap-3">
                     <StatusChip :tone="chip(row).tone" :label="chip(row).label" />
-                    <Link :href="`${base}${row.path}`" class="btn-primary">
+                    <button v-if="row.overdue && canViewAll" type="button" class="btn-ghost" @click="remind(row, date)">{{ $t('sis_attendance.remind') }}</button>
+                    <Link v-if="row.registerId || (!closedReason && !isFuture)" :href="`${base}${row.path}`" class="btn-primary">
                         {{ row.status === 'submitted' ? $t('sis_attendance.view') : $t('sis_attendance.take') }}
                     </Link>
                 </div>
@@ -62,12 +70,13 @@ function chip(row) {
             <ul class="space-y-2">
                 <li v-for="row in periodRows" :key="row.key" class="card flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <div class="font-semibold">{{ row.name }}</div>
+                        <div class="font-semibold">{{ row.name }} <span v-if="row.cover" class="ms-1 rounded bg-gray-100 px-2 py-0.5 text-xs">{{ $t('sis_attendance.covering_badge') }}</span></div>
                         <div class="text-xs text-muted"><span dir="ltr">{{ row.grade }}</span></div>
                     </div>
                     <div class="flex items-center gap-3">
                         <StatusChip :tone="chip(row).tone" :label="chip(row).label" />
-                        <Link :href="`${base}${row.path}`" class="btn-primary">
+                        <button v-if="row.overdue && canViewAll" type="button" class="btn-ghost" @click="remind(row, date)">{{ $t('sis_attendance.remind') }}</button>
+                    <Link v-if="row.registerId || (!closedReason && !isFuture)" :href="`${base}${row.path}`" class="btn-primary">
                             {{ row.status === 'submitted' ? $t('sis_attendance.view') : $t('sis_attendance.take') }}
                         </Link>
                     </div>

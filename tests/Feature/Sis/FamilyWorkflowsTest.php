@@ -63,6 +63,9 @@ function fwEvent(array $f): ConferenceEvent
     ], $f['teacher']));
 }
 
+beforeEach(fn () => Carbon::setTestNow(Carbon::parse('2026-12-21 08:00', 'Asia/Dubai')));
+afterEach(fn () => Carbon::setTestNow());
+
 it('lets a teacher publish slots for themselves, and refuses slots for another teacher', function () {
     $f = fwFixture();
     $this->actingAs($f['homeroom'], 'web')->withSession(['school_id' => $f['school']->id])
@@ -134,10 +137,10 @@ it('chases pending consents once every three days, not on every press', function
     ], $f['registrar']));
 
     $this->actingAs($f['registrar'], 'web')->withSession(['school_id' => $f['school']->id])->post("/sis/family-workflows/consents/{$form->id}/chase")->assertRedirect();
-    inSchool($f['school'], fn () => expect(NoticeDelivery::where('kind', 'consent')->count())->toBe(2));
+    inSchool($f['school'], fn () => expect(NoticeDelivery::where('kind', 'consent')->count())->toBe(4)); // 2 on creation, 2 chased
 
     $this->actingAs($f['registrar'], 'web')->withSession(['school_id' => $f['school']->id])->post("/sis/family-workflows/consents/{$form->id}/chase")->assertRedirect();
-    inSchool($f['school'], fn () => expect(NoticeDelivery::where('kind', 'consent')->count())->toBe(2));
+    inSchool($f['school'], fn () => expect(NoticeDelivery::where('kind', 'consent')->count())->toBe(4));
 });
 
 it('issues bilingual letters, serves them as PDF to the right family only', function () {
@@ -191,5 +194,5 @@ it('sends a conference reminder the day before, once', function () {
         Carbon::setTestNow();
     }
 
-    inSchool($f['school'], fn () => expect(NoticeDelivery::where('kind', 'conference')->count())->toBe(1));
+    inSchool($f['school'], fn () => expect(NoticeDelivery::where('dedupe_key', 'like', 'conference:%:reminder')->count())->toBe(1));
 });

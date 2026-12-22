@@ -30,6 +30,23 @@ class FamilyParentController extends Controller
         return back()->with('success', __('sis_families.parent_booked'));
     }
 
+    public function cancel(Request $request)
+    {
+        $guardian = $request->user('parent');
+        $student = Student::findOrFail($request->route('student'));
+        $slot = ConferenceSlot::findOrFail($request->route('slot'));
+
+        try {
+            FamilyWorkflows::cancelBooking($slot, $student, $guardian);
+        } catch (SisRuleException $e) {
+            return back()->withErrors(['slot' => $e->getMessage()]);
+        } catch (\App\Exceptions\NoAccess) {
+            abort(404);
+        }
+
+        return back()->with('success', __('sis_families.flash_booking_cancelled'));
+    }
+
     public function answer(Request $request)
     {
         $guardian = $request->user('parent');

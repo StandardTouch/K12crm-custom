@@ -68,6 +68,30 @@
         "contact_name": "Name or role",
         "add_contact": "Add contact",
         "no_contacts": "No escalation contacts yet.",
-        "open_page": "Open the safety page"
+        "open_page": "Open the safety page",
+        "status": {
+            "open": "Open",
+            "closed": "Closed"
+        },
+        "escalate_to": "Escalate to",
+        "notify_parent": "Tell the family",
+        "edit_incident": "Edit",
+        "close_incident": "Close",
+        "close_note": "Closing note",
+        "acknowledge": "Acknowledge",
+        "acknowledged": "Acknowledged",
+        "notify_family_btn": "Notify family",
+        "parent_notified": "Family told",
+        "edit_contact": "Edit contact",
+        "delete_contact": "Delete",
+        "delete_contact_confirm": "Delete this contact?",
+        "photo_upload": "Upload photo",
+        "release_title": "Released to",
+        "released_to": "Released to",
+        "released_by": "Released by",
+        "released_at": "Time",
+        "release_note": "Note",
+        "release_other": "Someone else",
+        "release_save": "Record release"
     }
 }

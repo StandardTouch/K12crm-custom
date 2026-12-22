@@ -183,3 +183,21 @@ it('shows the report page to the registrar with the card list', function () {
         ->get('/sis/reports?period='.$f['period']->id)
         ->assertInertia(fn (AssertableInertia $page) => $page->component('Sis/Reports/Index', false)->has('cards', 3));
 });
+
+it('notifies families once per revision when publishing with notify, and not otherwise', function () {
+    $f = gbReportFixture();
+    inSchool($f['school'], fn () => ReportCards::generate($f['period'], $f['section'], $f['registrar']));
+    $card = inSchool($f['school'], fn () => ReportCard::where('student_id', $f['students'][0]->id)->firstOrFail());
+    rcComment($f, $card);
+
+    inSchool($f['school'], function () use ($card, $f) {
+        ReportCards::transition([$card], 'review', $f['teacher']);
+        ReportCards::transition([$card->fresh()], 'approved', $f['head']);
+        ReportCards::transition([$card->fresh()], 'published', $f['registrar']);
+        expect(\App\Models\Sis\NoticeDelivery::where('kind', 'report')->count())->toBe(0);
+
+        ReportCards::notifyPublished([$card->id]);
+        ReportCards::notifyPublished([$card->id]);
+        expect(\App\Models\Sis\NoticeDelivery::where('kind', 'report')->count())->toBe(1);
+    });
+});

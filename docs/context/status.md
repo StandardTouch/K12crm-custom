@@ -53,3 +53,4 @@ Answered already: calendar OAuth apps belong to each school (per-school credenti
 - Super admin: plan tiers confirmed by Hamzah, then enforce caps.
 - Live-site checks for the phase 2 super admin screens.
 - SIS isolation and teaching permissions (PR 3): code complete on `claude/isolation-sis-data`, including the year-edit guard, narrative encryption, attendance edit window, head of department grading and teaching notice approval.
+- SIS operations follow-through (PR 17): code complete on `claude/sis-operations`. Overdue registers from expected registers, office digest and remind, cover registers, closed-day guard, family notices, document review, safety follow-through and pickup release log, behaviour to house points with void, queued imports with undo, results and attendance imports, conference cancel and rebook.

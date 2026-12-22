@@ -25,4 +25,5 @@ return [
     'widget_houses' => 'House points',
     'tab_achievements' => 'Achievements',
     'section_journal' => 'Family journal',
+    'error_wrong_house' => 'This student belongs to a different house.',
 ];

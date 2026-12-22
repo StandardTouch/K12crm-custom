@@ -106,6 +106,10 @@
         "add_immunization": "Add record",
         "no_visits": "No visits recorded.",
         "search_placeholder": "Search",
-        "open_page": "Open the wellbeing page"
+        "open_page": "Open the wellbeing page",
+        "void": "Void",
+        "void_reason": "Reason for voiding",
+        "voided": "Voided",
+        "send_message": "Message the family"
     }
 }

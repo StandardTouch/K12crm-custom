@@ -14,5 +14,5 @@ class HousePoint extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['awarded_on' => 'date'];
+    protected $casts = ['awarded_on' => 'date', 'voided_at' => 'datetime'];
 }

@@ -13,7 +13,10 @@ use App\Models\Sis\StaffAssignment;
 use App\Models\Student;
 use App\Services\Sis\Attendance;
 use App\Services\Sis\AttendanceCodes;
+use App\Notifications\Sis\RegisterOverdue;
 use App\Services\Sis\AttendanceSchemes;
+use App\Services\Sis\SchoolCalendar;
+use App\Support\Tenant;
 use App\Services\Sis\Sis;
 use App\Services\Sis\SisPolicy;
 use App\Services\Sis\SisRuleException;
@@ -52,7 +55,7 @@ class AttendanceController extends Controller
         foreach ($sections as $s) {
             foreach (AttendanceSchemes::sessionsFor(AttendanceSchemes::forCampus($s->campus_id)) as $session) {
                 $register = $registers->first(fn ($r) => $r->section_id === $s->id && $r->session === $session);
-                $rows[] = $this->row($register, [
+                $rows[] = $this->row($register, $date, $s->campus_id, ['section_id' => $s->id, 'class_group_id' => null, 'period_id' => null, 'session' => $session], [
                     'key' => $s->id.'-'.$session,
                     'sectionId' => $s->id,
                     'name' => $s->name.($session === 'day' ? '' : ' · '.strtoupper($session)),
@@ -69,7 +72,8 @@ class AttendanceController extends Controller
             $groupRegisters = AttendanceRegister::whereNotNull('class_group_id')->where('date', $day)->get();
             foreach (AttendanceSchemes::periodChoices($user, $date) as $choice) {
                 $register = $groupRegisters->first(fn ($r) => $r->class_group_id === $choice['class_group_id'] && $r->session === 'p'.$choice['period_id']);
-                $periodRows[] = $this->row($register, [
+                $periodRows[] = $this->row($register, $date, null, ['section_id' => null, 'class_group_id' => $choice['class_group_id'], 'period_id' => $choice['period_id'], 'session' => 'p'.$choice['period_id']], [
+                    'cover' => $choice['cover'] ?? false,
                     'key' => $choice['class_group_id'].'-'.$choice['period_id'],
                     'name' => $choice['class_group'].' · '.$choice['period'],
                     'grade' => $choice['starts'].'–'.$choice['ends'],
@@ -86,6 +90,8 @@ class AttendanceController extends Controller
             'rows' => $rows,
             'periodRows' => $periodRows,
             'overdueCount' => collect($rows)->concat($periodRows)->where('overdue', true)->count(),
+            'closedReason' => SchoolCalendar::closedReason($date, null),
+            'isFuture' => $day > Carbon::now(AttendanceSchemes::timezone())->toDateString(),
         ]);
     }
 
@@ -106,7 +112,11 @@ class AttendanceController extends Controller
             abort(404);
         }
 
-        $register = Attendance::open($section, $date, $user, $session);
+        try {
+            $register = Attendance::open($section, $date, $user, $session);
+        } catch (SisRuleException $e) {
+            return redirect($this->base($request).'/sis/attendance?date='.$date->toDateString())->with('error', $e->getMessage());
+        }
 
         return $this->renderRegister($register, $user, $section, null);
     }
@@ -119,7 +129,11 @@ class AttendanceController extends Controller
         $period = Period::findOrFail($request->route('period'));
         $date = $this->date($request);
 
-        $register = Attendance::openPeriod($group, $period, $date, $user);
+        try {
+            $register = Attendance::openPeriod($group, $period, $date, $user);
+        } catch (SisRuleException $e) {
+            return redirect($this->base($request).'/sis/attendance?date='.$date->toDateString())->with('error', $e->getMessage());
+        }
 
         return $this->renderRegister($register, $user, null, $group);
     }
@@ -166,6 +180,49 @@ class AttendanceController extends Controller
         }
 
         return back()->with('success', __('sis_attendance.flash_submitted'));
+    }
+
+    /** The attendance office reminds the teachers of a register that is late. */
+    public function remind(Request $request)
+    {
+        $this->must('sis_attendance.view_all');
+        $data = $request->validate([
+            'section_id' => ['nullable', 'integer', 'required_without:class_group_id'],
+            'class_group_id' => ['nullable', 'integer'],
+            'period_id' => ['nullable', 'integer', 'required_with:class_group_id'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'session' => ['required', 'string', 'max:10'],
+        ]);
+
+        $section = ! empty($data['section_id']) ? Section::findOrFail($data['section_id']) : null;
+        $group = $section ? null : ClassGroup::findOrFail($data['class_group_id']);
+        $period = $section ? null : Period::findOrFail($data['period_id']);
+        $session = $period ? AttendanceSchemes::periodSession($period) : $data['session'];
+        $campusId = ($section ?? $group)->campus_id;
+        abort_unless($period || in_array($session, AttendanceSchemes::sessionsFor(AttendanceSchemes::forCampus($campusId)), true), 404);
+        // Same rule as opening a register: no future dates and no closed days.
+        if ($data['date'] > Carbon::now(AttendanceSchemes::timezone())->toDateString()) {
+            return back()->with('error', __('sis_attendance.error_future_date'));
+        }
+        if ($reason = SchoolCalendar::closedReason($data['date'], $campusId)) {
+            return back()->with('error', __('sis_attendance.error_not_school_day', ['reason' => $reason]));
+        }
+
+        $register = AttendanceRegister::firstOrCreate(
+            ['section_id' => $section?->id, 'class_group_id' => $group?->id, 'date' => $data['date'], 'session' => $session],
+            ['school_id' => Tenant::id(), 'status' => 'open', 'period_id' => $period?->id]
+        );
+        AttendanceSchemes::teachersFor($register)->each(fn ($teacher) => $teacher->notify(new RegisterOverdue($register)));
+
+        return back()->with('success', __('sis_attendance.flash_reminded'));
+    }
+
+    private function base(Request $request): string
+    {
+        $slug = $request->route('school');
+        $slug = $slug instanceof \App\Models\School ? $slug->slug : $slug;
+
+        return $slug ? '/s/'.$slug : '';
     }
 
     /** Renders the register page for a section or a class group register. */
@@ -239,17 +296,25 @@ class AttendanceController extends Controller
     {
         return $user->can('sis_attendance.view_all')
             || ($register->section_id && StaffAssignment::where('user_id', $user->id)->where('section_id', $register->section_id)->exists())
-            || ($register->class_group_id && StaffAssignment::where('user_id', $user->id)->where('class_group_id', $register->class_group_id)->exists());
+            || ($register->class_group_id && StaffAssignment::where('user_id', $user->id)->where('class_group_id', $register->class_group_id)->exists())
+            || ($register->class_group_id && $register->classGroup && Attendance::covers($user, $register->classGroup, $register->date, $register->period_id));
     }
 
     /** One line on the attendance list. */
-    private function row(?AttendanceRegister $register, array $base): array
+    private function row(?AttendanceRegister $register, Carbon $date, ?int $campusId, array $probe, array $base): array
     {
         $status = $register?->status === 'submitted' ? 'submitted' : ($register ? 'open' : 'not_taken');
         $overdue = $register && $register->status === 'open' && $register->overdue_flagged_at !== null;
+        $label = $overdue ? 'overdue' : $status;
+        if (! $register && $date->toDateString() <= Carbon::now(AttendanceSchemes::timezone())->toDateString()
+            && SchoolCalendar::isSchoolDay($date, $campusId)) {
+            $transient = new AttendanceRegister(['date' => $date->toDateString(), 'session' => $probe['session'], 'period_id' => $probe['period_id'], 'status' => 'open']);
+            $overdue = AttendanceSchemes::isOverdue($transient);
+        }
 
         return $base + [
-            'status' => $overdue ? 'overdue' : $status,
+            'remind' => $probe,
+            'status' => $label,
             'overdue' => $overdue,
             'submittedAt' => $register?->submitted_at?->format('H:i'),
             'registerId' => $register?->id,

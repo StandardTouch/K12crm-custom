@@ -170,7 +170,7 @@ it('opens a per-period register for a class group the teacher takes, seeded from
     });
 
     lbAs($teacher, $school)->get('/sis/attendance?date='.$day)->assertOk()
-        ->assertInertia(fn ($page) => $page->has('periodRows', 2));
+        ->assertInertia(fn ($page) => $page->has('periodRows', 1));
 });
 
 it('flags an open register after its cut-off once, and notifies the teacher who owns it', function () {

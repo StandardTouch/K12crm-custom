@@ -17,6 +17,7 @@ class ConferenceEvent extends Model
 
     protected $casts = [
         'event_date' => 'date',
+        'cancelled_at' => 'datetime',
         'is_demo' => 'boolean',
     ];
 

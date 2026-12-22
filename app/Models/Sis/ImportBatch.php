@@ -19,6 +19,7 @@ class ImportBatch extends Model
         'mapping' => 'array',
         'totals' => 'array',
         'finished_at' => 'datetime',
+        'undone_at' => 'datetime',
         'is_demo' => 'boolean',
     ];
 

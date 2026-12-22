@@ -24,7 +24,7 @@ class WellbeingViews
             'records' => $b['records']->map(fn (BehaviourRecord $r) => [
                 'id' => $r->id, 'kind' => $r->kind, 'occurredOn' => $r->occurred_on?->toDateString(), 'points' => $r->points,
                 'description' => $r->description, 'actions' => $r->actions, 'familyContacted' => (bool) $r->family_contacted,
-                'channel' => $r->contact_channel,
+                'channel' => $r->contact_channel, 'voided' => (bool) $r->voided_at, 'voidReason' => $r->void_reason,
             ])->values(),
             'points' => $b['points'],
             'canEdit' => (bool) $user->can('sis_behaviour.edit'),

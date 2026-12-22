@@ -49,6 +49,7 @@ class FamilyTasksSection implements Slot
                     'booked' => $bookedForChild ? [
                         'id' => $bookedForChild->id, 'teacher' => $bookedForChild->teacher?->name,
                         'start' => substr((string) $bookedForChild->starts_at, 0, 5), 'room' => $bookedForChild->room,
+                        'canCancel' => FamilyWorkflows::canCancel($bookedForChild), 'cutoffHours' => FamilyWorkflows::cancelHours(),
                     ] : null,
                     'slots' => $bookedForChild ? [] : $group->where('booked_at', null)->values()->map(fn ($s) => [
                         'id' => $s->id, 'teacher' => $s->teacher?->name, 'start' => substr((string) $s->starts_at, 0, 5),
@@ -62,9 +63,10 @@ class FamilyTasksSection implements Slot
                     'id' => $r->id, 'title' => $r->form?->title, 'body' => $r->form?->body_en, 'bodyAr' => $r->form?->body_ar,
                     'dueOn' => $r->form?->due_on?->toDateString(),
                 ])->values(),
-            'documents' => DocumentRequest::where('student_id', $subject->id)->where('status', 'requested')->orderBy('id')->get()
+            'documents' => DocumentRequest::where('student_id', $subject->id)->whereIn('status', ['requested', 'rejected'])->orderBy('id')->get()
                 ->map(fn (DocumentRequest $d) => [
                     'id' => $d->id, 'title' => $d->title, 'instructions' => $d->instructions, 'dueOn' => $d->due_on?->toDateString(),
+                    'status' => $d->status, 'reviewNote' => $d->review_note,
                 ])->values(),
             'letters' => SchoolLetter::where('student_id', $subject->id)->orderByDesc('id')->limit(5)->get()
                 ->map(fn (SchoolLetter $l) => [

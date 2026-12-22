@@ -17,4 +17,11 @@ return [
     'overdue_line' => 'سجل الحضور بتاريخ :date لا يزال مفتوحًا بعد وقت الإغلاق. يرجى إرساله.',
     'widget_title' => 'السجلات',
     'tab' => 'الحضور',
+    'error_future_date' => 'لا يمكن فتح سجل لتاريخ مستقبلي.',
+    'error_not_school_day' => 'المدرسة مغلقة في هذا اليوم (:reason).',
+    'closed_weekend' => 'عطلة نهاية الأسبوع',
+    'closed_holiday' => 'إجازة',
+    'flash_reminded' => 'تم إرسال التذكير.',
+    'not_taken_subject' => 'سجلات لم تُسجَّل بتاريخ :date',
+    'not_taken_line' => 'لا يزال :count من سجلات :date دون تسجيل.',
 ];
