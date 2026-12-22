@@ -160,9 +160,10 @@ const tabs = [['home', t('parentPortal.dashboard.tabHome')], ['bookings', t('par
                         <option v-for="a in applicationsForBooking" :key="a.id" :value="a.id">{{ a.label }}</option>
                     </select>
                     <div v-for="s in slots" :key="s.id" class="flex items-center justify-between rounded-lg border border-line p-3 text-sm">
-                        <div><div class="font-semibold">{{ s.title }}</div><div class="text-xs text-muted">{{ $t('parentPortal.dashboard.slotInfo', { when: s.when, count: s.capacity }) }}</div></div>
+                        <div><div class="font-semibold">{{ $t('calendar.types.' + s.type) }}<span v-if="s.campus"> · {{ s.campus }}</span></div><div class="text-xs text-muted">{{ $t('parentPortal.dashboard.slotInfo', { when: s.when, count: s.capacity }) }}</div></div>
                         <button class="btn-primary text-xs" :disabled="!bookingApp" @click="bookVisit(s)">{{ $t('parentPortal.dashboard.book') }}</button>
                     </div>
+                    <div v-if="$page.props.errors?.appointment" class="text-sm text-red-600">{{ $page.props.errors.appointment }}</div>
                     <div v-if="!slots.length" class="text-sm text-muted">{{ $t('parentPortal.dashboard.noSlots') }}</div>
                 </div>
             </template>

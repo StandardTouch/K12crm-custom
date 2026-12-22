@@ -16,6 +16,16 @@ class Appointment extends Model
         'ends_at' => 'datetime',
     ];
 
+    /** Appointment types a parent may book from the portal. */
+    public const PARENT_SLOT_TYPES = ['tour', 'open_day', 'interview'];
+
+    /** A slot staff made on the calendar that no family has taken: no application attached. */
+    public function scopeOpenSlots($q)
+    {
+        return $q->where('status', 'Booked')->whereNull('subject_id')
+            ->whereIn('type', self::PARENT_SLOT_TYPES)->where('starts_at', '>', now());
+    }
+
     protected static function booted(): void
     {
         // Keeps staff calendars in step with the booking. Changes that came from a calendar are not sent back.

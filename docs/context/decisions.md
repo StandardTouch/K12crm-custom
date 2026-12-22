@@ -60,6 +60,11 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - Individual parent-message issues do not go to the super admin.
 - Plan: `docs/alerts-plan.md`.
 
+## Parent-bookable visit slots (2026-12-22)
+
+- Parent-bookable visit slots are calendar appointments of type tour, open day or interview with no application attached. One family per slot for now.
+- The parent portal never shows an appointment title, because a booked slot's title carries a child name.
+
 ## Process
 
 - Questions come in one batch. While planning, ask at once. While coding, finish and save the questions for the end.
