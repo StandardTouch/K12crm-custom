@@ -22,6 +22,7 @@ use App\Services\Sequences;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
 
 /**
  * Parent portal. Every action goes through the parent guard and checks that the
@@ -81,7 +82,7 @@ class ParentController extends Controller
     {
         $this->ensureOwnsStudent($student);
         $data = $request->validate([
-            'grade_id' => 'required|exists:grades,id', 'campus_id' => 'required|exists:campuses,id',
+            'grade_id' => ['required', 'integer', new SchoolExists('grades')], 'campus_id' => ['required', 'integer', new SchoolExists('campuses')],
             'answers' => 'required|array',
         ]);
 

@@ -63,11 +63,15 @@ class ReportBuilder
     public static function runForGroup(array $definition): array
     {
         $original = Tenant::school();
+        if (!$original) {
+            return ['headers' => array_merge(['School'], $definition['columns'] ?? []), 'rows' => []];
+        }
         $headers = null;
         $rows = [];
 
         try {
-            foreach (School::withoutGlobalScopes()->orderBy('name')->get() as $school) {
+            // Only schools in the current school's education group.
+            foreach (School::withoutGlobalScopes()->where('education_group_id', $original->education_group_id)->orderBy('name')->get() as $school) {
                 Tenant::set($school);
                 $result = self::run($definition);
                 $headers ??= $result['headers'];

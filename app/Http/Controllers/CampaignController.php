@@ -8,6 +8,7 @@ use App\Support\Money;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
 
 class CampaignController extends Controller
 {
@@ -51,7 +52,7 @@ class CampaignController extends Controller
         $this->must('marketing.send');
         $data = $request->validate([
             'source' => 'required_without:audience_id|nullable|string|max:40',
-            'audience_id' => 'required_without:source|nullable|integer|exists:audiences,id',
+            'audience_id' => ['required_without:source', 'nullable', 'integer', new SchoolExists('audiences')],
             'body' => 'required|string|max:1000',
         ]);
         if (! empty($data['audience_id'])) {

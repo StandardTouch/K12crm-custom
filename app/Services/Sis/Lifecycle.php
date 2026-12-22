@@ -215,11 +215,13 @@ class Lifecycle
         $why = $reason ?: ($type === 'graduate' ? 'Graduated' : 'Left the school');
         ReenrolmentRecord::where('cycle_id', $cycle->id)->where('student_id', $student->id)->get()
             ->each(function (ReenrolmentRecord $record) use ($why) {
+                $from = $record->status;
                 $record->forceFill([
                     'status' => 'Not returning',
                     'reason' => Str::limit($why, 300, ''),
                     'responded_at' => now(),
                 ])->save();
+                \App\Services\StatusChanges::record($record, $from, 'Not returning', 'system', null, $record->reason);
             });
     }
 }

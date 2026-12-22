@@ -49,6 +49,8 @@ class Tickets
                 'body' => $data['body'],
             ]);
 
+            StatusChanges::record($ticket, null, 'Open', $staffId ? 'staff' : ($channel === 'portal' ? 'parent' : 'system'), $staffId);
+
             Activities::log($ticket, 'system', 'Ticket opened ('.$priority.', SLA '.self::SLA_HOURS[$priority].' working hours).', $staffId);
 
             return $ticket;
@@ -82,11 +84,12 @@ class Tickets
     }
 
     /** Parent message on an open ticket. Moves it back to Open. */
-    public static function parentReply(Ticket $ticket, string $body): TicketMessage
+    public static function parentReply(Ticket $ticket, string $body, ?int $guardianId = null): TicketMessage
     {
         $message = TicketMessage::create(['ticket_id' => $ticket->id, 'author_type' => 'parent', 'body' => $body]);
         if ($ticket->status === 'Waiting on parent') {
             $ticket->update(['status' => 'Open']);
+            StatusChanges::record($ticket, 'Waiting on parent', 'Open', 'parent', $guardianId);
         }
 
         return $message;
@@ -96,29 +99,39 @@ class Tickets
     public static function staffReply(Ticket $ticket, string $body, int $userId): TicketMessage
     {
         $message = TicketMessage::create(['ticket_id' => $ticket->id, 'author_type' => 'staff', 'author_id' => $userId, 'body' => $body]);
+        $from = $ticket->status;
         $updates = ['status' => 'Waiting on parent'];
         if (!$ticket->first_response_at) {
             $updates['first_response_at'] = now();
         }
         $ticket->update($updates);
+        StatusChanges::record($ticket, $from, 'Waiting on parent', 'staff', $userId);
 
         return $message;
     }
 
-    public static function resolve(Ticket $ticket): void
+    public static function resolve(Ticket $ticket, ?int $userId = null): void
     {
+        $userId ??= auth('web')->id();
+        $from = $ticket->status;
         $ticket->update(['status' => 'Resolved', 'resolved_at' => now()]);
-        Activities::log($ticket, 'system', 'Ticket resolved.', auth('web')->id());
+        StatusChanges::record($ticket, $from, 'Resolved', 'staff', $userId);
+        Activities::log($ticket, 'system', 'Ticket resolved.', $userId);
     }
 
     /**
      * Marks tickets past their SLA. Returns the tickets newly breached, so each breach fires once.
      * Run every 15 minutes by the scheduler.
      */
+    /** Only the current school's tickets. Returns [] when no school is in context. */
     public static function checkBreaches(): array
     {
+        $schoolId = Tenant::id();
+        if ($schoolId === null) {
+            return [];
+        }
         $newly = [];
-        Ticket::withoutGlobalScopes()->whereIn('status', ['Open', 'Waiting on parent'])
+        Ticket::query()->where('tickets.school_id', $schoolId)->whereIn('status', ['Open', 'Waiting on parent'])
             ->whereNull('first_response_at')->where('sla_breached', false)
             ->whereNotNull('sla_due_at')->where('sla_due_at', '<=', now())
             ->get()->each(function (Ticket $t) use (&$newly) {

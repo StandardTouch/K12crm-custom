@@ -19,6 +19,8 @@ use App\Services\Inquiries as InquiryService;
 use App\Services\Sequences;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
+use App\Rules\SchoolStaff;
 
 class InquiryController extends Controller
 {
@@ -68,8 +70,8 @@ class InquiryController extends Controller
             'child_dob' => 'nullable|date|before:today',
             'phone' => 'nullable|string|max:30',
             'email' => 'nullable|email',
-            'campus_id' => 'nullable|exists:campuses,id',
-            'grade_id' => 'nullable|exists:grades,id',
+            'campus_id' => ['nullable', 'integer', new SchoolExists('campuses')],
+            'grade_id' => ['nullable', 'integer', new SchoolExists('grades')],
             'source' => 'required|string',
             'language' => 'nullable|in:en,ar',
             'message' => 'nullable|string|max:900',
@@ -180,7 +182,7 @@ class InquiryController extends Controller
     public function assign(Request $request, Inquiry $inquiry)
     {
         $this->must('inquiries.assign');
-        $data = $request->validate(['assignee_id' => 'nullable|exists:users,id']);
+        $data = $request->validate(['assignee_id' => ['nullable', 'integer', new SchoolStaff]]);
         $inquiry->update(['assignee_id' => $data['assignee_id'] ?? null]);
         Activities::log($inquiry, 'system', 'Reassigned to '.(User::find($data['assignee_id'] ?? 0)?->name ?? 'nobody'));
 
@@ -191,7 +193,7 @@ class InquiryController extends Controller
     public function convert(Request $request, Inquiry $inquiry)
     {
         $this->must('applications.create');
-        $data = $request->validate(['grade_id' => 'required|exists:grades,id', 'campus_id' => 'required|exists:campuses,id']);
+        $data = $request->validate(['grade_id' => ['required', 'integer', new SchoolExists('grades')], 'campus_id' => ['required', 'integer', new SchoolExists('campuses')]]);
 
         $family = $inquiry->family ?? Family::create(['name' => $inquiry->parent_name, 'primary_phone' => $inquiry->phone, 'primary_email' => $inquiry->email]);
         $student = Student::create([

@@ -17,7 +17,7 @@ class ReenrolmentController extends Controller
         $this->must('reenrolment.view');
         $cycle = ReenrolmentCycle::orderByDesc('academic_year')->first();
         $records = $cycle
-            ? ReenrolmentRecord::where('cycle_id', $cycle->id)->with(['student:id,first_name,last_name', 'family:id,name'])->get()
+            ? ReenrolmentRecord::where('cycle_id', $cycle->id)->with(['student:id,first_name,last_name', 'family:id,name', 'statusChanges'])->get()
             : collect();
 
         return Inertia::render('Reenrolment/Index', [
@@ -31,6 +31,7 @@ class ReenrolmentController extends Controller
                 'id' => $r->id, 'student' => $r->student->first_name.' '.$r->student->last_name, 'family' => $r->family->name,
                 'status' => $r->status, 'reason' => $r->reason, 'transport' => $r->needs_transport, 'note' => $r->note,
                 'responded' => $r->responded_at?->format('d M H:i'),
+                'history' => $r->statusChanges->take(10)->map(fn ($h) => ['from' => $h->from_status, 'to' => $h->to_status, 'actor_type' => $h->actor_type, 'reason' => $h->reason, 'at' => $h->created_at->format('d M H:i')])->values(),
             ])->values(),
             'canEdit' => (bool) auth('web')->user()?->can('reenrolment.edit'),
             'school' => Tenant::school()->currency,

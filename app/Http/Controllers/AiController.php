@@ -7,6 +7,7 @@ use App\Models\Inquiry;
 use App\Services\Activities;
 use App\Services\Ai;
 use Illuminate\Http\Request;
+use App\Rules\SchoolExists;
 
 /** AI endpoints return JSON for the staff UI. Staff must review drafts; nothing is sent automatically. */
 class AiController extends Controller
@@ -39,7 +40,7 @@ class AiController extends Controller
     public function draftReply(Request $request)
     {
         $this->must('ai.use');
-        $data = $request->validate(['inquiry_id' => 'required|exists:inquiries,id']);
+        $data = $request->validate(['inquiry_id' => ['required', 'integer', new SchoolExists('inquiries')]]);
 
         return response()->json(['text' => Ai::draftReply(Inquiry::findOrFail($data['inquiry_id']))]);
     }

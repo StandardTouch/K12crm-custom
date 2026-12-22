@@ -10,6 +10,7 @@ use App\Models\WaitlistEntry;
 use App\Services\Seats;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
 
 class SeatController extends Controller
 {
@@ -61,8 +62,8 @@ class SeatController extends Controller
     {
         $this->must('seats.edit');
         $data = $request->validate([
-            'campus_id' => 'required|exists:campuses,id',
-            'grade_id' => 'required|exists:grades,id',
+            'campus_id' => ['required', 'integer', new SchoolExists('campuses')],
+            'grade_id' => ['required', 'integer', new SchoolExists('grades')],
             'academic_year' => 'required|integer',
             'max_seats' => 'required|integer|min:0|max:500',
         ]);

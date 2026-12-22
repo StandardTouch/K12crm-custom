@@ -19,6 +19,14 @@
     "send": "Send reply",
     "resolve": "Mark resolved",
     "survey": "Satisfaction",
-    "noSurvey": "No survey answer yet."
+    "noSurvey": "No survey answer yet.",
+    "assignTo": "Assign to",
+    "assignSave": "Save assignee",
+    "assignToMe": "Assign to me",
+    "history": "History",
+    "historyEmpty": "No status changes yet.",
+    "actor_staff": "Staff",
+    "actor_parent": "Parent",
+    "actor_system": "System"
   }
 }

@@ -10,6 +10,8 @@ use App\Services\Activities;
 use App\Services\CalendarSync;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolExists;
+use App\Rules\SchoolStaff;
 
 class CalendarController extends Controller
 {
@@ -39,11 +41,11 @@ class CalendarController extends Controller
         $this->must('calendar.create');
         $data = $request->validate([
             'type' => 'required|in:tour,interview,assessment,open_day',
-            'campus_id' => 'required|exists:campuses,id',
+            'campus_id' => ['required', 'integer', new SchoolExists('campuses')],
             'starts_at' => 'required|date',
             'duration_minutes' => 'required|integer|min:15|max:240',
-            'application_id' => 'nullable|exists:applications,id',
-            'assignee_id' => 'nullable|exists:users,id',
+            'application_id' => ['nullable', 'integer', new SchoolExists('applications')],
+            'assignee_id' => ['nullable', 'integer', new SchoolStaff],
             'title' => 'nullable|string|max:120',
         ]);
 

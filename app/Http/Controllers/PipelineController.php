@@ -24,6 +24,7 @@ use App\Services\Finance;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Rules\SchoolStaff;
 
 class PipelineController extends Controller
 {
@@ -242,7 +243,7 @@ class PipelineController extends Controller
     public function assign(Request $request, Application $application)
     {
         $this->must('applications.assign');
-        $data = $request->validate(['assignee_id' => 'nullable|exists:users,id']);
+        $data = $request->validate(['assignee_id' => ['nullable', 'integer', new SchoolStaff]]);
         $application->update(['assignee_id' => $data['assignee_id'] ?? null]);
         Activities::log($application, 'system', 'Reassigned to '.(User::find($data['assignee_id'] ?? 0)?->name ?? 'nobody'));
 
@@ -328,7 +329,7 @@ class PipelineController extends Controller
     public function reviewerAssign(Request $request, Application $application)
     {
         $this->must('applications.assign');
-        $data = $request->validate(['reviewer_ids' => 'required|array|min:1|max:3', 'reviewer_ids.*' => 'exists:users,id']);
+        $data = $request->validate(['reviewer_ids' => 'required|array|min:1|max:3', 'reviewer_ids.*' => ['integer', 'distinct', new SchoolStaff]]);
         foreach ($data['reviewer_ids'] as $id) {
             Review::firstOrCreate(['application_id' => $application->id, 'reviewer_id' => $id], ['scores' => [], 'total' => 0]);
         }
