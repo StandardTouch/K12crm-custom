@@ -78,6 +78,7 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                         <span class="badge bg-canvas">{{ lbl('sources', inquiry.source) }}</span>
                         <span class="badge bg-canvas">{{ inquiry.campus ?? $t('inquiries.noCampus') }}</span>
                         <span v-if="inquiry.dob" class="badge bg-canvas">{{ $t('inquiries.dobBadge', { dob: inquiry.dob }) }}</span>
+                        <span v-if="inquiry.gender" class="badge bg-canvas">{{ $t(inquiry.gender === 'male' ? 'inquiries.genderMale' : 'inquiries.genderFemale') }}</span>
                     </div>
                 </div>
 

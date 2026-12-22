@@ -1,5 +1,19 @@
 {
   "inquiries": {
+    "addChild": "إضافة طفل آخر",
+    "removeChild": "إزالة",
+    "gender": "الجنس",
+    "genderMale": "ذكر",
+    "genderFemale": "أنثى",
+    "genderUnset": "غير محدد",
+    "gradeSuggested": "مقترح بحسب تاريخ الميلاد: {grade}",
+    "importCols": {
+      "line": "السطر",
+      "child": "الطفل",
+      "phone": "الهاتف",
+      "result": "النتيجة",
+      "reason": "السبب"
+    },
     "title": "الاستفسارات",
     "new": "استفسار جديد",
     "searchPlaceholder": "ابحث بالاسم أو الرقم المرجعي",

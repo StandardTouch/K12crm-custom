@@ -4,7 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Campus;
 use App\Models\Grade;
+use App\Rules\PhoneNumber;
 use App\Services\Inquiries;
+use App\Support\Countries;
+use App\Support\Phone;
+use App\Support\Tenant;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -19,6 +24,8 @@ class PublicInquiryController extends Controller
             'themeColors' => \App\Http\Controllers\SettingsController::THEMES[\App\Support\Tenant::school()->theme] ?? [],
             'campuses' => Campus::orderBy('name')->get(['id', 'name']),
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name']),
+            'phoneCountries' => Countries::phoneOptions(),
+            'country' => Tenant::school()->country,
         ]);
     }
 
@@ -29,18 +36,25 @@ class PublicInquiryController extends Controller
             return redirect("/s/{$school}/apply")->with('success', __('public.thanks'));
         }
 
+        $phoneCountry = $request->input('phone_country') === 'intl' ? null : ($request->input('phone_country') ?: Tenant::school()->country);
         $data = $request->validate([
             'parent_name' => 'required|string|max:120',
             'child_name' => 'required|string|max:120',
             'child_dob' => 'nullable|date|before:today',
-            'phone' => 'nullable|string|max:30',
+            'phone' => ['nullable', 'string', 'max:30', new PhoneNumber($phoneCountry)],
+            'phone_country' => ['nullable', Rule::in([...Countries::codes(), 'intl'])],
             'email' => 'nullable|email',
-            'campus_id' => 'nullable|exists:campuses,id',
-            'grade_id' => 'nullable|exists:grades,id',
+            'campus_id' => ['nullable', Rule::exists('campuses', 'id')->where('school_id', Tenant::id())],
+            'grade_id' => ['nullable', Rule::exists('grades', 'id')->where('school_id', Tenant::id())],
             'language' => 'nullable|in:en,ar',
             'message' => 'nullable|string|max:900',
             'consent' => 'accepted',
         ]);
+
+        if (filled($data['phone'] ?? null)) {
+            $data['phone'] = Phone::normalise($data['phone'], $phoneCountry);
+        }
+        unset($data['phone_country']);
 
         $result = Inquiries::create($data, 'website');
 

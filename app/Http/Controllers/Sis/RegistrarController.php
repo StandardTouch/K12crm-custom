@@ -8,7 +8,10 @@ use App\Models\Grade;
 use App\Models\Sis\AuthoritySubmission;
 use App\Services\Sis\AuthoritySubmissions;
 use App\Services\Sis\Authorities\AuthorityLayout;
+use App\Services\Sis\CountryRules;
 use App\Services\Sis\Registrar;
+use App\Support\Tenant;
+use Illuminate\Validation\Rule;
 use App\Services\Sis\SisExportLog;
 use App\Services\Sis\SisRuleException;
 use Illuminate\Http\Request;
@@ -39,7 +42,7 @@ class RegistrarController extends Controller
             'filters' => ['date' => $date->toDateString(), 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'campus' => $campus, 'grade' => $grade, 'by' => $by],
             'campuses' => Campus::orderBy('name')->get(['id', 'name'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'grades' => Grade::orderBy('sort_order')->get(['id', 'name'])->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values(),
-            'authorities' => collect(['khda', 'noor', 'madares', 'adek_esis', 'oman_portal', 'other'])
+            'authorities' => collect(CountryRules::registrarAuthorities(Tenant::school()))
                 ->map(fn ($a) => ['key' => $a, 'label' => AuthorityLayout::for($a)->label()])->values(),
             'can' => [
                 'export' => (bool) auth('web')->user()?->can('sis_registrar.export'),
@@ -119,7 +122,7 @@ class RegistrarController extends Controller
     {
         $this->must('sis_registrar.edit');
         $data = $request->validate([
-            'authority' => ['required', 'in:khda,noor,madares,adek_esis,oman_portal,other'],
+            'authority' => ['required', Rule::in(CountryRules::registrarAuthorities(Tenant::school()))],
             'campusId' => ['nullable', 'integer'],
             'enrollmentIds' => ['nullable', 'array', 'max:5000'],
             'enrollmentIds.*' => ['integer'],

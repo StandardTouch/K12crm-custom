@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use Illuminate\Validation\Rule;
+use App\Support\Countries;
 use App\Models\Inquiry;
 use App\Services\AdmissionStages;
 use App\Models\ApplicationForm;
@@ -28,6 +30,12 @@ use Inertia\Inertia;
 
 class PipelineController extends Controller
 {
+    /** Checklist keys and the English names they were saved under before country packs. */
+    private const LEGACY_CHECKLIST = [
+        'birth_certificate' => 'Birth certificate', 'passport' => 'Passport copy', 'id_card' => 'Emirates ID or Iqama',
+        'previous_report' => 'Previous school report', 'vaccination' => 'Vaccination record',
+    ];
+
     /** Kanban board, one column per stage. */
     /** Inquiry status => pipeline column. Rejected and Waitlisted are ended stages, shown in the ended list. */
     private const INQUIRY_COLUMNS = [
@@ -119,6 +127,7 @@ class PipelineController extends Controller
         $form = $application->form ?? ApplicationForm::where('audience', 'parent')->where('status', 'published')->latest('version')->first();
 
         return Inertia::render('Admissions/ApplicationShow', [
+            'regulator' => Countries::regulator(Tenant::school()?->country),
             'app' => [
                 'id' => $application->id,
                 'ref' => $application->ref_no,
@@ -253,7 +262,10 @@ class PipelineController extends Controller
     public function updateChecklist(Request $request, Application $application)
     {
         $this->must('applications.edit');
-        $data = $request->validate(['item' => 'required|string', 'done' => 'required|boolean']);
+        $data = $request->validate([
+            'item' => ['required', 'string', Rule::in(Countries::checklistKeys(Tenant::school()?->country))],
+            'done' => 'required|boolean',
+        ]);
         $list = $application->checklist ?? [];
         $list[$data['item']] = $data['done'];
         $application->update(['checklist' => $list]);
@@ -454,10 +466,15 @@ class PipelineController extends Controller
 
     private function checklistItems(Application $a): array
     {
-        $defaults = ['Birth certificate', 'Passport copy', 'Emirates ID or Iqama', 'Previous school report', 'Vaccination record'];
+        $country = Tenant::school()?->country;
         $saved = $a->checklist ?? [];
 
-        return collect($defaults)->map(fn ($item) => ['item' => $item, 'done' => (bool) ($saved[$item] ?? false)])->values()->all();
+        // Ticks saved under the old English names still show as done.
+        return collect(Countries::checklistKeys($country))->map(fn ($k) => [
+            'item' => $k,
+            'label' => Countries::documentLabel($k, $country),
+            'done' => (bool) ($saved[$k] ?? (isset(self::LEGACY_CHECKLIST[$k]) ? ($saved[self::LEGACY_CHECKLIST[$k]] ?? false) : false)),
+        ])->values()->all();
     }
 
     private function card(Application $a): array

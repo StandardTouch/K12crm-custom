@@ -51,6 +51,7 @@ class HandleInertiaRequests extends Middleware
                 'crmEnabled' => (bool) $school->crm_enabled,
                 'tagline' => $school->tagline,
                 'timezone' => $school->timezone,
+                'country' => $school->country,
             ] : null,
             'schools' => $user ? ($user->is_super_admin
                 ? \App\Models\School::orderBy('name')->get(['id', 'name', 'slug'])

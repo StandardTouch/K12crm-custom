@@ -188,6 +188,10 @@ class Families
 
     public static function normalisePhone(?string $phone): ?string
     {
+        $e164 = \App\Support\Phone::normalise($phone, \App\Support\Tenant::school()?->country);
+        if ($e164) {
+            return ltrim($e164, '+');
+        }
         $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
         $digits = preg_replace('/^00/', '', $digits) ?? '';
 

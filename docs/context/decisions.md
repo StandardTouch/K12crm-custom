@@ -120,3 +120,7 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - Currency changes only in support mode, and only while the school has no money rows: invoices, payments, deposits, deposit rules, credit notes, bank transactions, discount rules, SIS fee snapshots, or a non-zero amount on fee items, SIS fee verifications, re-enrolment deposits or marketing spend.
 - `settings.admissions.manage` lets admissions managers edit lead distribution, away status, response rules and stages.
 - `llm` and `lead_sources` are dropped from the setup wizard.
+
+## Country rules (2026-12-23)
+
+- `config/countries.php` is the single source for currency, VAT, weekend, phone format, ID types, documents, regulator and term preset. A school administrator overrides VAT and currency in school settings and the weekend in Settings > Response times.

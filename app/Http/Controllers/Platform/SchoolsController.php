@@ -107,7 +107,7 @@ class SchoolsController extends Controller
             'existingAdmin' => session('existingAdmin'),
             'choices' => Countries::CHOICES,
             'gulfOthers' => collect(Countries::OTHER_GULF)->map(fn ($c) => ['code' => $c, 'name' => __('countries.'.$c)])->values(),
-            'presets' => collect(Countries::PRESETS)->map(fn ($_, $c) => Countries::preset($c))->values(),
+            'presets' => collect(Countries::codes())->map(fn ($c) => Countries::preset($c))->values(),
             'demoSections' => collect(DemoSeeder::SECTIONS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
         ]);
     }

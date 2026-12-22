@@ -134,7 +134,7 @@ class Tickets
     public static function dueAt(\DateTimeInterface $start, int $hours, ?School $school): \DateTimeImmutable
     {
         $tz = $school?->timezone ?? 'UTC';
-        $weekend = self::weekendDays($school?->country);
+        $weekend = self::weekendDays($school);
         $cursor = CarbonImmutable::instance($start)->setTimezone($tz);
         $remaining = $hours * 60;
 
@@ -160,9 +160,12 @@ class Tickets
         return $cursor->setTimezone(config('app.timezone'))->toDateTimeImmutable();
     }
 
-    /** Carbon weekday numbers (0 = Sunday) that are not working days for a country. */
-    public static function weekendDays(?string $country): array
+    /** Carbon weekday numbers (0 = Sunday) the school does not work: its response setting, else its country. */
+    public static function weekendDays(?School $school): array
     {
-        return $country === 'SA' ? [5, 6] : [0, 6];
+        $codes = $school?->setting('response.weekend') ?: \App\Support\Countries::weekend($school?->country);
+        $numbers = ['sun' => 0, 'mon' => 1, 'tue' => 2, 'wed' => 3, 'thu' => 4, 'fri' => 5, 'sat' => 6];
+
+        return array_values(array_map(fn ($c) => $numbers[$c], $codes));
     }
 }

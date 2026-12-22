@@ -36,10 +36,10 @@ function confirm() {
             </div>
             <div class="card overflow-x-auto p-0">
                 <table class="w-full">
-                    <thead class="bg-canvas"><tr><th class="th">Line</th><th class="th">Child</th><th class="th">Result</th><th class="th">Reason</th></tr></thead>
+                    <thead class="bg-canvas"><tr><th class="th">{{ $t('inquiries.importCols.line') }}</th><th class="th">{{ $t('inquiries.importCols.child') }}</th><th class="th">{{ $t('inquiries.importCols.phone') }}</th><th class="th">{{ $t('inquiries.importCols.result') }}</th><th class="th">{{ $t('inquiries.importCols.reason') }}</th></tr></thead>
                     <tbody>
                         <tr v-for="r in preview.rows" :key="r.line" class="border-t border-line">
-                            <td class="td">{{ r.line }}</td><td class="td">{{ r.name }}</td><td class="td font-semibold">{{ r.status }}</td><td class="td text-sm">{{ r.reason }}</td>
+                            <td class="td">{{ r.line }}</td><td class="td">{{ r.name }}</td><td class="td" dir="ltr">{{ r.phone }}</td><td class="td font-semibold">{{ r.status }}</td><td class="td text-sm">{{ r.reason }}</td>
                         </tr>
                     </tbody>
                 </table>

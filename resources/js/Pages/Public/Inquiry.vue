@@ -1,11 +1,12 @@
 <script setup>
 import { useForm, usePage } from '@inertiajs/vue3';
+import PhoneInput from '../../Components/PhoneInput.vue';
 import AiAssistant from '../../Components/AiAssistant.vue';
 import { ref, computed } from 'vue';
 
-const props = defineProps({ slug: String, schoolName: String, campuses: Array, grades: Array, themeColors: Object });
+const props = defineProps({ slug: String, schoolName: String, campuses: Array, grades: Array, themeColors: Object, phoneCountries: Array, country: String });
 const page = usePage();
-const form = useForm({ parent_name: '', child_name: '', child_dob: '', phone: '', email: '', campus_id: '', grade_id: '', language: 'en', message: '', consent: false, website: '' });
+const form = useForm({ parent_name: '', child_name: '', child_dob: '', phone: '', phone_country: props.country ?? 'AE', email: '', campus_id: '', grade_id: '', language: 'en', message: '', consent: false, website: '' });
 const showAssistant = ref(false);
 const ok = computed(() => page.props.flash?.success);
 const err = computed(() => page.props.flash?.error);
@@ -40,7 +41,7 @@ function submit() {
                 <form class="grid gap-4 md:grid-cols-2" @submit.prevent="submit">
                     <div class="absolute -start-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true"><input id="hp-website" v-model="form.website" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
                     <div class="md:col-span-2"><label class="label" for="ppn">{{ $t('publicForm.yourName') }}</label><input id="ppn" v-model="form.parent_name" class="input" required /></div>
-                    <div><label class="label" for="pph">{{ $t('publicForm.phone') }}</label><input id="pph" v-model="form.phone" class="input" /></div>
+                    <div class="md:col-span-2"><label class="label" for="pph">{{ $t('publicForm.phone') }}</label><PhoneInput id="pph" v-model="form.phone" v-model:country="form.phone_country" :countries="phoneCountries" /></div>
                     <div><label class="label" for="pem">{{ $t('publicForm.email') }}</label><input id="pem" v-model="form.email" type="email" class="input" /></div>
                     <div v-if="form.errors.phone" class="err md:col-span-2">{{ form.errors.phone }}</div>
                     <div><label class="label" for="pcn">{{ $t('publicForm.childName') }}</label><input id="pcn" v-model="form.child_name" class="input" required /></div>

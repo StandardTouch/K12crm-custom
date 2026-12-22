@@ -247,11 +247,11 @@ class Ai
             ['key' => 'student_first_name', 'label' => 'Student first name', 'type' => 'text', 'required' => true],
             ['key' => 'student_last_name', 'label' => 'Student last name', 'type' => 'text', 'required' => true],
             ['key' => 'date_of_birth', 'label' => 'Date of birth', 'type' => 'date', 'required' => true],
-            ['key' => 'nationality', 'label' => 'Nationality', 'type' => 'text', 'required' => false],
+            ['key' => 'nationality', 'label' => __('country_pack.template.nationality'), 'type' => 'country', 'required' => false],
         ];
         $lower = Str::lower($request);
         if (Str::contains($lower, ['id', 'passport', 'iqama', 'emirates'])) {
-            $fields[] = ['key' => 'national_id', 'label' => 'National ID / Iqama / Emirates ID', 'type' => 'text', 'required' => false, 'sensitive' => true];
+            $fields[] = ['key' => 'national_id', 'label' => \App\Support\Countries::idFieldLabel(\App\Support\Tenant::school()?->country), 'type' => 'text', 'required' => false, 'sensitive' => true];
             $fields[] = ['key' => 'passport_no', 'label' => 'Passport number', 'type' => 'text', 'required' => false, 'sensitive' => true];
         }
         if (Str::contains($lower, ['health', 'medical', 'allerg'])) {

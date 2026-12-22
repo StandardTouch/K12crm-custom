@@ -8,8 +8,8 @@ use Carbon\Carbon;
 /**
  * Response times and overdue rules for inquiries.
  *
- * Working time skips the weekend days set by the school (Friday and Saturday by default) and counts whole
- * hours of the rest of the day. "Follow-up days" are calendar days, so a weekend still counts toward them.
+ * Working time skips the weekend days and counts whole hours of the rest of the day. The weekend comes from
+ * the school's country (UAE Saturday and Sunday, others Friday and Saturday) unless set in Settings > Response times. "Follow-up days" are calendar days, so a weekend still counts toward them.
  */
 class ResponseTime
 {
@@ -17,7 +17,6 @@ class ResponseTime
         'first_reply_hours' => 4,
         'follow_up_days' => 2,
         'escalate_after_hours' => 24,
-        'weekend' => ['fri', 'sat'],
     ];
 
     private const DAY_CODES = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -30,7 +29,7 @@ class ResponseTime
     {
         $school = \App\Support\Tenant::school();
 
-        return array_merge(self::DEFAULTS, $school?->setting('response', []) ?? []);
+        return array_merge(self::DEFAULTS, ['weekend' => \App\Support\Countries::weekend($school?->country)], $school?->setting('response', []) ?? []);
     }
 
     /** Working minutes between two moments. Zero or negative when $to is not after $from. */

@@ -78,3 +78,8 @@ Closes PSA-01, NS-8, POR-19, CAR-03, CAR-04, NS-3, NS-16, NS-14, FN-3, SA-7, FB-
 Built: settings split into six tabs, localisation settings, one CRM and SIS go-live checklist, inline campuses and grades, and the Hermes page in the platform area.
 
 Open: a `null` integration driver still falls back to the fake driver at send time. Check the new screens in Arabic in a browser.
+
+## Country packs (branch `claude/country-packs`, not yet merged)
+
+- Phone format, document checklist, ID labels, weekends, registrar authorities and term presets follow the school's country.
+- Still to confirm: the term preset dates in `config/countries.php` are approximate.

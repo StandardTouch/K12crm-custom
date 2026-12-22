@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Campus;
+use App\Models\DocumentType;
 use App\Models\EducationGroup;
 use App\Models\Grade;
 use App\Models\IntegrationSetting;
@@ -58,6 +59,8 @@ class SchoolSetup
                 Grade::create(['name' => $name, 'sort_order' => $i + 1, 'min_age' => $minAge, 'max_age' => $minAge + 1]);
             }
 
+            self::seedDocumentTypes($school);
+
             // Every integration starts as "Not set up" (null driver), so nothing sends until it is configured.
             IntegrationSetting::insert(collect(\App\Http\Controllers\SettingsController::WIZARD_SERVICES)
                 ->map(fn ($s) => ['school_id' => $school->id, 'service' => $s, 'driver' => 'null', 'created_at' => now(), 'updated_at' => now()])->all());
@@ -73,6 +76,21 @@ class SchoolSetup
         GroupAdmins::syncSchool($school);
 
         return $school;
+    }
+
+    /** Adds the country's document types that are missing. The current tenant must be $school. */
+    public static function seedDocumentTypes(School $school): int
+    {
+        $created = 0;
+        foreach (Countries::documents($school->country) as $d) {
+            $type = DocumentType::firstOrCreate(
+                ['name' => Countries::documentLabel($d['key'], $school->country, $school->default_locale)],
+                ['is_confidential' => (bool) $d['confidential'], 'requires_expiry' => (bool) $d['expiry']],
+            );
+            $created += $type->wasRecentlyCreated ? 1 : 0;
+        }
+
+        return $created;
     }
 
     private static function uniqueSlug(string $name): string

@@ -54,3 +54,11 @@ A suspended school (schools.suspended_at, suspended_reason) keeps all its data. 
 - `integration_settings.driver`: `null`, `fake` (demo schools only) or a provider name. The old value `real` is retired and mapped to `null`.
 - Services listed by the setup wizard and seeded for a new school: whatsapp, email, sms, telephony, payments, lead_ads, sis, erpnext, calendar. Older `llm` and `lead_sources` rows stay but nothing reads them.
 - New permission `settings.admissions.manage` (School administrator, Admissions manager).
+
+## Country packs (Dec 23, 2026)
+
+- `inquiries.child_gender`: `male` or `female`, nullable.
+- Application checklist keys are stable: `birth_certificate`, `passport`, `id_card`, `previous_report`, `transfer_certificate`, `vaccination`. The old English keys are still read.
+- The parent-form field type `country` stores the ISO alpha-2 code.
+- Phones are stored as E.164, normalised with the school's country.
+- The data migration `2026_12_26_000002_backfill_country_pack_data` runs `country-pack:backfill --apply` once.
