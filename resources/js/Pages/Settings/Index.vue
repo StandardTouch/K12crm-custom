@@ -165,7 +165,11 @@ function loadDemo() {
             <ul class="space-y-1 text-sm">
                 <li v-for="c in goLive" :key="c.label" class="flex flex-wrap items-center justify-between gap-2">
                     <span>{{ c.done ? '✓' : '○' }} {{ c.label }}</span>
-                    <span class="text-xs text-muted">{{ c.done ? 'Done' : 'To do: ' + c.where }}</span>
+                    <span v-if="c.done" class="text-xs text-muted">Done</span>
+                    <span v-else class="flex flex-wrap items-center gap-2 text-xs">
+                        <span class="text-muted">{{ c.action }} ({{ c.where }})</span>
+                        <Link :href="c.href" class="btn-ghost">Go to it</Link>
+                    </span>
                 </li>
             </ul>
         </div>
