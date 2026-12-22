@@ -60,6 +60,9 @@ it('refuses another school\'s saved report on a report schedule', function () {
 });
 
 it('refuses another school\'s inquiry on the AI draft reply with a 422', function () {
+    // AI is off by default, and the switch is checked before the ids.
+    $this->a->update(['settings' => array_replace_recursive((array) $this->a->settings, ['ai' => ['enabled' => true]])]);
+
     $this->actingAs($this->officer)->withSession($this->session)
         ->postJson('/ai/draft-reply', ['inquiry_id' => $this->bInquiry->id])
         ->assertStatus(422)

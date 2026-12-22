@@ -26,7 +26,7 @@ it('moves to Registration Pending only when everything is paid, and only once', 
 
 it('waits while another invoice is unpaid', function () {
     inSchool($this->school, function () {
-        Invoice::create(['application_id' => $this->app1->id, 'number' => 'INV-A2', 'currency' => 'AED', 'subtotal_minor' => 5, 'vat_minor' => 0, 'total_minor' => 5, 'status' => 'Unpaid']);
+        Invoice::create(['application_id' => $this->app1->id, 'kind' => null, 'number' => 'INV-A2', 'currency' => 'AED', 'subtotal_minor' => 5, 'vat_minor' => 0, 'total_minor' => 5, 'status' => 'Unpaid']);
         Finance::recordPayment($this->invoice, 1000, 'cash', 'R1');
         expect($this->app1->fresh()->stage)->toBe('Payment Pending');
     });

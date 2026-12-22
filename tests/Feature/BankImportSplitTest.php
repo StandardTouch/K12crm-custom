@@ -64,10 +64,10 @@ it('refuses wrong totals and mixed families', function () {
     expect(inSchool($this->f->school, fn () => Payment::count()))->toBe(0);
 });
 
-it('returns 404 across schools and 403 without payments.create', function () {
+it('refuses another school\'s invoice and 403 without payments.create', function () {
     $foreign = openInvoice(ledgerFixture('bank-split-other', 0));
     $line = bankLine($this->f, 5000);
-    split($this, $this->f, $line, [[$foreign, '50.00']])->assertNotFound();
+    split($this, $this->f, $line, [[$foreign, '50.00']])->assertSessionHasErrors('allocations.0.invoice_id');
 
     $reviewer = staffIn($this->f->school, 'Academic reviewer');
     $this->actingAs($reviewer)->withSession($this->f->session)->post("/finance/reconciliation/{$line->id}/match", ['invoice_id' => 1])->assertForbidden();

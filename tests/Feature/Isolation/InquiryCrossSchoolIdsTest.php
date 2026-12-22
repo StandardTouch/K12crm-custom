@@ -129,7 +129,7 @@ it('refuses another school\'s grade on the kiosk form with a 422', function () {
 it('refuses another school\'s grade on a parent draft application', function () {
     $this->actingAs($this->aGuardian, 'parent')->withSession($this->session)
         ->post('/parent/children/'.$this->aStudent->id.'/draft', ['grade_id' => $this->bGrade, 'campus_id' => $this->aCampus])
-        ->assertSessionHasErrors('grade_id');
+        ->assertNotFound();
 });
 
 it('drops a foreign campus and grade in Inquiries::create and keeps the own school default campus', function () {

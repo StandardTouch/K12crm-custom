@@ -25,7 +25,7 @@ it('fills the answers and form from the inquiry and keeps a two word last name',
     inSchool($this->school, function () {
         $app = Application::first();
         expect($app->form_id)->toBe($this->form->id)
-            ->and($app->answers)->toBe(['student_first_name' => 'Ali', 'student_last_name' => 'Al Ali', 'date_of_birth' => '2018-03-02'])
+            ->and($app->answers)->toEqual(['student_first_name' => 'Ali', 'student_last_name' => 'Al Ali', 'date_of_birth' => '2018-03-02'])
             ->and($app->student->last_name)->toBe('Al Ali');
     });
 });

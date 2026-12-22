@@ -35,7 +35,7 @@ it('refuses an admissions officer on all three saves', function () {
 });
 
 it('still refuses a manager on deposits and templates', function () {
-    ($this->as)($this->manager)->post('/settings/deposits', ['amount' => 1, 'refundable' => true])->assertForbidden();
+    ($this->as)($this->manager)->post('/finance/deposits', ['amount' => 1, 'refundable' => true])->assertForbidden();
     ($this->as)($this->manager)->post('/settings/templates/offer', [])->assertForbidden();
 });
 

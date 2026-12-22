@@ -12,6 +12,17 @@ beforeEach(function () {
     [$this->familyTwo, $this->guardianTwo] = familyIn($this->school, 'Hist Two');
     $this->session = ['school_id' => $this->school->id];
 
+    // A cycle only holds children who are enrolled now.
+    inSchool($this->school, function () {
+        foreach (\App\Models\Student::all() as $student) {
+            \App\Models\Application::create([
+                'ref_no' => 'APP-RH-'.$student->id, 'student_id' => $student->id, 'family_id' => $student->family_id,
+                'campus_id' => \App\Models\Campus::first()->id, 'grade_id' => \App\Models\Grade::first()->id,
+                'academic_year' => 2026, 'stage' => 'Enrolled',
+            ]);
+        }
+    });
+
     $this->cycle = inSchool($this->school, fn () => Reenrolment::openCycle(2027, null, null, 0));
 });
 

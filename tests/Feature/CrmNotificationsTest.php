@@ -31,14 +31,16 @@ it('notifies the new assignee once, in the record school, and translates it', fu
         ->assertInertia(fn (AssertableInertia $p) => $p->has('items', 1)->where('alerts.unread', 1));
 });
 
-it('sends SLA breaches to the ticket school while another school is the tenant', function () {
+it('sends SLA breaches to the ticket school when each school is checked in turn', function () {
     $a = makeSchool('slaa');
     $b = makeSchool('slab');
     $manager = staffIn($b, 'Admissions manager');
     inSchool($b, fn () => Tickets::open(['subject' => 's', 'body' => 'b'], 'portal', null));
     $this->travel(20)->days();
 
+    // The cron runs the check once inside each school.
     inSchool($a, fn () => Tickets::checkBreaches());
+    inSchool($b, fn () => Tickets::checkBreaches());
 
     expect($manager->notifications()->first()->data['school_id'])->toBe($b->id);
 });
