@@ -23,7 +23,7 @@ class ParentPagesController extends Controller
         return Inertia::render('Parent/Reenrolment', [
             'schoolName' => Tenant::school()->name,
             'records' => $records->map(fn ($r) => [
-                'id' => $r->id, 'student' => $r->student->first_name, 'year' => $r->cycle->academic_year,
+                'id' => $r->id, 'student' => $r->student->first_name, 'year' => \App\Support\YearLabel::format($r->cycle->academic_year),
                 'status' => $r->status, 'open' => $r->cycle->acceptsAnswers(),
                 'closes' => $r->cycle->closes_on?->format('d M Y'),
                 'invoice' => $r->invoice ? ['id' => $r->invoice->id, 'number' => $r->invoice->number, 'status' => $r->invoice->status, 'payable' => $r->invoice->isOpen()] : null,

@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import { useYearLabel } from '../../year';
 import { useForm, router, Link } from '@inertiajs/vue3';
 
 const props = defineProps({ year: Number, campuses: Array, grades: Array, teachers: Array, sections: Array, canEdit: Boolean });
@@ -14,13 +15,14 @@ function remove(s) {
 function saveSeats(s, value) {
     router.patch(`/seats/sections/${s.id}`, { max_seats: Number(value) }, { preserveScroll: true });
 }
+const yearLabel = useYearLabel();
 </script>
 
 <template>
     <AppLayout>
         <div class="flex items-end justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold">Sections {{ year }}</h1>
+                <h1 class="text-2xl font-bold">Sections {{ yearLabel(year) }}</h1>
                 <p class="text-sm text-muted">A grade with sections has the sum of its sections' seats. Each enrolment is placed in the section with the most free seats.</p>
             </div>
             <Link href="/seats" class="btn-ghost">Back to seats</Link>

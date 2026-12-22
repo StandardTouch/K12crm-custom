@@ -125,7 +125,7 @@ class Reenrolment
             'family.name' => $family->name,
             'student.name' => $record->student->fullName(),
             'school.name' => $school->name,
-            'reenrolment.year' => $record->cycle->academic_year,
+            'reenrolment.year' => \App\Support\YearLabel::format($record->cycle->academic_year, $school, $language === 'ar'),
             'reenrolment.deposit' => Money::format((int) $record->cycle->deposit_minor, $school->currency),
             'reenrolment.closes_on' => $record->cycle->closes_on?->format('d M Y') ?? '—',
         ], [$language]);
@@ -178,7 +178,7 @@ class Reenrolment
             'student' => $r->student,
             'kind' => \App\Models\Invoice::KIND_REENROLMENT,
             'academic_year' => $cycle->academic_year,
-            'extra_lines' => [['description' => trans('invoices.kinds.reenrolment', [], $school->default_locale ?: 'en').' '.$cycle->academic_year,
+            'extra_lines' => [['description' => trans('invoices.kinds.reenrolment', [], $school->default_locale ?: 'en').' '.\App\Support\YearLabel::format($cycle->academic_year, $school, $school->default_locale === 'ar'),
                 'amount_minor' => (int) $cycle->deposit_minor, 'taxable' => true]],
             'due_on' => $cycle->closes_on?->toDateString(),
         ], $byUserId, 'reenrol:'.$r->id);

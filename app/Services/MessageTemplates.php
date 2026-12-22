@@ -350,7 +350,7 @@ class MessageTemplates
             'ticket.ref' => 'TKT-26-000045',
             'ticket.subject' => 'Question about fees',
             'ticket.reply' => 'Thank you, we have checked this.',
-            'reenrolment.year' => '2027',
+            'reenrolment.year' => \App\Support\YearLabel::format(2027),
             'reenrolment.deposit' => Tenant::school()->formatMoney(50000),
             'reenrolment.closes_on' => '15 Mar 2027',
         ];

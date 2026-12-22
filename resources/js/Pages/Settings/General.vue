@@ -19,6 +19,7 @@ const form = useForm({
     vat_percent: props.localisation.vat,
     timezone: props.localisation.timezone,
     default_locale: props.localisation.default_locale,
+    year_format: props.localisation.year_format,
 });
 // A school kept on a currency outside the list still shows it.
 const currencies = computed(() => [...new Set([...props.localisation.currencies, props.localisation.currency])]);
@@ -79,6 +80,15 @@ function removeDemo() {
                         <option value="ar">{{ $t('settings.general.langAr') }}</option>
                     </select>
                     <div v-if="form.errors.default_locale" class="err">{{ form.errors.default_locale }}</div>
+                </div>
+                <div>
+                    <label class="label" for="yearfmt">{{ $t('settings.general.yearFormat') }}</label>
+                    <select id="yearfmt" v-model="form.year_format" class="input" :disabled="!canEdit">
+                        <option value="single">{{ $t('settings.general.yearSingle') }}</option>
+                        <option value="span">{{ $t('settings.general.yearSpan') }}</option>
+                    </select>
+                    <p class="text-xs text-muted">{{ $t('settings.general.yearFormatHelp') }}</p>
+                    <div v-if="form.errors.year_format" class="err">{{ form.errors.year_format }}</div>
                 </div>
                 <button class="btn-primary" :disabled="!canEdit || form.processing">{{ $t('settings.general.save') }}</button>
             </form>

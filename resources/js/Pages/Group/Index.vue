@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import { useYearLabel } from '../../year';
 import { router, usePage } from '@inertiajs/vue3';
 
 const props = defineProps({ year: Number, years: Array, group: String, rows: Array, totals: Object });
@@ -8,6 +9,7 @@ const page = usePage();
 function pickYear(e) {
     router.get((page.props.schoolBase ?? '') + '/group', { year: e.target.value }, { preserveState: true });
 }
+const yearLabel = useYearLabel();
 </script>
 
 <template>
@@ -15,12 +17,12 @@ function pickYear(e) {
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-bold">{{ $t('group.title') }}</h1>
-                <p class="text-sm text-muted">{{ $t('group.intro', { group, year }) }}</p>
+                <p class="text-sm text-muted">{{ $t('group.intro', { group, year: yearLabel(year) }) }}</p>
             </div>
             <label class="text-sm">
                 <span class="label">{{ $t('group.year') }}</span>
                 <select class="input w-auto" :value="year" @change="pickYear">
-                    <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+                    <option v-for="y in years" :key="y" :value="y">{{ yearLabel(y) }}</option>
                 </select>
             </label>
         </div>

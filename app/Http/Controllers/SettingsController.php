@@ -60,6 +60,7 @@ class SettingsController extends Controller
                 'vat' => $school->vat_basis_points / 100,
                 'timezone' => $school->timezone,
                 'default_locale' => $school->default_locale,
+                'year_format' => \App\Support\YearLabel::formatOf($school),
                 'currencies' => Countries::currencies(),
                 'canChangeCurrency' => self::canChangeCurrency(request(), $school),
             ],
@@ -188,6 +189,7 @@ class SettingsController extends Controller
             'vat_percent' => 'required|numeric|min:0|max:30',
             'timezone' => 'required|timezone:all',
             'default_locale' => 'required|in:en,ar',
+            'year_format' => 'nullable|in:single,span',
             // A school already on a currency outside the list may keep it.
             'currency' => ['nullable', Rule::in(array_merge(Countries::currencies(), [$school->currency]))],
         ]);
@@ -201,6 +203,9 @@ class SettingsController extends Controller
 
         $settings = $school->settings ?? [];
         data_set($settings, 'setup.localisation', true);
+        if (filled($data['year_format'] ?? null)) {
+            data_set($settings, 'admissions.year_format', $data['year_format']);
+        }
         $school->update([
             'vat_basis_points' => (int) round($data['vat_percent'] * 100),
             'timezone' => $data['timezone'],

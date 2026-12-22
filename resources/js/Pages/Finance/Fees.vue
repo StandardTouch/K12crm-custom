@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../../Components/AppLayout.vue';
+import { useYearLabel } from '../../year';
 import FinanceTabs from '../../Components/FinanceTabs.vue';
 
 const props = defineProps({ items: Array, grades: Array, years: Array, frequencies: Array, currency: String, decimals: Number, canEdit: Boolean });
@@ -44,6 +45,7 @@ function saveBulk() {
     bulk.amounts = { ...amounts };
     bulk.post(`${base.value}/finance/fees/bulk`, { preserveScroll: true, onSuccess: () => Object.keys(amounts).forEach((k) => delete amounts[k]) });
 }
+const yearLabel = useYearLabel();
 </script>
 
 <template>
@@ -61,7 +63,7 @@ function saveBulk() {
             </select>
             <select v-model="yearFilter" class="input w-auto" :aria-label="$t('finance.fees.filterYear')">
                 <option value="">{{ $t('finance.fees.all') }}</option>
-                <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+                <option v-for="y in years" :key="y" :value="y">{{ yearLabel(y) }}</option>
             </select>
         </div>
 
@@ -76,7 +78,7 @@ function saveBulk() {
                         <tr class="border-t border-line">
                             <td class="td font-semibold">{{ i.name }} <span v-if="!i.is_active" class="badge bg-canvas">{{ $t('finance.fees.archived') }}</span></td>
                             <td class="td">{{ i.grade || $t('finance.fees.allGrades') }}</td>
-                            <td class="td">{{ i.academic_year || $t('finance.fees.everyYear') }}</td>
+                            <td class="td">{{ yearLabel(i.academic_year) || $t('finance.fees.everyYear') }}</td>
                             <td class="td">{{ i.amount }}<div class="text-xs text-muted">{{ $t(`finance.frequency.${i.frequency}`) }}</div></td>
                             <td class="td text-xs">{{ i.taxable ? $t('finance.fees.taxable') : $t('finance.fees.exempt') }} · {{ i.is_mandatory ? $t('finance.fees.mandatory') : $t('finance.fees.optional') }}</td>
                             <td class="td text-end">
@@ -92,7 +94,7 @@ function saveBulk() {
                                     <input v-model="edit.name" class="input" :aria-label="$t('finance.fees.name')" required />
                                     <input v-model="edit.amount" type="number" min="0" :step="step" class="input" :aria-label="$t('finance.fees.amount')" required />
                                     <select v-model="edit.grade_id" class="input"><option :value="null">{{ $t('finance.fees.allGrades') }}</option><option v-for="g in grades" :key="g.id" :value="g.id">{{ g.name }}</option></select>
-                                    <select v-model="edit.academic_year" class="input"><option :value="null">{{ $t('finance.fees.everyYear') }}</option><option v-for="y in years" :key="y" :value="y">{{ y }}</option></select>
+                                    <select v-model="edit.academic_year" class="input"><option :value="null">{{ $t('finance.fees.everyYear') }}</option><option v-for="y in years" :key="y" :value="y">{{ yearLabel(y) }}</option></select>
                                     <select v-model="edit.frequency" class="input"><option v-for="f in frequencies" :key="f" :value="f">{{ $t(`finance.frequency.${f}`) }}</option></select>
                                     <label class="flex items-center gap-2 text-sm"><input v-model="edit.taxable" type="checkbox" /> {{ $t('finance.fees.taxable') }}</label>
                                     <label class="flex items-center gap-2 text-sm"><input v-model="edit.is_mandatory" type="checkbox" /> {{ $t('finance.fees.mandatory') }}</label>
@@ -114,7 +116,7 @@ function saveBulk() {
             <input v-model="add.name" class="input" :placeholder="$t('finance.fees.name')" required />
             <input v-model="add.amount" type="number" min="0" :step="step" class="input" :placeholder="`${$t('finance.fees.amount')} (${currency})`" required />
             <select v-model="add.grade_id" class="input"><option :value="null">{{ $t('finance.fees.allGrades') }}</option><option v-for="g in grades" :key="g.id" :value="g.id">{{ g.name }}</option></select>
-            <select v-model="add.academic_year" class="input"><option :value="null">{{ $t('finance.fees.everyYear') }}</option><option v-for="y in years" :key="y" :value="y">{{ y }}</option></select>
+            <select v-model="add.academic_year" class="input"><option :value="null">{{ $t('finance.fees.everyYear') }}</option><option v-for="y in years" :key="y" :value="y">{{ yearLabel(y) }}</option></select>
             <select v-model="add.frequency" class="input"><option v-for="f in frequencies" :key="f" :value="f">{{ $t(`finance.frequency.${f}`) }}</option></select>
             <label class="flex items-center gap-2 text-sm"><input v-model="add.taxable" type="checkbox" /> {{ $t('finance.fees.taxable') }}</label>
             <label class="flex items-center gap-2 text-sm"><input v-model="add.is_mandatory" type="checkbox" /> {{ $t('finance.fees.mandatory') }}</label>

@@ -166,7 +166,7 @@ class PipelineController extends Controller
                 'assignee_id' => $application->assignee_id,
                 'assignee' => $application->assignee?->name,
                 'decision_reason' => $application->decision_reason,
-                'year' => $application->academic_year,
+                'year' => \App\Support\YearLabel::format($application->academic_year),
                 'checklist' => RegistrationChecklist::forApplication($application),
             ],
             'sis' => $this->sisLine($application),
@@ -518,8 +518,8 @@ class PipelineController extends Controller
         $offer = Offer::create([
             'application_id' => $application->id,
             'status' => 'Pending approval',
-            'body_en' => "Dear {$application->family->name},\n\nWe are pleased to offer {$application->student->fullName()} a place in {$application->grade->name} at {$school->name}, {$application->campus->name} campus, for the academic year {$application->academic_year}.\n\nPlease accept within 14 days.",
-            'body_ar' => "عزيزي {$application->family->name}،\n\nيسرنا أن نقدم لـ {$application->student->fullName()} مقعداً في {$application->grade->name} في {$school->name}، فرع {$application->campus->name}، للعام الدراسي {$application->academic_year}.\n\nيرجى القبول خلال 14 يوماً.",
+            'body_en' => "Dear {$application->family->name},\n\nWe are pleased to offer {$application->student->fullName()} a place in {$application->grade->name} at {$school->name}, {$application->campus->name} campus, for the academic year ".\App\Support\YearLabel::format($application->academic_year, $school).".\n\nPlease accept within 14 days.",
+            'body_ar' => "عزيزي {$application->family->name}،\n\nيسرنا أن نقدم لـ {$application->student->fullName()} مقعداً في {$application->grade->name} في {$school->name}، فرع {$application->campus->name}، للعام الدراسي ".\App\Support\YearLabel::format($application->academic_year, $school, true).".\n\nيرجى القبول خلال 14 يوماً.",
             'expires_on' => now()->addDays(14),
             'drafted_by' => auth()->id(),
         ]);

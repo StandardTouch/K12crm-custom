@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import { useYearLabel } from '../../year';
 import StageBadge from '../../Components/StageBadge.vue';
 import PortalAccessCard from '../../Components/PortalAccessCard.vue';
 import VisitList from '../../Components/VisitList.vue';
@@ -54,6 +55,7 @@ function useDraft() {
     log.body = draft.value;
 }
 const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`);
+const yearLabel = useYearLabel();
 </script>
 
 <template>
@@ -207,7 +209,7 @@ const convertForm = () => convert.post(`/inquiries/${props.inquiry.id}/convert`)
                         <select v-model="convert.grade_id" class="input" required><option value="">{{ $t('inquiries.grade') }}</option><option v-for="g in grades" :key="g.id" :value="g.id">{{ g.name }}</option></select>
                         <p v-if="convert.errors.grade_id" class="text-sm text-brand-danger" role="alert">{{ convert.errors.grade_id }}</p>
                         <label class="label" for="convert-year">{{ $t('inquiries.academicYear') }}</label>
-                        <select id="convert-year" v-model="convert.academic_year" class="input"><option value="">{{ $t('inquiries.academicYearDefault') }}</option><option :value="thisYear">{{ thisYear }}</option><option :value="thisYear + 1">{{ thisYear + 1 }}</option></select>
+                        <select id="convert-year" v-model="convert.academic_year" class="input"><option value="">{{ $t('inquiries.academicYearDefault') }}</option><option :value="thisYear">{{ yearLabel(thisYear) }}</option><option :value="thisYear + 1">{{ yearLabel(thisYear + 1) }}</option></select>
                         <p v-if="convert.errors.academic_year" class="text-sm text-brand-danger" role="alert">{{ convert.errors.academic_year }}</p>
                         <button class="btn-primary w-full" :disabled="convert.processing">{{ $t('inquiries.startApplication') }}</button>
                     </form>

@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import { useYearLabel } from '../../year';
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -32,13 +33,14 @@ function setCapacity() {
 function release() {
     router.post('/seats/release', {}, { preserveScroll: true });
 }
+const yearLabel = useYearLabel();
 </script>
 
 <template>
     <AppLayout>
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-                <h1 class="text-2xl font-bold">{{ $t('seats.title', { year }) }}</h1>
+                <h1 class="text-2xl font-bold">{{ $t('seats.title', { year: yearLabel(year) }) }}</h1>
                 <a href="/seats/sections" class="text-sm font-medium text-brand-primary underline">{{ $t('seats.sections') }}</a>
                 <p class="text-sm text-muted">{{ $t('seats.intro') }}</p>
             </div>

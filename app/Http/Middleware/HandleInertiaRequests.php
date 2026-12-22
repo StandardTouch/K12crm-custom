@@ -52,6 +52,7 @@ class HandleInertiaRequests extends Middleware
                 'tagline' => $school->tagline,
                 'timezone' => $school->timezone,
                 'country' => $school->country,
+                'yearFormat' => \App\Support\YearLabel::formatOf($school),
             ] : null,
             'schools' => $user ? ($user->is_super_admin
                 ? \App\Models\School::orderBy('name')->get(['id', 'name', 'slug'])

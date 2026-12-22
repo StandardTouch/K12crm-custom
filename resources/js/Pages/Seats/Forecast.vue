@@ -1,14 +1,16 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import { useYearLabel } from '../../year';
 import { Link } from '@inertiajs/vue3';
 
 defineProps({ year: Number, rows: Array, retention: Number });
+const yearLabel = useYearLabel();
 </script>
 
 <template>
     <AppLayout>
         <div>
-            <h1 class="text-2xl font-bold">Capacity forecast {{ year }}</h1>
+            <h1 class="text-2xl font-bold">Capacity forecast {{ yearLabel(year) }}</h1>
             <p class="text-sm text-muted">Retained students ({{ retention }}% of the grade below) plus the pipeline, weighted by stage. Over means the forecast is above the seats set.</p>
             <Link href="/seats" class="text-sm text-brand-primary">← Seats</Link>
         </div>

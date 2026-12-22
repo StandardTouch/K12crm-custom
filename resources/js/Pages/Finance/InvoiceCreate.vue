@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import AppLayout from '../../Components/AppLayout.vue';
+import { useYearLabel } from '../../year';
 import FinanceTabs from '../../Components/FinanceTabs.vue';
 
 const props = defineProps({ q: String, students: Array, selected: Object, grades: Array, years: Array, items: Array, rules: Array, defaults: Object, currency: String, decimals: Number, vat: Number, today: String });
@@ -66,6 +67,7 @@ function issue() {
         onFinish: () => (issuing.value = false),
     });
 }
+const yearLabel = useYearLabel();
 </script>
 
 <template>
@@ -93,7 +95,7 @@ function issue() {
                 </label>
                 <label class="flex items-center gap-1">{{ $t('finance.create.year') }}
                     <select class="input w-auto" :value="selected.academic_year" @change="reload({ academic_year: $event.target.value })">
-                        <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+                        <option v-for="y in years" :key="y" :value="y">{{ yearLabel(y) }}</option>
                     </select>
                 </label>
             </div>

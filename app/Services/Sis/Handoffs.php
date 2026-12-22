@@ -163,7 +163,7 @@ class Handoffs
         $intake = (int) $app->academic_year;
         $year = Sis::yearForIntake((int) $app->campus_id, $intake);
         if (! $year) {
-            throw SisRuleException::coded(__('sis_handoff.error_no_intake_year', ['year' => $intake.'-'.($intake + 1)]), 'no_year');
+            throw SisRuleException::coded(__('sis_handoff.error_no_intake_year', ['year' => \App\Support\YearLabel::format($intake, $school, app()->getLocale() === 'ar')]), 'no_year');
         }
 
         $explicit = $handoff->student_id !== null;

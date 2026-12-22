@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '../../Components/AppLayout.vue';
+import { useYearLabel } from '../../year';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -32,6 +33,7 @@ function saveAnswer(r) {
 function removeRecord(r) {
     if (confirm(t('reenrolment.removeConfirm'))) router.delete(`${base.value}/reenrolment/records/${r.id}`, { preserveScroll: true });
 }
+const yearLabel = useYearLabel();
 </script>
 
 <template>
@@ -42,7 +44,7 @@ function removeRecord(r) {
         </div>
 
         <div v-if="cycle" class="card space-y-2">
-            <div class="font-semibold">{{ $t('reenrolment.year') }} {{ cycle.year }} · {{ cycle.accepting ? $t('reenrolment.accepting') : $t('reenrolment.notAccepting') }}</div>
+            <div class="font-semibold">{{ $t('reenrolment.year') }} {{ yearLabel(cycle.year) }} · {{ cycle.accepting ? $t('reenrolment.accepting') : $t('reenrolment.notAccepting') }}</div>
             <div v-if="cycle.closed_at" class="text-sm text-muted">{{ $t('reenrolment.closedOn', { date: cycle.closed_at }) }}</div>
             <div class="text-sm text-muted">{{ $t('reenrolment.opens') }}: {{ cycle.opens || '—' }} · {{ $t('reenrolment.closes') }}: {{ cycle.closes || '—' }} · {{ $t('reenrolment.deposit') }}: {{ cycle.deposit }}</div>
             <div class="flex flex-wrap gap-2 text-sm">
