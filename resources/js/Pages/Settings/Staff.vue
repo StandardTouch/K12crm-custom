@@ -6,7 +6,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ staff: Array, roles: Array, campuses: Array, invites: Array, canEdit: Boolean });
+const props = defineProps({ staff: Array, roles: Array, campuses: Array, invites: Array, canEdit: Boolean, emailPending: Boolean });
 const { t } = useI18n();
 const page = usePage();
 
@@ -51,6 +51,7 @@ function act(s, action) {
         </div>
 
         <InviteLinkNotice />
+        <div v-if="emailPending" class="card max-w-4xl text-sm text-muted">{{ $t('platformEmail.staffPending') }}</div>
 
         <div class="card max-w-4xl">
             <StaffInviteForm :roles="roles" :campuses="campuses" :can-edit="canEdit" />

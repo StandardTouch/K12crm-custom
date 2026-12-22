@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Campus;
 use App\Models\StaffInvitation;
 use App\Services\Activities;
+use App\Services\PlatformMail;
 use App\Services\StaffInvites;
 use App\Services\StaffMembers;
 use App\Support\Tenant;
@@ -37,6 +38,7 @@ class StaffController extends Controller
                 'status' => $i->status(),
             ]),
             'canEdit' => (bool) auth('web')->user()->can('users.edit'),
+            'emailPending' => ! Tenant::school()->is_demo && ! PlatformMail::canSend(),
         ]);
     }
 
@@ -63,7 +65,7 @@ class StaffController extends Controller
         $settings['setup']['staff_skipped'] = false;
         $school->update(['settings' => $settings]);
 
-        return $this->inviteResponse($result, $result['sent'] ? 'staff.inviteSent' : 'staff.inviteSentNoMail');
+        return $this->inviteResponse($result, 'staff.inviteSent');
     }
 
     public function resendInvite(Request $request)
@@ -125,6 +127,10 @@ class StaffController extends Controller
         $user = $this->target($request);
         abort_unless(DB::table('school_user')->where('school_id', Tenant::id())->where('user_id', $user->id)->where('active', true)->exists(), 404);
 
+        if (! PlatformMail::canSend()) {
+            return back()->with('error', __('staff.resetNoMail'));
+        }
+
         try {
             Password::sendResetLink(['email' => $user->email]);
         } catch (\Throwable) {
@@ -147,8 +153,15 @@ class StaffController extends Controller
 
     private function inviteResponse(array $result, string $key)
     {
-        $response = back()->with('success', __($key, ['email' => $result['invitation']->email]));
+        $email = ['email' => $result['invitation']->email];
+        if ($result['sent']) {
+            return back()->with('success', __($key, $email));
+        }
+        // Demo schools only: the link is shown on screen.
+        if ($result['link']) {
+            return back()->with('success', __('staff.inviteSentNoMail', $email))->with('inviteLink', $result['link']);
+        }
 
-        return $result['sent'] ? $response : $response->with('inviteLink', $result['link']);
+        return back()->with('error', __(PlatformMail::canSend() ? 'staff.inviteFailed' : 'staff.inviteNoMail', $email));
     }
 }

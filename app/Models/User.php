@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\StaffResetPasswordNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -23,6 +24,11 @@ class User extends Authenticatable
         'two_factor_confirmed_at' => 'datetime',
         'last_login_at' => 'datetime',
     ];
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new StaffResetPasswordNotification($token));
+    }
 
     /** Active memberships only. Use allSchools() for writes and for checks that must see inactive rows. */
     public function schools()

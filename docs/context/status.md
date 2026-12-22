@@ -78,3 +78,9 @@ Closes PSA-01, NS-8, POR-19, CAR-03, CAR-04, NS-3, NS-16, NS-14, FN-3, SA-7, FB-
 Built: settings split into six tabs, localisation settings, one CRM and SIS go-live checklist, inline campuses and grades, and the Hermes page in the platform area.
 
 Open: a `null` integration driver still falls back to the fake driver at send time. Check the new screens in Arabic in a browser.
+
+## Platform email (branch `claude/platform-smtp`, not yet merged)
+
+- Built: the platform SMTP screen with a test email, and on-screen invite links limited to demo schools.
+- To do after deploy: enter the SMTP details and send the test. Until then live-school invites show "Configuration pending" unless the server's `MAIL_MAILER` is a real mailer.
+- A group administrator whose password email did not leave uses "Forgot password" once email is set up.

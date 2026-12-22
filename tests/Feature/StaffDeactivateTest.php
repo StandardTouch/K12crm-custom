@@ -59,6 +59,7 @@ it('refuses deactivating yourself or an administrator you cannot match', functio
 
 it('sends a password reset only to active staff', function () {
     Notification::fake();
+    config(['mail.default' => 'smtp']);
     Password::shouldReceive('sendResetLink')->once()->with(['email' => $this->officer->email]);
 
     ($this->post_)('password-reset')->assertSessionHasNoErrors();

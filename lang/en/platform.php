@@ -74,6 +74,13 @@ return [
         'sis.on' => 'Turned SIS on',
         'sis.off' => 'Turned SIS off',
         'sis.demo_load' => 'Loaded SIS demo data',
+        'smtp.update' => 'Changed the platform email settings',
+        'smtp.clear' => 'Removed the platform email settings',
+        'smtp.test' => 'Sent a test email',
     ],
     'demoNeedsDemoSchool' => 'Tick "Demo school" to load demo data. A real school cannot hold demo data.',
+    'inviteFailed' => 'The invite for :email could not be sent. Check Platform email, then resend it.',
+    'inviteNoMail' => 'Configuration pending: the invite for :email was not emailed. Set up Platform email, then resend it.',
+    'groupAdminMailFailed' => 'The password link for :email could not be sent. Check Platform email, then use Forgot password on the sign-in page.',
+    'groupAdminNoMail' => 'Configuration pending: no password link was sent to :email. Set up Platform email, then use Forgot password on the sign-in page.',
 ];

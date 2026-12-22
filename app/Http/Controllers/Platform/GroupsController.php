@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\EducationGroup;
 use App\Models\User;
 use App\Services\GroupAdmins;
+use App\Services\PlatformMail;
 use App\Services\SupportMode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -108,16 +109,27 @@ class GroupsController extends Controller
         }
 
         $link = null;
+        $notSent = false;
         $user = $existing;
         if (! $user) {
             $user = User::create(['name' => $data['name'], 'email' => $email, 'password' => Str::random(40)]);
-            $link = $this->passwordLink($user);
+            if (! $this->emailPasswordLink($user)) {
+                // The link goes on screen for demo groups only.
+                if ($group->is_demo) {
+                    $link = url('/reset-password/'.Password::createToken($user)).'?email='.urlencode($user->email);
+                } else {
+                    $notSent = true;
+                }
+            }
         }
 
         GroupAdmins::assign($group, $user, $request->user('web'));
         SupportMode::record($request, $request->user('web'), 'group.admin_add', null, ['name' => $group->name, 'email' => $user->email]);
 
         $response = back()->with('success', __('platform.groupAdminAdded', ['name' => $user->name]));
+        if ($notSent) {
+            $response->with('error', __(PlatformMail::canSend() ? 'platform.groupAdminMailFailed' : 'platform.groupAdminNoMail', ['email' => $user->email]));
+        }
 
         return $link ? $response->with('inviteLink', $link) : $response;
     }
@@ -131,19 +143,16 @@ class GroupsController extends Controller
         return back()->with('success', __('platform.groupAdminRemoved'));
     }
 
-    /** Emails a set-password link. Returns the link to show on screen when the mail cannot have left. */
-    private function passwordLink(User $user): ?string
+    /** Emails a set-password link. False when the mail cannot have left. */
+    private function emailPasswordLink(User $user): bool
     {
-        if (! in_array(config('mail.default'), ['log', 'array'], true)) {
-            try {
-                if (Password::sendResetLink(['email' => $user->email]) === Password::RESET_LINK_SENT) {
-                    return null;
-                }
-            } catch (\Throwable) {
-                // Fall through to the on-screen link.
-            }
+        if (! PlatformMail::canSend()) {
+            return false;
         }
-
-        return url('/reset-password/'.Password::createToken($user)).'?email='.urlencode($user->email);
+        try {
+            return Password::sendResetLink(['email' => $user->email]) === Password::RESET_LINK_SENT;
+        } catch (\Throwable) {
+            return false;
+        }
     }
 }

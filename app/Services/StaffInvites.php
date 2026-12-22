@@ -23,7 +23,11 @@ class StaffInvites
 {
     public const DAYS = 7;
 
-    /** @return array{invitation: StaffInvitation, sent: bool, link: string} */
+    /**
+     * The link is only for demo schools whose mail did not leave. For a live school it never goes back to the browser.
+     *
+     * @return array{invitation: StaffInvitation, sent: bool, link: ?string}
+     */
     public static function invite(School $school, string $email, ?string $name, array $roleIds, array $campusIds, User $inviter): array
     {
         $email = Str::lower(trim($email));
@@ -53,21 +57,26 @@ class StaffInvites
             $sent = self::send($inv, $token);
             Activities::log($school, 'staff', "Invite sent to {$email}", $inviter->id);
 
-            return ['invitation' => $inv, 'sent' => $sent, 'link' => url('/invite/'.$token)];
+            return ['invitation' => $inv, 'sent' => $sent, 'link' => self::screenLink($school, $token, $sent)];
         });
     }
 
-    /** @return array{invitation: StaffInvitation, sent: bool, link: string} */
+    /** @return array{invitation: StaffInvitation, sent: bool, link: ?string} */
     public static function resend(StaffInvitation $inv, User $actor): array
     {
         abort_if($inv->accepted_at || $inv->revoked_at, 404);
+
+        // Nothing could deliver a new link, so keep the one that may already be in the person's mailbox.
+        if (! $inv->school->is_demo && ! PlatformMail::canSend()) {
+            return ['invitation' => $inv, 'sent' => false, 'link' => null];
+        }
 
         return self::inSchool($inv->school, function () use ($inv, $actor) {
             $token = self::issueToken($inv); // the old link stops working
             $sent = self::send($inv, $token);
             Activities::log($inv->school, 'staff', "Invite resent to {$inv->email}", $actor->id);
 
-            return ['invitation' => $inv, 'sent' => $sent, 'link' => url('/invite/'.$token)];
+            return ['invitation' => $inv, 'sent' => $sent, 'link' => self::screenLink($inv->school, $token, $sent)];
         });
     }
 
@@ -78,11 +87,11 @@ class StaffInvites
         Activities::log($inv->school, 'staff', "Invite for {$inv->email} cancelled", $actor->id);
     }
 
-    /** True only when the mail really left: with the log or array mailer the caller shows the link instead. */
+    /** True only when the mail really left: without platform SMTP, the log or array mailer does not count. */
     public static function send(StaffInvitation $inv, string $token): bool
     {
         $link = url('/invite/'.$token);
-        $mailSetUp = ! in_array(config('mail.default'), ['log', 'array'], true);
+        $mailSetUp = PlatformMail::canSend();
 
         try {
             Notification::route('mail', $inv->email)->notify(
@@ -136,6 +145,11 @@ class StaffInvites
         } finally {
             app(PermissionRegistrar::class)->forgetCachedPermissions();
         }
+    }
+
+    private static function screenLink(School $school, string $token, bool $sent): ?string
+    {
+        return $school->is_demo && ! $sent ? url('/invite/'.$token) : null;
     }
 
     private static function issueToken(StaffInvitation $inv): string

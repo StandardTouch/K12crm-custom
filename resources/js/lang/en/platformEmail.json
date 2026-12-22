@@ -1,0 +1,26 @@
+{
+    "platformEmail": {
+        "link": "Platform email",
+        "title": "Platform email (SMTP)",
+        "intro": "Used for staff invites, staff password links and platform notices. Messages to parents use each school's own settings.",
+        "pending": "Configuration pending",
+        "ready": "Configured",
+        "host": "Server",
+        "port": "Port",
+        "encryption": "Encryption",
+        "tls": "STARTTLS",
+        "ssl": "SSL/TLS",
+        "none": "None",
+        "username": "Username",
+        "password": "Password",
+        "passwordKept": "A password is saved. Leave blank to keep it.",
+        "fromAddress": "From address",
+        "fromName": "From name",
+        "save": "Save",
+        "test": "Send test email",
+        "testTo": "The test goes to {email}. It uses the saved settings.",
+        "remove": "Remove settings",
+        "removeConfirm": "Remove the email settings?",
+        "staffPending": "Configuration pending: email is not set up, so invites and password links cannot be sent. Ask Standard Touch to set it up, then resend."
+    }
+}

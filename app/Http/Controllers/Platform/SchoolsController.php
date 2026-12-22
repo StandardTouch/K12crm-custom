@@ -17,6 +17,7 @@ use App\Services\Sis\Sis;
 use App\Services\Sis\SisDemo;
 use App\Services\SchoolRemoval;
 use App\Services\SchoolSetup;
+use App\Services\PlatformMail;
 use App\Services\StaffInvites;
 use App\Services\SupportMode;
 use App\Support\Countries;
@@ -206,10 +207,17 @@ class SchoolsController extends Controller
         $invite = StaffInvites::invite($school, $data['admin_email'], $data['admin_name'], [$role->id], [], $actor);
         SupportMode::record($request, $actor, 'invite.send', $school, ['email' => $data['admin_email']]);
 
+        $key = $invite['sent'] ? 'platform.inviteSent' : ($invite['link'] ? 'platform.inviteNotSent' : $this->mailProblem());
         $response = redirect('/platform/schools')->with('success', __('schools.created', ['name' => $school->name]).' '
-            .__($invite['sent'] ? 'platform.inviteSent' : 'platform.inviteNotSent', ['email' => $invite['invitation']->email]));
+            .__($key, ['email' => $invite['invitation']->email]));
 
-        return $invite['sent'] ? $response : $response->with('inviteLink', $invite['link']);
+        return $invite['link'] ? $response->with('inviteLink', $invite['link']) : $response;
+    }
+
+    /** Why a live school's invite did not leave. */
+    private function mailProblem(): string
+    {
+        return PlatformMail::canSend() ? 'platform.inviteFailed' : 'platform.inviteNoMail';
     }
 
     private function addExistingAdmin(School $school, User $user, Role $role): void
@@ -346,9 +354,12 @@ class SchoolsController extends Controller
         $result = StaffInvites::resend($inv, $actor);
         SupportMode::record($request, $actor, 'invite.resend', $inv->school, ['email' => $inv->email]);
 
+        if (! $result['sent'] && ! $result['link']) {
+            return back()->with('error', __($this->mailProblem(), ['email' => $inv->email]));
+        }
         $response = back()->with('success', __('platform.inviteResent', ['email' => $inv->email]));
 
-        return $result['sent'] ? $response : $response->with('inviteLink', $result['link']);
+        return $result['link'] ? $response->with('inviteLink', $result['link']) : $response;
     }
 
     /** Removes a test or demo school. The name must be typed exactly, and only SchoolRemoval::allowed schools can go. */
