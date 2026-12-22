@@ -27,9 +27,10 @@ class Dialer
         abort_unless($e164, 422, 'That is not a valid phone number.');
 
         $setting = IntegrationSetting::where('service', 'telephony')->first();
-        $driver = $setting?->driver ?? 'fake';
+        $driver = $setting?->driver ?? (\App\Support\Tenant::school()?->is_demo ? 'fake' : 'null');
         $cfg = $setting?->config ?? [];
 
+        abort_if($driver === 'null', 422, __('messaging.flash.not_configured'));
         if ($driver === 'ziwo' && ! $user->telephony_agent) {
             abort(422, 'Ask an admin to set your phone extension first.');
         }

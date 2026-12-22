@@ -46,3 +46,23 @@ it('relabels only messages that never left a real school', function () {
     expect([$status($never), $status($fake), $status($real), $status($demoRow), $status($lookalike)])
         ->toBe(['Not configured', 'Not configured', 'Sent', 'Sent', 'Sent']);
 });
+
+it('never sends through the demo driver when a demo school has the service set to null', function () {
+    Tenant::set(makeSchool('nulloff'));
+
+    foreach (['email' => 'a@example.test', 'whatsapp' => '+966500000001', 'sms' => '+966500000002'] as $channel => $to) {
+        IntegrationSetting::updateOrCreate(['service' => $channel], ['driver' => 'null']);
+        $message = Messaging::send($channel, null, $to, 'S', 'B');
+        expect($message->status)->toBe('Not configured')->and($message->provider_message_id)->toBeNull();
+    }
+});
+
+it('refuses to dial when telephony is set to null', function () {
+    $school = makeSchool('nulldial');
+    $user = staffIn($school, 'School administrator');
+    Tenant::set($school);
+    IntegrationSetting::updateOrCreate(['service' => 'telephony'], ['driver' => 'null']);
+
+    expect(fn () => \App\Services\Dialer::dial($user, '+966500000001', null))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(\App\Models\Call::count())->toBe(0);
+});

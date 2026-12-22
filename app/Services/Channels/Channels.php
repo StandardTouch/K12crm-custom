@@ -4,7 +4,7 @@ namespace App\Services\Channels;
 
 use App\Models\IntegrationSetting;
 
-/** Picks the driver for a channel from the school's integration settings. Unknown or unconfigured means the fake driver in demo schools and the Null driver in real schools. */
+/** Picks the driver for a channel from the school's integration settings. The 'null' driver is always Null. Otherwise unknown or missing means the fake driver in demo schools and the Null driver in real schools. */
 class Channels
 {
     public static function for(string $channel): ChannelDriver
@@ -12,6 +12,11 @@ class Channels
         if ($channel === 'sms') {
             $sms = IntegrationSetting::where('service', 'sms')->first();
             $cfg = $sms?->config ?? [];
+
+            // Switched off is not the same as never set up: it must not reach the demo driver.
+            if ($sms?->driver === 'null') {
+                return new NullChannel;
+            }
 
             if (! \App\Services\Integrations\Defaults::isEnabled(\App\Support\Tenant::school(), 'unifonic')) {
                 return self::fallback();
@@ -31,6 +36,10 @@ class Channels
         $setting = IntegrationSetting::where('service', $channel === 'whatsapp' ? 'whatsapp' : 'email')->first();
         $driver = $setting?->driver ?? 'null';
         $cfg = $setting?->config ?? [];
+
+        if ($setting?->driver === 'null') {
+            return new NullChannel;
+        }
 
         if ($channel === 'email') {
             return match ($driver) {

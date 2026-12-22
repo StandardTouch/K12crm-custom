@@ -62,8 +62,9 @@ class SchoolSetup
             self::seedDocumentTypes($school);
 
             // Every integration starts as "Not set up" (null driver), so nothing sends until it is configured.
+            // Demo schools get the demo driver for messaging, chosen explicitly: 'null' never falls back to it.
             IntegrationSetting::insert(collect(\App\Http\Controllers\SettingsController::WIZARD_SERVICES)
-                ->map(fn ($s) => ['school_id' => $school->id, 'service' => $s, 'driver' => 'null', 'created_at' => now(), 'updated_at' => now()])->all());
+                ->map(fn ($s) => ['school_id' => $school->id, 'service' => $s, 'driver' => $school->is_demo && in_array($s, ['whatsapp', 'email', 'sms'], true) ? 'fake' : 'null', 'created_at' => now(), 'updated_at' => now()])->all());
 
             $creator->schools()->attach($school->id);
             $creator->assignRole(Role::where('name', 'School administrator')->where('school_id', $school->id)->first());
