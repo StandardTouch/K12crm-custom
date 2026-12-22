@@ -12,7 +12,8 @@ Every school-owned table has `school_id` and uses the `BelongsToSchool` trait (g
 | Documents | document_types, documents | Status Pending, Verified, Rejected, Expired. Confidential types flagged. |
 | Assessments | appointments, reviews, offers | Appointments for tours, interviews, assessments, open days. Offers go Draft → Pending approval → Sent → Accepted/Declined. |
 | Seats | seat_capacities, seat_reservations, waitlist_entries | Available = max − enrolled − active reservations. Reservations expire (scheduled daily). |
-| Finance | fee_items, invoices, invoice_lines, payments | VAT from school basis points. Payment reference is the idempotency key. |
+| Finance | fee_items, invoices, invoice_lines, payments | VAT from school basis points. Payment reference is the idempotency key. invoice_lines carry school_id (BelongsToSchool), backfilled from invoices on 2026-12-22. |
+| History | status_changes | Polymorphic who/when/from/to/reason for tickets and re-enrolment records (applications keep application_status_histories). |
 | Comms | messages, calls | Channels email, whatsapp, sms. Idempotency key on automated sends. |
 | Automation | workflows, workflow_runs | workflow_runs idempotency key stops repeats. |
 | Support | knowledge_entries | AI answers come only from these (en and ar). |
