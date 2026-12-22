@@ -139,6 +139,7 @@
     "saveSpend": "Save key and cap",
     "editPlaybook": "Edit",
     "savePlaybook": "Save playbook changes",
-    "cancelEdit": "Cancel edit"
+    "cancelEdit": "Cancel edit",
+    "capDefault": "Default cap of {cap} USD a month until you set your own. Enter 0 for no cap."
   }
 }

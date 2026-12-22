@@ -5,15 +5,19 @@ import { ref, computed } from 'vue';
 
 const props = defineProps({ slug: String, schoolName: String, campuses: Array, grades: Array, themeColors: Object });
 const page = usePage();
-const form = useForm({ parent_name: '', child_name: '', child_dob: '', phone: '', email: '', campus_id: '', grade_id: '', language: 'en', message: '', consent: false });
+const form = useForm({ parent_name: '', child_name: '', child_dob: '', phone: '', email: '', campus_id: '', grade_id: '', language: 'en', message: '', consent: false, website: '' });
 const showAssistant = ref(false);
 const ok = computed(() => page.props.flash?.success);
+const err = computed(() => page.props.flash?.error);
 const style = computed(() => ({
     '--brand-primary': props.themeColors?.['brand-primary'] ?? '#8E3A9D',
     '--brand-accent': props.themeColors?.['brand-accent'] ?? '#FDB913',
 }));
 function submit() {
-    form.post(`/s/${props.slug}/apply`, { onSuccess: () => form.reset('parent_name', 'child_name', 'phone', 'email', 'message') });
+    form.post(`/s/${props.slug}/apply`, {
+        // A rate-limited post also comes back as a "success" visit; keep what the parent typed.
+        onSuccess: (p) => { if (!p.props.flash?.error) form.reset('parent_name', 'child_name', 'phone', 'email', 'message'); },
+    });
 }
 </script>
 
@@ -27,12 +31,14 @@ function submit() {
         </header>
         <main class="mx-auto max-w-2xl space-y-4 p-4">
             <div v-if="ok" class="rounded-xl bg-white p-4 text-sm font-medium text-brand-primary shadow-sm">{{ ok }}</div>
+            <div v-if="err" class="rounded bg-red-50 p-3 text-sm text-red-700">{{ err }}</div>
             <div class="card space-y-4">
                 <div>
                     <h1 class="text-xl font-bold">{{ $t('publicForm.title') }}</h1>
                     <p class="text-sm text-muted">{{ $t('publicForm.intro') }}</p>
                 </div>
                 <form class="grid gap-4 md:grid-cols-2" @submit.prevent="submit">
+                    <div class="absolute -start-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true"><input id="hp-website" v-model="form.website" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
                     <div class="md:col-span-2"><label class="label" for="ppn">{{ $t('publicForm.yourName') }}</label><input id="ppn" v-model="form.parent_name" class="input" required /></div>
                     <div><label class="label" for="pph">{{ $t('publicForm.phone') }}</label><input id="pph" v-model="form.phone" class="input" /></div>
                     <div><label class="label" for="pem">{{ $t('publicForm.email') }}</label><input id="pem" v-model="form.email" type="email" class="input" /></div>

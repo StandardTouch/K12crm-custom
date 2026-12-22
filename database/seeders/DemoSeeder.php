@@ -457,6 +457,9 @@ class DemoSeeder extends Seeder
      */
     public function loadSections(School $school, array $sections): array
     {
+        if (! $school->isDemo()) {
+            throw new \DomainException('Demo data can only be loaded into a demo school.');
+        }
         $wanted = array_flip($sections);
         if (isset($wanted['admissions']) || isset($wanted['capacity']) || isset($wanted['calendar'])) {
             $wanted['structure'] = true;

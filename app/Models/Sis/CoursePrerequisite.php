@@ -17,6 +17,11 @@ class CoursePrerequisite extends Model
 
     protected $casts = ['min_percent' => 'float'];
 
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class, 'course_id');
+    }
+
     public function requires(): BelongsTo
     {
         return $this->belongsTo(Course::class, 'requires_course_id');

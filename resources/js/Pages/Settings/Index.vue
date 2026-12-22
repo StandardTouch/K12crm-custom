@@ -74,7 +74,8 @@ function theme(key) {
 }
 const driverTone = { fake: 'bg-brand-info/30', real: 'bg-brand-primary text-white', null: 'bg-brand-accent/40' };
 
-const demo = computed(() => page.props.demo);
+const isDemoSchool = computed(() => !!page.props.school?.isDemo);
+const hasDemoRows = computed(() => (props.demoSections ?? []).some((s) => s.loaded));
 function removeDemo() {
     if (!window.confirm(t('settings.removeDemoConfirm'))) return;
     router.post('/settings/demo/remove', {}, { preserveScroll: true });
@@ -238,7 +239,7 @@ function loadDemo() {
                         <div class="flex items-center gap-2">
                             <span class="badge" :class="driverTone[driverKeys[svc] ?? 'fake']">{{ (driverKeys[svc] ?? 'fake') === 'null' ? $t('common.configPending') : (driverKeys[svc] ?? 'fake') === 'real' ? $t('settings.driverRealShort') : $t('settings.driverFakeShort') }}</span>
                             <select v-model="driverKeys[svc]" class="input w-auto text-xs" :disabled="!canEdit" @change="setDriver(svc, driverKeys[svc])">
-                                <option value="fake">{{ $t('settings.driverFake') }}</option><option value="real">{{ $t('settings.driverReal') }}</option><option value="null">{{ $t('settings.driverNull') }}</option>
+                                <option v-if="isDemoSchool || driverKeys[svc] === 'fake'" value="fake" :disabled="!isDemoSchool">{{ $t('settings.driverFake') }}</option><option value="real">{{ $t('settings.driverReal') }}</option><option value="null">{{ $t('settings.driverNull') }}</option>
                             </select>
                         </div>
                     </div>
@@ -355,6 +356,7 @@ function loadDemo() {
                             <div>
                                 <label class="label" for="cap">{{ $t('aiSales.spendCap') }}</label>
                                 <input id="cap" v-model.number="spendForm.spend_cap_usd" type="number" min="0" step="1" class="input" :disabled="!canEdit" />
+                                <p v-if="spend?.capIsDefault" class="mt-1 text-xs text-muted">{{ $t('aiSales.capDefault', { cap: spend.cap }) }}</p>
                                 <p class="text-xs text-muted">{{ $t('aiSales.spendThisMonth', { amount: spend.month }) }}</p>
                                 <button v-if="canEdit" type="button" class="btn-ghost mt-1" :disabled="spendForm.processing" @click="saveSpend">{{ $t('aiSales.saveSpend') }}</button>
                             </div>
@@ -445,7 +447,7 @@ function loadDemo() {
                     </form>
                 </div>
 
-                <div v-if="canEdit" class="card space-y-3">
+                <div v-if="canEdit && isDemoSchool" class="card space-y-3">
                     <h2 class="font-semibold">{{ $t('settings.demoLoadTitle') }}</h2>
                     <p class="text-xs text-muted">{{ $t('settings.demoLoadHelp') }}</p>
                     <label v-for="sec in demoSections" :key="sec.key" class="flex items-center justify-between gap-2 text-sm">
@@ -455,7 +457,7 @@ function loadDemo() {
                     <button type="button" class="btn-primary" :disabled="!demoPick.length" @click="loadDemo">{{ $t('settings.demoLoad') }}</button>
                 </div>
 
-                <div v-if="demo" class="card space-y-2">
+                <div v-if="canEdit && (isDemoSchool || hasDemoRows)" class="card space-y-2">
                     <h2 class="font-semibold">{{ $t('settings.demoTitle') }}</h2>
                     <p class="text-xs text-muted">{{ $t('settings.demoHelp') }}</p>
                     <button type="button" class="btn-ghost text-brand-danger" @click="removeDemo">{{ $t('settings.removeDemo') }}</button>

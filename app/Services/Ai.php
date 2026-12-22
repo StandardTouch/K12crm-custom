@@ -54,6 +54,12 @@ class Ai
         return array_merge(self::AI_DEFAULTS, $school?->setting('ai', []) ?? []);
     }
 
+    /** The school's AI master switch. */
+    public static function enabled(?School $school = null): bool
+    {
+        return (bool) self::aiSettings($school)['enabled'];
+    }
+
     /** True when the school has turned AI on and the chosen provider has a key on the server. */
     public static function usingLlm(): bool
     {
@@ -117,11 +123,20 @@ class Ai
         return (float) AiAction::where('school_id', $school?->id)->where('created_at', '>=', now()->startOfMonth())->sum('cost');
     }
 
+    /** The monthly cap in USD. Unset uses the platform default (AI_DEFAULT_SPEND_CAP_USD); an explicit 0 means no cap. */
+    public static function spendCapUsd(?School $school = null): float
+    {
+        $school ??= Tenant::school();
+        $value = $school?->setting('ai.spend_cap_usd');
+
+        return $value === null ? (float) config('services.ai.default_spend_cap_usd', 25) : (float) $value;
+    }
+
     /** True when a monthly cap is set and reached. Calls then stop and rules or canned text answer. */
     public static function spendCapReached(?School $school = null): bool
     {
         $school ??= Tenant::school();
-        $cap = (float) ($school?->setting('ai.spend_cap_usd') ?? 0);
+        $cap = self::spendCapUsd($school);
 
         return $cap > 0 && self::monthSpend($school) >= $cap;
     }

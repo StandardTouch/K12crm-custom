@@ -7,6 +7,7 @@ const props = defineProps({
     sessions: Array,
     session: Object,
     canEdit: Boolean,
+    canApprove: Boolean,
     subjects: Array,
     rooms: Array,
     staff: Array,
@@ -276,7 +277,7 @@ function toggleRoom(id) {
                     <p class="mt-1 text-xs text-muted">{{ $t('sis_exams.results_hint') }}</p>
                 </div>
                 <button type="button" class="btn-ghost" :disabled="!importForm.file" @click="importResults">{{ $t('sis_exams.import_results') }}</button>
-                <button type="button" class="btn-primary" @click="approve">{{ $t('sis_exams.approve_results') }}</button>
+                <button v-if="canApprove" type="button" class="btn-primary" @click="approve">{{ $t('sis_exams.approve_results') }}</button>
             </div>
             <p v-if="page.props.flash?.success" class="text-sm text-emerald-800">{{ page.props.flash.success }}</p>
             <p v-if="page.props.flash?.error" class="text-sm text-brand-danger">{{ page.props.flash.error }}</p>

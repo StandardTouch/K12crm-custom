@@ -64,7 +64,7 @@ const tickMark = (s) => ({ Sent: '✓', Delivered: '✓✓', Read: '✓✓ ' + t
                             <div class="mt-1 flex items-center justify-end gap-2 text-[11px] text-muted">
                                 <span>{{ m.at }}</span>
                                 <span v-if="m.direction === 'out'">{{ tickMark(m.status) }}</span>
-                                <button v-if="m.direction === 'out' && m.status !== 'Read'" class="font-semibold text-brand-primary" @click="tick(m)">{{ $t('inbox.tick') }}</button>
+                                <button v-if="m.direction === 'out' && m.status !== 'Read' && $page.props.school?.isDemo" class="font-semibold text-brand-primary" @click="tick(m)">{{ $t('inbox.tick') }}</button>
                                 <a v-if="m.ticketId" :href="`/support/${m.ticketId}`" class="font-semibold text-brand-primary">{{ $t('replies.makeTicket') }} ✓</a>
                                 <button v-else-if="m.direction === 'in' && canTicket" class="font-semibold text-brand-primary" @click="makeTicket(m)">{{ $t('replies.makeTicket') }}</button>
                             </div>

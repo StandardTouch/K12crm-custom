@@ -123,7 +123,8 @@
       "start": "البداية",
       "timeline": "الجدول الزمني",
       "backToPipeline": "العودة إلى مسار القبول",
-      "reveal": "إظهار"
+      "reveal": "إظهار",
+      "nextStepsTitle": "الخطوات التالية"
     }
   },
   "wizard": {},

@@ -176,7 +176,7 @@ class PipelineController extends Controller
             ] : null,
             'canApprove' => (bool) auth()->user()?->can('applications.approve'),
             'seat' => $this->seatInfo($application),
-            'aiSummary' => Ai::summarise($application),
+            'aiSummary' => Ai::enabled() ? Ai::summarise($application) : null,
             'aiNext' => Ai::nextSteps($application),
             'corrections' => \App\Models\CorrectionRequest::where('application_id', $application->id)->latest('id')->get()->map(fn ($c) => [
                 'id' => $c->id, 'note' => $c->note, 'status' => $c->status,

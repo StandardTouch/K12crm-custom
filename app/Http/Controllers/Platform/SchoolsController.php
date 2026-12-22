@@ -130,6 +130,7 @@ class SchoolsController extends Controller
             'admin_email' => 'required|email|max:190',
             'demo_sections' => 'nullable|array',
             'demo_sections.*' => 'string',
+            'is_demo' => 'nullable|boolean',
         ]);
 
         $crm = (bool) ($data['crm_enabled'] ?? true);
@@ -152,6 +153,14 @@ class SchoolsController extends Controller
                 ]);
         }
 
+        // A school in a demo group is always a demo school.
+        $isDemo = (bool) ($data['is_demo'] ?? false)
+            || (blank($data['new_group_name'] ?? null) && (bool) EducationGroup::whereKey($data['education_group_id'] ?? null)->value('is_demo'));
+        $sections = array_values(array_intersect($data['demo_sections'] ?? [], array_keys(DemoSeeder::SECTIONS)));
+        if ($sections && ! $isDemo) {
+            return back()->withInput()->withErrors(['demo_sections' => __('platform.demoNeedsDemoSchool')]);
+        }
+
         $country = $data['country_choice'] === 'other' ? $data['gulf_country'] : $data['country_choice'];
         $actor = $request->user('web');
         if (filled($data['new_group_name'] ?? null)) {
@@ -163,6 +172,7 @@ class SchoolsController extends Controller
         $school = SchoolSetup::create(
             [
                 'name' => $data['name'],
+                'is_demo' => $isDemo,
                 'country' => $country,
                 'city' => $data['city'],
                 'vat_basis_points' => isset($data['vat_percent']) ? (int) round($data['vat_percent'] * 100) : null,
@@ -172,7 +182,6 @@ class SchoolsController extends Controller
             $actor,
         );
 
-        $sections = array_values(array_intersect($data['demo_sections'] ?? [], array_keys(DemoSeeder::SECTIONS)));
         if ($sections) {
             (new DemoSeeder)->loadSections($school, $sections);
         }
@@ -183,7 +192,7 @@ class SchoolsController extends Controller
         }
 
         $role = Role::where('school_id', $school->id)->where('name', 'School administrator')->firstOrFail();
-        SupportMode::record($request, $actor, 'school.create', $school, ['country' => $country, 'name' => $school->name, 'admin' => $data['admin_email']]);
+        SupportMode::record($request, $actor, 'school.create', $school, ['country' => $country, 'name' => $school->name, 'admin' => $data['admin_email'], 'is_demo' => $isDemo]);
 
         // Someone with an account already (confirmed above) is added straight away and told about it.
         if ($existing) {
@@ -440,6 +449,9 @@ class SchoolsController extends Controller
     public function loadDemo(Request $request, int $schoolId)
     {
         $school = School::findOrFail($schoolId);
+        if (! $school->isDemo()) {
+            return back()->with('error', __('sis_platform.demo_only'));
+        }
         if (! Sis::enabled($school)) {
             return back()->with('error', __('sis_platform.turn_on_first'));
         }

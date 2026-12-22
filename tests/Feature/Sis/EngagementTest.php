@@ -130,8 +130,8 @@ it('issues a digital ID, reissues it as a new version that revokes the old one, 
     $oldUrl = inSchool($fx['school'], fn () => DigitalIds::verifyUrl($old));
     $this->get($validUrl)->assertOk()->assertSee(__('sis_engagement.verify_valid'));
     $this->get($oldUrl)->assertOk()->assertSee(__('sis_engagement.verify_revoked'));
-    $this->get('/student/verify/'.str_repeat('x', 40).'?s=nope')->assertOk()->assertSee(__('sis_engagement.verify_unknown'));
-    $this->get(str_replace('?s=', '?s=00', $validUrl))->assertOk()->assertSee(__('sis_engagement.verify_unknown'));
+    $this->get('/student/verify/'.str_repeat('x', 40).'?school='.$fx['school']->slug.'&s=nope')->assertOk()->assertSee(__('sis_engagement.verify_unknown'));
+    $this->get(str_replace('&s=', '&s=00', $validUrl))->assertOk()->assertSee(__('sis_engagement.verify_unknown'));
 
     // The printable card is for staff who may see the student.
     $this->actingAs($registrar)->withSession(['school_id' => $fx['school']->id])

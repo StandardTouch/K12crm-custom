@@ -257,7 +257,9 @@ it('shows no SIS nav when SIS is off for the school', function () {
 
 it('gives each SIS role the permissions in its list, and keeps the Principal extras', function () {
     expect(Access::expand(Access::ROLES['Teacher']))->toContain('sis_attendance.take')->not->toContain('sis_attendance.amend')
-        ->and(Access::expand(Access::ROLES['Homeroom teacher']))->toContain('sis_attendance.amend')
+        ->and(Access::expand(Access::ROLES['Homeroom teacher']))->toContain('sis_attendance.amend_own')->not->toContain('sis_attendance.amend')
+        ->and(Access::expand(Access::ROLES['Registrar']))->toContain('sis_notices.send_wide', 'sis_exams.approve', 'sis_progression.manage', 'sis_families.conferences')
+        ->and(Access::expand(Access::ROLES['Head of department']))->not->toContain('sis_exams.approve')->not->toContain('sis_grades.correct_all')
         ->and(Access::expand(Access::ROLES['Registrar']))->toContain('sis_students.view_sensitive')
         ->and(Access::expand(Access::ROLES['Nurse']))->toContain('sis_clinic.edit')->not->toContain('sis_grades.view')
         ->and(Access::expand(Access::ROLES['Principal']))->toContain('sis_reports.approve', 'sis_audit.view', 'sis_students.view', 'sis.access')

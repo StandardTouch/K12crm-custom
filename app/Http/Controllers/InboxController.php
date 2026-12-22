@@ -59,10 +59,11 @@ class InboxController extends Controller
         return $this->ok('Sent.');
     }
 
-    /** Ticks the status of an outbound message: Sent, Delivered, Read. */
+    /** Demo schools only: advances Sent > Delivered > Read by hand. Live schools get status from provider webhooks. */
     public function tick(Message $message)
     {
-        $this->must('inbox.view');
+        $this->must('inbox.create');
+        abort_unless(\App\Support\Tenant::school()?->isDemo(), 404);
         $next = ['Sent' => 'Delivered', 'Delivered' => 'Read'][$message->status] ?? null;
         if ($next) {
             $message->update(['status' => $next]);

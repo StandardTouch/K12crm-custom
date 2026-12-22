@@ -59,7 +59,7 @@ it('loads chosen demo sections into one school, pulls in what they need, and ski
     $school = School::create([
         'education_group_id' => $group->id, 'name' => 'Empty School', 'slug' => 'empty-school', 'city' => 'Muscat', 'country' => 'OM',
         'currency' => 'OMR', 'vat_basis_points' => 500, 'timezone' => 'Asia/Muscat', 'default_locale' => 'en', 'theme' => 'standard',
-        'is_demo' => false, 'settings' => ['setup' => []],
+        'is_demo' => true, 'settings' => ['setup' => []],
     ]);
 
     $first = (new DemoSeeder)->loadSections($school, ['admissions']);

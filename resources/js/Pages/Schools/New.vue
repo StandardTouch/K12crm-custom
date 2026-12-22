@@ -22,6 +22,12 @@ const form = useForm({
     demo_sections: [],
     new_group_name: '',
     confirm_existing_admin: false,
+    is_demo: false,
+});
+
+// Sample sections only make sense for a demo school. Clearing the tick clears the picks.
+watch(() => form.is_demo, (on) => {
+    if (!on) form.demo_sections = [];
 });
 
 const choiceLabel = {
@@ -30,6 +36,13 @@ const choiceLabel = {
     OM: 'countries.OM',
     other: 'schools.otherGulf',
 };
+
+// A school in a demo group is always a demo school, so the tick is fixed on.
+const groupIsDemo = computed(() => !!props.groups?.find((g) => g.id === form.education_group_id)?.is_demo);
+watch(groupIsDemo, (on) => {
+    if (on) form.is_demo = true;
+    else form.is_demo = false;
+}, { immediate: true });
 
 const chosen = computed(() => {
     const code = form.country_choice === 'other' ? form.gulf_country : form.country_choice;
@@ -149,13 +162,19 @@ function submit() {
                 <label class="mt-2 flex items-center gap-2"><input v-model="form.confirm_existing_admin" type="checkbox" /> {{ $t('platform.existingAdminConfirm', { name: existingAdmin.name }) }}</label>
             </div>
 
-            <fieldset class="space-y-2">
+            <div v-if="platform">
+                <label class="flex items-center gap-2 text-sm"><input v-model="form.is_demo" type="checkbox" :disabled="groupIsDemo" /> {{ $t('schools.isDemo') }}</label>
+                <p class="text-xs text-muted">{{ $t('schools.isDemoHelp') }}</p>
+            </div>
+
+            <fieldset v-if="platform && form.is_demo && demoSections?.length" class="space-y-2">
                 <legend class="label">{{ $t('schools.demoQuestion') }}</legend>
                 <p class="text-xs text-muted">{{ $t('schools.demoHelp') }}</p>
                 <label v-for="s in demoSections" :key="s.key" class="flex items-center gap-2 text-sm">
                     <input v-model="form.demo_sections" type="checkbox" :value="s.key" />
                     {{ s.label }}
                 </label>
+                <div v-if="form.errors.demo_sections" class="text-sm text-red-700">{{ form.errors.demo_sections }}</div>
             </fieldset>
 
             <button class="btn-primary" :disabled="form.processing || !form.country_choice">{{ $t('schools.create') }}</button>

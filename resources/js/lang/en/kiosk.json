@@ -18,6 +18,14 @@
     "staffArea": "Staff",
     "pin": "Event PIN",
     "leave": "Leave this tablet",
-    "wrongPin": "That PIN is not right."
+    "wrongPin": "That PIN is not right.",
+    "thanks": "Thank you. We will be in touch soon.",
+    "savedOffline": "Saved on this tablet. It will send when the connection is back.",
+    "stillPending": "{count} lead(s) are still waiting to send. Connect the tablet, then leave again.",
+    "rejected": "{count} lead(s) could not be saved. Download them so nothing is lost.",
+    "downloadRejected": "Download unsaved leads",
+    "clearRejected": "Clear list",
+    "clearRejectedConfirm": "Remove the unsaved leads from this tablet? Download them first.",
+    "tooManyPin": "Too many tries. Wait a minute and try again."
   }
 }

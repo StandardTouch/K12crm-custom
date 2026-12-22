@@ -135,7 +135,7 @@ function enter(s) {
                         <td class="td">
                             <div class="flex flex-col items-start gap-1">
                             <button type="button" class="btn-ghost" @click="enter(s)">{{ $t('platform.enter') }}</button>
-                            <button type="button" class="btn-ghost" :disabled="!s.sis_enabled" :title="$t('sis_platform.demo_hint')" @click="loadDemo(s)">
+                            <button v-if="s.is_demo" type="button" class="btn-ghost" :disabled="!s.sis_enabled" :title="s.sis_enabled ? $t('sis_platform.demo_hint') : $t('sis_platform.demo_hint_sis_off')" @click="loadDemo(s)">
                                 {{ $t('sis_platform.load_demo') }}
                             </button>
                             <button v-if="s.deletable" type="button" class="btn-ghost text-red-700" @click="removeSchool(s)">{{ $t('platform.delete') }}</button>

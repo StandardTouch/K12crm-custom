@@ -24,6 +24,11 @@ class PublicInquiryController extends Controller
 
     public function store(Request $request, string $school)
     {
+        // Honeypot: people never see this field. A filled one is a bot, so answer as usual and keep nothing.
+        if (filled($request->input('website'))) {
+            return redirect("/s/{$school}/apply")->with('success', __('public.thanks'));
+        }
+
         $data = $request->validate([
             'parent_name' => 'required|string|max:120',
             'child_name' => 'required|string|max:120',
@@ -39,6 +44,6 @@ class PublicInquiryController extends Controller
 
         $result = Inquiries::create($data, 'website');
 
-        return redirect("/s/{$school}/apply")->with('success', 'Thank you. Your reference is '.$result['inquiry']->ref_no.'.');
+        return redirect("/s/{$school}/apply")->with('success', __('public.thanks_ref', ['ref' => $result['inquiry']->ref_no]));
     }
 }

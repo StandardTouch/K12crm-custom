@@ -83,7 +83,7 @@ it('lets someone with amend change a submitted mark, and keeps the history in th
     $this->actingAs($teacher)->withSession(['school_id' => $school->id])
         ->post("/sis/attendance/registers/{$register->id}/submit", ['changes' => [['student_id' => $a->id, 'code' => 'A', 'reason' => 'Sick']]]);
 
-    $homeroom = staffIn($school, 'Homeroom teacher', 'hr@alpha.test');
+    $homeroom = staffIn($school, 'Registrar', 'hr@alpha.test');
     $this->actingAs($homeroom)->withSession(['school_id' => $school->id])
         ->put("/sis/attendance/registers/{$register->id}/marks", ['changes' => [['student_id' => $a->id, 'code' => 'E', 'reason' => 'Doctor note']]])
         ->assertRedirect();

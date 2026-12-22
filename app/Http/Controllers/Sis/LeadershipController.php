@@ -11,6 +11,7 @@ use App\Services\Sis\Leadership;
 use App\Services\Sis\SavedViews;
 use App\Services\Sis\SisRuleException;
 use App\Services\Sis\SisPolicy;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -138,9 +139,12 @@ class LeadershipController extends Controller
     /** Staff and the permissions their roles give, for the access list in the evidence folder. */
     private function accessList(): array
     {
-        return User::orderBy('name')->limit(200)->get(['id', 'name', 'email'])->map(fn (User $u) => [
-            'id' => $u->id, 'name' => $u->name, 'email' => $u->email,
-        ])->values()->all();
+        // Only this school's members. Spatie team mode limits roles to the current school.
+        return Tenant::school()->users()->with('roles')->orderBy('users.name')->limit(200)->get()
+            ->map(fn (User $u) => [
+                'id' => $u->id, 'name' => $u->name, 'email' => $u->email,
+                'roles' => $u->roles->pluck('name')->values()->all(),
+            ])->values()->all();
     }
 
     private function viewPayload(SavedView $v, User $user): array

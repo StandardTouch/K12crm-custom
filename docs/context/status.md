@@ -66,3 +66,9 @@ Answered already: calendar OAuth apps belong to each school (per-school credenti
 Built: platform Education groups screens and group administrators, create-school changes, school list filters, a platform page per school (edit, plan, usage, health, demo mark, suspend), role home pages, finance home, care inbox widget, and a fuller group overview.
 
 To do on the live site after deploy: move the real school out of "Standard Touch demo group" into a real group from its platform page, and check it is not marked as demo. Do this before anyone runs demo:reset. The command now refuses until it is done.
+
+- SIS isolation and teaching permissions (PR 3): Haiku steps done on `claude/isolation-sis-data`. Sonnet steps 9 to 12 and 14 (year-edit guard, encryption, attendance window, HoD grading, teaching notices) are still open.
+
+## Live school safety (PR 4, branch `claude/live-school-safety`)
+
+Closes PSA-01, NS-8, POR-19, CAR-03, CAR-04, NS-3, NS-16, NS-14, FN-3, SA-7, FB-2, AD-6, PSA-17, CAR-21, ADM-23, POR-17 and POR-16.

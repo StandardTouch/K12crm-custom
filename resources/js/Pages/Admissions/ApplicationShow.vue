@@ -12,6 +12,7 @@ const tr = (group, v) => (v && te(`admissions.${group}.${slug(v)}`) ? t(`admissi
 const stageName = (v) => { const custom = props.stageLabels?.[v]; return custom && custom !== v ? custom : tr('stages', v); };
 
 const page = usePage();
+const aiOn = computed(() => !!page.props.ai?.enabled);
 const sisHref = (path) => (page.props.schoolBase || '') + '/sis' + path;
 const canViewSensitive = computed(() => !!page.props.auth?.can?.['students.view_sensitive']);
 const revealed = ref({});
@@ -340,11 +341,11 @@ const seatWaitlist = () => post(`/applications/${props.app.id}/waitlist`);
 
                 <!-- AI assist -->
                 <div class="card space-y-2">
-                    <h2 class="font-semibold">{{ $t('admissions.show.aiAssist') }}</h2>
-                    <div class="whitespace-pre-line text-xs text-muted">{{ summary }}</div>
+                    <h2 class="font-semibold">{{ $t(aiOn ? 'admissions.show.aiAssist' : 'admissions.show.nextStepsTitle') }}</h2>
+                    <div v-if="aiOn && summary" class="whitespace-pre-line text-xs text-muted">{{ summary }}</div>
                     <div class="text-xs">{{ $t('admissions.show.nextSteps') }} {{ aiNext.join(' · ') }}</div>
-                    <button class="btn-ghost w-full text-xs" @click="draftNote">{{ $t('admissions.show.translateNote') }}</button>
-                    <div v-if="draft" class="rounded bg-canvas p-2 text-xs">{{ draft }}</div>
+                    <button v-if="aiOn" class="btn-ghost w-full text-xs" @click="draftNote">{{ $t('admissions.show.translateNote') }}</button>
+                    <div v-if="aiOn && draft" class="rounded bg-canvas p-2 text-xs">{{ draft }}</div>
                 </div>
 
                 <div class="card space-y-2">

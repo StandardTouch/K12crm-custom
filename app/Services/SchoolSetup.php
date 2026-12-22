@@ -37,7 +37,7 @@ class SchoolSetup
             'timezone' => $data['timezone'] ?? $preset['timezone'],
             'default_locale' => $data['default_locale'] ?? $preset['locale'],
             'theme' => 'standard',
-            'is_demo' => (bool) $group->is_demo,
+            'is_demo' => (bool) $group->is_demo || (bool) ($data['is_demo'] ?? false),
             'settings' => ['setup' => []],
         ]);
 
@@ -71,8 +71,6 @@ class SchoolSetup
 
         // Sets its own team. Covers every way a school is created.
         GroupAdmins::syncSchool($school);
-
-        \App\Jobs\ProvisionHermesProfile::dispatch($school->id)->afterCommit();
 
         return $school;
     }

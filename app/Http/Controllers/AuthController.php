@@ -49,9 +49,16 @@ class AuthController extends Controller
 
     public function showParentLogin(Request $request)
     {
+        // The parent sign-in page is cross-school by design (see parentLogin), so the school scope is lifted and the list is
+        // limited to demo schools. Only on a DEMO_MODE deployment.
+        $demoSchoolIds = config('demo.enabled') ? School::where('is_demo', true)->pluck('id') : collect();
+        $demoParents = $demoSchoolIds->isEmpty() ? collect() : Guardian::withoutGlobalScopes()->whereIn('school_id', $demoSchoolIds)
+            ->where('is_demo', true)->where('is_primary', true)->orderBy('id')->limit(3)->get(['email', 'name'])
+            ->map(fn ($g) => ['email' => $g->email, 'name' => $g->name]);
+
         return Inertia::render('Parent/Login', [
-            'demoParents' => Guardian::withoutGlobalScopes()->where('is_demo', true)->where('is_primary', true)->orderBy('id')->limit(3)->get(['email', 'name'])
-                ->map(fn ($g) => ['email' => $g->email, 'name' => $g->name]),
+            'demoParents' => $demoParents->values(),
+            'demoPassword' => $demoParents->isNotEmpty() ? \Database\Seeders\DemoSeeder::PASSWORD : null,
             'status' => $request?->session()?->get('status'),
             'schoolChoices' => $request?->session()?->get('schoolChoices'),
         ]);

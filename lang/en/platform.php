@@ -72,4 +72,5 @@ return [
         'sis.off' => 'Turned SIS off',
         'sis.demo_load' => 'Loaded SIS demo data',
     ],
+    'demoNeedsDemoSchool' => 'Tick "Demo school" to load demo data. A real school cannot hold demo data.',
 ];

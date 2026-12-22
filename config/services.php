@@ -2,6 +2,10 @@
 
 return [
 
+    'ai' => [
+        'default_spend_cap_usd' => (float) env('AI_DEFAULT_SPEND_CAP_USD', 25),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

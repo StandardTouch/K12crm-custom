@@ -93,3 +93,22 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - A school in a demo group must be a demo school. demo:reset refuses to run otherwise.
 - A new group administrator without an account gets a set-password link. An existing account is added after the super admin confirms.
 - After sign-in the order is: group overview for group administrators, admissions dashboard, finance, applications, forms, registrar, SIS, then a "no home page" notice. Adding ?admissions=1 opens the admissions dashboard for anyone with inquiries.view.
+
+## SIS isolation and teaching permissions (2026-12-23)
+
+- `sis_attendance.amend_own` replaces `sis_attendance.amend` for homeroom teachers. They correct only their own registers, within `sis.attendance.amend_window_days` (default 7, 0 to 60). The attendance office keeps `sis_attendance.amend`.
+- `sis_grades.correct_all` (school administrators) grades every class group. Heads of department grade the class groups whose subject they head (`sis_subjects.head_user_id`, to be added with the grading scope pass).
+- `sis_exams.approve` (Registrar, Principal, School administrator) approves imported results. Heads of department can import but not approve.
+- `sis_notices.send_wide` (Registrar, School administrator) sends school, campus, grade-wide and SMS or WhatsApp notices. Teachers' notices to their own sections, class groups or students go straight through.
+- `sis_families.conferences` lets a subject teacher publish their own conference slots. They see only their own slots, not letters, consents or documents.
+- `sis_progression.manage` (Head of department, Registrar, School administrator) owns subject windows, requirements and prerequisites. These writes are audited.
+- Digital ID verify links carry the school slug. The verifier sets the tenant from the link before the scoped lookup. Cards issued before this change stop verifying and must be reissued.
+
+## Live school safety (2026-12-22)
+
+- Demo behaviour follows `schools.is_demo`, not `DEMO_MODE`. `DEMO_MODE` only controls the demo sign-in lists (staff and parent), and those lists show demo-school accounts only. `is_demo` is set when a school is created on the platform. The Fake driver is refused on live schools.
+- The AI endpoints for summary, draft reply, translate and form draft need the school's AI master switch. The knowledge-base assistant keeps answering in canned mode.
+- Hermes is set up on the first AI switch-on, and `enabled_by` and `enabled_at` are recorded.
+- The default AI spend cap is `AI_DEFAULT_SPEND_CAP_USD` (25). An empty cap means the default, and an explicit 0 means no cap.
+- Public rate limits: apply 5 a minute per school and IP plus 30 an hour per IP; assistant 10 a minute per IP plus 300 an hour per school; reference and RSVP forms 10 a minute; kiosk capture 120 a minute; kiosk PIN 5 a minute and 20 an hour; student sign-in 5 a minute per account plus 20 a minute per IP. The apply form also has a honeypot field.
+- The kiosk keeps queued leads on 419, 429 and server errors. Rejected leads (invalid, or the event closed) stay on the tablet for staff to download.
