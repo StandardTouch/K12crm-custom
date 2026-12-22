@@ -24,7 +24,7 @@ class Messaging
     public const AUTOMATED = 'automated';
     public const BULK = 'bulk';
 
-    public static function send(string $channel, ?Model $subject, ?string $to, string $subjectLine, string $body, ?string $idempotencyKey = null, ?int $userId = null, string $purpose = self::CONVERSATION): ?Message
+    public static function send(string $channel, ?Model $subject, ?string $to, string $subjectLine, string $body, ?string $idempotencyKey = null, ?int $userId = null, string $purpose = self::CONVERSATION, array $secrets = []): ?Message
     {
         if ($idempotencyKey && Message::where('idempotency_key', $idempotencyKey)->exists()) {
             return null; // retries never send twice
@@ -47,7 +47,7 @@ class Messaging
             'subject_id' => $subject?->getKey(),
             'to_address' => $to,
             'subject' => $subjectLine,
-            'body' => $body,
+            'body' => self::stored($body, $secrets),
             'status' => $status,
             'error' => $error,
             'idempotency_key' => $idempotencyKey,
@@ -69,6 +69,17 @@ class Messaging
         }
 
         return $message->fresh();
+    }
+
+    /**
+     * What is kept and shown in the Inbox. Sign-in links ($secrets) go out in the message but are not stored,
+     * so staff cannot open a parent's account. Demo schools keep them: nothing is mailed there.
+     */
+    private static function stored(string $body, array $secrets): string
+    {
+        return $secrets && ! \App\Support\Tenant::school()?->is_demo
+            ? str_replace($secrets, __('messaging.link_hidden'), $body)
+            : $body;
     }
 
     public static function optedOut(string $contact, string $channel): bool

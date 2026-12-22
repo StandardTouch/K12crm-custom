@@ -72,6 +72,7 @@ A suspended school (schools.suspended_at, suspended_reason) keeps all its data. 
 - `messages.error` (nullable): why a message was not sent. Statuses: Queued, Sent, Delivered, Read, Failed, Not configured, Skipped. Index `messages_school_channel_status_idx`.
 - `admission_stages.notify_parent`: whether reaching the stage emails the family.
 - Migration `2026_12_27_100000_notify_parents_on_admission_approved` (data only) switches it on for "Admission Approved" rows never edited since seeding.
+- Migration `2026_12_27_100100_hide_parent_sign_in_links_in_stored_messages` (data only) removes parent sign-in links from live schools' stored messages.
 - `campaign_broadcasts`: one row per broadcast (audience or source, body, status scheduled, sending, done or cancelled, send time, counts, who created or cancelled it).
 - `sis_notices.status` can also be `queued`.
 

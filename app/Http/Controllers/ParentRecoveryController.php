@@ -38,7 +38,7 @@ class ParentRecoveryController extends Controller
         RateLimiter::hit($key, 900);
 
         // Same cross-school lookup as the shared /parent/login: the school is not known yet.
-        $groups = Guardian::withoutGlobalScopes()->with(['school:id,name,slug', 'family:id,preferred_language'])
+        $groups = Guardian::withoutGlobalScopes()->with(['school', 'family:id,preferred_language'])
             ->where('email', $email)->get()->groupBy('school_id');
         $previous = Tenant::school();
         foreach ($groups as $schoolId => $group) {
@@ -52,7 +52,7 @@ class ParentRecoveryController extends Controller
             $link = route('parent.reset.show', ['school' => $g->school->slug, 'token' => $token]).'?email='.urlencode($email);
             $locale = $g->family?->preferred_language === 'ar' ? 'ar' : 'en';
             Messaging::send('email', null, $email, __('parent_portal.reset_subject', [], $locale),
-                __('parent_portal.reset_body', ['name' => $g->name, 'school' => $g->school->name, 'minutes' => self::EXPIRE_MINUTES, 'link' => $link], $locale));
+                __('parent_portal.reset_body', ['name' => $g->name, 'school' => $g->school->name, 'minutes' => self::EXPIRE_MINUTES, 'link' => $link], $locale), secrets: [$link]);
         }
         Tenant::set($previous);
 

@@ -128,12 +128,14 @@ class Guardians
         $school = School::findOrFail($g->school_id);
         $locale = $g->family?->preferred_language === 'ar' ? 'ar' : 'en';
 
+        $link = self::inviteUrl($g);
+
         // The subject is the guardian, not the application: sending on an application closes its reply task.
         return Messaging::send(
             'email', $g, $g->email,
             __('parent_portal.invite_subject', ['school' => $school->name], $locale),
-            __('parent_portal.invite_body', ['name' => $g->name, 'school' => $school->name, 'link' => self::inviteUrl($g), 'days' => self::INVITE_DAYS], $locale),
-            $key, $byUserId,
+            __('parent_portal.invite_body', ['name' => $g->name, 'school' => $school->name, 'link' => $link, 'days' => self::INVITE_DAYS], $locale),
+            $key, $byUserId, secrets: [$link],
         );
     }
 

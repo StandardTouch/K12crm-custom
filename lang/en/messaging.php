@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'link_hidden' => '[sign-in link hidden]',
     'flash' => [
         'sent' => 'Message sent.',
         'not_configured' => 'Saved, but not sent: this channel is not set up for the school yet.',
