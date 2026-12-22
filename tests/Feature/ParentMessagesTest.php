@@ -85,3 +85,28 @@ it('sends no acknowledgement to a phone-only lead', function () {
 
     expect(Message::where('channel', 'email')->count())->toBe(0);
 });
+
+it('emails the family when an admission is approved, by default', function () {
+    [, $family, $app] = parentMessageApp('approved', 'en');
+
+    Pipeline::notifyParent($app, 'Admission Approved', 1, null);
+
+    expect(Message::where('to_address', $family->primary_email)->count())->toBe(1);
+});
+
+it('switches approval emails on for schools that never changed the stage', function () {
+    parentMessageApp('untouched', 'en');
+    $edited = makeSchool('edited');
+    $row = fn () => \Illuminate\Support\Facades\DB::table('admission_stages')->where('key', 'Admission Approved');
+    Tenant::set(makeSchool('fresh'));
+    AdmissionStages::all();
+    Tenant::set($edited);
+    AdmissionStages::all();
+    $row()->update(['notify_parent' => false, 'created_at' => '2026-01-01 00:00:00', 'updated_at' => '2026-01-01 00:00:00']);
+    $row()->where('school_id', $edited->id)->update(['updated_at' => '2026-02-01 00:00:00']);
+
+    (require database_path('migrations/2026_12_27_100000_notify_parents_on_admission_approved.php'))->up();
+
+    expect((bool) $row()->where('school_id', $edited->id)->value('notify_parent'))->toBeFalse()
+        ->and($row()->where('school_id', '!=', $edited->id)->where('notify_parent', false)->count())->toBe(0);
+});

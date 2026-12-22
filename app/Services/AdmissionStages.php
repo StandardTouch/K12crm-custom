@@ -25,7 +25,7 @@ class AdmissionStages
 
     /** Stages the family hears about by default: an update for them, or something they must do. */
     public const PARENT_FACING = [
-        'Application Submitted', 'Documents Pending', 'Assessment Scheduled', 'Waitlisted',
+        'Application Submitted', 'Documents Pending', 'Assessment Scheduled', 'Admission Approved', 'Waitlisted',
         'Payment Pending', 'Registration Pending', 'Enrolled',
     ];
 
