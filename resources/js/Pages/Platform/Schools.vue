@@ -67,6 +67,7 @@ function enter(s) {
                 <p class="text-sm text-muted">{{ $t('sis_platform.subtitle') }}</p>
                 <a href="/platform/integrations" class="btn-ghost mt-2 inline-block">{{ $t('integrationsHub.allSchools') }}</a>
                 <Link href="/platform/groups" class="btn-ghost mt-2 ms-1 inline-block">{{ $t('platform.groupsLink') }}</Link>
+                <Link href="/platform/email" class="btn-ghost mt-2 ms-1 inline-block">{{ $t('platformEmail.link') }}</Link>
             </div>
             <Link href="/platform/schools/new" class="btn-primary">{{ $t('platform.newSchool') }}</Link>
         </div>

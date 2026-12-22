@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\School;
+use App\Services\PlatformMail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -15,7 +16,7 @@ class AddedToSchoolNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return in_array(config('mail.default'), ['log', 'array'], true) ? ['database'] : ['database', 'mail'];
+        return PlatformMail::canSend() ? ['database', 'mail'] : ['database'];
     }
 
     public function toArray(object $notifiable): array
@@ -31,9 +32,9 @@ class AddedToSchoolNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return PlatformMail::apply((new MailMessage)
             ->subject(__('platform.addedToSchool', ['school' => $this->school->name]))
             ->line(__('platform.addedToSchoolDetail'))
-            ->action(__('platform.addedToSchoolOpen'), url('/'));
+            ->action(__('platform.addedToSchoolOpen'), url('/')));
     }
 }

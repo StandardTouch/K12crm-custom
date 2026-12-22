@@ -23,7 +23,7 @@ beforeEach(function () {
 });
 
 it('invites the first administrator and creates no account or password', function () {
-    ($this->create)('first@new.test')->assertRedirect('/platform/schools')->assertSessionHas('inviteLink');
+    ($this->create)('first@new.test')->assertRedirect('/platform/schools')->assertSessionMissing('inviteLink');
 
     $school = School::where('name', 'New Test School')->sole();
     $role = Role::where('school_id', $school->id)->where('name', 'School administrator')->value('id');
@@ -43,6 +43,7 @@ it('refuses a super admin email before creating anything', function () {
 });
 
 it('resends the invite and logs it, for the super admin only', function () {
+    config(['mail.default' => 'smtp']); // a live school's link is only replaced when it can be emailed
     ($this->create)('first@new.test');
     $inv = ($this->invite)();
     $hash = $inv->token_hash;

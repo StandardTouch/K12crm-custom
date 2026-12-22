@@ -198,3 +198,9 @@ Dated, newest last within each group. Each decision came from Hamzah unless mark
 - Parents may cancel a conference booking until `sis.families.conference_cancel_hours` before it (default 24).
 - Anyone with `sis_safety.view` may log a pickup release.
 - Import undo removes only what the batch created, and keeps rows that other records reference through a foreign key.
+
+## Platform email (2026-12-22)
+
+- The super admin sets one SMTP server at Platform > Platform email. It sends staff invites, staff and super admin password links, "added to a school" notices and system alerts. Parent messaging still uses each school's own settings.
+- Invite and password links appear on screen only for demo schools and demo groups. For live ones nobody gets the link, the super admin included; set up email and resend.
+- The SMTP host must be a public address and the port 25, 465, 587 or 2525. The saved password is never sent to the browser, and must be typed again if the server, port, encryption or username changes. (Build choice, not from Hamzah.)

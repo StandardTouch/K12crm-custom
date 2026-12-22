@@ -8,6 +8,7 @@ Every external service sits behind an interface with Fake, Real and Null drivers
 | OpenRouter | Real driver | `OPENROUTER_API_KEY`, school chooses the model |
 | Hermes (AI sales engine) | Settings screen built. Not tested against a live install in the notes. | `HERMES_BASE_URL`, `HERMES_ADMIN_KEY`, `HERMES_ROUTE_PATTERN` (default `/p/school-{id}/v1`). Leave blank to stay on the direct engine. |
 | Email | Mailbox drivers for Google Workspace, Microsoft 365 and SMTP. Send path needs the fix in status.md. | School mailbox credentials per school |
+| Platform email | SMTP set by the super admin, for staff invites, password links and platform notices. Blank by default. | SMTP server details, entered in Platform > Platform email |
 | SMS | Unifonic test credentials | Unifonic account per school |
 | WhatsApp | Meta Cloud API (first), Twilio and Unifonic drivers (Phase 4). Unifonic endpoint is marked assumed. | Meta app and number per school, or Unifonic |
 | Meta Lead Ads | Webhook built (PR #14) | Meta app per school |

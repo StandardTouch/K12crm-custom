@@ -32,7 +32,7 @@ function gaHas(User $user, $school, string $role = 'Group administrator'): bool
 }
 
 it('gives the role in every school of that group only', function () {
-    ($this->assign)('boss@ga.test')->assertSessionHasNoErrors()->assertSessionHas('inviteLink');
+    ($this->assign)('boss@ga.test')->assertSessionHasNoErrors()->assertSessionMissing('inviteLink');
     $boss = User::where('email', 'boss@ga.test')->sole();
 
     expect($boss->schools()->pluck('schools.id')->sort()->values()->all())->toBe([$this->a1->id, $this->a2->id])

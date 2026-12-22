@@ -134,3 +134,9 @@ Open: a `null` integration driver still falls back to the fake driver at send ti
 
 - SIS isolation and teaching permissions (PR 3): code complete on `claude/isolation-sis-data`, including the year-edit guard, narrative encryption, attendance edit window, head of department grading and teaching notice approval.
 - SIS operations follow-through (PR 17): code complete on `claude/sis-operations`. Overdue registers from expected registers, office digest and remind, cover registers, closed-day guard, family notices, document review, safety follow-through and pickup release log, behaviour to house points with void, queued imports with undo, results and attendance imports, conference cancel and rebook.
+
+## Platform email (branch `claude/platform-smtp`, not yet merged)
+
+- Built: the platform SMTP screen with a test email, and on-screen invite links limited to demo schools.
+- To do after deploy: enter the SMTP details and send the test. Until then live-school invites show "Configuration pending" unless the server's `MAIL_MAILER` is a real mailer.
+- A group administrator whose password email did not leave uses "Forgot password" once email is set up.

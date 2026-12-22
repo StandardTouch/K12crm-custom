@@ -25,4 +25,7 @@ return [
     'mailTeam' => 'The school team',
     'mailAction' => 'Accept the invite',
     'mailExpiry' => 'The link works once and expires on :date.',
+    'inviteFailed' => 'Invite created for :email, but the email could not be sent. Resend it once email is working.',
+    'inviteNoMail' => 'Invite created for :email. Configuration pending: email is not set up, so nothing was sent. Resend it once email is set up.',
+    'resetNoMail' => 'Configuration pending: email is not set up, so no password link was sent.',
 ];

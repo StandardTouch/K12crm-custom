@@ -4,7 +4,7 @@ use App\Models\EducationGroup;
 use App\Models\School;
 use App\Models\User;
 use App\Notifications\AddedToSchoolNotification;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\StaffResetPasswordNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Spatie\Permission\PermissionRegistrar;
@@ -39,5 +39,5 @@ it('adds and notifies the existing user once confirmed', function () {
     app(PermissionRegistrar::class)->setPermissionsTeamId($school->id);
     expect($this->staff->fresh()->hasRole('School administrator'))->toBeTrue();
     Notification::assertSentTo($this->staff, AddedToSchoolNotification::class);
-    Notification::assertNotSentTo($this->staff, ResetPassword::class);
+    Notification::assertNotSentTo($this->staff, StaffResetPasswordNotification::class);
 });

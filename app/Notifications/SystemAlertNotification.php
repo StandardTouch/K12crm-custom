@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\School;
 use App\Models\SystemAlert;
+use App\Services\PlatformMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -36,11 +37,11 @@ class SystemAlertNotification extends Notification
     {
         $label = self::LABELS[$this->alert->type] ?? $this->alert->type;
 
-        return (new MailMessage)
+        return PlatformMail::apply((new MailMessage)
             ->subject("{$label}: {$this->school->name}")
             ->line($label.' at '.$this->school->name.'.')
             ->line((string) $this->alert->detail)
-            ->action('Open notifications', url('/notifications'));
+            ->action('Open notifications', url('/notifications')));
     }
 
     /** @return array<string, mixed> */

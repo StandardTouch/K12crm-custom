@@ -223,6 +223,10 @@ Route::middleware(['auth:web', EnsureSuperAdmin::class])->prefix('platform')->gr
     Route::post('/schools/{schoolId}/delete', [PlatformSchoolsController::class, 'destroy'])->name('platform.schools.destroy');
     Route::post('/users/orphans/delete', [PlatformSchoolsController::class, 'destroyOrphans'])->name('platform.users.orphans.delete');
     Route::post('/exit', [PlatformSchoolsController::class, 'exit'])->name('platform.exit');
+    Route::get('/email', [\App\Http\Controllers\Platform\EmailController::class, 'index'])->name('platform.email');
+    Route::post('/email', [\App\Http\Controllers\Platform\EmailController::class, 'save'])->middleware('throttle:20,1');
+    Route::delete('/email', [\App\Http\Controllers\Platform\EmailController::class, 'destroy']);
+    Route::post('/email/test', [\App\Http\Controllers\Platform\EmailController::class, 'test'])->middleware('throttle:5,1');
     Route::get('/audit', [\App\Http\Controllers\Platform\AuditController::class, 'index'])->name('platform.audit');
     Route::get('/audit/export.csv', [\App\Http\Controllers\Platform\AuditController::class, 'export'])->name('platform.audit.export');
     Route::get('/integrations', [IntegrationsController::class, 'platform'])->name('platform.integrations');
